@@ -1,4 +1,4 @@
-﻿# Subjects-banks of a country (Д.R4б.1, scripted_effects/ld_bank_subjects.txt).
+﻿# Subjects-banks of a country (ADR-0173, scripted_effects/ld_bank_subjects.txt).
 
 # COUNTRY scope: the country's built "Bank" levels, and the part the government owns («госбанки»; the ownership trigger
 # fails on a building under construction).
@@ -36,7 +36,7 @@ zz_ef_bk_pri_levels_v = {
 	add = var:zz_ef_bk_free
 	min = 0
 }
-# COMPANY scope: its local books abroad (Д.R9а.2)
+# COMPANY scope: its local books abroad (ADR-0259)
 zz_ef_bk_books_n_v = {
 	value = 0
 	if = {
@@ -87,7 +87,7 @@ zz_ef_bk_share_v = {
 	}
 }
 
-# ---- the bank book by subject (Д.R4б.2, zz_ef_bk_book_step) ----
+# ---- the bank book by subject (ADR-0174, zz_ef_bk_book_step) ----
 
 # the rate (принято ночью): a private subject's premium per unit of its capital ratio above the country's, and its
 # bound; the appeal of the rate per unit of premium (1 + zz_ef_bk_appeal_k x premium: +-1 pp -> x1.2 / x0.8)
@@ -96,19 +96,19 @@ zz_ef_bk_prem_max = 0.01
 zz_ef_bk_appeal_k = 20
 # a bankrupt company is out of the subjects this long (days; принято ночью)
 zz_ef_bk_fail_days = 365
-# a new company subject or local book does not go bankrupt this long (days; Д.R9а.11)
+# a new company subject or local book does not go bankrupt this long (days; ADR-0268)
 zz_ef_bk_grace_days = 365
 # the subjects made this long after the country's first book step are the start's, not new: no starting capital (days)
 zz_ef_bk_seed_wait_days = 90
 # a local book abroad not updated by its host this long is closed (the host is gone; zz_ef_bk_home_levels)
 zz_ef_bk_book_seen_days = 14
-# the capital a subject keeps, a share of its earning assets by kind (Д.R9б.4): loans, bonds and the privatised levels
+# the capital a subject keeps, a share of its earning assets by kind (ADR-0255): loans, bonds and the privatised levels
 # -- zz_ef_bk_cap_norm, the investments (fund shares, others' money and claims, revalued weekly) --
 # zz_ef_bk_cap_norm_inv, so a paper gain of the revaluation stays as the reserve against the next one; above the norm --
-# to the owners monthly (Д.R9.3)
+# to the owners monthly (ADR-0242)
 zz_ef_bk_cap_norm = 0.1
 zz_ef_bk_cap_norm_inv = 0.25
-# the leverage (Д.R9.2, принято ночью): a subject's loans (consumer + business) at most its capital x
+# the leverage (ADR-0241, принято ночью): a subject's loans (consumer + business) at most its capital x
 # zz_ef_bk_lev_base x (zz_ef_bk_lev_ref / the key rate), within [zz_ef_bk_lev_min, zz_ef_bk_lev_max] -- 10 at the
 # default key rate (zz_ef_money_rate without a rate); the key rate's floor in the division
 zz_ef_bk_lev_base = 10
@@ -116,7 +116,7 @@ zz_ef_bk_lev_ref = 0.065
 zz_ef_bk_lev_min = 5
 zz_ef_bk_lev_max = 20
 zz_ef_bk_lev_rate_floor = 0.0025
-# the capital a subject keeps above what its loans need at the leverage: the norm of Д.R9.3 is the larger of the two
+# the capital a subject keeps above what its loans need at the leverage: the norm of ADR-0242 is the larger of the two
 # (принято ночью) -- with 10 % of its earning assets only, a bank of loans alone would be at its limit whenever the
 # leverage is under 10
 zz_ef_bk_cap_buffer = 1.25
@@ -188,7 +188,7 @@ zz_ef_bk_w_dep_v = {
 	min = 0
 	multiply = var:zz_ef_bk_sh
 }
-# business credit (Д.R9.1, Д.R9.2): the free limit x the appeal of the loan rate (a cheaper bank lends more) + the share
+# business credit (ADR-0240, ADR-0241): the free limit x the appeal of the loan rate (a cheaper bank lends more) + the share
 # of levels (a country whose banks have no free limit shares the credit over it by levels)
 zz_ef_bk_w_bc_v = {
 	value = var:zz_ef_bk_prem
@@ -274,7 +274,7 @@ zz_ef_bk_cap_keep_v = {
 	}
 }
 # SUBJECT scope: its capital above the norm (zz_ef_bk_div_step); a local book abroad pays none -- its capital stays in
-# the host (one capital of the company, Д.R9а.2: a payout abroad would be a cross-border flow; принято ночью)
+# the host (one capital of the company, ADR-0259: a payout abroad would be a cross-border flow; принято ночью)
 zz_ef_bk_div_due_v = {
 	value = 0
 	if = {
@@ -302,7 +302,7 @@ zz_ef_bk_cash_v = {
 	if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
 	subtract = zz_ef_bk_assets_v
 }
-# SUBJECT scope (the panel «Инвестиционный пул — Частный банк», gui/ld_cb_rate_panel.gui, Д.R4б.4): its deposits (pops,
+# SUBJECT scope (the panel «Инвестиционный пул — Частный банк», gui/ld_cb_rate_panel.gui, ADR-0176): its deposits (pops,
 # companies, the fund, foreign CBs, the treasury) and loans (consumer, business)
 zz_ef_bk_deposits_v = {
 	value = 0
@@ -319,7 +319,7 @@ zz_ef_bk_loans_v = {
 }
 
 # SUBJECT scope: its share of the week's profit of the country's "Bank" buildings -- paid by the engine to the
-# owners as dividends, not into the subject's capital (Д.R4б.13)
+# owners as dividends, not into the subject's capital (ADR-0185)
 zz_ef_bk_inc_v = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_bk_inc } value = var:zz_ef_bk_inc }

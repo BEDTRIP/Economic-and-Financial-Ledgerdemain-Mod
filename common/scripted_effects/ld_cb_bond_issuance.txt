@@ -1,11 +1,11 @@
 ﻿#############################################
-# The CB's bonds -- issued by the country's Banks (Д.R9б.1; понятие «Центральный банк», docs/код/central-bank.md): the good
+# The CB's bonds -- issued by the country's Banks (ADR-0251; понятие «Центральный банк», docs/код/central-bank.md): the good
 # "bonds" (the pops' need of financial products), the country's issue -- E&F's CB building's: 10 x the CB's size x the
 # debt's factor (zz_ef_cb_bond_target_v, ld_cb_size_values.txt; the factor -- ld_cb_bond_issuance_values.txt).
 #
 # Called once a month per country (update_modifiers_bc_fc_ns, 00_on_action_main.txt). COUNTRY scope.
 #   * a country with its CB: the method with bonds (pm_zz_ef_bank_bonds, unlocked by the CB laws) -- the CB company's
-#     own Bank only (var:zz_ef_cb_bank_state; Д.R9б.12), no CB company -- no bonds; its output
+#     own Bank only (var:zz_ef_cb_bank_state; ADR-0274), no CB company -- no bonds; its output
 #     (its goods_output_bond_add over their workforce) is brought to the issue by goods_output_bond_mult on every Bank --
 #     zz_ef_cb_bond_issuance_low / _high, a point is 1 % (var:zz_ef_cb_bond_pts);
 #   * without a CB: the method without bonds, no modifiers.
@@ -26,7 +26,7 @@ zz_ef_cb_bond_issuance_update = {
 		else = {
 			set_variable = { name = zz_ef_cb_bond_shift value = 0 }
 		}
-		# the bonds -- only the CB company's own Bank (var:zz_ef_cb_bank_state, ld_bank_seed.txt; Д.R9б.12, Д.R9б.14: the
+		# the bonds -- only the CB company's own Bank (var:zz_ef_cb_bank_state, ld_bank_seed.txt; ADR-0274, ADR-0276: the
 		# script cannot see who owns the most levels of a building, the CB company's Bank is its own); the others -- none.
 		# Only where a Bank lacks the method: activate_production_method on an active method adds it to the building
 		# again (the save's list grows a copy a month, and its output modifiers count every copy)

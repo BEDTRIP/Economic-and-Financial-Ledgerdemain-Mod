@@ -67,18 +67,18 @@ zz_ef_money_model_step = {
 	# foreign currency in the reserves, before the rescale
 	zz_ef_fx_metal_update = yes
 	# each foreign currency's weekly change -- read only by the «+X a week» of the CB currencies table (ld_clearing.txt):
-	# the vitrine, players only (Д.R3б.3)
+	# the vitrine, players only (ADR-0057)
 	if = {
 		limit = { is_player = yes }
 		zz_ef_cbfx_week_step = yes
 	}
-	# the monetary authority's metal is the country's account: E&F's writes into a CB state come into it (Д.R4а.2)
+	# the monetary authority's metal is the country's account: E&F's writes into a CB state come into it (ADR-0148)
 	zz_ef_am_sweep = yes
 	# the issuer pays the week's interest to the treasuries holding its bonds
 	# bonds as parts of the engine's debt (generated, scripted_effects/ld_bond_ledger.txt); replaces
 	# Е.5's issuer-pays expense line (zz_ef_bond_interest_step)
 	zz_ef_bond_ledger_step = yes
-	# the engine's debt at home -- the banks' loan to the government (Д.R5.2, ld_gov_loan.txt)
+	# the engine's debt at home -- the banks' loan to the government (ADR-0194, ld_gov_loan.txt)
 	zz_ef_gov_loan_step = yes
 	# the investment fund's shares bought this week, then this country's fund: paid in from abroad, the start's deposit,
 	# interest, capital (ld_investment_fund.txt)
@@ -141,9 +141,9 @@ zz_ef_money_model_step = {
 		multiply = -1
 	}
 	change_variable = { name = zz_ef_bank_cb_debt subtract = var:zz_ef_f_cb_repay }
-	# the interest -- the banks pay it (their capital) to the CB; the CB's profit (Д.R4а.5): a state CB's -- the
+	# the interest -- the banks pay it (their capital) to the CB; the CB's profit (ADR-0151): a state CB's -- the
 	# treasury's, a private one's -- its owners', the capitalists' deposits (no company of the CB: the probe Р25); a
-	# foreign one's (Д.R9а.7) -- its bank's local book here: the banks' capital stays, the book gains it (the other books
+	# foreign one's (ADR-0264) -- its bank's local book here: the banks' capital stays, the book gains it (the other books
 	# lose it as the week's residual, ld_bank_subjects.txt)
 	if = {
 		limit = {
@@ -176,7 +176,7 @@ zz_ef_money_model_step = {
 	zz_ef_consol_step = yes
 
 	# R2 closing: the treasury's surplus over the engine's limit no longer goes into the pool by itself
-	# (Д4.5 removed): the private sector builds on its own and the banks' money; the state adds to
+	# (ADR-0003 removed): the private sector builds on its own and the banks' money; the state adds to
 	# the pool by its own decision (E&F's transfert_currency_to_investement_pool_button -- the CB's credit to the banks).
 	# The flow stays 0.
 	set_variable = { name = zz_ef_f_tr_pool value = 0 }
@@ -312,11 +312,11 @@ zz_ef_money_model_step = {
 	# 4.10 (the money tooltip): pops' savings and deposits, for the cash-at-hand and deposits lines
 	zz_ef_money_ledger_delta = { ACC = savings VALUE = zz_ef_pop_savings }
 	zz_ef_money_ledger_delta = { ACC = deposits VALUE = zz_ef_pop_deposits }
-	# the banks' asset at its value (Д.R4а.12, ld_investment_fund.txt)
+	# the banks' asset at its value (ADR-0170, ld_investment_fund.txt)
 	zz_ef_bank_inv_revalue = yes
 	# the reconciliation by stocks -- «прочее» (scripted_effects/ld_ledger.txt)
 	zz_ef_reconcile = yes
-	# the subjects-banks, their shares and books (Д.R4б.1, Д.R4б.2, scripted_effects/ld_bank_subjects.txt)
+	# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
 	zz_ef_bk_subj_step = yes
 	zz_ef_bk_book_step = yes
 
@@ -348,18 +348,18 @@ zz_ef_money_model_step = {
 	# the engine's burnt money returned to the pool (ld_leak_back.txt)
 	zz_ef_money_window_roll = { F = leak_back }
 	zz_ef_money_window_roll = { F = leak_back_pop }
-	# the price of levels bought from private owners, paid to them (ld_ledger.txt, Д.R6.1)
+	# the price of levels bought from private owners, paid to them (ld_ledger.txt, ADR-0219)
 	zz_ef_money_window_roll = { F = lvl_post }
 	# 4.10 (the cash-at-hand card): what went into pops' savings at the last receiver -- the window the
 	# ledger's change of M0 / savings / deposits covers
 	zz_ef_money_window_roll = { F = inflow }
-	# the companies' dividends into the pops' deposits (Д.R6.8, ld_company_accounts.txt; monthly, summed till the roll)
+	# the companies' dividends into the pops' deposits (ADR-0226, ld_company_accounts.txt; monthly, summed till the roll)
 	zz_ef_money_window_roll = { F = co_div }
-	# the banks' capital above the norm: «частные банкиры»' to the pops' deposits, «госбанки»' to the treasury (Д.R9.3,
+	# the banks' capital above the norm: «частные банкиры»' to the pops' deposits, «госбанки»' to the treasury (ADR-0242,
 	# ld_bank_subjects.txt; monthly)
 	zz_ef_money_window_roll = { F = bk_div_pop }
 	zz_ef_money_window_roll = { F = bk_div_tr }
-	# the pops' banknotes <-> deposits (Д.R7.3, ld_pop_cash.txt)
+	# the pops' banknotes <-> deposits (ADR-0233, ld_pop_cash.txt)
 	zz_ef_money_window_roll = { F = cash_dep }
 	# the clearing's currency at the last receiver, for the abroad card
 	zz_ef_money_window_roll = { F = clr_cur_out }
@@ -528,10 +528,10 @@ zz_ef_bridge_apply = {
 			change_variable = { name = zz_ef_mkt_gap_cum add = { value = zz_ef_mkt_gap_week multiply = zz_ef_step_weeks_v } }
 		}
 	}
-	# the line goes back to the pool as deposits of those who lost it (Д.R4б.33, ld_leak_back.txt)
+	# the line goes back to the pool as deposits of those who lost it (ADR-0208, ld_leak_back.txt)
 	zz_ef_leak_back_step = yes
 	zz_ef_pop_savings_step = yes
-	# the pops' banknotes <-> deposits to their target (Д.R7.3, ld_pop_cash.txt)
+	# the pops' banknotes <-> deposits to their target (ADR-0233, ld_pop_cash.txt)
 	zz_ef_pop_cash_step = yes
 	# the user 8.10: the CB's start metal the same day as the start deposits (40% of M2 needs them) -- not a week
 	# later at the next step (it stays there too, for a CB that is not ready yet)
@@ -566,7 +566,7 @@ zz_ef_bridge_apply = {
 zz_ef_trade_step = {
 	set_variable = { name = zz_ef_f_exp value = zz_ef_trade_exports_week }
 	set_variable = { name = zz_ef_f_imp value = zz_ef_trade_imports_week }
-	# the country's part of its market (Д.R8в.1, ld_market_shares.txt): alone in it -- the market's sales and purchases
+	# the country's part of its market (ADR-0102, ld_market_shares.txt): alone in it -- the market's sales and purchases
 	# abroad; in a market of two countries or more -- its shares p / c of them and of the turnover inside (production
 	# less exports), the owner's numbers of its last step
 	set_variable = { name = zz_ef_f_exp_my value = var:zz_ef_f_exp }
@@ -625,7 +625,7 @@ zz_ef_money_window_roll = {
 }
 
 # Pops' savings: var:zz_ef_pop_savings (S) = the banknotes they hold (var:zz_ef_notes, M0, the CB's debt -- R1б, В3)
-# + their deposits var:zz_ef_pop_deposits (D). R1а.6 (Д.R1а.6, the user 7.10: "the pool is money in the bank, a contribution
+# + their deposits var:zz_ef_pop_deposits (D). R1а.6 (ADR-0034, the user 7.10: "the pool is money in the bank, a contribution
 # to the pool is putting money into a deposit"): the deposits are the pops' contributions to the pool by the engine
 # (zz_ef_pop_deposits_step, at the step) -- no money of ours is added to the pool for them (the probe 7.10: our
 # add_investment_pool is not in investment_pool_gross_income). The banknotes move only by postings: the consols, the
@@ -635,9 +635,9 @@ zz_ef_money_window_roll = {
 zz_ef_pop_savings_step = {
 	if = {
 		limit = { NOT = { has_variable = zz_ef_pop_savings } }
-		# the pops' start savings are at their norm (zz_ef_pop_start_savings, Д.R8в.25): the banknotes as they want them
-		# (M0, var:zz_ef_notes, the CB's debt to them; Д.R7.3), the metal (zz_ef_metal_start_step), the rest --
-		# deposits (Д.R7.4, Д.R7.8). No money into the pool: the deposits' part the pool covers -- out of the banks'
+		# the pops' start savings are at their norm (zz_ef_pop_start_savings, ADR-0160): the banknotes as they want them
+		# (M0, var:zz_ef_notes, the CB's debt to them; ADR-0233), the metal (zz_ef_metal_start_step), the rest --
+		# deposits (ADR-0234, ADR-0238). No money into the pool: the deposits' part the pool covers -- out of the banks'
 		# capital the first reconciliation set (the pool less the book); the part against the government's debt at home
 		# -- out of the capital its first step adds (ld_gov_loan.txt, either order); the rest -- the companies' start
 		# credit (the banks' asset zz_ef_bc_debt)
@@ -666,7 +666,7 @@ zz_ef_pop_savings_step = {
 	# unexplained loss credited to the pops' savings as "levels sold", the treasury's event spending as savings, 10% a
 	# week of the savings over a norm written off "into wealth"; with the deposits = the engine's contributions there is
 	# nothing to drain, and an unexplained change is «прочее».
-	# cash <-> deposits -- zz_ef_pop_cash_step (ld_pop_cash.txt, Д.R7.3), after this step
+	# cash <-> deposits -- zz_ef_pop_cash_step (ld_pop_cash.txt, ADR-0233), after this step
 
 	set_variable = { name = zz_ef_f_dep_int value = zz_ef_dep_interest }
 	zz_ef_sw = { F = dep_int }
@@ -677,10 +677,10 @@ zz_ef_pop_savings_step = {
 
 # at the step after the business credit: the contributions to the pool (the engine's gross income of the pool, x the
 # weeks of the step) are deposits -- less the part that services the business credit (it repays the banks' loans,
-# zz_ef_f_bc_paid). The companies' share of the contributions by their levels among the private levels (Д.R6.7,
-# var:zz_ef_co_share) goes into their accounts and their share of the service is paid out of them (Д.R6.9,
+# zz_ef_f_bc_paid). The companies' share of the contributions by their levels among the private levels (ADR-0225,
+# var:zz_ef_co_share) goes into their accounts and their share of the service is paid out of them (ADR-0227,
 # ld_company_accounts.txt); the rest -- the pops' deposits, net of the rest of the service. The pool's private
-# construction (its transfer to the treasury) beyond the banks' new business credit is the banks' credit too (Д.R6.13):
+# construction (its transfer to the treasury) beyond the banks' new business credit is the banks' credit too (ADR-0231):
 # the deposits do not pay for it. The planned economy has no pool -- no deposits.
 zz_ef_pop_deposits_step = {
 	set_variable = { name = zz_ef_f_dep_contrib value = 0 }
@@ -730,7 +730,7 @@ zz_ef_pop_deposits_step = {
 
 # the CB and abroad are one account -- the CB
 # settles every payment abroad. Its reserves: metal (the monetary authority's
-# accounts var:zz_ef_am_gold / zz_ef_am_silver, Д.R4а.2) and E&F's currency-good stock. The week's
+# accounts var:zz_ef_am_gold / zz_ef_am_silver, ADR-0148) and E&F's currency-good stock. The week's
 # net flow abroad (zz_ef_ext_net_week: budget lines with other countries,
 # trade centres' cash, the pool's unexplained change, foreign bonds) moves
 # the metal at the currency's value (Hume's price-specie flow): an outflow
@@ -828,7 +828,7 @@ zz_ef_world_window_open = {
 			}
 		}
 	}
-	# the world dividends pool: what the world paid a week for the GDP owned abroad (Д.R8в.6)
+	# the world dividends pool: what the world paid a week for the GDP owned abroad (ADR-0131)
 	set_global_variable = { name = zz_ef_wdv_r value = 0 }
 	if = {
 		limit = {
@@ -969,7 +969,7 @@ zz_ef_world_acc = {
 	}
 }
 
-# The consumer credit -- every country with the pool (Д.R9.6: the banks lend, not the CB; without a CB only the lender of
+# The consumer credit -- every country with the pool (ADR-0245: the banks lend, not the CB; without a CB only the lender of
 # last resort is missing), in the receiver after the savings (its pool operations fall into the next week's window,
 # like the deposits). Values: script_values/ld_money_model_values.txt (the rate -- zz_ef_cc_rate).
 zz_ef_consumer_credit_step = {
@@ -1048,7 +1048,7 @@ zz_ef_money_model_monthly_step = {
 	# the CB's metal = what its building bought -- weekly since 6.10 (zz_ef_metal_week_step)
 	# Ф.2's January interest to foreign private banks -- _archive/ld_privbank_interest/
 	# the country's currency as data, every January (a culture changed, a law taken without on_activate); the
-	# issuer's parity in gold for the reserves' value (Д.R1б.1) -- every month
+	# issuer's parity in gold for the reserves' value (ADR-0039) -- every month
 	if = {
 		limit = { month = 0 }
 		zz_ef_cur_set = yes
@@ -1067,7 +1067,7 @@ zz_ef_money_model_monthly_step = {
 	zz_ef_xch_route = yes
 	# no monthly AI forex of the central banks: every E&F purchase is at parity, twelve a year blow the
 	# reserves up (France's cover 64% -> 436%, Russia's currency 1.2 billion
-	# silver in 2.5 years). E&F's yearly AI forex is archived too (R2, Д.R2.2).
+	# silver in 2.5 years). E&F's yearly AI forex is archived too (R2, ADR-0042).
 	# every currency once a month (Hanover's thaler, silver rates)
 	if = {
 		limit = {
@@ -1076,7 +1076,7 @@ zz_ef_money_model_monthly_step = {
 		}
 		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFX|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]|cb [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_has_cb')|0]|mv0 [THIS.GetCountry.MakeScope.ScriptValue('money_value_0')|3]|target1 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_valuation')|3]|gpu [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gold_per_unit')|4]|subj [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_is_subject')|0]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|gold [THIS.GetCountry.MakeScope.ScriptValue('gold_state_native_for_stockpile')|0]|silver [THIS.GetCountry.MakeScope.ScriptValue('silver_state_native_for_stockpile')|0]|fxm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_fx_metal')|0]|m2 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_agg_m2')|0]|crisis [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_crisis_flag')|0]|s2g [THIS.GetCountry.MakeScope.ScriptValue('silver_to_gold_rate')|5]|median [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_money_median')|3]|gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_gdp')|0]|liab [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fx_liab_all')|0]|clr_hume [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_hume')|0]|clr_paid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_paid')|0]|clr_got [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_got')|0]|clr_debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_debt')|0]|clr_unm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_unm')|0]|clr_metal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_metal_g')|0]|clr_cur_out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_w_clr_cur_out')|0]|clr_fx_in [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_w_clr_fx_in_money')|0]|clr_back [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_w_clr_own_back')|0]|share [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_metal_share')|2]|strength [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_currency_strength')|3]|extn [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_ext_net')|0]|gpm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_gold_per_money')|5]|trade [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_trade')|0]|msh_p [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_msh_p_v')|4]|msh_c [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_msh_c_v')|4]|cum [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cu_member_v')|0]|ssh [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_silver_share_v')|3]|xch [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_how_v')|0]|fd_cap [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_capital_v')|0]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_fee_v')|4]" }
 	}
-	# the yield of the capital here for the dividends abroad (Д.R8в.6): the buildings' profit of a year over the GDP
+	# the yield of the capital here for the dividends abroad (ADR-0131): the buildings' profit of a year over the GDP
 	set_variable = { name = zz_ef_div_y value = zz_ef_div_yield_now }
 	# dependents for the surcharge (consumer credit; since 1.10
 	# evening also the savings spent -- every country).
@@ -1104,9 +1104,9 @@ zz_ef_money_model_monthly_step = {
 		name = zz_ef_rate_private_construction
 		multiplier = var:zz_ef_rate_constr_applied
 	}
-	# the companies' levels and their share of the private levels (Д.R6.7, ld_company_accounts.txt)
+	# the companies' levels and their share of the private levels (ADR-0225, ld_company_accounts.txt)
 	zz_ef_co_month_step = yes
-	# trust in money (Д.R7.5, ld_trust.txt)
+	# trust in money (ADR-0235, ld_trust.txt)
 	zz_ef_trust_month_step = yes
 	# the money tooltip's accounts in the log (ld_acc_log.txt)
 	zz_ef_acc_log = yes
@@ -1223,7 +1223,7 @@ zz_ef_fx_metal_update = {
 # issuer's metal (sell_<currency>_currency_crisis, 01_economic_scripted_effects.txt). SELLER scope; var:zz_ef_crisis_due =
 # the holdings at the issuer's parity, in the issuer's metal. The issuer pays
 # from its monetary authority's metal (the country's account), at most what it holds; the seller gets the same metal
-# (Д.R8в.28: metal does not turn
+# (ADR-0163: metal does not turn
 # into the other -- its cover counts both at the world's price).
 zz_ef_crisis_redeem = {
 	set_variable = { name = zz_ef_crisis_paid value = 0 }
@@ -1293,7 +1293,7 @@ zz_ef_crisis_redeem = {
 # Night 2, item 1: the silver-to-gold rate from the metals'
 # market prices (values file, zz_ef_silver_to_gold_market), once a month by
 # the first country of the month (a 25-day global flag).
-# R8б.9 (Д.R8.10; понятие «Цена серебра к золоту»): one world price a month -- the metals' market prices and the money's
+# R8б.9 (ADR-0070; понятие «Цена серебра к золоту»): one world price a month -- the metals' market prices and the money's
 # demand: the silver share of the metal standards' money (silver 1, bimetallism 1/2, by M2; global_var:zz_ef_silver_share)
 # against its first month (zz_ef_silver_share0) moves silver by zz_ef_silver_demand_elasticity -- all gone to gold,
 # silver cheapens (after 1873: 15.5 : 1 -> 30+ : 1 by 1900).
@@ -1402,7 +1402,7 @@ zz_ef_business_credit_step = {
 # modifiers/ld_gov_rate.txt, values file). Ours cancels the other
 # multipliers (total 1) and tops the adds up to the target.
 zz_ef_gov_rate_step = {
-	# the market's word on its bonds, monthly (Д.R5.5)
+	# the market's word on its bonds, monthly (ADR-0212)
 	set_variable = { name = zz_ef_gr_yield value = zz_ef_gov_rate_yield_now }
 	set_variable = { name = zz_ef_gr_target value = zz_ef_gov_rate_target }
 	set_variable = { name = zz_ef_gr_mult_new value = zz_ef_gov_rate_mult_other }

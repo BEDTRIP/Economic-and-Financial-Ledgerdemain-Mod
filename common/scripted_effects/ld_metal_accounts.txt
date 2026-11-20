@@ -4,7 +4,7 @@
 # (scripted_effects/ld_money_model.txt).
 #############################################
 
-# ---- the monetary authority's accounts (Д.R4а.2) -------------------------------------
+# ---- the monetary authority's accounts (ADR-0148) -------------------------------------
 # The CB's metal is the country's: var:zz_ef_am_gold (gold units) / zz_ef_am_silver (silver units); E&F's
 # gold_state_native_for_stockpile / silver_state_native_for_stockpile read them. Country scope.
 zz_ef_am_init = {
@@ -40,14 +40,14 @@ zz_ef_am_sweep = {
 	}
 }
 
-# ---- the start in balance (Д.R1б.1, Д.R1б.2, В.R1б.4) -----------------------------
+# ---- the start in balance (ADR-0039, ADR-0040, ADR-0036) -----------------------------
 # Country scope, the first step of a new game, once:
-#   * the parity stays E&F's historical one (Д.R1б.1: the pound 7.32, the franc 0.75 -- the rate between currencies and the
+#   * the parity stays E&F's historical one (ADR-0039: the pound 7.32, the franc 0.75 -- the rate between currencies and the
 #     labels in national units); the engine's money is one unit for every country and the metal is counted in it at a
 #     fixed rate (zz_ef_metal_per_money: 1 gold unit per unit of money, a silver standard -- silver at the market rate);
 #   * the CB's metal (a metal standard with a CB) = 40% of M2 -- once, at the first step where the engine has filled
 #     the buildings' cash (zz_ef_cb_metal_start_step, var:zz_ef_cb_start_due); E&F's metal from history is not taken
-#     (its scale is ~10 times our money); until then the CB does not trade metal (Д.R1б.2);
+#     (its scale is ~10 times our money); until then the CB does not trade metal (ADR-0040);
 #   * В4: E&F's metal of a country with a CB stays in its CB states, also when the country has no metal
 #     standard yet (a subject joins its overlord's through the currency zone after its first step -- else Hanover, Lower
 #     Canada, Finland would get 44-132 GDP of it as the pops' metal); the CB's start scales it to 40% of M2 (the
@@ -138,7 +138,7 @@ zz_ef_metal_start_step = {
 	remove_variable = zz_ef_ms_ef_s
 }
 
-# Д.R1б.2: the CB's metal = 40% of M2, once, at the first step after the start deposits where M2 is over 10% of GDP (the
+# ADR-0040: the CB's metal = 40% of M2, once, at the first step after the start deposits where M2 is over 10% of GDP (the
 # engine fills the buildings' cash in the first weeks). E&F's metal from history is scaled to it (with the foreign currency in the reserves, so
 # the cover reads 40%); a CB with no metal gets it in a CB state. The change is the start's stock (world line).
 zz_ef_cb_metal_start_step = {
@@ -272,7 +272,7 @@ zz_ef_metal_start_log = {
 	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|metal_start|what [THIS.GetCountry.MakeScope.Var('zz_ef_ms_what').GetValue|0]|cb_gold [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cbm_gold')|0]|cb_silver [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cbm_silver')|0]|pop_gold [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_popm_gold')|0]|pop_silver [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_popm_silver')|0]|bank_gold [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bankm_gold')|0]|bank_silver [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bankm_silver')|0]|parity [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_valuation')|4]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|m2 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_agg_m2')|0]|gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_gdp')|0]" }
 }
 
-# ---- the pops' hoard over its target (Д.R4б.17) ----------------------------------
+# ---- the pops' hoard over its target (ADR-0189) ----------------------------------
 # Country scope, the weekly step after the purchases (before the CB card and the snapshot): the share
 # zz_ef_popm_out_frac_v of the pops' metal, both metals, goes to the CB -- a metal standard with a CB: new notes at
 # parity into their savings (as the buy-back) -- or else to the banks: a deposit, the money into the pool (the banks'
@@ -343,7 +343,7 @@ zz_ef_wm_add = {
 # ---- steps 4, 5, 7: the week's purchases and sales ---------------------------------
 # Country scope, the weekly step (zz_ef_money_model_step, before the CB card's ledger). What the buildings bought /
 # sold under last week's modifiers goes to the accounts (goods x 100 gold / x 775 silver units); then the modifiers
-# for the coming week are set. The CB buys weekly (Д2.7а).
+# for the coming week are set. The CB buys weekly (ADR-0004).
 # var:zz_ef_f_mt_<what>_<metal>: units this week (cb_in, cb_out, bank_in, pop_in, buyback); var:zz_ef_cb_stock_acc
 # keeps the CB's change for its card (UI.11).
 zz_ef_metal_week_step = {
@@ -355,12 +355,12 @@ zz_ef_metal_week_step = {
 	# what was bought / sold this week
 	# the CB's and the banks' input (goods) once each: the pops' part below is the states' consumption less these two
 	# (= zz_ef_pop_<metal>_goods, with the same floor at 0)
-	# the Banks' input is the banks', the authority's and the treasury's (its hoard, Д.R4а.13): split by last week's shares
+	# the Banks' input is the banks', the authority's and the treasury's (its hoard, ADR-0171): split by last week's shares
 	if = { limit = { NOT = { has_variable = zz_ef_mt_cb_share_g } } set_variable = { name = zz_ef_mt_cb_share_g value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_mt_cb_share_s } } set_variable = { name = zz_ef_mt_cb_share_s value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_mt_tr_share_g } } set_variable = { name = zz_ef_mt_tr_share_g value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_mt_tr_share_s } } set_variable = { name = zz_ef_mt_tr_share_s value = 0 } }
-	# what the market really sold of the buildings' orders (Д.R4б.16)
+	# what the market really sold of the buildings' orders (ADR-0188)
 	set_variable = { name = zz_ef_t_fill_g value = zz_ef_metal_fill_gold }
 	set_variable = { name = zz_ef_t_fill_s value = zz_ef_metal_fill_silver }
 	set_variable = { name = zz_ef_t_bank_in_g value = { value = zz_ef_bank_in_gold_goods multiply = var:zz_ef_t_fill_g } }
@@ -487,7 +487,7 @@ zz_ef_metal_week_step = {
 	zz_ef_wm_add = { KEY = sell_gold VALUE = var:zz_ef_f_mt_cb_out_g }
 	zz_ef_wm_add = { KEY = sell_silver VALUE = var:zz_ef_f_mt_cb_out_s }
 	# the Banks paid for the authority's metal: paid back into the pool, the banks' capital (the CB's issue). Its sales
-	# (Д.R4б.26): the revenue stays in the Banks' cash -- outside M1 / M2, money taken out of circulation; the pool and
+	# (ADR-0201): the revenue stays in the Banks' cash -- outside M1 / M2, money taken out of circulation; the pool and
 	# the capital do not pay it (a CB that keeps selling would take them below 0)
 	set_variable = { name = zz_ef_f_cb_metal_pay value = { value = zz_ef_cb_metal_net_cost min = 0 } }
 	zz_ef_eng_add_pool = { V = var:zz_ef_f_cb_metal_pay }
@@ -547,7 +547,7 @@ zz_ef_metal_week_step = {
 	change_variable = { name = zz_ef_cb_stock_acc subtract = var:zz_ef_cb_stock_before }
 	remove_variable = zz_ef_cb_stock_before
 
-	# the banks became the authority (a metal standard without a CB, Д.R4а.11): the authority's metal is theirs -- before
+	# the banks became the authority (a metal standard without a CB, ADR-0169): the authority's metal is theirs -- before
 	# the snapshot, so not a known move
 	if = {
 		limit = {
@@ -568,13 +568,13 @@ zz_ef_metal_week_step = {
 	# the snapshot after this week's own moves
 	set_variable = { name = zz_ef_mt_prev_g value = gold_state_native_for_stockpile }
 	set_variable = { name = zz_ef_mt_prev_s value = silver_state_native_for_stockpile }
-	# the authority's base: by its standard x the CB's size, while the country has its CB (Д.R9б.1)
+	# the authority's base: by its standard x the CB's size, while the country has its CB (ADR-0251)
 	if = {
 		limit = { has_modifier = has_central_bank }
 		set_variable = { name = zz_ef_cb_base_g value = zz_ef_cb_bldg_base_gold_goods }
 		set_variable = { name = zz_ef_cb_base_s value = zz_ef_cb_bldg_base_silver_goods }
 	}
-	# a CB without Banks: the state puts up a level in the capital (Д.R4а.9) -- after its market's banks are seeded
+	# a CB without Banks: the state puts up a level in the capital (ADR-0167) -- after its market's banks are seeded
 	# (ld_bank_seed.txt, the market owner's first month)
 	if = {
 		limit = {
@@ -622,7 +622,7 @@ zz_ef_metal_week_step = {
 			change_variable = { name = zz_ef_mt_cb_sell divide = zz_ef_gold_units_per_good }
 		}
 	}
-	# the modifiers for the coming week; the orders' scale by the market (Д.R4б.27)
+	# the modifiers for the coming week; the orders' scale by the market (ADR-0202)
 	set_variable = { name = zz_ef_mt_k_g value = zz_ef_mt_k_g_next }
 	set_variable = { name = zz_ef_mt_k_s value = zz_ef_mt_k_s_next }
 	set_variable = { name = zz_ef_mt_bank_levels value = zz_ef_bank_levels }
@@ -719,7 +719,7 @@ zz_ef_metal_reconcile = {
 		change_variable = { name = zz_ef_f_mt_oth_g subtract = var:zz_ef_mt_prev_g }
 		set_variable = { name = zz_ef_f_mt_oth_s value = silver_state_native_for_stockpile }
 		change_variable = { name = zz_ef_f_mt_oth_s subtract = var:zz_ef_mt_prev_s }
-		# the clearing at the last receiver, each metal as it moved (Д.R8в.28)
+		# the clearing at the last receiver, each metal as it moved (ADR-0163)
 		if = {
 			limit = { has_variable = zz_ef_f_clr_hume_g }
 			change_variable = { name = zz_ef_f_mt_oth_g subtract = var:zz_ef_f_clr_hume_g }

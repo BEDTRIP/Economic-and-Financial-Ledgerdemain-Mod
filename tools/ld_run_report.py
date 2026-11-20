@@ -32,7 +32,7 @@ TOP = 12                             # countries with monthly series (by GDP at 
 # the unexplained remainders a week (EFO, EFR): key -> what account
 REST_KEYS = {'b_rest': 'касса предприятий', 'pool_rest': 'банки и пул', 'abr_rest': 'заграница', 'tr_rest': 'казна',
              'cbm_rest': 'ЦБ', 'pop_rest': 'наличные населения', 'dep_rest': 'вклады населения'}
-# the engine's market gap -- a line of the business cash's card (Д.R4б.21), not a remainder: EFR leak
+# the engine's market gap -- a line of the business cash's card (ADR-0197), not a remainder: EFR leak
 # words that name a form of state, not the country: not a stem to join a revolution's country by
 GENERIC = {'респу', 'корол', 'импер', 'восст', 'радик', 'народ', 'социа', 'федер', 'конфе', 'княже', 'герцо', 'султа',
            'ханст', 'держа', 'госуд', 'компа', 'терри', 'колон', 'прови', 'союзн', 'объед', 'соеди', 'демок', 'совет',

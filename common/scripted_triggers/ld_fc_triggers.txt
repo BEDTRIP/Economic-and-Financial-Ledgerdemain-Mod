@@ -1,4 +1,4 @@
-﻿# The exchange of a country (R8б.4, Д.R8.7): one per country -- the financial centre in the state of
+﻿# The exchange of a country (R8б.4, ADR-0067): one per country -- the financial centre in the state of
 # var:zz_ef_fc_state (set at the start for the history's centres, by the journal «Учреждение биржи» for a new one;
 # scripted_effects/ld_fc_types.txt, ld_fc.txt). A centre in any other state (a conquered one) is no exchange of its owner.
 
@@ -24,7 +24,7 @@ zz_ef_has_exchange = {
 	}
 }
 
-# Country scope: a new exchange can be founded (the journal «Учреждение биржи», Д.R8б.1): the technology, category A, a
+# Country scope: a new exchange can be founded (the journal «Учреждение биржи», ADR-0089): the technology, category A, a
 # monetary system of its own, banks of zz_ef_fc_bank_levels_min levels at least.
 zz_ef_fc_can_found = {
 	NOT = { zz_ef_has_exchange = yes }
@@ -34,7 +34,7 @@ zz_ef_fc_can_found = {
 	zz_ef_bank_levels >= zz_ef_fc_bank_levels_min
 }
 
-# Country scope (the buyer), D -- the debtor: a claim on D bears no surcharge (Д.R8б.18) -- one's own, an overlord and its
+# Country scope (the buyer), D -- the debtor: a claim on D bears no surcharge (ADR-0101) -- one's own, an overlord and its
 # subject, one market, the treaty of foreign investment rights.
 zz_ef_xch_free_with = {
 	OR = {
@@ -45,7 +45,7 @@ zz_ef_xch_free_with = {
 		has_treaty_foreign_investment_rights_with = { TARGET = $D$ }
 	}
 }
-# Country scope: no capital in or out (Д.R8б.18) -- isolationism of the buyer or of the debtor (scope:zz_ef_xch_d).
+# Country scope: no capital in or out (ADR-0101) -- isolationism of the buyer or of the debtor (scope:zz_ef_xch_d).
 zz_ef_xch_banned = {
 	OR = {
 		has_law_or_variant = law_type:law_isolationism
@@ -54,7 +54,7 @@ zz_ef_xch_banned = {
 }
 
 # COUNTRY scope (scope:zz_ef_xch_c), after zz_ef_xch_strong_bloc_find: a bloc of the most influence on the country among
-# the blocs with influence whose leader has an exchange was found (Д.R8в.22)
+# the blocs with influence whose leader has an exchange was found (ADR-0157)
 zz_ef_xch_strong_bloc = {
 	exists = scope:zz_ef_xch_b
 	has_variable = zz_ef_xch_blev
@@ -69,7 +69,7 @@ zz_ef_xch_bloc_has_influence = {
 		}
 	}
 }
-# COUNTRY scope: its exchange's building stands in the exchange's state (Д.R9в.1, buildings/ld_exchange.txt)
+# COUNTRY scope: its exchange's building stands in the exchange's state (ADR-0279, buildings/ld_exchange.txt)
 zz_ef_xb_has = {
 	has_variable = zz_ef_fc_state
 	exists = var:zz_ef_fc_state

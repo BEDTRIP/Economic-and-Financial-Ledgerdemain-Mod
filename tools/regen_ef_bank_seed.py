@@ -145,7 +145,7 @@ BANKS = [
     "company_baring_brothers",
 ]
 
-# Д.R9б.6, Д.R4а.10: the central banks among the bank companies -- the country's CB company is the first of these it
+# ADR-0257, ADR-0168: the central banks among the bank companies -- the country's CB company is the first of these it
 # has; a country with none of them -- its first bank company in BANKS' order (принято ночью, проверить)
 CB_COMPANIES = [
     "company_BankofEngland", "company_BanqueDeFrance", "company_OesterreichischeNationalbank",
@@ -158,15 +158,15 @@ CB_COMPANIES = [
     "company_BancoNacionalDelParaguay", "company_BankMelliIran", "company_DaQingBank", "company_ImperialBankofIndia",
     "company_bankofgreec", "company_BanqueEgyptienne", "company_BanqueImperialeOttomane", "company_BancoEstado",
 ]
-# a bank company's own "Bank" at the start (Д.R9б.6): levels, in a state where no other "Bank" stands
+# a bank company's own "Bank" at the start (ADR-0257): levels, in a state where no other "Bank" stands
 COMPANY_LEVELS = 5
-# a bank company's presence abroad at the start (Д.R9а.5): its "Bank" levels in another country's state -- the company,
+# a bank company's presence abroad at the start (ADR-0262): its "Bank" levels in another country's state -- the company,
 # its country, the states (country, state region); in the capital of a country with its own CB company both own the
 # one "Bank" (create_building on a standing building adds no levels)
 PRESENCE = [
     ("company_Rothschild_Bank_gbr", "GBR", [("FRA", "STATE_ILE_DE_FRANCE"), ("AUS", "STATE_AUSTRIA"),
                                             ("FRM", "STATE_HESSE"), ("SIC", "STATE_CAMPANIA")]),
-    # the overseas banks (Д.R9а.6): companies of Britain, their "Bank" only in the country of work
+    # the overseas banks (ADR-0263): companies of Britain, their "Bank" only in the country of work
     ("company_ImperialBankofPersia", "GBR", [("PER", "STATE_IRAKAJEMI")]),
     ("company_OttomanBank", "GBR", [("TUR", "STATE_EASTERN_THRACE")]),
     ("company_bancodelondresmexico", "GBR", [("MEX", "STATE_MEXICO")]),
@@ -174,7 +174,7 @@ PRESENCE = [
     ("company_RoyalBankofCanada", "GBR", [("ONT", "STATE_ONTARIO")]),
     ("company_ColonialBankOfAustralia", "GBR", [("NSW", "STATE_NEW_SOUTH_WALES")]),
 ]
-# the companies with no "Bank" of their own at home -- only the presence ones (Д.R9а.6)
+# the companies with no "Bank" of their own at home -- only the presence ones (ADR-0263)
 OVERSEAS = {co for co, _, _ in PRESENCE[1:]}
 
 SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26, 30, 35, 40, 50, 60, 70, 80, 100, 120, 150, 200]
@@ -267,7 +267,7 @@ zz_ef_bank_seed_step = {
 		}
 		set_variable = { name = zz_ef_bank_w value = 0 }
 		# the states where a bank company's own "Bank" stands are left out: create_building on a standing building adds
-		# no levels (Д.R9б.6)
+		# no levels (ADR-0257)
 		every_country = {
 			limit = { exists = market market.owner = scope:zz_ef_bank_m }
 			every_scope_state = {
@@ -358,14 +358,14 @@ zz_ef_bank_seed_state = {
 
 
 def company_seed(keys: list[str]) -> str:
-    """Д.R9б.6 (Д.R4а.10): at the start (history, after the companies are added) every bank company of the country
+    """ADR-0257 (ADR-0168): at the start (history, after the companies are added) every bank company of the country
     gets its own "Bank" -- COMPANY_LEVELS levels in a state where no other "Bank" stands: the CB company
     (var:zz_ef_cb_co) in the capital, the others in a random incorporated state. A company lives only while it owns
     levels; E&F gave each one level in a random state, and a second company there got none (create_building on a
     standing building adds no levels), so most of them were gone at the start."""
     cbs = [k for k in CB_COMPANIES if k in keys]
     o = ["""### COUNTRY scope, history (history/buildings/00_ef_building.txt, after the companies): the bank companies' own
-### "Banks" (Д.R9б.6) and the CB company var:zz_ef_cb_co (Д.R4а.10), its "Bank"'s state var:zz_ef_cb_bank_state.
+### "Banks" (ADR-0257) and the CB company var:zz_ef_cb_co (ADR-0168), its "Bank"'s state var:zz_ef_cb_bank_state.
 zz_ef_bank_company_seed = {
 	save_scope_as = zz_ef_bkc_o
 """]
@@ -397,7 +397,7 @@ zz_ef_bank_company_seed = {
 """)
     for co, tag, states in PRESENCE:
         for t, st in states:
-            o.append(f"""\t# presence (Д.R9а.5): {co} of {tag} in {st}, if no "Bank" of the country took it already
+            o.append(f"""\t# presence (ADR-0262): {co} of {tag} in {st}, if no "Bank" of the country took it already
 \tif = {{
 \t\tlimit = {{
 \t\t\tthis = c:{t}
@@ -506,13 +506,13 @@ def owned_ladder(lo: int, hi: int, ind: str) -> str:
 
 
 def presence_books() -> str:
-    """Д.R9а.2 (R9а.4): the local book of a company present abroad (PRESENCE) -- a subject of the host's banks, its
+    """ADR-0259 (R9а.4): the local book of a company present abroad (PRESENCE) -- a subject of the host's banks, its
     levels the host's "Bank" levels its country owns (one company per country and host: the trigger sees countries,
     not companies)."""
     pairs = [(co, tag, t) for co, tag, states in PRESENCE for t, _ in states]
     assert len({(tag, t) for _, tag, t in pairs}) == len(pairs), "two companies of one country in one host"
     o = ["""### COUNTRY scope, the host (zz_ef_bk_subj_step, scope:zz_ef_bk_c): the local books of the companies present here
-### (PRESENCE, Д.R9а.2) -- zz_ef_bk_local_book with the company as scope:zz_ef_bk_x.
+### (PRESENCE, ADR-0259) -- zz_ef_bk_local_book with the company as scope:zz_ef_bk_x.
 zz_ef_bk_presence_step = {
 """]
     for co, tag, t in pairs:

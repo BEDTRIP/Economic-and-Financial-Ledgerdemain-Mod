@@ -12,7 +12,7 @@ zz_ef_metal_heir_world = {
 		limit = { is_country_alive = no }
 		save_scope_as = zz_ef_mh_dead
 		# the gone country and, next line, its heir (the sandbox script sits down as the heir when the player's country is
-		# gone, Д.R4б.34)
+		# gone, ADR-0209)
 		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|gone|tag [THIS.GetCountry.GetTagName]" }
 		# the heir -- not a decentralized nation: the world's line does not see its accounts; none -- it waits (counted
 		# with the world as a gone one's)
@@ -60,10 +60,10 @@ zz_ef_metal_heir_world = {
 						}
 						zz_ef_metal_heir_take = { V = am_gold }
 						zz_ef_metal_heir_take = { V = am_silver }
-						# the treasury's hoard (Д.R4а.13)
+						# the treasury's hoard (ADR-0171)
 						zz_ef_metal_heir_take = { V = trm_gold }
 						zz_ef_metal_heir_take = { V = trm_silver }
-						# its claims and the claims on its money (Д.R4а.8, ld_claims.txt)
+						# its claims and the claims on its money (ADR-0154, ld_claims.txt)
 						zz_ef_rq_heir_take = yes
 						if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|metal_heir|pop_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_popm_gold')|0]|pop_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_popm_silver')|0]|bank_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bankm_gold')|0]|bank_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bankm_silver')|0]" }
 					}

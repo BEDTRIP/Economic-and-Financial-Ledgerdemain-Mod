@@ -7,22 +7,22 @@ zz_ef_bank_book_v = {
 	add = zz_ef_ledger_deposits_v
 	add = zz_ef_fd_dep_v
 	add = zz_ef_nr_dep_v
-	# (Д.R4б.31) the register's change the pool gets only at our step
+	# (ADR-0206) the register's change the pool gets only at our step
 	subtract = zz_ef_nr_dep_pending_v
 	if = { limit = { has_variable = zz_ef_bank_cb_debt } add = var:zz_ef_bank_cb_debt }
 	if = { limit = { has_variable = zz_ef_bank_gov_dep } add = var:zz_ef_bank_gov_dep }
-	# (Д.R4б.33) the companies' deposits -- the engine's burnt money returned (ld_leak_back.txt)
+	# (ADR-0208) the companies' deposits -- the engine's burnt money returned (ld_leak_back.txt)
 	if = { limit = { has_variable = zz_ef_comp_dep } add = var:zz_ef_comp_dep }
 	if = { limit = { has_variable = zz_ef_bank_capital } add = var:zz_ef_bank_capital }
 	if = { limit = { has_variable = zz_ef_cc_debt } subtract = var:zz_ef_cc_debt }
 	if = { limit = { has_variable = zz_ef_bc_debt } subtract = var:zz_ef_bc_debt }
-	# (Д.R2.7) the banks' parts of foreign bonds (E&F's ai_privat_bank_bond_value_N) -- their asset
+	# (ADR-0044) the banks' parts of foreign bonds (E&F's ai_privat_bank_bond_value_N) -- their asset
 	subtract = zz_ef_bank_bonds
-	# (Д.R5.2) the engine's debt at home -- the banks' loan to the government (ld_gov_loan.txt)
+	# (ADR-0194) the engine's debt at home -- the banks' loan to the government (ld_gov_loan.txt)
 	subtract = zz_ef_bank_gov_loan_v
-	# (Д.R4а.12) the fund's shares and the foreign money the banks bought -- their asset at its value
+	# (ADR-0170) the fund's shares and the foreign money the banks bought -- their asset at its value
 	if = { limit = { has_variable = zz_ef_bank_inv } subtract = var:zz_ef_bank_inv }
-	# (Д.R4б.23) the state's building levels the banks bought (privatization) -- their asset at the price paid
+	# (ADR-0199) the state's building levels the banks bought (privatization) -- their asset at the price paid
 	if = { limit = { has_variable = zz_ef_bank_priv } subtract = var:zz_ef_bank_priv }
 }
 zz_ef_ledger_deposits_v = {
@@ -96,7 +96,7 @@ zz_ef_lvl_is_nat_v = {
 		value = 1
 	}
 }
-# 1 if our pool paid the state's levels sold this step: its multiple is the treasury's, the other sign (Д.R4б.23)
+# 1 if our pool paid the state's levels sold this step: its multiple is the treasury's, the other sign (ADR-0199)
 zz_ef_lvl_priv_own_v = {
 	value = 0
 	if = {
@@ -111,7 +111,7 @@ zz_ef_lvl_pmult_tr_sum_v = {
 	value = var:zz_ef_t_pmult
 	add = var:zz_ef_f_lvl_buy_tr
 }
-# Д.R4б.25: a step's fall of the pool's part (var:zz_ef_t_lvl < 0) taken as the levels grown's price, at most their
+# ADR-0200: a step's fall of the pool's part (var:zz_ef_t_lvl < 0) taken as the levels grown's price, at most their
 # count x zz_ef_lvl_price_max (a level costs 45-65K in Britain, multiples up to 200K)
 zz_ef_lvl_price_max = 250000
 # (min = a lower bound: the fall, but not below the levels' price; the levels grown -- the larger count, at least 1)
@@ -188,7 +188,7 @@ zz_ef_at_war_v = {
 }
 # a fall of the treasury part this big (or bigger) is checked against the civil wars' new countries (zz_ef_cw_tr)
 zz_ef_cw_tr_min_neg = -10000
-# the price of levels bought from private owners paid to them this step / in the window just closed (Д.R6.1)
+# the price of levels bought from private owners paid to them this step / in the window just closed (ADR-0219)
 zz_ef_v_f_lvl_post = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_f_lvl_post } value = var:zz_ef_f_lvl_post }

@@ -1,4 +1,4 @@
-"""Who owns the levels of the "Bank" building (building_zz_ef_bank) by country, from a text save (форк, R4б, Д.R4б.1).
+"""Who owns the levels of the "Bank" building (building_zz_ef_bank) by country, from a text save (форк, R4б, ADR-0173).
 
 Usage:  py tools/ld_save_banks.py <save> [--top N] [--json out.json]
 
@@ -6,7 +6,7 @@ For each country (owner of the building's state): levels of building_zz_ef_bank 
 every company separately (its company type; bank companies — company types that list building_zz_ef_bank), manor
 (aristocrats), findist (capitalists outside companies), foreign (any owner from another country), self, other.
 Prints per country: total levels, gov, companies (n and levels), private (manor + findist + self + other + foreign),
-and the list of companies. A subject-bank of the fork (Д.R4б.1) = every company with levels, "госбанки" = gov,
+and the list of companies. A subject-bank of the fork (ADR-0173) = every company with levels, "госбанки" = gov,
 "частные банкиры" = the rest.
 """
 import collections

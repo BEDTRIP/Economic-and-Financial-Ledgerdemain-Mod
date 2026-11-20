@@ -1,4 +1,4 @@
-"""Weekly jumps of a country's «прочее» and the accounts that moved that week (форк, R4б, Д.R4б.32).
+"""Weekly jumps of a country's «прочее» and the accounts that moved that week (форк, R4б, ADR-0207).
 
 Usage:  py tools/ld_jump_explain.py <run>/eflog.txt [--jump 300000] [--top 40]
 

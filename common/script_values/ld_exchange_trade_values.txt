@@ -1,33 +1,33 @@
 ﻿# The exchange's trading (scripted_effects/ld_exchange_trade.txt; понятия «Биржа», «Решение держателя»).
 
-# The price grid of the book (Д.R8б.19): a step is this share of the fair price, steps 1..zz_ef_xq_top, the fair price --
+# The price grid of the book (ADR-0106): a step is this share of the fair price, steps 1..zz_ef_xq_top, the fair price --
 # step zz_ef_xq_mid (the book's maps -- scripted_effects/ld_exchange_book.txt, generated)
 zz_ef_xq_w = 0.005
 zz_ef_xq_mid = 5
 zz_ef_xq_top = 9
-# a position under this share of the holder's portfolio is offered at the lowest step -- it goes first (Д.R8б.22)
+# a position under this share of the holder's portfolio is offered at the lowest step -- it goes first (ADR-0109)
 zz_ef_xch_small_share = 0.01
 # a holder's buying budget of a week, a share of its free money: the CB -- of its metal in money, the banks -- of their
 # capital (for money, bonds and shares each), the pops -- of their deposits; the banks and the pops -- at most this
-# share of the pool; the banks -- at most this share of the pool's free money for each of the three kinds (Д.R9.9,
+# share of the pool; the banks -- at most this share of the pool's free money for each of the three kinds (ADR-0248,
 # zz_ef_pool_free; a third each -- принято ночью)
 zz_ef_xch_buy_share_cb = 0.01
 zz_ef_xch_buy_share_bk = 0.01
 zz_ef_xch_buy_share_pp = 0.005
 zz_ef_xch_buy_pool_cap = 0.1
 zz_ef_xch_bk_free_share = 0.33
-# the share of the banks' loan to our government (our own bonds) they offer on the exchange a week (Д.R6.6; принято
+# the share of the banks' loan to our government (our own bonds) they offer on the exchange a week (ADR-0224; принято
 # ночью)
 zz_ef_xch_ob_share = 0.01
-# the cost of leaving a claim (Д.R8б.20): a round trip of the exchange's fee, x this for a debtor of another metal group
-# (Д.R8б.15), less up to this share for the trade with the debtor (Д.R8.3) and this share for the depth of its market
+# the cost of leaving a claim (ADR-0107): a round trip of the exchange's fee, x this for a debtor of another metal group
+# (ADR-0098), less up to this share for the trade with the debtor (ADR-0063) and this share for the depth of its market
 zz_ef_xch_exit_metal_mult = 2
 zz_ef_xch_exit_trade_cut = 0.5
 zz_ef_xch_exit_depth_cut = 0.5
 
-# The asset's market multiplier (Д.R8б.33): one per debtor and kind in the world (var:zz_ef_xmul_m / _b), moved weekly
+# The asset's market multiplier (ADR-0120): one per debtor and kind in the world (var:zz_ef_xmul_m / _b), moved weekly
 # by the unfilled demand or supply of its books against the depth of its market (zz_ef_xch_mul_move); money's -- inside
-# the money's rate (zz_ef_value_to_parity_own), a convertible one between its currency points (Д.R8б.34)
+# the money's rate (zz_ef_value_to_parity_own), a convertible one between its currency points (ADR-0121)
 zz_ef_xmul_step = 0.01
 zz_ef_xmul_lo = 0.5
 zz_ef_xmul_hi = 2
@@ -46,7 +46,7 @@ zz_ef_xch_point_v = {
 		value = var:zz_ef_xch.var:zz_ef_xch_fee_m
 	}
 }
-# Debtor scope: its currency points in steps of the book from the fair price (Д.R8б.34) -- a convertible money of a
+# Debtor scope: its currency points in steps of the book from the fair price (ADR-0121) -- a convertible money of a
 # country with a CB; 0 -- none
 zz_ef_xch_point_steps_v = {
 	value = 0
@@ -191,7 +191,7 @@ zz_ef_xch_trade_share_e_v = {
 		min = 0
 	}
 }
-# a non-resident's fee on top (Д.R8б.35): the exchange's fee again, less up to this share for the trade with the
+# a non-resident's fee on top (ADR-0122): the exchange's fee again, less up to this share for the trade with the
 # exchange's country
 zz_ef_xch_nonres_trade_cut = 0.5
 zz_ef_xch_nonres_v = {
@@ -204,7 +204,7 @@ zz_ef_xch_nonres_v = {
 		multiply = zz_ef_xch_fee_e_v
 	}
 }
-# the costs of buying a share of the price: the exchange's fee, the trade policy's surcharge (Д.R8б.18), a
+# the costs of buying a share of the price: the exchange's fee, the trade policy's surcharge (ADR-0101), a
 # non-resident's fee
 zz_ef_xch_fee_buy_v = {
 	value = zz_ef_xch_fee_e_v
@@ -292,7 +292,7 @@ zz_ef_xo_small_lim_v = {
 	multiply = zz_ef_xch_small_share
 }
 # the week's budgets, in the holder's money
-# the treasury's buyback of its own bonds (Д.R8б.37): a share of the treasury's money a week, while the money is over 0,
+# the treasury's buyback of its own bonds (ADR-0124): a share of the treasury's money a week, while the money is over 0,
 # the debt is there and its bonds stand below the principal
 zz_ef_xch_buy_share_tr = 0.01
 zz_ef_xch_budget_tr = {
@@ -418,9 +418,9 @@ zz_ef_xk_n_s_v = {
 	if = { limit = { has_variable = zz_ef_xk_n_s } value = var:zz_ef_xk_n_s }
 }
 
-# ---- the exchange's month (Д.R4б.11): the exchanges compared by what goes through them, no points ----
+# ---- the exchange's month (ADR-0183): the exchanges compared by what goes through them, no points ----
 # Debtor scope: gold a unit of its claim K at the market (zz_ef_xk_gold_<K>_v) and at the base -- without the
-# exchange's multipliers of its money and bonds (Д.R8б.33), the worth before the demand; a fund's share -- its NAV
+# exchange's multipliers of its money and bonds (ADR-0120), the worth before the demand; a fund's share -- its NAV
 zz_ef_xk_mul_m_safe_v = {
 	value = zz_ef_xmul_m_v
 	min = 0.01
@@ -529,7 +529,7 @@ zz_ef_xw_auction_v = {
 	value = 0
 	if = { limit = { has_global_variable = zz_ef_xw_auction } value = global_var:zz_ef_xw_auction }
 }
-# the issuers' CBs at their currency points: bought / sold their money, in gold (Д.R8б.34)
+# the issuers' CBs at their currency points: bought / sold their money, in gold (ADR-0121)
 zz_ef_xw_cb_buy_v = {
 	value = 0
 	if = { limit = { has_global_variable = zz_ef_xw_cb_buy } value = global_var:zz_ef_xw_cb_buy }
@@ -538,18 +538,18 @@ zz_ef_xw_cb_sell_v = {
 	value = 0
 	if = { limit = { has_global_variable = zz_ef_xw_cb_sell } value = global_var:zz_ef_xw_cb_sell }
 }
-# matched between the exchanges by the funds, in gold (Д.R8б.36)
+# matched between the exchanges by the funds, in gold (ADR-0123)
 zz_ef_xw_cross_v = {
 	value = 0
 	if = { limit = { has_global_variable = zz_ef_xw_cross } value = global_var:zz_ef_xw_cross }
 }
-# matched between the linked exchanges first, in gold (Д.R9а.9)
+# matched between the linked exchanges first, in gold (ADR-0266)
 zz_ef_xw_link_v = {
 	value = 0
 	if = { limit = { has_global_variable = zz_ef_xw_link } value = global_var:zz_ef_xw_link }
 }
 zz_ef_xl_h_v = { value = var:zz_ef_xl_h }
-# COUNTRY scope (a company's): the integration of its books (Д.R9а.9, принято ночью) -- the share of the company's
+# COUNTRY scope (a company's): the integration of its books (ADR-0266, принято ночью) -- the share of the company's
 # capital a week's link between its exchanges carries: zz_ef_xl_integ_base, with the electric telegraph --
 # zz_ef_xl_integ_telegraph
 zz_ef_xl_integ_base = 0.5
@@ -608,7 +608,7 @@ zz_ef_xw_mut_share_v = {
 		divide = zz_ef_xw_fx_v
 	}
 }
-# The arbitrage of bimetallism (zz_ef_xch_bimet_arb; Д.R8.10): the gap -- (the world's gold in silver - the legal) / the
+# The arbitrage of bimetallism (zz_ef_xch_bimet_arb; ADR-0070): the gap -- (the world's gold in silver - the legal) / the
 # world's, + silver overvalued by the law; the net gain after the exchange's fee on both legs; the week's share of the
 # CB's undervalued metal per unit of the net gain, at most the cap
 zz_ef_xch_arb_speed = 0.5

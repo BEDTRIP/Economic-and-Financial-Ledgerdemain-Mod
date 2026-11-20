@@ -1,4 +1,4 @@
-﻿# The register of claims (R8б.1, Д.R8.8, Д.R8.9; понятия «Требование», «Словарь требований»): «D owes the holder».
+﻿# The register of claims (R8б.1, ADR-0068, ADR-0069; понятия «Требование», «Словарь требований»): «D owes the holder».
 # A holder keeps a variable map per kind of claim, key -- the debtor country, value -- the amount in the debtor's money;
 # no slots, no limit on the debtors. The debtor keeps the total of each kind held abroad (var:zz_ef_rq_out_<kind>), so
 # «who holds our money» is one variable, not a pass over the world.
@@ -8,7 +8,7 @@
 #   zz_ef_rq_tr_b / zz_ef_rq_bk_b      b      the treasury / the banks: bonds (own and foreign)
 #   zz_ef_rq_pp_b / zz_ef_rq_cb_b      b      the pops / the CB: bonds
 #   zz_ef_rq_pp_f / zz_ef_rq_bk_f      f      the pops / the banks: shares of the investment fund (the debtor -- its country)
-#   zz_ef_rq_co_f                      f      a country's special fund companies: shares of the fund (Д.R9а.10)
+#   zz_ef_rq_co_f                      f      a country's special fund companies: shares of the fund (ADR-0267)
 #   zz_ef_rq_fd_m / zz_ef_rq_fd_b      m, b   the investment fund of the country's exchange: its stock (ld_investment_fund.txt)
 #   zz_ef_rq_pp_s / zz_ef_rq_bk_s      s      the pops / the banks: shares (the debtor -- a company; ld_company_shares.txt)
 #   zz_ef_rq_co_s                      s      a country's companies: their shares not sold yet (the IPO)
@@ -78,7 +78,7 @@ zz_ef_rq_hook_m = { if = { limit = { always = no } $D$ = { set_variable = { name
 zz_ef_rq_hook_b = { if = { limit = { always = no } $D$ = { set_variable = { name = zz_ef_rq_hk_$H$ value = 0 } } } }
 zz_ef_rq_hook_f = { if = { limit = { always = no } $D$ = { set_variable = { name = zz_ef_rq_hk_$H$ value = 0 } } } }
 
-# Д.R4а.8: a gone country's claims and the claims on it go to its heir (zz_ef_metal_heir_world, ld_subject_metal.txt).
+# ADR-0154: a gone country's claims and the claims on it go to its heir (zz_ef_metal_heir_world, ld_subject_metal.txt).
 # HEIR (country) scope, scope:zz_ef_mh_dead -- the gone country. Its holdings of map zz_ef_rq_$H$_$K$ move to the heir's
 # map as they are (each in its debtor's money).
 zz_ef_rq_heir_holdings = {
@@ -204,7 +204,7 @@ zz_ef_rq_keys_take = {
 }
 
 # HOLDER scope: the value of MAP in gold into var:zz_ef_rq_gold -- each holding at its debtor's gold a unit
-# (zz_ef_rq_gpm_v); with CONV = yes only the debtors whose money counts in a cover (zz_ef_rq_conv_v, Д.R8а.5).
+# (zz_ef_rq_gpm_v); with CONV = yes only the debtors whose money counts in a cover (zz_ef_rq_conv_v, ADR-0075).
 zz_ef_rq_value_gold = {
 	set_variable = { name = zz_ef_rq_gold value = 0 }
 	save_temporary_scope_as = zz_ef_rq_hd
@@ -269,7 +269,7 @@ zz_ef_rq_crisis_resell = {
 			is_key_in_variable_map = { name = zz_ef_rq_cb_m target = scope:target_country }
 		}
 		save_scope_as = seller_root
-		# both monetary authorities hold metal on their country's accounts (Д.R4а.2)
+		# both monetary authorities hold metal on their country's accounts (ADR-0148)
 		if = {
 			limit = {
 				zz_ef_am_holder = yes

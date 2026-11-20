@@ -10,7 +10,7 @@ that sets a method, activate_production_method, takes the building type as a lit
 so the switch is a dispatcher over the company types: building scope ->
     zz_ef_listing_go_public  -- pm_company_headquarter_publicly_traded (EF.22)
     zz_ef_listing_go_private -- pm_company_headquarter_privately_owned (vanilla)
-    zz_ef_listing_mark       -- the headquarters' company marked listed / not (S = public | private; Д.R6.10)
+    zz_ef_listing_mark       -- the headquarters' company marked listed / not (S = public | private; ADR-0228)
     zz_ef_listing_go_cb_state -- pm_company_headquarter_ld_cb_state (a state CB's company, R9б.14)
     zz_ef_listing_cb_check   -- local_var:zz_lst_cb = 1 if the headquarters' company is the owner's CB company
 in the building's state. Only the companies the method is for (category capitalist_owned, the default when a company
@@ -107,7 +107,7 @@ def dispatcher(name: str, pm: str, keys: list[str]) -> str:
 
 def marker(keys: list[str]) -> str:
     """BUILDING scope (a headquarters), S = public | private: its company (company_<key> of the building's owner) is
-    marked listed or not (zz_ef_co_go_public / _private, ld_company_shares.txt; Д.R6.10)."""
+    marked listed or not (zz_ef_co_go_public / _private, ld_company_shares.txt; ADR-0228)."""
     out = ["zz_ef_listing_mark = {\n"]
     for i, k in enumerate(keys):
         kw = "if" if i == 0 else "else_if"

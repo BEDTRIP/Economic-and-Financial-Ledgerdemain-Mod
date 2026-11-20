@@ -47,7 +47,7 @@ zz_ef_weeks_per_month = 4.333
 zz_ef_money_rate = {
 	value = 0.065
 	# exists = this: history/buildings evaluates this in an empty scope (no variables there); a follower of a currency
-	# union -- its head's (Д.R8в.5)
+	# union -- its head's (ADR-0130)
 	if = {
 		limit = { exists = this }
 		if = {
@@ -190,8 +190,8 @@ zz_ef_pool_need = {
 	}
 	multiply = 13
 }
-# The pool's free money (Д.R9.9, Д.R9б.2; понятие «Банки»): the pool less the banks' need and less the free credit
-# limit within zz_ef_psc_credit_weeks of the new business credit (the private construction's lever, Д.R9.2,
+# The pool's free money (ADR-0248, ADR-0252; понятие «Банки»): the pool less the banks' need and less the free credit
+# limit within zz_ef_psc_credit_weeks of the new business credit (the private construction's lever, ADR-0241,
 # ld_psc_private_allocation.txt) -- what neither construction nor the next quarter's credit needs. The banks' exchange
 # budget (zz_ef_xch_budget_bk) and «госбанки»' payout to the treasury (zz_ef_bk_div_step) come only out of it.
 zz_ef_pool_free = {
@@ -465,9 +465,9 @@ zz_ef_pool_other_week = {
 	subtract = zz_ef_v_w_hume_money
 	# other CBs' deposits put into / drawn out of the pool
 	subtract = zz_ef_v_w_nr_dep
-	# the engine's burnt money returned (Д.R4б.33)
+	# the engine's burnt money returned (ADR-0208)
 	subtract = zz_ef_v_w_leak_back
-	# the price of levels bought from private owners, paid to them (Д.R6.1)
+	# the price of levels bought from private owners, paid to them (ADR-0219)
 	subtract = zz_ef_v_w_lvl_post
 	# the treasury's surplus put into the pool
 	subtract = zz_ef_v_f_tr_pool
@@ -475,14 +475,14 @@ zz_ef_pool_other_week = {
 	subtract = zz_ef_v_f_bl_sold
 	add = zz_ef_v_f_bl_int_out
 	add = zz_ef_v_f_bl_redeem
-	# the banks' loan to the government: a new loan out of the pool, a repayment and the interest into it (Д.R5.2)
+	# the banks' loan to the government: a new loan out of the pool, a repayment and the interest into it (ADR-0194)
 	subtract = zz_ef_v_f_gl_pool
 	# the investment funds' shares and the exchange's claims with abroad -- rows of the pool's card of their own: left in,
 	# the card counted them twice (its «прочее» = minus these flows)
 	add = zz_ef_v_f_fd_out
 	subtract = zz_ef_v_f_fd_in
 	subtract = zz_ef_v_f_xch_pool
-	# the pops' banknotes brought into deposits / deposits drawn as banknotes (Д.R7.3)
+	# the pops' banknotes brought into deposits / deposits drawn as banknotes (ADR-0233)
 	subtract = zz_ef_v_w_cash_dep
 }
 # Unexplained change of M2 this week: the change minus the budget's lines
@@ -515,9 +515,9 @@ zz_ef_leak_week = {
 	subtract = zz_ef_v_w_hume_money
 	# other CBs' deposits in the pool -- abroad's, not pops'
 	subtract = zz_ef_v_w_nr_dep
-	# the burnt money returned to the pool -- ours, not the engine's (Д.R4б.33)
+	# the burnt money returned to the pool -- ours, not the engine's (ADR-0208)
 	subtract = zz_ef_v_w_leak_back
-	# the levels' price paid to their private sellers -- ours (Д.R6.1)
+	# the levels' price paid to their private sellers -- ours (ADR-0219)
 	subtract = zz_ef_v_w_lvl_post
 	# the bond ledger with abroad -- the pool's (out of pool_other now) and the treasury's interest (out
 	# of the treasury's "other"; the parts repaid stay there, as E&F's bond moves)
@@ -528,9 +528,9 @@ zz_ef_leak_week = {
 	# consols' interest and buy-back left M2 for pops' savings by our rule (put there at the step)
 	add = zz_ef_v_f_cons_int
 	add = zz_ef_v_f_cons_buy
-	# a loan to the government the pool could not pay -- the CB's credit to the banks, not the engine's (Д.R5.2)
+	# a loan to the government the pool could not pay -- the CB's credit to the banks, not the engine's (ADR-0194)
 	subtract = zz_ef_v_f_gl_short
-	# the pops' banknotes into the pool and out of it -- ours (Д.R7.3)
+	# the pops' banknotes into the pool and out of it -- ours (ADR-0233)
 	subtract = zz_ef_v_w_cash_dep
 }
 # The treasury's change beyond the week's budget and the CB's profit: E&F's
@@ -578,17 +578,17 @@ zz_ef_tr_other_net = {
 
 # Pops' savings start at their norm (zz_ef_sav_norm, 0.3-0.6 of a year's GDP by the deposit rate, Д2.22): in
 # equilibrium from the first day. Not engine money (pops hold none). Split: deposits out of the pool, the pops' metal,
-# the rest -- banknotes (Д.R8в.25).
+# the rest -- banknotes (ADR-0160).
 zz_ef_pop_start_savings = {
 	value = zz_ef_sav_norm
 	min = 0
 }
-# The pops' start (Д.R7.4, Д.R7.8): the savings' norm = banknotes + deposits + metal. The banknotes -- what the pops
-# want to hold (zz_ef_pop_cash_want_v, Д.R7.3), at most the savings less the metal (zz_ef_popm_start_money,
+# The pops' start (ADR-0234, ADR-0238): the savings' norm = banknotes + deposits + metal. The banknotes -- what the pops
+# want to hold (zz_ef_pop_cash_want_v, ADR-0233), at most the savings less the metal (zz_ef_popm_start_money,
 # ld_metal_accounts_values.txt); the rest -- deposits. Against the deposits in the banks' book: the pool as it is (at
 # most zz_ef_dep_start_pool_share of it -- the rest is the banks' own capital), then the government's debt at home (the
 # banks' asset from the first step, ld_gov_loan.txt), then the start credit to the companies (zz_ef_bc_debt, by their
-# levels, Д.R6.9).
+# levels, ADR-0227).
 zz_ef_pop_start_notes = {
 	value = zz_ef_pop_cash_want_v
 	max = {
@@ -635,7 +635,7 @@ zz_ef_deposit_margin = {
 	multiply = 0.01
 	add = 0.015
 }
-# Д.R4а.7: the deposits earn at most what the banks earn on them -- the loans' interest (consumer credit at zz_ef_cc_rate,
+# ADR-0153: the deposits earn at most what the banks earn on them -- the loans' interest (consumer credit at zz_ef_cc_rate,
 # business credit at the banks' rate zz_ef_bc_rate_v) over the deposits, less zz_ef_deposit_income_margin; the banks' capital does not go under 0 paying it
 zz_ef_deposit_rate = {
 	value = zz_ef_money_rate
@@ -726,9 +726,9 @@ zz_ef_v_w_dep_int = {
 zz_ef_cover_normal = 0.4
 zz_ef_capacity_per_metal = 1
 
-# Д.R8а.5: the CB's reserves in gold -- its gold, its silver at the world price of the month; the foreign currency of
+# ADR-0075: the CB's reserves in gold -- its gold, its silver at the world price of the month; the foreign currency of
 # convertible issuers (var:zz_ef_fx_metal, kept weekly in the standard's metal) -- not on a metal standard (only its own
-# metal covers it), on an exchange one it does (Д.R8а.6). Read by national_capacity (the cover).
+# metal covers it), on an exchange one it does (ADR-0076). Read by national_capacity (the cover).
 zz_ef_reserves_in_gold = {
 	value = gold_state_native_for_stockpile
 	add = silver_state_native_for_stockpile_in_gold
@@ -754,12 +754,12 @@ zz_ef_reserves_in_gold = {
 # metal per unit, var:money_value_target_1) within +-2% while the cover is 25%+ -- notes are
 # redeemed in metal, arbitrage holds the value; the band leans with the cover (+-0.1 x the gap to
 # 40%). Under 25% redemption is suspended and the value = parity x cover / 40%. An exchange standard -- the
-# same (its cover counts the convertible foreign currency, zz_ef_reserves_in_gold; Д.R8а.5, Д.R8а.6). Fiat: E&F's
+# same (its cover counts the convertible foreign currency, zz_ef_reserves_in_gold; ADR-0075, ADR-0076). Fiat: E&F's
 # formula (0.01 -- E&F's own money_value then).
 # !! MAINTENANCE !! Key-level REPLACE_OR_CREATE of E&F's money_value_0
 # (script_values/00_economic_scripted_value.txt:5408).
 zz_ef_value_floor_cover = 0.25
-# 1 if the CB redeems its notes in metal: a standard with metal and the cover 25%+ (Д.R8а.5) -- its currency then
+# 1 if the CB redeems its notes in metal: a standard with metal and the cover 25%+ (ADR-0075) -- its currency then
 # counts in an exchange standard's cover (var:zz_ef_rq_conv of the issuer, zz_ef_cur_par_update)
 zz_ef_convertible_v = {
 	value = 0
@@ -854,7 +854,7 @@ zz_ef_ext_net_week = {
 # Metal cover: the metal at parity against the money in circulation (1 =
 # 100%; 40% at the start, zz_ef_cover_normal).
 # A member of a currency union -- the union's (var:zz_ef_mu_cover, monthly: the metal of all its CBs over the money of
-# all, Д.R8в.5).
+# all, ADR-0130).
 zz_ef_cb_cover = {
 	value = 0
 	if = {
@@ -977,7 +977,7 @@ zz_ef_v_f_cb_rescale = {
 
 
 # ---- EF.48 item 4: consumer credit -------------------------
-# One debt per country (var:zz_ef_cc_debt), every country with the pool (Д.R9.6).
+# One debt per country (var:zz_ef_cc_debt), every country with the pool (ADR-0245).
 # Limit: 4 months of income (GDP / 12 x 4); target = limit x f(rate): 100% at
 # a 2% key rate, 0 at 12%. Net borrowing moves 5% of the gap a week; the debt
 # rolls over in a year (1/52 repaid and re-lent a week). Rate: key + 3 pp (without a CB -- the government's rate
@@ -992,7 +992,7 @@ zz_ef_cc_debt = {
 }
 zz_ef_cc_rate = {
 	value = zz_ef_money_rate
-	# no CB, no key rate: the government's (Д.R9.6), as the monthly step set it
+	# no CB, no key rate: the government's (ADR-0245), as the monthly step set it
 	if = {
 		limit = {
 			NOT = { has_modifier = has_central_bank }
@@ -1021,7 +1021,7 @@ zz_ef_cc_target = {
 	multiply = zz_ef_cc_share
 	# the cover squeezes the consumer credit too (1 at 40%, 0 at 20%)
 	multiply = zz_ef_cb_cover_credit_mult
-	# the marginals get no credit (Д.R7.7, ld_pop_cash_values.txt)
+	# the marginals get no credit (ADR-0237, ld_pop_cash_values.txt)
 	multiply = { value = 1 subtract = zz_ef_marg_v }
 }
 # Rollover of a year's term.
@@ -1170,7 +1170,7 @@ zz_ef_bc_interest = {
 	multiply = zz_ef_bc_rate_v
 	divide = 52
 }
-# the business credit's rate: the banks' loan rates weighted by their business loans (Д.R9.1, var:zz_ef_bk_bc_rate of
+# the business credit's rate: the banks' loan rates weighted by their business loans (ADR-0240, var:zz_ef_bk_bc_rate of
 # the book step, ld_bank_subjects.txt); before it -- the credit rate
 zz_ef_bc_rate_v = {
 	value = zz_ef_cc_rate
@@ -1993,7 +1993,7 @@ zz_ef_agg_m2 = {
 	}
 	# the investment fund's deposit (ld_investment_fund.txt) -- a deposit in the banks, as the pops'
 	add = zz_ef_fd_dep_v
-	# the companies' deposits (Д.R6.7: their accounts and the collector, ld_company_accounts.txt)
+	# the companies' deposits (ADR-0225: their accounts and the collector, ld_company_accounts.txt)
 	add = {
 		value = zz_ef_comp_dep_v
 		min = 0
@@ -2024,7 +2024,7 @@ zz_ef_agg_m2_to_gdp = {
 		divide = gdp
 	}
 }
-# M3 (Д.R9б.11) = M2 + the bonds the public holds: any treasury's bonds of the pops and of the fund of the country's
+# M3 (ADR-0273) = M2 + the bonds the public holds: any treasury's bonds of the pops and of the fund of the country's
 # exchange, and the consols. Not the fund's shares (the fund's money is its deposit, in M2; its bonds are here), shares,
 # nor the banks' and the treasury's paper (their claims -- the account "abroad"). The maps' bonds are parts of the
 # sellers' engine debt, in the engine's money, as M2.
@@ -2462,7 +2462,7 @@ zz_ef_money_median = {
 # min(1, imports / (exports + fees)) of the window before); if they claim less, the importers pay as much
 # (zz_ef_wtr_kp); the fees' part not covered goes off the flow (zz_ef_tfees_cut). From the step's exports / imports
 # (var:zz_ef_f_exp / _imp, zz_ef_trade_step).
-# A market of two countries or more (Д.R8в.1, ld_market_shares.txt): each country -- its shares of the market (monthly),
+# A market of two countries or more (ADR-0102, ld_market_shares.txt): each country -- its shares of the market (monthly),
 # p x X + (p - c) x T - c x M: X / M -- the market's sales / purchases abroad, T -- the turnover inside (var:zz_ef_f_exp_my,
 # _imp_my, _tin, zz_ef_trade_step). The pool's ratios -- of the window before; the clearing settles with the week's own
 # (zz_ef_clr_settle).
@@ -2479,7 +2479,7 @@ zz_ef_trade_net_week = {
 		add = var:zz_ef_f_tin
 	}
 }
-# the country's shares of its market's production / consumption (Д.R8в.1), for the log; 0 alone in its market
+# the country's shares of its market's production / consumption (ADR-0102), for the log; 0 alone in its market
 zz_ef_msh_p_v = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_msh_p } value = var:zz_ef_msh_p }
@@ -2517,7 +2517,7 @@ zz_ef_profit_week = {
 		}
 	}
 }
-# Dividends across the border (Д.R8в.6): the GDP owned here by foreigners (the engine's yearly number from the GUI bridge,
+# Dividends across the border (ADR-0131): the GDP owned here by foreigners (the engine's yearly number from the GUI bridge,
 # var:zz_ef_g_fown) x the yield of the capital here -- the buildings' profit of a year over the GDP (var:zz_ef_div_y,
 # monthly) -- is paid abroad; the GDP our owners hold abroad (var:zz_ef_g_aown) gets the world's paid over the world's
 # owned of the window before (global_var:zz_ef_wdv_r) -- the hosts of our buildings are not known one by one. The
@@ -2626,7 +2626,7 @@ zz_ef_gov_rate_corr = {
 	max = 1
 }
 # the game's own adds to the loan rate (technologies -2 pp, the constitution's amendments +1..+5 pp), but the base 20 %,
-# count x zz_ef_gov_rate_game_k in the premium (Д.R5.3)
+# count x zz_ef_gov_rate_game_k in the premium (ADR-0195)
 zz_ef_gov_rate_game_base = 0.2
 zz_ef_gov_rate_game_k = 0.25
 zz_ef_gov_rate_game = {
@@ -2634,7 +2634,7 @@ zz_ef_gov_rate_game = {
 	subtract = zz_ef_gov_rate_game_base
 	multiply = zz_ef_gov_rate_game_k
 }
-# the market's word (Д.R5.5): its bonds' market multiplier on the exchanges (var:zz_ef_xmul_b -- the buys over the sells
+# the market's word (ADR-0212): its bonds' market multiplier on the exchanges (var:zz_ef_xmul_b -- the buys over the sells
 # of its bonds, ld_exchange_trade.txt) under 1 -- they sell under the fair price, the yield is higher by the gap over
 # their average life; read monthly (zz_ef_gov_rate_step) into var:zz_ef_gr_yield, at most zz_ef_gov_rate_yield_max either
 # way; no deals -- the multiplier stays 1, no shift
@@ -2650,7 +2650,7 @@ zz_ef_gov_rate_yield = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_gr_yield } value = var:zz_ef_gr_yield }
 }
-# the premium (Д.R5.3): the rating's risk + the debt's load + the game's adds + the market's word, scaled by the game's
+# the premium (ADR-0195): the rating's risk + the debt's load + the game's adds + the market's word, scaled by the game's
 # multipliers
 zz_ef_gov_rate_premium = {
 	value = zz_ef_cb_rule_risk
@@ -2843,7 +2843,7 @@ zz_ef_v_hk_tfees = {
 	if = { limit = { has_variable = zz_ef_hk_tfees } value = var:zz_ef_hk_tfees }
 }
 
-# a private CB's profit this step -- its owners' deposits (zz_ef_money_model_step, Д.R4а.5); the deposits card's row
+# a private CB's profit this step -- its owners' deposits (zz_ef_money_model_step, ADR-0151); the deposits card's row
 zz_ef_v_f_cb_int_dep = {
 	value = 0
 	if = {

@@ -1,26 +1,33 @@
 ---
 type: reference
-description: "Заменённые и отменённые решения форка — номера и ссылки те же"
+description: "Заменённые и отменённые ADR форка — номера и ссылки те же"
 project: vic3
 tags: [форк, решения]
 ---
 # Заменённые решения форка
 
-Решение, отменённое целиком или вошедшее в другое (`replaced`, `replaced_by`); читать по ссылке.
+ADR, заменённый другим целиком (`superseded`, `superseded_by`) или отменённый (`deprecated`); читать по ссылке.
 
 ```base
 filters:
   and:
     - file.inFolder(this.file.folder)
-    - note.type == "decision"
+    - type == "adr"
 views:
   - type: table
-    name: Решения
+    name: Заменённые
     order:
       - file.name
       - status
-      - date
+      - superseded_by
+      - description
     sort:
       - property: file.name
-        direction: ASC
+        direction: DESC
+    rowHeight: tall
+    columnSize:
+      file.name: 220
+      note.status: 90
+      note.superseded_by: 190
+      note.description: 200
 ```

@@ -1,17 +1,17 @@
 ---
 type: code
-description: "Покупки облигаций ИИ E&F: казна (`ai_buy_bond_N`) и частные банки (`ai_privat_bank_bond_N`): Вынуто 14.10.2026 (R6.9, кусок 1; Д.R6.6, Д.R5.6). Раз в год (financial_center_ef_on_yearly_pulse_country → ai_buy_central_bank_debt) казна страны ИИ покупала облигации…"
+description: "Покупки облигаций ИИ E&F: казна (`ai_buy_bond_N`) и частные банки (`ai_privat_bank_bond_N`): Вынуто 14.10.2026 (R6.9, кусок 1; ADR-0224, ADR-0213). Раз в год (financial_center_ef_on_yearly_pulse_country → ai_buy_central_bank_debt) казна страны ИИ покупала облигации…"
 project: vic3
 tags: [форк, архив]
 paths: ["_archive/ef_ai_treasury_bonds/**"]
 ---
 # Покупки облигаций ИИ E&F: казна (`ai_buy_bond_N`) и частные банки (`ai_privat_bank_bond_N`)
 
-Вынуто 14.10.2026 (R6.9, кусок 1; [[Д.R6.6 — Свои облигации в реестре|Д.R6.6]], [[Д.R5.6 — Сроки|Д.R5.6]]). Раз в год (`financial_center_ef_on_yearly_pulse_country` →
+Вынуто 14.10.2026 (R6.9, кусок 1; [[ADR-0224 — Свои облигации в реестре|ADR-0224]], [[ADR-0213 — Сроки|ADR-0213]]). Раз в год (`financial_center_ef_on_yearly_pulse_country` →
 `ai_buy_central_bank_debt`) казна страны ИИ покупала облигации чужого ЦБ слотами `ai_buy_bond_1..10`, частные банки —
 слотами `ai_privat_bank_bond_1..25` (и `_renforcement`); погашение казны — `ai_bond_maturity_N` в
 `bond_maturity_on_action`. Реестр облигаций (`ld_bond_ledger.txt`) брал слоты как вход покупок
-(`zz_ef_bl_slot_N`, `zz_ef_pb_slot_N` → `zz_ef_bl_register`). Теперь покупки — заявками на бирже ([[Д.R6.6 — Свои облигации в реестре|Д.R6.6]]): банки и
+(`zz_ef_bl_slot_N`, `zz_ef_pb_slot_N` → `zz_ef_bl_register`). Теперь покупки — заявками на бирже ([[ADR-0224 — Свои облигации в реестре|ADR-0224]]): банки и
 население покупают доли в стакане (`ld_exchange_trade.txt`), банки продают за рубеж долю внутреннего долга
 (`zz_ef_xch_post_sells_ob`).
 

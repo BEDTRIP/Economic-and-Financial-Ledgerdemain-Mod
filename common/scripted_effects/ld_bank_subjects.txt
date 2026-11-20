@@ -1,8 +1,8 @@
-﻿# Subjects-banks of a country (Д.R4б.1; понятие «Банки», docs/код/banks.md): by the ownership of the "Bank" building's
+﻿# Subjects-banks of a country (ADR-0173; понятие «Банки», docs/код/banks.md): by the ownership of the "Bank" building's
 # levels -- every company with "Bank" levels is its own subject, the government's levels are «госбанки», the rest
 # (aristocrats, capitalists, foreign small owners) is «частные банкиры». A subject is a script container (1.13,
 # create_container; probe Р26): a company's -- with the company as parent (it goes when the company goes), the two
-# aggregates' -- with the country as parent. Its variables (Д.R4б.2): zz_ef_bk_kind (flag:company | gov | pri),
+# aggregates' -- with the country as parent. Its variables (ADR-0174): zz_ef_bk_kind (flag:company | gov | pri),
 # zz_ef_bk_lv -- its levels, zz_ef_bk_sh -- its share of the country's levels, zz_ef_bk_cty -- the country,
 # zz_ef_bk_co -- the company.
 #   on the country: var:zz_ef_bk_gov_box, var:zz_ef_bk_pri_box -- the aggregates, list zz_ef_bk_subj -- every subject
@@ -10,7 +10,7 @@
 #   on a company: var:zz_ef_bk_box -- its subject, var:zz_ef_bk_lv -- its "Bank" levels as the window reads them
 #   (gui/ld_bank_hook.gui; script has no trigger for a company's levels of one building type)
 #   on a company: list zz_ef_bk_books -- its local books abroad, var:zz_ef_bk_lvh -- its levels at home
-# A company present abroad (PRESENCE of tools/regen_ef_bank_seed.py) keeps a local book in the host (Д.R9а.2): a subject
+# A company present abroad (PRESENCE of tools/regen_ef_bank_seed.py) keeps a local book in the host (ADR-0259): a subject
 # of the host's banks (its accounts in the host's money, var:zz_ef_bk_local), parent -- the company; its levels -- the
 # host's "Bank" levels the company's country owns (zz_ef_bk_presence_step). One capital and one bankruptcy -- over all
 # its books (zz_ef_bk_fail_step); its other levels abroad count at home.
@@ -65,7 +65,7 @@ zz_ef_bk_subj_step = {
 		}
 		remove_variable = zz_ef_bk_box
 	}
-	# the local books of the companies of other countries present here (Д.R9а.2)
+	# the local books of the companies of other countries present here (ADR-0259)
 	zz_ef_bk_presence_step = yes
 	# the companies' levels within the private ones (the window lags a step)
 	set_variable = { name = zz_ef_bk_free value = { value = var:zz_ef_bk_t subtract = var:zz_ef_bk_g min = 0 } }
@@ -83,7 +83,7 @@ zz_ef_bk_subj_step = {
 		set_variable = { name = zz_ef_bk_sh value = zz_ef_bk_share_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_shsum add = prev.var:zz_ef_bk_sh } }
 	}
-	# the "Bank" buildings' profit of the week by the subjects' shares (Д.R4б.13): the engine pays it to the buildings'
+	# the "Bank" buildings' profit of the week by the subjects' shares (ADR-0185): the engine pays it to the buildings'
 	# owners as dividends -- a line of the subject's accounts, its capital does not move (no money a second time)
 	set_variable = { name = zz_ef_bk_bprof value = 0 }
 	every_scope_state = {
@@ -151,7 +151,7 @@ zz_ef_bk_home_levels = {
 }
 
 # COUNTRY scope, the host; scope:zz_ef_bk_c -- it, scope:zz_ef_bk_x -- a company of country $HOME$ present here
-# (zz_ef_bk_presence_step): its local book (Д.R9а.2) -- levels = the host's "Bank" levels $HOME$ owns
+# (zz_ef_bk_presence_step): its local book (ADR-0259) -- levels = the host's "Bank" levels $HOME$ owns
 # (zz_ef_bk_owned_levels), on the host's list of subjects and in its companies' levels; none or bankrupt -- the book
 # closes, its accounts and claims to «частные банкиры» of the host.
 zz_ef_bk_local_book = {
@@ -228,7 +228,7 @@ zz_ef_bk_aggregates_ensure = {
 # Any scope, scope:zz_ef_bk_c -- the country: a new subject of kind $KIND$ with parent $PARENT$, saved as
 # scope:zz_ef_bk_new; its accounts start at zero. A company's subject (home or a local book) is new for a year -- no
 # bankruptcy (zz_ef_bk_fail_step) -- and takes its starting capital at the country's next book step (zz_ef_bk_seed_cap;
-# Д.R9а.11).
+# ADR-0268).
 zz_ef_bk_box_create = {
 	create_container = {
 		parent = $PARENT$
@@ -248,7 +248,7 @@ zz_ef_bk_box_create = {
 	}
 }
 
-# COUNTRY scope (zz_ef_bk_book_step, before the allocation): a new company subject's starting capital (Д.R9а.11) -- its
+# COUNTRY scope (zz_ef_bk_book_step, before the allocation): a new company subject's starting capital (ADR-0268) -- its
 # share of levels x the capital of the country's subjects, moved from the others with capital > 0 pro rata (no new
 # money: the books' sum holds). The subjects made in the country's first zz_ef_bk_seed_wait_days of book steps are not
 # new (a company's "Bank" levels reach its subject a step or two late) -- the start's capital comes to them by the
@@ -332,10 +332,10 @@ zz_ef_bk_seed_cap = {
 	}
 }
 
-# The bank book by subject (Д.R4б.2): every subject keeps its own accounts -- zz_ef_bk_dep (pops' deposits), _cpd (the
-# companies', Д.R4б.33), _fdd (the investment fund's), _nrd (foreign CBs'), _gvd (the treasury's), _cbd (debt to the CB), _cap (capital), _cc / _bc
-# (consumer / business loans), _bnd (parts of foreign bonds), _gvl (the loan to the government, Д.R5.2), _inv (fund shares and foreign money bought), _prv (the
-# state's levels bought, Д.R4б.23), _mg / _ms (metal) -- and its maps of claims zz_ef_rq_bk_m / _b / _f (the country's maps' keys and kinds, ld_claims.txt). The
+# The bank book by subject (ADR-0174): every subject keeps its own accounts -- zz_ef_bk_dep (pops' deposits), _cpd (the
+# companies', ADR-0208), _fdd (the investment fund's), _nrd (foreign CBs'), _gvd (the treasury's), _cbd (debt to the CB), _cap (capital), _cc / _bc
+# (consumer / business loans), _bnd (parts of foreign bonds), _gvl (the loan to the government, ADR-0194), _inv (fund shares and foreign money bought), _prv (the
+# state's levels bought, ADR-0199), _mg / _ms (metal) -- and its maps of claims zz_ef_rq_bk_m / _b / _f (the country's maps' keys and kinds, ld_claims.txt). The
 # country's accounts stay the books' sum, written where they were; at the country's step each subject account follows
 # the country's: what moved since the last step (the residual R = country - sum of subjects) is shared -- new deposits
 # and loans by the subjects' capacity (share of levels) x the appeal of their rate, debt to the CB by the liquidity gap,
@@ -345,20 +345,20 @@ zz_ef_bk_seed_cap = {
 # as residual.
 #   rate (принято ночью): «госбанки» -- the country's deposit rate; a private subject -- plus a premium from its capital
 #   ratio against the country's (zz_ef_bk_prem_k x the gap, within zz_ef_bk_prem_max); the appeal of the rate
-#   1 + zz_ef_bk_appeal_k x premium. Its loan rate (Д.R9.1) -- the credit rate zz_ef_cc_rate + the same premium; new
-#   business credit by its free limit (Д.R9.2) x the appeal of the loan rate 1 - zz_ef_bk_appeal_k x premium.
+#   1 + zz_ef_bk_appeal_k x premium. Its loan rate (ADR-0240) -- the credit rate zz_ef_cc_rate + the same premium; new
+#   business credit by its free limit (ADR-0241) x the appeal of the loan rate 1 - zz_ef_bk_appeal_k x premium.
 
 # COUNTRY scope, its weekly step after zz_ef_bk_subj_step.
 zz_ef_bk_book_step = {
 	save_temporary_scope_as = zz_ef_bk_c
 	set_variable = { name = zz_ef_bk_capr value = zz_ef_bk_cty_capr_v }
-	# the leverage at the key rate (Д.R9.2)
+	# the leverage at the key rate (ADR-0241)
 	set_variable = { name = zz_ef_bk_lev value = zz_ef_bk_lev_v }
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_prem value = zz_ef_bk_prem_v }
 		set_variable = { name = zz_ef_bk_rate value = { value = scope:zz_ef_bk_c.zz_ef_deposit_rate add = var:zz_ef_bk_prem } }
-		# its loan rate (Д.R9.1): the credit rate + the same premium
+		# its loan rate (ADR-0240): the credit rate + the same premium
 		set_variable = { name = zz_ef_bk_lrate value = { value = scope:zz_ef_bk_c.zz_ef_cc_rate add = var:zz_ef_bk_prem } }
 	}
 	zz_ef_bk_seed_cap = yes
@@ -380,7 +380,7 @@ zz_ef_bk_book_step = {
 	zz_ef_bk_map_alloc = { K = m }
 	zz_ef_bk_map_alloc = { K = b }
 	zz_ef_bk_map_alloc = { K = f }
-	# the banks' free credit limit (Д.R9.2): capital x leverage less loans, summed -- the private construction's lever
+	# the banks' free credit limit (ADR-0241): capital x leverage less loans, summed -- the private construction's lever
 	# (zz_ef_psc_credit_f, ld_psc_private_allocation.txt); the business credit's growth above it (the engine spent the
 	# pool already) is a credit all the same -- var:zz_ef_bk_over, the log
 	set_variable = { name = zz_ef_bk_free_cr value = 0 }
@@ -390,7 +390,7 @@ zz_ef_bk_book_step = {
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
 	set_variable = { name = zz_ef_bk_over value = { value = var:zz_ef_bk_r_bc subtract = var:zz_ef_bk_free_cr min = 0 } }
-	# the business credit's rate of the country (Д.R9.1): the subjects' loan rates weighted by their business loans --
+	# the business credit's rate of the country (ADR-0240): the subjects' loan rates weighted by their business loans --
 	# its interest (zz_ef_bc_rate_v, ld_money_model_values.txt) is the sum over the banks
 	set_variable = { name = zz_ef_bk_t_bc value = 0 }
 	set_variable = { name = zz_ef_bk_t_bci value = 0 }
@@ -715,13 +715,13 @@ zz_ef_bk_map_move = {
 	}
 }
 
-# Bankruptcy of a bank (Д.R4б.6; понятие «Банкротство»): once a month a company whose capital is < 0 with no credit from
-# the CB closes -- over all its books, home and local abroad (Д.R9а.2: one capital, in gold, zz_ef_rq_gpm_v of each
+# Bankruptcy of a bank (ADR-0178; понятие «Банкротство»): once a month a company whose capital is < 0 with no credit from
+# the CB closes -- over all its books, home and local abroad (ADR-0259: one capital, in gold, zz_ef_rq_gpm_v of each
 # book's country; a local book's loss is covered by the rest while the sum holds). Each book's depositors (pops and the
 # investment fund) lose its hole pro rata, up to their deposits (posting deposits -> capital in the book's country);
 # what a book held goes back as the week's residual to the other banks of its country by their shares
 # (zz_ef_bk_book_step); the company is out of the subjects for zz_ef_bk_fail_days (its levels count with «частные
-# банкиры»), then new subjects. A company with a book younger than a year does not close (Д.R9а.11). Принято ночью, проверить: the aggregates («госбанки», «частные
+# банкиры»), then new subjects. A company with a book younger than a year does not close (ADR-0268). Принято ночью, проверить: the aggregates («госбанки», «частные
 # банкиры») do not close; foreign CBs' and the treasury's deposits do not lose (their registers live elsewhere).
 # Logs EFK|bank_fail (a book), EFK|bank_group (a company with books abroad). COUNTRY scope, its monthly pulse
 # (zz_ef_bank_monthly).
@@ -785,7 +785,7 @@ zz_ef_bk_fail_step = {
 }
 
 # SUBJECT scope (a company's book), scope:zz_ef_bk_gc -- the company: its capital and debt to the CB, in gold, added to
-# the company's var:zz_ef_bk_gcap, var:zz_ef_bk_gcbd; a book younger than a year -- var:zz_ef_bk_gyoung (Д.R9а.11).
+# the company's var:zz_ef_bk_gcap, var:zz_ef_bk_gcbd; a book younger than a year -- var:zz_ef_bk_gyoung (ADR-0268).
 zz_ef_bk_group_add = {
 	if = {
 		limit = { has_variable = zz_ef_bk_young }
@@ -850,10 +850,10 @@ zz_ef_bk_box_fail = {
 	}
 }
 
-# The banks' capital above the norm -- to their owners (Д.R9.3; понятие «Банки»): once a month a subject's capital above
+# The banks' capital above the norm -- to their owners (ADR-0242; понятие «Банки»): once a month a subject's capital above
 # zz_ef_bk_cap_norm of its earning assets (zz_ef_bk_div_due_v) goes -- a company subject's to its company's account
 # (zz_ef_co_acc, the companies' deposits zz_ef_comp_dep), «частные банкиры»' to the pops' deposits and savings (the
-# deposits' card line of dividends, zz_ef_f_bk_div_pop), «госбанки»' to the treasury out of the pool's free money (Д.R9.9,
+# deposits' card line of dividends, zz_ef_f_bk_div_pop), «госбанки»' to the treasury out of the pool's free money (ADR-0248,
 # zz_ef_pool_free: the pool under construction and credit stays; zz_ef_f_bk_div_tr, the pool's and the treasury's
 # cards), what is not paid stays capital. The book holds: capital -> deposits leaves the pool as it is, capital and the
 # pool -> the treasury moves both; the subject's capital falls with the country's (the week's residual stays 0). Log

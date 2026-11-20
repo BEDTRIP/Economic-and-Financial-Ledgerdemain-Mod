@@ -1,5 +1,5 @@
-﻿# The clearing of payments with abroad (R8в, шаг 2; понятия «Клиринг», «Зачёт по группам металла»; Д.R8в.2, Д.R8в.4,
-# Д.R8в.11). No house and no head: each country with money of its own pays its receivers itself.
+﻿# The clearing of payments with abroad (R8в, шаг 2; понятия «Клиринг», «Зачёт по группам металла»; ADR-0103, ADR-0129,
+# ADR-0136). No house and no head: each country with money of its own pays its receivers itself.
 #   the week (the country's step, zz_ef_clr_step): the flow abroad of the week (var:zz_ef_f_ext_net, money) in gold at
 #     the country's money against its parity -- its position (var:zz_ef_clr_pos, + to receive / - to pay) and its group
 #     of metal (var:zz_ef_clr_gc); a country with no money of its own -- the world line (global_var:zz_ef_clr_wl, gold);
@@ -7,7 +7,7 @@
 #     group of metal (gold, silver, bimetallism by its legal ratio, fiat) -- every payer of the group pays every
 #     receiver of the group a share proportional to their positions; the groups' rests across the groups, as far as
 #     the world's rests match, less the payer's exchange fee; what the world does not match is not settled (logged);
-#   a payment (zz_ef_clr_pair) -- a set (Д.R8в.11): n of it in the payer's money (the receiver's claim on the payer,
+#   a payment (zz_ef_clr_pair) -- a set (ADR-0136): n of it in the payer's money (the receiver's claim on the payer,
 #     zz_ef_rq_cb_m / zz_ef_rq_bk_m; n by the strength of the payer's money -- 1 - zz_ef_clr_metal_share), the rest by the
 #     receiver's standard: a metal standard -- metal out of the payer's reserves; then the receiver's money out of the
 #     payer's reserves; the rest -- the week's debt: the receiver's claim on the payer, and the payer bids for the
@@ -53,7 +53,7 @@ zz_ef_clr_step = {
 		}
 	}
 	else = {
-		# no money of its own (Д.R8а.2): an explicit world account, at the world's average gold a unit
+		# no money of its own (ADR-0072): an explicit world account, at the world's average gold a unit
 		if = {
 			limit = { NOT = { has_global_variable = zz_ef_clr_wl } }
 			set_global_variable = { name = zz_ef_clr_wl value = 0 }
@@ -68,7 +68,7 @@ zz_ef_clr_step = {
 	}
 }
 
-# The group of metal (Д.R8в.2): 1 gold, 2 silver, 4 fiat (no metal), 100 + 10 x the legal ratio -- bimetallism (one
+# The group of metal (ADR-0103): 1 gold, 2 silver, 4 fiat (no metal), 100 + 10 x the legal ratio -- bimetallism (one
 # ratio, one group). An exchange standard -- its metal's group; the external one -- its anchor's. A currency union --
 # 10000 + its number.
 zz_ef_clr_group_set = {
@@ -418,12 +418,12 @@ zz_ef_clr_settle = {
 # ---- a payment -------------------------------------------------------------------------------------------------------
 
 # PAYER scope (scope:zz_ef_clr_p), scope:zz_ef_clr_r -- the receiver; var:zz_ef_clr_a -- the payment, gold. The set
-# (Д.R8в.11, Д.R8в.29): n in the payer's money, n -- the balance of the receiver's demand and the payer's offer; the rest -- metal to a metal standard, the receiver's money out of the payer's
+# (ADR-0136, ADR-0164): n in the payer's money, n -- the balance of the receiver's demand and the payer's offer; the rest -- metal to a metal standard, the receiver's money out of the payer's
 # reserves, the week's debt.
 zz_ef_clr_pair = {
 	zz_ef_clr_acc = { N = paid V = var:zz_ef_clr_a }
 	scope:zz_ef_clr_r = { zz_ef_clr_acc = { N = got V = scope:zz_ef_clr_p.var:zz_ef_clr_a } }
-	# the balance of the receiver's demand and the payer's offer, weighted by the two economies' GDP (Д.R8в.29)
+	# the balance of the receiver's demand and the payer's offer, weighted by the two economies' GDP (ADR-0164)
 	set_variable = { name = zz_ef_clr_dm value = zz_ef_clr_metal_share }
 	set_variable = { name = zz_ef_clr_sp value = { value = gdp min = 1 } }
 	scope:zz_ef_clr_r = {
@@ -474,7 +474,7 @@ zz_ef_clr_pair = {
 	remove_variable = zz_ef_clr_sp
 	remove_variable = zz_ef_clr_w
 	remove_variable = zz_ef_clr_m
-	# between members of a currency union -- the one money, as inside a country (Д.R8в.5)
+	# between members of a currency union -- the one money, as inside a country (ADR-0130)
 	if = {
 		limit = {
 			has_variable = zz_ef_mu_id
@@ -529,7 +529,7 @@ zz_ef_clr_give_claim = {
 }
 
 # Metal out of the payer's reserves (gold value var:zz_ef_clr_mg, at most what it has) into the receiver's -- the same
-# metal the payer gave (Д.R8в.28): silver stays silver, the receiver's cover counts it at the world's price
+# metal the payer gave (ADR-0163): silver stays silver, the receiver's cover counts it at the world's price
 # (zz_ef_reserves_in_gold).
 zz_ef_clr_give_metal = {
 	set_variable = {
@@ -615,7 +615,7 @@ zz_ef_clr_metal_in = {
 	}
 }
 # COUNTRY scope with a CB: var:zz_ef_clr_out_g gold and var:zz_ef_clr_out_s (gold value) of silver in ($SIGN$ = 1) / out
-# (-1) of its monetary authority's metal (Д.R4а.2). hume -- in the standard's metal (the money posting, the world line), hume_g / hume_s --
+# (-1) of its monetary authority's metal (ADR-0148). hume -- in the standard's metal (the money posting, the world line), hume_g / hume_s --
 # each metal in its units (the reconciliation).
 zz_ef_clr_cb_metal_add = {
 	set_variable = { name = zz_ef_clr_mn_g value = { value = var:zz_ef_clr_out_g multiply = $SIGN$ } }

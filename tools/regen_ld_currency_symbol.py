@@ -1,4 +1,4 @@
-"""Код и знак валюты форка «E&F: Ledgerdemain» (Д.R8в.20, заменяет Д.R8а.8): код — две буквы страны + первая буква
+"""Код и знак валюты форка «E&F: Ledgerdemain» (ADR-0155, заменяет ADR-0078): код — две буквы страны + первая буква
 слова валюты, как в ISO 4217 (`GBP`, `CHF`, `USD`, `RUR`); в окнах — знак у выбранных кодов (`GBP` → £, `USD` → $),
 у остальных — код.
 
@@ -9,8 +9,8 @@
 свободная пара, по кругу; сначала все страны с историей на 1836, потом остальные; ISO и выбранные раньше — заняты). Теги — снимок `tools/data/vic3_country_tags.json` (ваниль 1.13:
 `common/country_definitions` с английскими названиями, `history_1836` — теги файлов `common/history/countries`).
 Буква — первая буква слова валюты (`var:zz_ef_cur_noun`, слова — `regen_ld_currency_national.py`). Член валютного союза
-(Д.R8в.5) — буквы главы союза (`var:zz_ef_mu_head`). Знак — `CODE_SIGN` (один знак — один код). Без денежной системы —
-`¤` (Д.R8а.2: своей валюты нет).
+(ADR-0130) — буквы главы союза (`var:zz_ef_mu_head`). Знак — `CODE_SIGN` (один знак — один код). Без денежной системы —
+`¤` (ADR-0072: своей валюты нет).
 
 Движок (проба r1009_032419): `Country.GetTagName` — тег, `Localize(Concatenate('zz_ef_iso2_', тег))` — текст ключа; в тексте
 custom loc `ROOT.GetCountry` — страна, у которой спрошен код или знак.
@@ -133,7 +133,7 @@ def loc_text(lang, iso, nouns, signs):
 def custom_text(iso, nouns, signs):
     L = ["zz_ef_cur_iso2 = {", "\ttype = country", "\tlog_loc_errors = no", "",
          "\t# the two letters of the currency's code: the country's own, a currency union's follower -- its head's",
-         "\t# (Д.R8в.20, tools/regen_ld_currency_symbol.py)",
+         "\t# (ADR-0155, tools/regen_ld_currency_symbol.py)",
          "\ttext = {", "\t\ttrigger = { NOT = { zz_ef_mu_follower = yes } }",
          "\t\tlocalization_key = zz_ef_iso2_self", "\t}"]
     for tg in sorted(set(iso) - NO_TAG):
@@ -141,7 +141,7 @@ def custom_text(iso, nouns, signs):
               f"\t\tlocalization_key = zz_ef_iso2_{tg}", "\t}"]
     L += ["\ttext = {", "\t\tlocalization_key = zz_ef_iso2_self", "\t}", "}", ""]
     L += ["currency_code = {", "\ttype = country", "\tlog_loc_errors = no", "",
-          "\t# «<two letters of the country> <the first letter of its currency's word>» (Д.R8в.20)",
+          "\t# «<two letters of the country> <the first letter of its currency's word>» (ADR-0155)",
           "\t#no monetary system", "\ttext = {", "\t\ttrigger = { has_law = law_type:law_no_monetary_system }",
           "\t\tlocalization_key = zz_ef_sym_none", "\t}"]
     for n in nouns:
@@ -149,7 +149,7 @@ def custom_text(iso, nouns, signs):
               f"\t\tlocalization_key = zz_ef_code_{n}", "\t}"]
     L += ["\t#generic", "\ttext = {", "\t\tlocalization_key = zz_ef_sym_none", "\t}", "}", ""]
     L += ["currency_symbol = {", "\ttype = country", "\tlog_loc_errors = no", "",
-          "\t# the sign of the codes that have one, else the code (Д.R8в.20)",
+          "\t# the sign of the codes that have one, else the code (ADR-0155)",
           "\t#no monetary system", "\ttext = {", "\t\ttrigger = { has_law = law_type:law_no_monetary_system }",
           "\t\tlocalization_key = zz_ef_sym_none", "\t}"]
     for c, (tg, n, _) in signs.items():

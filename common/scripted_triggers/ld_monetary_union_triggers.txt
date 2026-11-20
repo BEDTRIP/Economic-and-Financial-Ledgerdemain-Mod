@@ -1,4 +1,4 @@
-﻿# Currency unions (scripted_effects/ld_monetary_union.txt; понятие «Валютные союзы»; Д.R8в.5, Д.R8в.13, Д.R8в.15, Д.R8в.19).
+﻿# Currency unions (scripted_effects/ld_monetary_union.txt; понятие «Валютные союзы»; ADR-0130, ADR-0138, ADR-0140, ADR-0144).
 
 # a member of a currency union (its head too)
 zz_ef_mu_member = {
@@ -14,11 +14,11 @@ zz_ef_mu_follower = {
 	has_variable = zz_ef_mu_id
 	NOT = { var:zz_ef_mu_head ?= this }
 }
-# the technology of the unions (Д.R8в.17: central_banking -- «принято ночью», the final one -- R11)
+# the technology of the unions (ADR-0142: central_banking -- «принято ночью», the final one -- R11)
 zz_ef_mu_tech = {
 	has_technology_researched = central_banking
 }
-# a country with a central bank -- E&F's bank or the law (Д.R8в.19: the head is always one)
+# a country with a central bank -- E&F's bank or the law (ADR-0144: the head is always one)
 zz_ef_mu_cb = {
 	OR = {
 		has_modifier = has_central_bank
@@ -53,7 +53,7 @@ zz_ef_mu_same_metal = {
 		AND = { zz_ef_metal_bimet = yes scope:target_country = { zz_ef_metal_bimet = yes } }
 	}
 }
-# the historic unions (Д.R8в.16): the Latin -- France and Belgium, Switzerland, the Italian states or Italy, Greece; the
+# the historic unions (ADR-0141): the Latin -- France and Belgium, Switzerland, the Italian states or Italy, Greece; the
 # Scandinavian -- Sweden and Denmark, Norway
 zz_ef_mu_latin_list = {
 	OR = {
@@ -96,12 +96,12 @@ zz_ef_mu_historic_member = {
 		}
 	}
 }
-# a power bloc's leader: half of its bloc (itself too) in its union (Д.R8в.18)
+# a power bloc's leader: half of its bloc (itself too) in its union (ADR-0143)
 zz_ef_mu_bloc_half = {
 	zz_ef_mu_member = yes
 	zz_ef_mu_bloc_in_v >= zz_ef_mu_bloc_half_v
 }
-# France / Sweden: half of the list in its union (Д.R8в.16)
+# France / Sweden: half of the list in its union (ADR-0141)
 zz_ef_mu_latin_half = {
 	zz_ef_mu_member = yes
 	zz_ef_mu_latin_in_v >= zz_ef_mu_latin_half_v

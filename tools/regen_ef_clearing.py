@@ -5,7 +5,7 @@
 gui/ld_economy_panel.gui of the fork, by hand), and its localization.
 
 The clearing itself (common/scripted_effects/ld_clearing.txt, common/script_values/ld_clearing_values.txt) is written by
-hand since R8в (Д.R8в.4, Д.R8в.11): no part of it is generated.
+hand since R8в (ADR-0129, ADR-0136): no part of it is generated.
 
 Output (fork «E&F: Ledgerdemain», via ld_gen, by entry keys):
   common/scripted_guis/ld_cbfx.txt, localization/{english,russian}/ld_cbfx_l_*.yml

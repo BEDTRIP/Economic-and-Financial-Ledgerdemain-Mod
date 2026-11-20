@@ -3,7 +3,7 @@
 # Rates are fractions (0.05 = 5%), as E&F's var:base_rate_percentage.
 #
 # TARGET.
-# A Fisher-style rule, decided by the user (решения.md, Д.R3.3; tasks EF.39/EF.45 -- история/):
+# A Fisher-style rule, decided by the user (решения.md, ADR-0051; tasks EF.39/EF.45 -- история/):
 #   rule rate = neutral real rate 2.5%
 #             + inflation: E&F's consumer goods inflation, 6-month rolling,
 #               x2 to a year, held to -2..+6 pp on metal (+-20 on fiat) --
@@ -46,7 +46,7 @@ zz_ef_cb_rate_is_fiat = {
 		value = 1
 	}
 }
-# (Д.R3.3, Д.R8а.6) the external exchange standard (a subject pegged to its anchor) has no policy of its own -- its
+# (ADR-0051, ADR-0076) the external exchange standard (a subject pegged to its anchor) has no policy of its own -- its
 # corridor follows its anchor's CB rate (var:zz_ef_anchor, ld_anchor.txt): from it to it + 4 pp (the colony pays a
 # premium over the metropolis), within the metal corridor 2..12%.
 zz_ef_cb_rate_is_dependent = {
@@ -181,7 +181,7 @@ zz_ef_cb_rule_stability = {
 		max = 0.02
 	}
 	# EF.43 + В4.3: the currency (parity changes, suspended redemption, fading over 5 years) and deficits
-	# (script_values/ld_risk_premium_values.txt); the debt's load -- the government's premium (Д.R5.3)
+	# (script_values/ld_risk_premium_values.txt); the debt's load -- the government's premium (ADR-0195)
 	add = zz_ef_risk_fx
 	add = zz_ef_risk_deficit
 }
@@ -213,7 +213,7 @@ zz_ef_cb_rule_cover = {
 	}
 }
 
-# Д.R4а.5: the kind of the CB weighs the rule -- a private one holds the money's value (the cover, the prices) harder,
+# ADR-0151: the kind of the CB weighs the rule -- a private one holds the money's value (the cover, the prices) harder,
 # a state one softer (growth and the treasury first)
 zz_ef_cb_kind_w_private = 1.5
 zz_ef_cb_kind_w_state = 0.75
@@ -234,7 +234,7 @@ zz_ef_cb_kind_w_value = {
 # government's discretionary adjustment. Kept apart from the rate the bank
 # steers to (zz_ef_cb_rate_target = rule + adjustment): penalties for the gap
 # between the actual rate and this one come later (EF.31).
-# The treasury as the authority (Д.R4а.11) -- the same rule without the cover; the banks of a metal standard without a
+# The treasury as the authority (ADR-0169) -- the same rule without the cover; the banks of a metal standard without a
 # CB -- the constant zz_ef_rate_no_authority.
 zz_ef_rate_no_authority = 0.065
 zz_ef_cb_rate_rating_target = {

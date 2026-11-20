@@ -1,4 +1,4 @@
-"""Who lost the money of the line «движок: оплачено сверх продаж рынка» (форк, R4б, шаг 2; Д.R4б.33).
+"""Who lost the money of the line «движок: оплачено сверх продаж рынка» (форк, R4б, шаг 2; ADR-0208).
 
 Usage:  py tools/ld_leak_split.py <run>/eflog.txt [--from 1837] [--to 1839] [--tags FRA,GBR,NET,BAV,...]
 

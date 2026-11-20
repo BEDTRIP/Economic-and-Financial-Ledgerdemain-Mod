@@ -88,14 +88,14 @@ var:central_bank_location ?= {
 куска 1 запасы валют всегда 0 — перенос ничего не двигал. Вернуть — блоки на прежние места в этих эффектах (порядок
 в файле архива — порядок в эффекте).
 
-## Запас валюты-эталона (Д.R9б.15)
+## Запас валюты-эталона (ADR-0277)
 
 ### Вырезано
 
 - `common/script_values/01_economic_currency_scripted_value.txt` — `reference_currency_owned_by_the_country` (668 строк:
   запас валюты-эталона страны по 95 валютам). Его читал только `reference_currency_in_gold_fixe`
   (`01_economic_scripted_effects.txt`) — для перехода ИИ на золотодевизный стандарт
-  (`is_monetary_systeme_transition_valid_country_to_gold_exchange_standard`). Заменено ([[Д.R9б.15 — Переход ИИ на золотодевизный стандарт без запасов валют E&F|Д.R9б.15]]): требования ЦБ
+  (`is_monetary_systeme_transition_valid_country_to_gold_exchange_standard`). Заменено ([[ADR-0277 — Переход ИИ на золотодевизный стандарт без запасов валют E&F|ADR-0277]]): требования ЦБ
   страны к эмитенту-эталону (карта `zz_ef_rq_cb_m`, деньги эмитента).
 
 ### Удалено из живых файлов

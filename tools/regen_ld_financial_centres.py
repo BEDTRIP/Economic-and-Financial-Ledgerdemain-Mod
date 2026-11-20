@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""Финансовые центры форка «E&F: Ledgerdemain» (R8б, шаг 4; Д.R8.7, Д.R8б.1, Д.R8б.14): одна биржа на страну.
+"""Финансовые центры форка «E&F: Ledgerdemain» (R8б, шаг 4; ADR-0067, ADR-0089, ADR-0097): одна биржа на страну.
 
     python3 tools/regen_ld_financial_centres.py [--check]
 
 Таблица `VARIANTS` — 38 вариантов E&F: суффикс типа, тег страны, чей это вариант, область (state region) и иконка;
 общий финцентр (`building_financial_centre`) — у остальных. Вариант — оформление (название, иконка, область), правило
-одно: финцентр — здание государства (Д.R4б.5, Д.R4б.7: строит государство, метод `pmg_zz_ef_fc_exchange` — работники и
+одно: финцентр — здание государства (ADR-0177, ADR-0179: строит государство, метод `pmg_zz_ef_fc_exchange` — работники и
 «услуги», без «акций»), расширять его можно только в штате биржи своей страны (`zz_ef_fc_possible`, переменная страны
 `zz_ef_fc_state`); новую биржу учреждает запись дневника «Учреждение биржи» (`financial_center_je_1`).
 
 Пишет:
 - `common/buildings/ef_16_financial_centre.txt` — типы по одному шаблону (общий + 38 вариантов);
 - `common/scripted_effects/ld_fc_types.txt` — всё, что требует перечня типов: `zz_ef_fc_remove` (снести финцентр
-  штата), `zz_ef_fc_expand` (государственная стройка уровней биржи, Д.R4б.5),
+  штата), `zz_ef_fc_expand` (государственная стройка уровней биржи, ADR-0177),
   `zz_ef_fc_variant_set` (вариант биржи страны — флаг `var:zz_ef_fc_variant`), `zz_ef_fc_found` (учредить биржу:
   вариант своей области или общий в столице);
 - в `common/customizable_localization/00_ef_localization_ custom.txt` — `stock_exchange_name` (название биржи по
   варианту страны).
 
 Манчестер (`gbr_2`), Чикаго (`usa_2`), Гонконг (`hkh`) — в `_archive/ef_fc_second_variants/` форка: вторая биржа
-страны (Д.R8.7).
+страны (ADR-0067).
 """
 import os
 import sys
@@ -95,7 +95,7 @@ def building(key, icon, region):
             f"{pot}"
             "\t# only the country's own exchange grows (ld_fc_types.txt)\n"
             "\tpossible = {\n\t\tzz_ef_fc_possible = yes\n\t}\n\n"
-            "\t# the state's infrastructure (Д.R4б.5): the government builds it, the budget pays its costs\n"
+            "\t# the state's infrastructure (ADR-0177): the government builds it, the budget pays its costs\n"
             "\tcan_build_government = {\n\t\talways = yes\n\t}\n"
             "\tcan_build_private = {\n\t\talways = no\n\t}\n"
             "\thas_max_level = yes\n"
@@ -119,7 +119,7 @@ def effects():
     for t in TYPES:
         L.append(f"\tif = {{ limit = {{ has_building = {t} }} remove_building = {t} }}\n")
     L.append("}\n")
-    L.append("\n# Country scope: $N$ levels of the country's exchange (var:zz_ef_fc_state), a government construction (Д.R4б.5) -- the journal's\n"
+    L.append("\n# Country scope: $N$ levels of the country's exchange (var:zz_ef_fc_state), a government construction (ADR-0177) -- the journal's\n"
              "# buttons speculative_share_5..8_button (scripted_buttons/00_ef_buttons.txt, scripted_guis/00_financial_scripted_guis.txt).\n"
              "zz_ef_fc_expand = {\n\tif = {\n\t\t# the exchange's state may be gone (split, merged): the variable then points at nothing\n\t\tlimit = { has_variable = zz_ef_fc_state exists = var:zz_ef_fc_state }\n\t\tvar:zz_ef_fc_state = {\n")
     # each level checked anew: the exchange at its maximum size took the rest of the count as errors (Bombay, r1012_233748)
@@ -133,7 +133,7 @@ def effects():
     for suf, tag, region, icon in VARIANTS:
         L.append(f"\tif = {{ limit = {{ has_building = building_financial_centre_{suf} }} owner = {{ set_variable = {{ name = zz_ef_fc_variant value = flag:{suf} }} }} }}\n")
     L.append("}\n")
-    L.append("\n# Country scope: a new exchange (the journal «Учреждение биржи», Д.R8б.1) -- the country's variant in its state region\n"
+    L.append("\n# Country scope: a new exchange (the journal «Учреждение биржи», ADR-0089) -- the country's variant in its state region\n"
              "# if the country holds a state there, else the common one in the capital; var:zz_ef_fc_state set first (the\n"
              "# buildings' possible reads it).\nzz_ef_fc_found = {\n\tif = { limit = { has_variable = zz_ef_fc_state } remove_variable = zz_ef_fc_state }\n")
     first = True

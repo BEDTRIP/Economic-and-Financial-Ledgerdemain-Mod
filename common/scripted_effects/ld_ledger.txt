@@ -102,7 +102,7 @@ zz_ef_reconcile = {
 		set_variable = { name = zz_ef_other value = 0 }
 	}
 	set_variable = { name = zz_ef_other_prev value = var:zz_ef_other }
-	# the change of the levels the country's companies own since the last reconciliation (Д.R4б.22: a pool's step is a
+	# the change of the levels the country's companies own since the last reconciliation (ADR-0198: a pool's step is a
 	# purchase of levels only if they grew)
 	set_variable = { name = zz_ef_t_complv value = zz_ef_comp_levels_v }
 	set_variable = { name = zz_ef_d_complv value = 0 }
@@ -140,9 +140,9 @@ zz_ef_reconcile = {
 	}
 	# the engine's purchases of building levels (the price depends on the building); the script has no hook. A step
 	# whose levels of the country's companies or private owners grew: the pool part's fall is their price, at most the
-	# levels grown x zz_ef_lvl_price_max (Д.R4б.22, Д.R4б.25) -- this line, not «прочее» (zz_ef_lvl_buy_pool, summed).
+	# levels grown x zz_ef_lvl_price_max (ADR-0198, ADR-0200) -- this line, not «прочее» (zz_ef_lvl_buy_pool, summed).
 	# The pool's multiple of zz_ef_lvl_unit (zz_ef_t_pmult) finds the state's levels it paid for. The treasury's multiples
-	# -- zz_ef_lvl_buy_tr: positive -- the state sold levels to the banks (privatization, Д.R4б.23: posted pool ->
+	# -- zz_ef_lvl_buy_tr: positive -- the state sold levels to the banks (privatization, ADR-0199: posted pool ->
 	# treasury, the banks' asset zz_ef_bank_priv), negative -- the state bought them (nationalization).
 	if = { limit = { NOT = { has_variable = zz_ef_lvl_buy_pool } } set_variable = { name = zz_ef_lvl_buy_pool value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_lvl_buy_tr } } set_variable = { name = zz_ef_lvl_buy_tr value = 0 } }
@@ -212,7 +212,7 @@ zz_ef_reconcile = {
 			set_variable = { name = zz_ef_f_lvl_buy_tr value = { value = zz_ef_lvl_mult_v multiply = -1 } }
 			change_variable = { name = zz_ef_lvl_buy_tr add = var:zz_ef_f_lvl_buy_tr }
 			change_variable = { name = zz_ef_f_other_tr subtract = var:zz_ef_f_lvl_buy_tr }
-			# the buyer is our banks (the engine privatizes to the country's investors, Д.R4б.23): the pool paid, the
+			# the buyer is our banks (the engine privatizes to the country's investors, ADR-0199): the pool paid, the
 			# banks hold the levels -- their asset zz_ef_bank_priv, the book falls with the pool (the capital and the
 			# deposits do not move). The pool's fall of the step, if it was taken as a company's purchase, is this one.
 			if = {
@@ -308,7 +308,7 @@ zz_ef_reconcile = {
 		set_variable = { name = zz_ef_f_heir_debt value = 0 }
 		# a big rise of the treasury before the world's pass found the gone country (it runs on day 6 of the week): a gone
 		# country whose capital's region we now hold is ours to inherit -- its treasury is due here at once, and the world's
-		# pass does not hand it to another owner of the region (zz_ef_metal_heir_world; Д.R4б.31, 3rd kind)
+		# pass does not hand it to another owner of the region (zz_ef_metal_heir_world; ADR-0206, 3rd kind)
 		if = {
 			limit = {
 				var:zz_ef_f_other_tr > zz_ef_other_tr_jump_min
@@ -462,7 +462,7 @@ zz_ef_reconcile = {
 		zz_ef_priv_abroad_buyer = yes
 	}
 	# the levels the pool bought from private owners this step (the line «выкуп уровней», < 0) are paid to the sellers
-	# (Д.R6.1): the pops' deposits get the price, the banks hold the levels (zz_ef_bank_priv) -- a posting, not the line
+	# (ADR-0219): the pops' deposits get the price, the banks hold the levels (zz_ef_bank_priv) -- a posting, not the line
 	zz_ef_lvl_buy_post = yes
 	# a large unexplained move of the treasury -- the engine's numbers around it (the log only)
 	if = {
@@ -529,7 +529,7 @@ zz_ef_reconcile = {
 # days a privatization abroad waits for its other side in the global lists below
 @zz_ef_priv_wait_days = 14
 
-# The state's building levels privatized to another country's investors (Д.R4б.23): the seller's treasury got the sum,
+# The state's building levels privatized to another country's investors (ADR-0199): the seller's treasury got the sum,
 # its own pool did not pay; the buyer's pool paid a multiple of the unit the same days with its companies' levels
 # unchanged. The countries reconcile on their own days, so whichever comes second finds the other in a global list
 # (zz_ef_priv_buyers / zz_ef_priv_sellers, the sum on the country, for zz_ef_priv_wait_days) by the same sum; the
@@ -587,8 +587,8 @@ zz_ef_priv_abroad_buyer = {
 			limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_priv_buyers target = this } } }
 			add_to_global_variable_list = { name = zz_ef_priv_buyers target = this days = @zz_ef_priv_wait_days }
 		}
-		# no seller abroad yet: the engine bought levels from private owners (pops, a change of owner; Д.R4б.31, 2nd
-		# kind -- R6 posts the price to the seller, Д.R6.1) -- the line «выкуп уровней», not «прочее»; a seller found
+		# no seller abroad yet: the engine bought levels from private owners (pops, a change of owner; ADR-0206, 2nd
+		# kind -- R6 posts the price to the seller, ADR-0219) -- the line «выкуп уровней», not «прочее»; a seller found
 		# later takes it back (zz_ef_priv_abroad_seller)
 		change_variable = { name = zz_ef_lvl_buy_pool add = var:zz_ef_t_pmult }
 		change_variable = { name = zz_ef_f_lvl_buy_pool add = var:zz_ef_t_pmult }
@@ -638,7 +638,7 @@ zz_ef_other_world_log = {
 	set_global_variable = { name = zz_ef_wld_other_tr value = 0 }
 }
 
-# Country scope, the end of the reconciliation (Д.R6.1): the pool's price of levels bought from private owners this step
+# Country scope, the end of the reconciliation (ADR-0219): the pool's price of levels bought from private owners this step
 # (var:zz_ef_f_lvl_buy_pool < 0: the companies' or private owners' levels grew, or a multiple with no seller abroad) is
 # the sellers' -- the engine pays nobody: their deposits get it, the pool gets it back (our money for the engine's gone
 # payment), the banks hold the levels (zz_ef_bank_priv); the line «выкуп уровней» does not keep it. The pool and the book

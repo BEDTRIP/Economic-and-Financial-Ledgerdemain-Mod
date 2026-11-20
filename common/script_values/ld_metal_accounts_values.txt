@@ -2,13 +2,13 @@
 # The metal accounts.
 # Effects: scripted_effects/ld_metal_accounts.txt. Every unit of metal on an account was bought on the market
 # (or is the start's stock, logged as such): the CB (the monetary authority's var:zz_ef_am_gold / zz_ef_am_silver,
-# Д.R4а.2), the banks (var:zz_ef_bankm_gold / _silver, one per country -- by company in Ф3) and the pops
+# ADR-0148), the banks (var:zz_ef_bankm_gold / _silver, one per country -- by company in Ф3) and the pops
 # (var:zz_ef_popm_gold / _silver).
 #
 # Units -- E&F's reserve units. Gold: a good x 100 (gold costs 100: 1 unit = 1 money at the base price). Silver: E&F
 # counts it against gold by WEIGHT, 1:15.5 (silver_to_gold_rate, ours: the market prices / 15.5), so one silver
 # good (base price 50 = half a gold good) is 50 gold units = 50 x 15.5 = 775 silver units -- the value in the
-# reserves equals the market value at any prices. Was x 100 for silver too (Д2.7а): a silver standard's CB got
+# reserves equals the market value at any prices. Was x 100 for silver too (ADR-0004): a silver standard's CB got
 # 7.75 times less cover than it paid for.
 #############################################
 
@@ -27,7 +27,7 @@ zz_ef_metal_per_money = {
 		value = gold_to_silver_rate
 	}
 }
-# Gold per unit of money: 1 (Д.R1б.1).
+# Gold per unit of money: 1 (ADR-0039).
 zz_ef_gold_per_money_par = 1
 
 # The country keeps its metal in silver (silver standard; no CB and no gold / bimetallic standard -- Asia's silver
@@ -56,7 +56,7 @@ zz_ef_metal_silver_share = {
 	}
 }
 
-# ---- step 3: the start (Д2.23, Д2.13, Д3.3) --------------------------------
+# ---- step 3: the start (Д2.23, ADR-0005, Д3.3) --------------------------------
 # Pops' metal at the start, a share of a year's GDP: 5% with a CB (money in notes and deposits), 20% without
 # (metal is the money) -- Д3.3.
 zz_ef_popm_start_share = {
@@ -108,7 +108,7 @@ zz_ef_cbm_silver = {
 	value = silver_state_native_for_stockpile
 }
 
-# ---- step 6: the banks' reserve norm (Д2.26 а) ------------------------------
+# ---- step 6: the banks' reserve norm (ADR-0010 а) ------------------------------
 # 15% at the key rate 6.5%, 10% at 2%, 20% at 12%, linear (two pieces), 5..25%.
 zz_ef_reserve_norm = {
 	value = zz_ef_money_rate
@@ -125,7 +125,7 @@ zz_ef_reserve_norm = {
 	max = 0.25
 }
 
-# The ceiling of the banks' credit (Д2.26 а, Д2.27 а): business credit + consumer credit <= the banks' metal at
+# The ceiling of the banks' credit (ADR-0010 а, ADR-0011 а): business credit + consumer credit <= the banks' metal at
 # parity / the reserve norm, times the cover's credit multiplier (1 at 40% cover, 0 at 20%). The room under it is
 # what the banks may lend more: the CB's credit to them and the new consumer credit stop at it.
 zz_ef_credit_now = {
@@ -162,9 +162,9 @@ zz_ef_sav_norm = {
 }
 
 # ---- steps 4, 5, 7: what was bought and sold this week, goods a week ------------
-# The monetary authority buys its metal with the input of the country's Banks (Д.R4а.9, Д2.7а): their input is the
+# The monetary authority buys its metal with the input of the country's Banks (ADR-0167, ADR-0004): their input is the
 # banks' purchase plus the authority's; what came in is split by last week's shares (var:zz_ef_mt_cb_share_g / _s).
-# The authority's base -- by its standard x the CB's size (Д.R9б.1; E&F's CB building's method input a workforce unit:
+# The authority's base -- by its standard x the CB's size (ADR-0251; E&F's CB building's method input a workforce unit:
 # gold 1 on the gold standard, silver 10 on the silver one, gold 1 and silver 5 on bimetallism, none on the others),
 # kept in var:zz_ef_cb_base_g / _s while the country has its CB.
 zz_ef_cb_base_gold_unit = 1
@@ -291,7 +291,7 @@ zz_ef_cb_out_silver_goods = {
 	min = 0
 }
 # the Banks pay for the authority's metal and get its sales: the net (a purchase -- paid back to the banks: the pool,
-# their capital; a sale -- stays in the Banks' cash, Д.R4б.26)
+# their capital; a sale -- stays in the Banks' cash, ADR-0201)
 zz_ef_cb_metal_net_cost = {
 	value = var:zz_ef_f_mt_cb_in_g
 	divide = zz_ef_gold_units_per_good
@@ -358,7 +358,7 @@ zz_ef_bank_base_silver_goods = {
 	}
 	min = 0
 }
-# Д.R4б.16: the share of the metal ordered on the country's market that the market really sold -- its sell orders over
+# ADR-0188: the share of the metal ordered on the country's market that the market really sold -- its sell orders over
 # its buy orders, at most 1. The engine gives a buyer the whole order at a shortage price; the accounts take only what
 # was there, so the world's accounts grow with the mines, not with the orders.
 zz_ef_metal_fill_gold = {
@@ -399,10 +399,10 @@ zz_ef_state_silver_cons = {
 		add = sg:silver.state_goods_consumption
 	}
 }
-# ---- step 5: the banks' purchase for next week (Д2.25) ----------------------------
+# ---- step 5: the banks' purchase for next week (ADR-0009) ----------------------------
 # Target: the norm x the larger of the credit (+5% room to grow) and the deposits; 2% of the gap a week; a surplus
 # buys nothing (sold in Ф3). In the country's metal (zz_ef_metal_silver_share). The banks as the authority (a metal
-# standard without a CB, Д.R4а.11) also back their notes: at most zz_ef_bank_notes_per_metal of notes a unit of metal.
+# standard without a CB, ADR-0169) also back their notes: at most zz_ef_bank_notes_per_metal of notes a unit of metal.
 zz_ef_bank_buy_speed = 0.02
 zz_ef_bank_notes_per_metal = 3
 zz_ef_bank_metal_target = {
@@ -473,7 +473,7 @@ zz_ef_bank_mult_silver = {
 	max = 25000
 }
 
-# Д.R4б.27: the Banks' metal orders (the authority's, the banks', the treasury hoard's) no larger than the market sells --
+# ADR-0202: the Banks' metal orders (the authority's, the banks', the treasury hoard's) no larger than the market sells --
 # the engine charges a building for its whole input order, so an order over the market's sell orders burns money. The
 # scale k (var:zz_ef_mt_k_g / _s, 1 at the start) follows the market: k x its sell orders / buy orders each week (the
 # buy orders less our over-order converge to the sell orders without swinging), within [zz_ef_mt_k_min, 1].
@@ -513,7 +513,7 @@ zz_ef_mt_k_s_next = {
 	max = 1
 }
 
-# ---- the CB founded by law (Д.R4а.3): the banks' metal it takes on a metal standard --------
+# ---- the CB founded by law (ADR-0149): the banks' metal it takes on a metal standard --------
 # the norm of cover (zz_ef_cover_normal) of the notes at parity, in the standard's metal, at most what the banks hold
 zz_ef_cb_found_take_money = {
 	value = 0
@@ -539,7 +539,7 @@ zz_ef_cb_found_take_silver = {
 	min = 0
 }
 
-# ---- step 7: the CB as an account (Д2.28 а) ----------------------------------------
+# ---- step 7: the CB as an account (ADR-0012 а) ----------------------------------------
 # Its building's purchase, percent on the method's input: (40% - cover) x 5000 -- +500% at 30% cover, +1000% (the cap) at
 # 20%, the method's own at 40%, none from 42% (the method buys ~44 gold a week for Britain); a weaker push (x 1500, at
 # most +300%) let Britain's cover fall 0.39 -> 0.27 in two years at the cap (~0.9M a year against the outflow abroad and
@@ -550,7 +550,7 @@ zz_ef_cb_buy_mult = {
 	multiply = 5000
 	min = -100
 	max = 1000
-	# until the CB's start metal (Д.R1б.2, var:zz_ef_cb_start_due): the method's own -- the start's cover reads 0.33 for
+	# until the CB's start metal (ADR-0040, var:zz_ef_cb_start_due): the method's own -- the start's cover reads 0.33 for
 	# its first weeks, and buying by it sends gold in London to 161
 	if = {
 		limit = { has_variable = zz_ef_cb_start_due }
@@ -564,7 +564,7 @@ zz_ef_cb_sell_units = {
 	if = {
 		limit = {
 			zz_ef_cb_cover > zz_ef_cb_sell_cover
-			# not before the CB's start metal (Д.R1б.2: the first step reads 0.75 cover before the engine fills the
+			# not before the CB's start metal (ADR-0040: the first step reads 0.75 cover before the engine fills the
 			# business cash -- Britain would sell 440 gold)
 			NOT = { has_variable = zz_ef_cb_start_due }
 		}
@@ -632,9 +632,9 @@ zz_ef_cb_buyback_units = {
 }
 zz_ef_cb_buyback_premium = 1.02
 
-# ---- the pops' hoard (Д.R4б.17; «Доверие к деньгам») -------------------------------
+# ---- the pops' hoard (ADR-0189; «Доверие к деньгам») -------------------------------
 # The pops keep a target share of all they hold (savings + metal) in metal: the base + zz_ef_popm_share_distrust_k x the
-# distrust (1 - the trust in money, Д.R7.5: ld_trust.txt -- the radicals raise it, the loyalists lower it; at the 1840
+# distrust (1 - the trust in money, ADR-0235: ld_trust.txt -- the radicals raise it, the loyalists lower it; at the 1840
 # world's shares, radicals 6 %, loyalists 1 %, 13 % as with the former coefficients). Over the target they bring a share of the excess a week to the
 # CB (a metal standard with a CB: new notes at parity) or to the banks (a deposit; the metal is the banks'). Under the
 # target nothing is forced: they buy through their need on the market.
@@ -696,11 +696,11 @@ zz_ef_v_f_popm_bank = {
 # The pops' and banks' accounts of a country gone and not yet taken by its capital's owner (zz_ef_metal_heir_world, at
 # the world's next week) count with the world, the living ones by every_country (a gone one may still be in it its
 # last week -- it would count twice).
-# Every account summed over the world, gold and silver apart (Д3.1), against the start's stock + bought - sold
+# Every account summed over the world, gold and silver apart (ADR-0013), against the start's stock + bought - sold
 # (cumulative globals, zz_ef_wm_add). The rest = what moved metal without the market or a pair -- 0 when the
-# system is closed (E&F's own metal operations with its private banks' metal would show here, Д3.5 / Ф3).
-# the state's: the authority's reserves and the treasury's hoard (Д.R4а.13)
-# the treasury's hoard alone (Д.R4а.13), within cb_* -- the report shows the CB and the hoard apart
+# system is closed (E&F's own metal operations with its private banks' metal would show here, ADR-0014 / Ф3).
+# the state's: the authority's reserves and the treasury's hoard (ADR-0171)
+# the treasury's hoard alone (ADR-0171), within cb_* -- the report shows the CB and the hoard apart
 zz_ef_wm_sum_tr_gold = {
 	value = 0
 	every_country = {
@@ -729,7 +729,7 @@ zz_ef_wm_sum_cb_gold = {
 		add = zz_ef_trm_gold_v
 	}
 }
-# the state's: the authority's reserves and the treasury's hoard (Д.R4а.13)
+# the state's: the authority's reserves and the treasury's hoard (ADR-0171)
 zz_ef_wm_sum_cb_silver = {
 	value = 0
 	every_country = {

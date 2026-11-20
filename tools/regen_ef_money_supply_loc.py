@@ -149,7 +149,7 @@ def main_text(lang, c):
     gold = "@gold!"
     ru = lang == "russian"
     # The user's aggregates (1.10 evening, run 12 -- as in real statistics): M0 = pops' cash at hand, M1 = +
-    # business cash (without the Banks' cash -- the banks' own money, В2 7.10), M2 = + pops' deposits, M3 = + the bonds the public holds (Д.R9б.11). The treasury, the banks' own funds (the pool)
+    # business cash (without the Banks' cash -- the banks' own money, В2 7.10), M2 = + pops' deposits, M3 = + the bonds the public holds (ADR-0273). The treasury, the banks' own funds (the pool)
     # and the CB's reserves are accounts outside the money supply. The currency's value and the inflation read M2.
     if ru:
         L = dict(title="Денежная масса", total="Всего (#b M3#!)", week="за неделю", wk="неделя", mo="мес.", yr="год", y5="5л.",
@@ -423,7 +423,7 @@ FLOWS = [
      ("expr", "WAGES"), None),
     (N, P, "покупки товаров — остаток дохода (оценка)",
      "purchases of goods — the rest of the income (estimate)", ("closing",), None),
-    # Д.R4б.21, Д.R4б.27: the money the engine loses inside the private sector -- a buyer pays for its whole order, the
+    # ADR-0197, ADR-0202: the money the engine loses inside the private sector -- a buyer pays for its whole order, the
     # sellers get paid for what sold: orders beyond the market's sell orders burn money (the mod's goods about one to
     # one, vanilla goods much less -- the pops' shortage cuts their consumption); the week's residual by money
     # conservation (zz_ef_f_leak: the script sees neither the orders by buyer nor a country's part of the market)
@@ -541,7 +541,7 @@ FLOWS = [
      sv_("zz_ef_v_f_bl_int_out"), None),
     (B, Z, "погашение наших облигаций держателям за рубежом", "our bonds repaid to the holders abroad",
      sv_("zz_ef_v_f_bl_redeem"), None),
-    # Д.R8б.21: the investment fund's shares across the border -- our pops and banks pay a fund abroad out of the pool;
+    # ADR-0108: the investment fund's shares across the border -- our pops and banks pay a fund abroad out of the pool;
     # buyers abroad pay into our fund's deposit, our pool
     (B, Z, "паи инвестиционного фонда за рубежом: население и банки заплатили из пула",
      "investment fund shares abroad: pops and banks paid out of the pool", sv_("zz_ef_v_f_fd_out"), None),
@@ -567,30 +567,30 @@ FLOWS = [
      "other CBs' deposits: our currency they hold lies in our banks (last week)", svp("zz_ef_v_w_nr_dep"), B),
     (B, X, "вклады чужих ЦБ сняты: наша валюта вернулась домой (прошлая неделя)",
      "other CBs' deposits withdrawn: our currency came home (last week)", svn("zz_ef_v_w_nr_dep"), B),
-    # Д.R5.2: the engine's debt at home is the banks' loan to the government (ld_gov_loan.txt форка): a new loan out of
+    # ADR-0194: the engine's debt at home is the banks' loan to the government (ld_gov_loan.txt форка): a new loan out of
     # the pool, a repayment and the interest on the banks' part into it
     (B, X, "кредит банков государству: новый займ из пула", "the banks' loan to the government: a new loan out of the pool",
      svn("zz_ef_v_f_gl_pool"), None),
     (X, B, "долг государства: погашение и проценты банкам", "the government's debt: repayment and interest to the banks",
      svp("zz_ef_v_f_gl_pool"), None),
-    # Д.R7.3: the pops' banknotes <-> deposits to their target of cash (ld_pop_cash.txt форка)
+    # ADR-0233: the pops' banknotes <-> deposits to their target of cash (ld_pop_cash.txt форка)
     (N, B, "население сдало наличные во вклады (прошлая неделя)", "pops brought cash into deposits (last week)",
      svp("zz_ef_v_w_cash_dep"), B),
     (B, N, "население сняло вклады наличными (прошлая неделя)", "pops drew deposits as cash (last week)",
      svn("zz_ef_v_w_cash_dep"), B),
-    # Д.R6.1: the price of levels the pool bought from private owners -- paid to the sellers as their deposits
+    # ADR-0219: the price of levels the pool bought from private owners -- paid to the sellers as their deposits
     (X, B, "выкуп уровней у частных владельцев: цена — во вклады населения (прошлая неделя)",
      "levels bought from private owners: the price into the pops' deposits (last week)", svp("zz_ef_v_w_lvl_post"), B),
-    # Д.R4б.33: the line «оплачено сверх продаж рынка» goes back to the pool as the deposits of those who lost it
+    # ADR-0208: the line «оплачено сверх продаж рынка» goes back to the pool as the deposits of those who lost it
     # (ld_leak_back.txt форка): the pops' and the companies'
     (X, B, "возврат сгоревшего движком: вклады населения и компаний (прошлая неделя)",
      "the engine's burnt money returned: deposits of pops and companies (last week)", svp("zz_ef_v_w_leak_back"), B),
     (B, X, "сгоревшее движком сверх: снято с вкладов населения и компаний (прошлая неделя)",
      "the engine made money: taken out of the deposits of pops and companies (last week)", svn("zz_ef_v_w_leak_back"), B),
-    # Д.R9.3: «госбанки» -- the banks' capital over its norm to the treasury out of the pool (ld_bank_subjects.txt форка)
+    # ADR-0242: «госбанки» -- the banks' capital over its norm to the treasury out of the pool (ld_bank_subjects.txt форка)
     (B, K, "госбанки: капитал банков сверх норматива — в казну (прошлая неделя)",
      "state banks: the banks' capital over its norm — to the treasury (last week)", svp("zz_ef_v_w_bk_div_tr"), None),
-    # Д4.5 (4.10): the treasury's surplus over its limit buys the banks' bonds
+    # ADR-0003 (4.10): the treasury's surplus over its limit buys the banks' bonds
     (K, B, "излишек казны сверх потолка — покупка облигаций банков", "the treasury's surplus over its limit — banks' bonds bought",
      sv_("zz_ef_v_f_tr_pool"), None),
     # Д2.7б (5.10): consols -- the CB's bonds sold are the treasury's perpetual debt to pops (zz_ef_consols.txt)

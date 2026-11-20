@@ -1,4 +1,4 @@
-"""The pool's multiples left as «прочее» (форк, R4б, Д.R4б.30): who got the money.
+"""The pool's multiples left as «прочее» (форк, R4б, ADR-0205): who got the money.
 
 Usage:  py tools/ld_pmult_check.py <run>/eflog.txt [--min 50000]
 

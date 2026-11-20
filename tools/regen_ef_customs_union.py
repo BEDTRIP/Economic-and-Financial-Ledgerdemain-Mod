@@ -4,7 +4,7 @@ A customs union member keeps its own currency (EF.48, В3.3).
 
 The customs union member's own currency: money_value and money_value_in_gold (E&F, 00_economic_scripted_value.txt)
 are edited in the fork's E&F file by hand, with the trigger zz_ef_currency_own in place of market_owner_is_root_4.
-The trade of the countries of one market -- by their shares of it (Д.R8в.1, regen_ld_market_shares.py).
+The trade of the countries of one market -- by their shares of it (ADR-0102, regen_ld_market_shares.py).
 
 Generated:
   * zz_ef_cu_member / zz_ef_currency_own (scripted triggers): the country owns its market, or it is a member

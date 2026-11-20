@@ -1,4 +1,4 @@
-"""The mod's goods on the markets: buy against sell orders (форк, R4б, Д.R4б.27; the EFM modg line).
+"""The mod's goods on the markets: buy against sell orders (форк, R4б, ADR-0202; the EFM modg line).
 
 Usage:  py tools/ld_modg.py <run>/eflog.txt [--from 1837.1]
 

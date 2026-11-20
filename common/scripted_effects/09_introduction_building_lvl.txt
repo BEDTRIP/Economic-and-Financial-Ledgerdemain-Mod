@@ -22116,7 +22116,7 @@ central_bank_modifier = {
 		# }
 
 		# the CB's fixed demand variables (E&F set them from its building; the building's currency_demande modifier had no
-		# output to move -- Д.R9б.1)
+		# output to move -- ADR-0251)
 		if = {
 			limit = {
 				has_modifier = has_central_bank
@@ -22263,7 +22263,7 @@ financial_center_modifier = {
 				building_financial_centre_any = yes
 				or = {
 					or = { #pour les pays avec des FC historique qui ne disparaisse pas et qui n'ont pas de Bankl
-						# the CB's state -- the capital of a country with its CB (Д.R9б.1)
+						# the CB's state -- the capital of a country with its CB (ADR-0251)
 						AND = {
 							is_capital = yes
 							owner = { has_modifier = has_central_bank }
@@ -23107,7 +23107,7 @@ initialize_historic_macro_facilities_bc = { #history
 				name = central_bank_location
 				value = $CTRL_BANK_SITE$
 			}
-			# the CB's size (Д.R9б.1; E&F: its building's levels)
+			# the CB's size (ADR-0251; E&F: its building's levels)
 			set_variable = { name = zz_ef_cb_size value = $CB_SIZE$ }
 		}
 	}
@@ -23145,7 +23145,7 @@ macro_facilities_on_action_bc = {
 		macro_facilities_bc = yes
 	}
 }
-# the CB with the technology (Д.R9б.1): the modifier has_central_bank, its size by GDP -- E&F's building in the capital
+# the CB with the technology (ADR-0251): the modifier has_central_bank, its size by GDP -- E&F's building in the capital
 # grown by a switch over var:gdp_view (5 levels a 5 million of GDP)
 macro_facilities_bc = {
 	if = {
@@ -23208,7 +23208,7 @@ has_currency_law_but_no_building_central_bank = {
 	if = {
 		limit = { ### check to make sure we're ready and stable enough
 			has_technology_researched = central_banking
-			zz_ef_cb_law_has_cb = yes # the CB by law (Д.R4а.3)
+			zz_ef_cb_law_has_cb = yes # the CB by law (ADR-0149)
 			is_revolutionary =  no
 			is_invalid_country = no
 			or = {
@@ -23447,7 +23447,7 @@ financial_crash_destroy_financial_center = {
 }
 
 #economic_crisis
-# the CB comes out of an economic crisis at the smallest size (Д.R9б.1; E&F: its building razed and rebuilt at 5 levels)
+# the CB comes out of an economic crisis at the smallest size (ADR-0251; E&F: its building razed and rebuilt at 5 levels)
 economic_crisis_destroy_central_bank = {
 	if = {
 		limit = { has_modifier = has_central_bank }
@@ -23467,7 +23467,7 @@ economic_crisis_destroy_central_bank = {
 ###########################################################################################################################################################################################
 ###########################################################################################################################################################################################
 
-# the country's currency: zz_ef_cur_intro (scripted_effects/ld_currency_intro.txt, Д.R8в.7)
+# the country's currency: zz_ef_cur_intro (scripted_effects/ld_currency_intro.txt, ADR-0132)
 introduction_new_currency = {
 	#objectif de cet effect doit etre de réinitialiser à 100% la currency d'un pays comme si il venais d'avoir la tech
 	#ce qui n'ai pas le cas car les pret étranger ne sont pas reset
@@ -23476,7 +23476,7 @@ introduction_new_currency = {
 	if = {
 		limit = {
 			exists = capital
-			zz_ef_cb_law_has_cb = yes # the CB by law (Д.R4а.3)
+			zz_ef_cb_law_has_cb = yes # the CB by law (ADR-0149)
 			not = {
 				has_modifier = has_central_bank
 			}

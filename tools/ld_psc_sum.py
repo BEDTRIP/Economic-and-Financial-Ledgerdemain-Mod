@@ -6,14 +6,14 @@ Per year: the world's weekly average of the construction spending (total), its g
 bought (pts), the construction goods made (prod), the rest not given out (rest, should stay >= 0), the construction
 sectors' profit and levels, and the weeks with no spending at all among the countries that have sectors. Then the same
 for the given countries and for the top countries by points in the last year, with the banks' credit lever of the
-private share (cf, Д.R9.2) where the log has it. A country's week is one EFZ line (PSC
+private share (cf, ADR-0241) where the log has it. A country's week is one EFZ line (PSC
 runs once a week per country, on a day of its own); a year's figure is the sum over countries of their weekly average.
 """
 import sys
 from collections import defaultdict
 
 FIELDS = ('total', 'gov', 'pts', 'prod', 'rest', 'csec_profit', 'csec_lv')
-# a country's averages, not summed over the world: the banks' credit lever of the private share (cf, Д.R9.2); the
+# a country's averages, not summed over the world: the banks' credit lever of the private share (cf, ADR-0241); the
 # regulators' fill of wood and iron by the market (kw, ki -- runs of 14.10 with R9.3, now in the fork's _archive/)
 FILLS = ('cf', 'kw', 'ki')
 

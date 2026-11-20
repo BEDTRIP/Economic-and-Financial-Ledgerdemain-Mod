@@ -1,11 +1,11 @@
 ---
 type: code
-description: "Выпуск товаров-«акций» E&F (Д.R4б.8): методы «частного владения» (pmg_private_ownership_{manufacture,agricultural,mining,railroad}_stock, pm_private_ownership_majority_*_stock: выход «акций» 12,5 на рабочую…"
+description: "Выпуск товаров-«акций» E&F (ADR-0180): методы «частного владения» (pmg_private_ownership_{manufacture,agricultural,mining,railroad}_stock, pm_private_ownership_majority_*_stock: выход «акций» 12,5 на рабочую…"
 project: vic3
 tags: [форк, архив]
 paths: ["_archive/ef_stock_goods_output/**"]
 ---
-# Выпуск товаров-«акций» E&F (Д.R4б.8)
+# Выпуск товаров-«акций» E&F (ADR-0180)
 
 **Что делало:** методы «частного владения» (`pmg_private_ownership_{manufacture,agricultural,mining,railroad}_stock`,
 `pm_private_ownership_majority_*_stock`: выход «акций» 12,5 на рабочую силу, ферма 5, частная ж/д 25) у ванильных
@@ -15,7 +15,7 @@ paths: ["_archive/ef_stock_goods_output/**"]
 `pm_*_stock_exchange`, их включал `financial_center_production_methods` (`zz_ef_fc_pm_switch`). Население покупало
 «акции» потребностью «финансовые продукты».
 
-**Почему в архив:** [[Д.R4б.8 — Товары-«акции» E&F|Д.R4б.8]] (пользователь 12.10) — выпуск «акций» убрать вместе со входом финцентра; что такое акции —
+**Почему в архив:** [[ADR-0180 — Товары-«акции» E&F|ADR-0180]] (пользователь 12.10) — выпуск «акций» убрать вместе со входом финцентра; что такое акции —
 R6. Товары `manufacture_stock` и др. остаются (их читают капитализация, листинг, престижные товары, окна E&F — R6).
 
 **Вырезано из живых файлов** (кроме файлов и определений, лежащих здесь по исходным путям):

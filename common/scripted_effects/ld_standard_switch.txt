@@ -9,7 +9,7 @@
 #   bimetallism -> gold:     gold += silver x s2g, silver = 0;  parity as it was (gold)
 #   gold / bimetallism -> silver: silver += gold / s2g, gold = 0; parity / s2g
 #   gold -> bimetallism:     nothing to convert, parity as it was
-# The rules go by the metal of the standard (ld_metal_triggers.txt, Д.R8а.6): an exchange standard
+# The rules go by the metal of the standard (ld_metal_triggers.txt, ADR-0076): an exchange standard
 # (gold / silver / bimetallic exchange) is counted in its metal, so between standards of one metal
 # nothing changes.
 # Parities: silver in silver per unit, gold and bimetallism in gold per unit (as the
@@ -62,7 +62,7 @@ zz_ef_std_switch_before = {
 }
 
 zz_ef_std_switch_after = {
-	# a fiat currency floats from the transition (zz_ef_value_to_parity_own, Д.R8а.4): the prices then, ours and the
+	# a fiat currency floats from the transition (zz_ef_value_to_parity_own, ADR-0074): the prices then, ours and the
 	# reference's; its worth in gold then -- zz_ef_fiat_v0_set at the end
 	if = {
 		limit = { has_law = law_type:law_fiat_standard }
@@ -99,7 +99,7 @@ zz_ef_std_switch_after = {
 			change_variable = { name = zz_ef_std_parity_new multiply = gold_to_silver_rate }
 		}
 		# the reserves stay as they are: the CB keeps both metals, its cover counts them at the world's price
-		# (zz_ef_reserves_in_gold; Д.R8в.28 -- metal does not turn into the other)
+		# (zz_ef_reserves_in_gold; ADR-0163 -- metal does not turn into the other)
 		if = {
 			limit = { zz_ef_std_switch_metal = yes }
 			set_variable = { name = money_value_target_1 value = var:zz_ef_std_parity_new }
@@ -112,7 +112,7 @@ zz_ef_std_switch_after = {
 	}
 }
 
-# var:zz_ef_fiat_v0 -- a fiat currency's worth in gold at the transition (money_value_0, Д.R8б.29): the old parity, a
+# var:zz_ef_fiat_v0 -- a fiat currency's worth in gold at the transition (money_value_0, ADR-0116): the old parity, a
 # silver one at the market rate; no metal parity before -- unset (E&F's 0.01 stays).
 zz_ef_fiat_v0_set = {
 	if = { limit = { has_variable = zz_ef_fiat_v0 } remove_variable = zz_ef_fiat_v0 }

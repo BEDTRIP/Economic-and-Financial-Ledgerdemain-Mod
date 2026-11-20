@@ -1,6 +1,6 @@
-﻿# The clearing of payments with abroad (scripted_effects/ld_clearing.txt; Д.R8в.4, Д.R8в.11). docs/код/clearing-fx.md.
+﻿# The clearing of payments with abroad (scripted_effects/ld_clearing.txt; ADR-0129, ADR-0136). docs/код/clearing-fx.md.
 
-# Д.R8в.29: the share of a payment not in the payer's money (metal to a metal standard, else the receiver's money) is a
+# ADR-0164: the share of a payment not in the payer's money (metal to a metal standard, else the receiver's money) is a
 # balance of two wishes, weighted by the strength of the two currencies (zz_ef_clr_pair):
 #   the receiver's demand -- by its trust in the payer's money, the payer's strength against the reference
 #   (zz_ef_currency_strength): 100 % under 0.75, 30 % at 1.25 and over, linear between, the reference's money 15 %
@@ -33,7 +33,7 @@ zz_ef_clr_metal_share = {
 		value = zz_ef_clr_metal_share_ref
 	}
 }
-# Payer scope: how much it is willing to pay other than its money, by its cover (Д.R8в.28, Д.R8в.29) -- only its
+# Payer scope: how much it is willing to pay other than its money, by its cover (ADR-0163, ADR-0164) -- only its
 # metal over the target: nothing at the target (zz_ef_cover_normal), all at twice it, linear between. No CB (the
 # banks' metal) -- all.
 zz_ef_clr_cover_keep = {
@@ -84,7 +84,7 @@ zz_ef_clr_gold_per_money = {
 	}
 	min = 0
 }
-# ... the country's own: its money against the parity (Д.R8а.4; a metal standard -- 1); no monetary system -- 0
+# ... the country's own: its money against the parity (ADR-0074; a metal standard -- 1); no monetary system -- 0
 zz_ef_clr_gpm_own = {
 	value = 0
 	if = {
@@ -94,7 +94,7 @@ zz_ef_clr_gpm_own = {
 }
 # The metal the payer's monetary authority can pay, in gold: the CB -- its standard's metal (zz_ef_cb_metal), the banks
 # -- their gold and silver.
-# Д.R8в.30: the floor of a CB's cover the clearing does not take its metal under -- half the target; the share of its
+# ADR-0165: the floor of a CB's cover the clearing does not take its metal under -- half the target; the share of its
 # reserves over it.
 zz_ef_clr_cover_floor = {
 	value = zz_ef_cover_normal
@@ -118,7 +118,7 @@ zz_ef_clr_metal_av_g = {
 			limit = { zz_ef_metal_silver = yes }
 			multiply = silver_to_gold_rate
 		}
-		# only the metal over the floor of the cover (Д.R8в.30): below it the payer pays in claims, as a CB suspending
+		# only the metal over the floor of the cover (ADR-0165): below it the payer pays in claims, as a CB suspending
 		# redemption would
 		multiply = zz_ef_clr_over_floor
 	}

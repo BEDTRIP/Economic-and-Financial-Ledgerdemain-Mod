@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EF.48, В5.1 (decided 2.10): the government's loan from the central bank -- step 0.5% of GDP, cap 50% (Д.R4а.5: a
+EF.48, В5.1 (decided 2.10): the government's loan from the central bank -- step 0.5% of GDP, cap 50% (ADR-0151: a
 private CB 15%, a state one on fiat -- none; zz_ef_cb_loan_cap).
 
 E&F's three scripted guis (scripted_guis/00_financial_scripted_guis.txt: debt_issued_relative_GDP_increase / _reduce /
@@ -28,7 +28,7 @@ LANGS = ["english", "russian", "braz_por", "french", "german", "japanese",
 
 STEP = 0.005
 SHARE_MAX = 0.5
-# Д.R4а.5: the cap of the debt to the CB -- a state CB 50% of GDP (on fiat none), a private one 15% at most
+# ADR-0151: the cap of the debt to the CB -- a state CB 50% of GDP (on fiat none), a private one 15% at most
 DEBT_CAP_STATE = 0.5
 DEBT_CAP_PRIVATE = 0.15
 DEBT_CAP_FIAT = 100
@@ -52,7 +52,7 @@ zz_ef_cb_loan_now_to_gdp = {{
 		min = 1
 	}}
 }}
-# Д.R4а.5: the cap of the debt to the CB, a share of GDP -- a private CB lends the treasury less, a state one more (on
+# ADR-0151: the cap of the debt to the CB, a share of GDP -- a private CB lends the treasury less, a state one more (on
 # fiat -- without a cap)
 zz_ef_cb_loan_cap = {{
 	value = {DEBT_CAP_STATE}

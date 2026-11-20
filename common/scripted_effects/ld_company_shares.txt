@@ -1,23 +1,23 @@
-﻿# The companies' shares (R6.6; Д.R6.3, Д.R6.8, Д.R6.10, Д.R6.11, Д.R6.14; понятия «Компания», «Биржа», «Требование»).
+﻿# The companies' shares (R6.6; ADR-0221, ADR-0226, ADR-0228, ADR-0229, ADR-0232; понятия «Компания», «Биржа», «Требование»).
 # A share is a claim of kind s on its company (the debtor -- a company scope): the register's maps on the holder country
 # zz_ef_rq_pp_s (the pops), zz_ef_rq_bk_s (the banks), zz_ef_rq_co_s (the shares a company has not sold yet -- on its
 # country), key -- the company, value -- the shares; the company's var:zz_ef_rq_out_s -- all its shares
 # (= var:zz_ef_co_shares), its holder countries -- the lists zz_ef_co_h_pp / zz_ef_co_h_bk (zz_ef_rq_hook_s,
-# ld_claims.txt). One kind of share (Д.R6.3); a gone company's shares are lost with it (its key drops out of the maps'
+# ld_claims.txt). One kind of share (ADR-0221); a gone company's shares are lost with it (its key drops out of the maps'
 # passes -- the probe R6.1; the holders' totals follow the passes, zz_ef_co_holders_month).
 #   listing: the headquarters of the listed companies (ld_listing.txt) mark them, zz_ef_co_go_public / _private;
-#   IPO (Д.R6.10): listed, with zz_ef_co_ipo_months of its account behind it and a year's net profit over 0, the company
+#   IPO (ADR-0228): listed, with zz_ef_co_ipo_months of its account behind it and a year's net profit over 0, the company
 #     issues zz_ef_co_shares = its capitalization at the fair price (a share -- a unit of its country's money at it,
 #     at least zz_ef_co_ipo_min_shares); the share zz_ef_co_ipo_share of them it offers on the exchange (zz_ef_rq_co_s;
 #     the buyers' money -- its account), the rest -- to the pops of its country (zz_ef_rq_pp_s), free;
-#   the price (Д.R6.11): the capitalization at the fair price = the year's net profit by the account (zz_ef_co_np_y: the
+#   the price (ADR-0229): the capitalization at the fair price = the year's net profit by the account (zz_ef_co_np_y: the
 #     income less the outflow, a moving average) / (the government's rate + zz_ef_equity_premium), at least the
 #     account; a share's fair price -- it over the shares x the stock's multiplier (var:zz_ef_xmul_s -- the book's
 #     unfilled orders, zz_ef_xch_mul_move); the gain of holding -- its yield at that price less the holder's rate;
 #   trading: the shares of a company trade on the exchange its country trades on (var:zz_ef_xch of its owner) -- the
 #     holders of that route (zz_ef_xch_post_sells_s, zz_ef_xch_post_buys_s, from zz_ef_xch_step; the book, the
 #     clearing and the deals -- ld_exchange_trade.txt, kind s); no fund and no currency points for shares;
-#   the dividends (Д.R6.8): a listed company's dividend goes to the holders of its shares by their part, its unsold
+#   the dividends (ADR-0226): a listed company's dividend goes to the holders of its shares by their part, its unsold
 #     shares' part stays on its account; a company with no shares pays all of it to the pops of its country
 #     (ld_company_accounts.txt). A holder abroad is paid through the clearing (its flow abroad and its pool).
 # The numbers -- script_values/ld_company_shares_values.txt. Log: EFJ|...|comp (shares, the price), EFI (n_s, bad_s).
@@ -31,7 +31,7 @@ zz_ef_co_go_public = {
 		set_variable = { name = zz_ef_co_listed value = 1 }
 	}
 	# the IPO waits for the company's profit to be known: zz_ef_co_ipo_months of its account and a year's net profit
-	# over 0 (the price is the profit's, Д.R6.11); till then it is listed with no shares
+	# over 0 (the price is the profit's, ADR-0229); till then it is listed with no shares
 	if = {
 		limit = {
 			NOT = { has_variable = zz_ef_co_shares }
@@ -49,7 +49,7 @@ zz_ef_co_go_private = {
 	}
 }
 
-# COMPANY scope: the IPO (Д.R6.10) -- the shares issued at the capitalization at the fair price (one share -- one unit
+# COMPANY scope: the IPO (ADR-0228) -- the shares issued at the capitalization at the fair price (one share -- one unit
 # of its country's money at it), the offered part to the company's own holding (its country's zz_ef_rq_co_s), the rest
 # to the pops of its country.
 zz_ef_co_ipo = {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-R8в.1 (Д.R8в.1, Д.R8в.8): a member's share of its market's production and consumption, read monthly.
+R8в.1 (ADR-0102, ADR-0133): a member's share of its market's production and consumption, read monthly.
 
 The engine gives a country's share of a market only as a comparison trigger (market scope):
 `market_production_share = { target = <country> value > x }` (and `market_consumption_share`). The share is found by a

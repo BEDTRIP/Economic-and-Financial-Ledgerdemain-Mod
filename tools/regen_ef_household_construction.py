@@ -37,7 +37,7 @@ Reads vanilla (vic3_mods_out/.vanillaVIC3/common/production_methods/06_urban_cen
 
 Tuning: households + ЖКХ take ~2 800 construction goods a week in the late 1830s; SUBSISTENCE_WOOD
 puts the natural economies' output at about that (subsistence makes ~48 000 x SUBSISTENCE_WOOD a week) --
-more is a glut no one buys: the price falls to the floor and the construction sectors close (Д.Г.7). ЖКХ is held
+more is a glut no one buys: the price falls to the floor and the construction sectors close (ADR-0002). ЖКХ is held
 to ~15% of an urban centre's output value -- at a third of the households' figure it would cost urban centres more
 than they make in 1836; it grows with the cities instead. !! TUNING !! SUBSISTENCE_WOOD, URBAN -- check against runs.
 

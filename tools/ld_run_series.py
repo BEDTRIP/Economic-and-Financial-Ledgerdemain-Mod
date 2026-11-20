@@ -16,7 +16,7 @@ line), into <out.json>, one series per line ("key": [[t, v], ...]) so read_text 
   lvl          EFJ|lvl: the steps that classified levels bought / sold, with the change of the government's levels
   metal.prod_* / cons_* / buyo_* / sello_* / price_*: the world's markets this week (goods)
   xch.<exchange>.* EFD|xch_month: each exchange's month -- turnover, deals, foreign share, fee, capitalization at the
-               market and the base, overheat, members, assets, the year's turnover, its fund (Д.R4б.11)
+               market and the base, overheat, members, assets, the year's turnover, its fund (ADR-0183)
 t is the year as a fraction (1836.5 = July 1836).
 """
 import json

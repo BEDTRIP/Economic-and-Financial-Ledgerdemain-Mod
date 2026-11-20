@@ -1,4 +1,4 @@
-﻿# Currency unions (R8в, шаг 4; понятие «Валютные союзы»; Д.R8в.5, Д.R8в.13, Д.R8в.15, Д.R8в.19). A union is linked
+﻿# Currency unions (R8в, шаг 4; понятие «Валютные союзы»; ADR-0130, ADR-0138, ADR-0140, ADR-0144). A union is linked
 # treaties «Monetary integration» (common/treaty_articles/ld_monetary_integration.txt): each member keeps its treaty with
 # the one it joined through (var:zz_ef_mu_link; the first of the union has none). On every member:
 #   var:zz_ef_mu_id   -- the union's number (global_var:zz_ef_mu_n counts them);
@@ -46,7 +46,7 @@ zz_ef_mu_join = {
 	}
 }
 
-# Any scope, global_var:zz_ef_mu_t_id: the union's head (Д.R8в.15) -- in a union with a power bloc's leader and another
+# Any scope, global_var:zz_ef_mu_t_id: the union's head (ADR-0140) -- in a union with a power bloc's leader and another
 # member of its bloc, the leader; else the member with a CB and the most prestige; then every follower syncs to it.
 zz_ef_mu_head_pick = {
 	if = {
@@ -190,7 +190,7 @@ zz_ef_mu_split = {
 
 # ---- the follower ----------------------------------------------------------------------------------------------------
 
-# FOLLOWER scope: the head's laws of the monetary system and policy (Д.R8в.19; activate_law runs the laws' on_activate --
+# FOLLOWER scope: the head's laws of the monetary system and policy (ADR-0144; activate_law runs the laws' on_activate --
 # the standard's switch keeps the money's worth in gold), its currency, parity, legal ratio and key rate.
 zz_ef_mu_sync = {
 	var:zz_ef_mu_head = { save_temporary_scope_as = zz_ef_mu_h }
@@ -338,7 +338,7 @@ zz_ef_mu_world_step = {
 	}
 }
 
-# HEAD scope, scope:zz_ef_mu_h = this, global_var:zz_ef_mu_t_id: the power struggle (Д.R8в.15) -- the member with a CB
+# HEAD scope, scope:zz_ef_mu_h = this, global_var:zz_ef_mu_t_id: the power struggle (ADR-0140) -- the member with a CB
 # and the most prestige over the head's x zz_ef_mu_struggle_start is the challenger; after zz_ef_mu_struggle_months it
 # heads the union; under the head's x zz_ef_mu_struggle_fail -- the struggle fails. A union of a power bloc's leader keeps
 # its leader.

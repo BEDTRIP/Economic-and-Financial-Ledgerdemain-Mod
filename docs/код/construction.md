@@ -8,8 +8,8 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
 # Стройка (PSC + E&F private construction + лимит секторов)
 **Смысл.** Стройка — PSC внутри форка: частный сектор и казна платят за строительные товары, частная стройка — кредит
 банков из пула, рычаг — ставка. **Понятия:** Стройка, Пул, [[Ставка ЦБ]],
-[[Рычаги на движок]]. **Решения:** [[Д.R3.7 — Частная стройка — только на деньги населения и банков|Д.R3.7]], [[Д.R2.13 — Выкуп сектора PSC — проводка казна → пул|Д.R2.13]], [[Д.Г.6 — Где нет секторов — натуральные хозяйства производят немного|Д.Г.6]], [[Д.Г.7 — Сколько дают натуральные хозяйства — столько, сколько покупают|Д.Г.7]], [[Д.R9.5 — Аудит PSC и закупка регулятора по рынку — в R9|Д.R9.5]] (аудит PSC; правила — [[Д.R8в.27 — Цикл PSC|Д.R8в.27]])
-(`docs/решения/`); отменённые [[Д.R8в.24 — Регулятор стройки покупает все четыре стройматериала|Д.R8в.24]], [[Д.R8в.26 — В регуляторе стройки работают рабочие|Д.R8в.26]] — [[2026-10-14 этап R9]], «Перенесено».
+[[Рычаги на движок]]. **Решения:** [[ADR-0054 — Частная стройка — только на деньги населения и банков|ADR-0054]], [[ADR-0047 — Выкуп сектора PSC — проводка казна → пул|ADR-0047]], [[ADR-0001 — Где нет секторов — натуральные хозяйства производят немного|ADR-0001]], [[ADR-0002 — Сколько дают натуральные хозяйства — столько, сколько покупают|ADR-0002]], [[ADR-0244 — Аудит PSC и закупка регулятора по рынку — в R9|ADR-0244]] (аудит PSC; правила — [[ADR-0162 — Цикл PSC|ADR-0162]])
+(`docs/решения/`); отменённые [[ADR-0159 — Регулятор стройки покупает все четыре стройматериала|ADR-0159]], [[ADR-0161 — В регуляторе стройки работают рабочие|ADR-0161]] — [[2026-10-14 этап R9]], «Перенесено».
 
 Частный сектор строит через здание `building_construction_sector` (PSC), казна платит остаток через регулятор очков
 `building_construction_regulator`; делёж долей (частные/государственные очки стройки) пересчитывается раз в неделю.
@@ -27,8 +27,8 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
   `bg_construction_regulator`.
 - `common/production_methods/zz_PSC_construction.txt` — PM сектора
   `pm_wooden/iron_frame/steel_frame/arc_welded_buildings` (вход: материалы; выход: `*_construction`; выпуск
-  «акций» E&F `manufacture_stock` снят — [[Д.R4б.8 — Товары-«акции» E&F|Д.R4б.8]]; выход стройтоваров больше на его выручку по базовым ценам: 24 / 64 /
-  136 / 204 — [[Д.R4б.14 — Стройка без «акций»|Д.R4б.14]]; железо × 2 — 128, чтобы сектора покрывали заказы регуляторов без цены нехватки, [[Д.R9.10 — Регулятор стройки не больше предложения рынка — вместе с выпуском|Д.R9.10]],
+  «акций» E&F `manufacture_stock` снят — [[ADR-0180 — Товары-«акции» E&F|ADR-0180]]; выход стройтоваров больше на его выручку по базовым ценам: 24 / 64 /
+  136 / 204 — [[ADR-0186 — Стройка без «акций»|ADR-0186]]; железо × 2 — 128, чтобы сектора покрывали заказы регуляторов без цены нехватки, [[ADR-0249 — Регулятор стройки не больше предложения рынка — вместе с выпуском|ADR-0249]],
   принято ночью), PM регулятора `pm_{wood,iron,steel,arc_welded}_point_conversion` (`country_construction_add`;
   вход — 10 единиц своего стройтовара на очко).
 - `common/production_method_groups/PSC_construction.txt` — `pmg_construction_regulator`.
@@ -62,23 +62,23 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
   (`gui/PSC_construction_expense_widget.gui`); оба файла — одна строка без перевода строки.
 
 **Ledgerdemain (`ld_*`) над PSC**
-- Снята и лежит в архиве: закупка регулятора по рынку ([[Д.R9.5 — Аудит PSC и закупка регулятора по рынку — в R9|Д.R9.5]], [[Д.R9.11 — Закупка регулятора по рынку — очки по базовой цене товара метода|Д.R9.11]] — смесь стройтоваров: очки −21 % в R9 и −7…−16 %
+- Снята и лежит в архиве: закупка регулятора по рынку ([[ADR-0244 — Аудит PSC и закупка регулятора по рынку — в R9|ADR-0244]], [[ADR-0250 — Закупка регулятора по рынку — очки по базовой цене товара метода|ADR-0250]] — смесь стройтоваров: очки −21 % в R9 и −7…−16 %
   в R9б.2, дерево уходит в нехватку; `_archive/psc_regulator_market_mix/`, вопрос В.R9б.5 в [[2026-10-17 этап R9б]]).
 - `common/scripted_effects/ld_psc_market_fill.txt`, `common/script_values/ld_psc_market_fill_values.txt` — регулятор не
-  больше предложения рынка ([[Д.R9.4 — Регулятор стройки — не больше предложения рынка|Д.R9.4]], [[Д.R9.10 — Регулятор стройки не больше предложения рынка — вместе с выпуском|Д.R9.10]]): `zz_ef_psc_fill_update` в начале недели PSC — на стране
+  больше предложения рынка ([[ADR-0243 — Регулятор стройки — не больше предложения рынка|ADR-0243]], [[ADR-0249 — Регулятор стройки не больше предложения рынка — вместе с выпуском|ADR-0249]]): `zz_ef_psc_fill_update` в начале недели PSC — на стране
   `var:zz_ef_psc_k_<товар>` (`wood`, `iron`, `steel`, `arc_welded`) = прошлое k × продажи / заказы стройтовара на рынке
   страны, в пределах [`zz_ef_psc_k_min` 0,05; 1] (заказов нет — 1); в штате `zz_ef_psc_fill_v` — k товара метода его
   регулятора (1 без регулятора и в штате без стройсекторов: там метод регулятора — по технологии, а не по секторам,
   `set_point_conversion_method_from_tech`, и товара на рынке может не быть — принято ночью); пропускная регулятора и
   очки штата × k. Регулятор игры берёт деньги за весь заказ, а
-  недостающее на рынке сгорает (статья «движок: оплачено сверх продаж рынка», [[Д.R4б.27 — Разрыв|Д.R4б.27]]) — k сводит заказы регуляторов к
-  предложению, как металл (`zz_ef_mt_k_*`); выпуск стройсекторов поднят, чтобы они окупались без цены нехватки ([[Д.R9.10 — Регулятор стройки не больше предложения рынка — вместе с выпуском|Д.R9.10]],
+  недостающее на рынке сгорает (статья «движок: оплачено сверх продаж рынка», [[ADR-0202 — Разрыв|ADR-0202]]) — k сводит заказы регуляторов к
+  предложению, как металл (`zz_ef_mt_k_*`); выпуск стройсекторов поднят, чтобы они окупались без цены нехватки ([[ADR-0249 — Регулятор стройки не больше предложения рынка — вместе с выпуском|ADR-0249]],
   выход методов — выше).
 - `common/script_values/ld_psc_private_allocation.txt` — REPLACE `private_construction_increase` (цель
   `zz_ef_psc_private_target`: доход + простаивающий пул (сверх нужды банков `zz_ef_pool_need`, за
-  `zz_ef_psc_idle_release_weeks` = 13 недель, [[Д.R9б.3 — Свободные деньги пула — частной стройке быстрее|Д.R9б.3]]) + ставка, × рычаг кредита `zz_ef_psc_credit_f` — от 0,5 без
+  `zz_ef_psc_idle_release_weeks` = 13 недель, [[ADR-0254 — Свободные деньги пула — частной стройке быстрее|ADR-0254]]) + ставка, × рычаг кредита `zz_ef_psc_credit_f` — от 0,5 без
   свободного лимита банков до 1, когда свободный лимит страны `var:zz_ef_bk_free_cr` ≥ 13 недель нового делового
-  кредита ([[Д.R9.2 — Лимит кредита — у каждого банка свой|Д.R9.2]], принято ночью; [[banks]]).
+  кредита ([[ADR-0241 — Лимит кредита — у каждого банка свой|ADR-0241]], принято ночью; [[banks]]).
 - `common/script_values/ld_pb_overbuild_values.txt` — лимит и перестройка: `zz_pb_ef_css_levels`,
   `zz_pb_ef_urban_center_levels`, `zz_pb_ef_css_rate_factor`, `zz_pb_ef_overcap_target/gap`, `zz_pb_ef_overbuild_step`,
   цена выкупа `zz_pb_ef_state_css_buyout`, порядок сноса `zz_pb_ef_state_css_downsize_order`.
@@ -105,7 +105,7 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
 - `common/pop_needs/ld_household_construction.txt` — `popneed_household_construction` (4 стройтовара); подключён в
   `common/buy_packages/00_ef_buy_packages.txt` (`wealth_1..9`).
 - `common/production_methods/ld_household_construction_pms.txt` — 10 `INJECT:` в натуральные PM
-  (`pm_home_workshops_*_subsistence_*`: +0.06 `wood_construction`, рисовые — 0.12; [[Д.Г.7 — Сколько дают натуральные хозяйства — столько, сколько покупают|Д.Г.7]]) и 4 `REPLACE:` ванильных PM
+  (`pm_home_workshops_*_subsistence_*`: +0.06 `wood_construction`, рисовые — 0.12; [[ADR-0002 — Сколько дают натуральные хозяйства — столько, сколько покупают|ADR-0002]]) и 4 `REPLACE:` ванильных PM
   городского центра (`pm_market_stalls/squares/covered_markets/arcades`: вход — стройтовар). Ключи — ванильные имена,
   поэтому refs=0 в индексе.
 
@@ -146,11 +146,11 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
      модификатором `country_private_construction_allocation_add`;
    - `total_construction_spending` и по штатам в порядке `construction_ordering` (`ordered_scope_state`: `min = 0`,
      `max = 1000`, `check_range_bounds = no` — все штаты): `set_construction_regulator_level` (регулятор растёт до
-     уровня сектора, не сносится — [[Д.R8в.27 — Цикл PSC|Д.R8в.27]]), `state_construction_spending_allocation` (доля штата — по стоимости его
+     уровня сектора, не сносится — [[ADR-0162 — Цикл PSC|ADR-0162]]), `state_construction_spending_allocation` (доля штата — по стоимости его
      выпуска: выпуск × базовая цена / `weighted_total`; от 0 до остатка трат страны
      `var:psc_remaining_construction_spending` — переменная страны, уменьшается после каждого штата и снимается после
      цикла), `set_state_construction_efficiency` (модификатор на сектор), `state_construction_allocation` × k рынка
-     товара регулятора (`zz_ef_psc_fill_v`, [[Д.R9.4 — Регулятор стройки — не больше предложения рынка|Д.R9.4]]) -> `construction_throughput_mult` на регуляторе; в начале недели —
+     товара регулятора (`zz_ef_psc_fill_v`, [[ADR-0243 — Регулятор стройки — не больше предложения рынка|ADR-0243]]) -> `construction_throughput_mult` на регуляторе; в начале недели —
      `zz_ef_psc_fill_update` (k рынка);
    - `prev_estimated_investment_pool = investment_pool + investment_pool_net_income`.
 4. `set_spending_value` (только игрок) -> `set_government_construction_spending`.
@@ -166,7 +166,7 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
 ## Переменные
 | имя | смысл | пишет | читает |
 |---|---|---|---|
-| `zz_ef_psc_k_<товар>` (страна) | k рынка стройтовара ([[Д.R9.4 — Регулятор стройки — не больше предложения рынка\|Д.R9.4]]) | `zz_ef_psc_fill_update` | `zz_ef_psc_fill_v`, лог `EFZ` |
+| `zz_ef_psc_k_<товар>` (страна) | k рынка стройтовара ([[ADR-0243 — Регулятор стройки — не больше предложения рынка\|ADR-0243]]) | `zz_ef_psc_fill_update` | `zz_ef_psc_fill_v`, лог `EFZ` |
 | `last_construction_run` (страна) | дата последнего пересчёта | `set_construction_country`, `psc_save_real_construction_cost` | `psc_test_show`, `on_acquired_construction_tech` |
 | `construction_spending_level` (страна) | доля макс. госрасходов на стройку | `check_construction_spending_level`, `psc_button_*_sgui` | `max_government_construction_at_spending_level` |
 | `max_government_construction_spending`, `max_government_construction_at_spending_level`, `limited_government_construction_spending`, `total_construction_spending` | расходы | `set_construction_point_demand`, sgui | значения PSC, GUI |
@@ -190,7 +190,7 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
   входит через `zz_ef_rate_constr_applied`. Пишут деньги: только `zz_pb_ef_css_downsize_one` (выкуп сектора:
   `add_treasury -X` и `add_investment_pool +X`, X = доля частных x уровень x 15000, перенос казна -> пул без
   сторон-контрагентов).
-- Сектор «акций» не выпускает ([[Д.R4б.8 — Товары-«акции» E&F|Д.R4б.8]]) и содержит
+- Сектор «акций» не выпускает ([[ADR-0180 — Товары-«акции» E&F|ADR-0180]]) и содержит
   `pmg_market_liquidity` (`pm_market_liquidity_currency`, сохраняется при сносе уровня).
 - Покупатели `*_construction`: регулятор (очки), домохозяйства (`popneed_household_construction`), ЖКХ (4 PM городских
   центров).
@@ -202,9 +202,9 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
 
 ## Логи
 `EFZ` (при логах, раз в неделю PSC на страну, `zz_ef_psc_log` в `common/scripted_effects/ld_psc_log.txt`): `total` —
-траты на стройку, `alloc` — роздано штатам, `pts` — очки, купленные на них (× K рынка, [[Д.R9.4 — Регулятор стройки — не больше предложения рынка|Д.R9.4]]), `rest` — не роздано,
+траты на стройку, `alloc` — роздано штатам, `pts` — очки, купленные на них (× K рынка, [[ADR-0243 — Регулятор стройки — не больше предложения рынка|ADR-0243]]), `rest` — не роздано,
 `prod` — выпуск стройтоваров страны, `gov` — государственная часть трат, `wtot` — сумма выпуск × базовая цена по
-штатам, `csec_profit`, `csec_lv` — прибыль и уровни стройсекторов, `cf` — рычаг кредита частной доли ([[Д.R9.2 — Лимит кредита — у каждого банка свой|Д.R9.2]]), `kw`,
+штатам, `csec_profit`, `csec_lv` — прибыль и уровни стройсекторов, `cf` — рычаг кредита частной доли ([[ADR-0241 — Лимит кредита — у каждого банка свой|ADR-0241]]), `kw`,
 `ki` — k дерева и железа. Сводка
 по годам —
 `tools/ld_psc_sum.py`. Уведомление

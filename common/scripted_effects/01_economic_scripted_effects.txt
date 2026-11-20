@@ -35,7 +35,7 @@ global_monetary_reference_global_var_fixe = {
 }
 # the reference currency the country holds (the AI's move to the gold exchange standard,
 # is_monetary_systeme_transition_valid_country_to_gold_exchange_standard): its CB's claims on the reference's issuer --
-# money of the issuer, map zz_ef_rq_cb_m (Д.R9б.15), not E&F's currency stockpile in the states (R9б.5)
+# money of the issuer, map zz_ef_rq_cb_m (ADR-0277), not E&F's currency stockpile in the states (R9б.5)
 reference_currency_in_gold_fixe = {
 	set_variable = { name = reference_currency_owned_by_the_country_fixe value = 0 }
 	if = {
@@ -3394,7 +3394,7 @@ global_monetary_reference_reset = {
 	###########################################################################################################################################################################################
 
 	fluctuations_money_value_1_year = {
-		# Д.R4б.15: a window of 1 year(s) -- the base at the count 1, the change at the count 3 (half-yearly calls),
+		# ADR-0187: a window of 1 year(s) -- the base at the count 1, the change at the count 3 (half-yearly calls),
 		# the next window's base the same value; a country's first call is skipped (a new country's value may not be
 		# set yet), its change counts once a window is full (var:zz_ef_mv_ok_1)
 		if = {
@@ -3464,7 +3464,7 @@ global_monetary_reference_reset = {
 		}
 	}
 	fluctuations_money_value_5_year = {
-		# Д.R4б.15: a window of 5 year(s) -- the base at the count 1, the change at the count 6 (yearly calls),
+		# ADR-0187: a window of 5 year(s) -- the base at the count 1, the change at the count 6 (yearly calls),
 		# the next window's base the same value; a country's first call is skipped (a new country's value may not be
 		# set yet), its change counts once a window is full (var:zz_ef_mv_ok_5)
 		if = {
@@ -3519,7 +3519,7 @@ global_monetary_reference_reset = {
 		}
 	}
 	fluctuations_money_value_10_year = {
-		# Д.R4б.15: a window of 10 year(s) -- the base at the count 1, the change at the count 11 (yearly calls),
+		# ADR-0187: a window of 10 year(s) -- the base at the count 1, the change at the count 11 (yearly calls),
 		# the next window's base the same value; a country's first call is skipped (a new country's value may not be
 		# set yet), its change counts once a window is full (var:zz_ef_mv_ok_10)
 		if = {
@@ -5913,7 +5913,7 @@ global_monetary_reference_reset = {
 				is_monetary_systeme_transition_valid_country_to_gold_exchange_standard = yes
 			}
 			money_value_target_pre_set = yes
-			# the exchange standard of its metal (Д.R8а.6)
+			# the exchange standard of its metal (ADR-0076)
 			if = {
 				limit = { has_law = law_type:law_silver_standard }
 				activate_law = law_type:law_silver_exchange_standard
@@ -6776,7 +6776,7 @@ set_reset_monetary_system_status = {
 			value = 1
 		}
 	}
-	# the exchange standards by metal (Д.R8а.6): zz_ef_std_switch_before reads the old one
+	# the exchange standards by metal (ADR-0076): zz_ef_std_switch_before reads the old one
 	if = { limit = { has_law = law_type:law_silver_exchange_standard } set_variable = { name = law_silver_exchange_standard value = 1 } }
 	if = { limit = { has_law = law_type:law_bimetallism_exchange_standard } set_variable = { name = law_bimetallism_exchange_standard value = 1 } }
 }
@@ -6814,7 +6814,7 @@ on_activate_monetary_system_law = {
 		}
 		set_reset_monetary_system_status = yes
 	}
-	# the head of a currency union: its followers take the new standard at once (ld_monetary_union.txt, Д.R8в.19)
+	# the head of a currency union: its followers take the new standard at once (ld_monetary_union.txt, ADR-0144)
 	zz_ef_mu_head_law_changed = yes
 }
 
@@ -6982,7 +6982,7 @@ stockpiling_capital_state_transfert = {
 		#actual Capital
 		scope:central_bank_site_capital = {
 
-			# the metal is the country's account (Д.R4а.2): nothing to move
+			# the metal is the country's account (ADR-0148): nothing to move
 
 			#####################
 			#Goods
@@ -7878,7 +7878,7 @@ enemy_capital_is_occuped = {
 				change_infamy = 50
 			}
 
-			# half the enemy's metal -- the monetary authorities' accounts (Д.R4а.2); a known move of both reconciliations
+			# half the enemy's metal -- the monetary authorities' accounts (ADR-0148); a known move of both reconciliations
 			owner = {
 				zz_ef_am_init = yes
 				scope:occupied_capital.owner = {
@@ -8570,7 +8570,7 @@ remove_suject_currency = {
 }
 # E&F's monthly pulse (ef_on_monthly_pulse_recurence) and the start (ld_start_setup.txt) put a subject with a CB
 # on a foreign market on law_external_exchange_standard -- pegged to its overlord's currency, with its own currency;
-# its metal is the anchor's (zz_ef_anchor_update, ld_anchor.txt; Д.R8а.3, Д.R8а.6, В-R8а.1).
+# its metal is the anchor's (zz_ef_anchor_update, ld_anchor.txt; ADR-0073, ADR-0076, ADR-0085).
 subject_currency = {
 	activate_law = law_type:law_external_exchange_standard
 	zz_ef_anchor_update = yes

@@ -1,4 +1,4 @@
-﻿# The investment fund (понятие «Инвестиционный фонд»; Д.R8б.2, Д.R8б.4, Д.R8б.5, Д.R8б.16, Д.R8б.21): the building
+﻿# The investment fund (понятие «Инвестиционный фонд»; ADR-0090, ADR-0092, ADR-0093, ADR-0099, ADR-0108): the building
 # «Инвестиционный фонд» by each exchange (buildings/ld_investment_fund.txt) makes the fund's shares (mutual_funds); the
 # pops (their need of financial products) and the banks (their method «Паи фондов») buy them -- a share is a claim on
 # the fund (kind f, maps zz_ef_rq_pp_f / zz_ef_rq_bk_f / zz_ef_rq_co_f -- the special companies', the debtor -- the
@@ -28,7 +28,7 @@ zz_ef_fund_found = {
 
 # Country scope, weekly (zz_ef_money_model_step): the fund's shares the country's pops bought this week (the states'
 # consumption of mutual_funds x its price), from the fund of its exchange (var:zz_ef_xch), as far as their deposits go
-# (the banks buy the shares on the exchange, zz_ef_rq_bk_f -- Д.R9б.13). Paid: the pops' deposits -> the fund's
+# (the banks buy the shares on the exchange, zz_ef_rq_bk_f -- ADR-0275). Paid: the pops' deposits -> the fund's
 # deposit; to a fund abroad -- out of the pool, var:zz_ef_fd_in_for of the fund's country (its step takes it into its
 # pool and the deposit). Claims on the fund's country.
 zz_ef_fund_shares_step = {
@@ -147,7 +147,7 @@ zz_ef_fund_week_step = {
 # Country scope (a fund's country, zz_ef_fund_week_step, after the banks' start): each special fund company of the
 # country (Ротшильды, Бэринги; zz_ef_co_special_fund) buys its shares once, for zz_ef_fd_special_share of the fund's
 # deposit, out of its account -- the first week its account holds money (the fund starts before the companies'
-# accounts fill; принято ночью) (Д.R9а.10): the companies' deposits -> the fund's deposit, a claim of kind f of the country's
+# accounts fill; принято ночью) (ADR-0267): the companies' deposits -> the fund's deposit, a claim of kind f of the country's
 # companies (zz_ef_rq_co_f), the company's part -- var:zz_ef_co_fd_f; their gain -- the share's value (the fund's capital
 # over its shares). Log EFK|fund_special.
 zz_ef_fd_special_start = {
@@ -218,7 +218,7 @@ zz_ef_fund_log = {
 	}
 }
 
-# Country scope: the banks' asset -- the fund's shares and the foreign money they bought (Д.R4а.12), var:zz_ef_bank_inv;
+# Country scope: the banks' asset -- the fund's shares and the foreign money they bought (ADR-0170), var:zz_ef_bank_inv;
 # a purchase (V > 0, one token) adds its price, a sale takes the money out. The capital does not move with it.
 zz_ef_bank_inv_add = {
 	if = { limit = { NOT = { has_variable = zz_ef_bank_inv } } set_variable = { name = zz_ef_bank_inv value = 0 } }
@@ -255,7 +255,7 @@ zz_ef_bank_inv_revalue = {
 				}
 			}
 		}
-		# the companies' shares at their price (Д.R6.10; a gone company's drop out of the pass -- the loss is the capital's)
+		# the companies' shares at their price (ADR-0228; a gone company's drop out of the pass -- the loss is the capital's)
 		if = {
 			limit = { has_variable_map = zz_ef_rq_bk_s }
 			save_temporary_scope_as = zz_ef_bi_h

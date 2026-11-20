@@ -1,7 +1,7 @@
 ﻿#############################################
 # a currency's strength against the reference currency (see
 # scripted_triggers/ld_reference_currency_triggers.txt). COUNTRY scope.
-# zz_ef_value_to_parity: a unit of the country's money against its parity (Д.R8а.4) -- see below.
+# zz_ef_value_to_parity: a unit of the country's money against its parity (ADR-0074) -- see below.
 # The reference's own value_to_parity is kept monthly in global_var:zz_ef_ref_vtp, its price index in
 # global_var:zz_ef_ref_cpi (zz_ef_reference_strength_step, the world's monthly pass).
 # !! MAINTENANCE !! Key-level REPLACE_OR_CREATE of E&F's difference_with_average_gold_exchange_
@@ -10,7 +10,7 @@
 # they drive E&F's trade-route modifiers and the tooltip's "+15% against the average".
 #############################################
 
-# a parity that is one (E&F's fiat placeholder is 0.01) -- the currency's introduction keeps it (Д.R8в.7,
+# a parity that is one (E&F's fiat placeholder is 0.01) -- the currency's introduction keeps it (ADR-0132,
 # ld_currency_intro.txt)
 zz_ef_cur_intro_par_min = 0.011
 # the parity of a currency introduced with no money on its land to take it from (ld_currency_intro.txt): the middle of
@@ -18,13 +18,13 @@ zz_ef_cur_intro_par_min = 0.011
 zz_ef_cur_intro_par_silver = 22.5
 zz_ef_cur_intro_par_gold = 1.5
 
-# Д.R8а.4: 1 under a metal or exchange standard and with no monetary system (the market will move around the parity
+# ADR-0074: 1 under a metal or exchange standard and with no monetary system (the market will move around the parity
 # with the exchange); a fiat currency floats -- 1 at the transition, then x (the reference's prices / its own) since then
 # (var:zz_ef_fiat_p0 / _r0, scripted_effects/ld_standard_switch.txt), x the reference's own value when the reference is
-# fiat too (global_var:zz_ef_ref_vtp); the fiat reference itself (Д.R8б.28) -- its purchasing power: its prices at the
+# fiat too (global_var:zz_ef_ref_vtp); the fiat reference itself (ADR-0115) -- its purchasing power: its prices at the
 # transition over its prices now (var:zz_ef_fiat_p0 / var:zz_ef_prev_price). An external exchange
 # standard -- its anchor's (var:zz_ef_anchor, scripted_effects/ld_anchor.txt; an anchor on fiat floats, and the subject
-# with it). x the money's market multiplier on the exchanges (var:zz_ef_xmul_m, Д.R8б.33).
+# with it). x the money's market multiplier on the exchanges (var:zz_ef_xmul_m, ADR-0120).
 zz_ef_value_to_parity_own = {
 	value = 1
 	if = {
@@ -64,10 +64,10 @@ zz_ef_value_to_parity_own = {
 		min = 0.01
 		max = 100
 	}
-	# the exchange's multiplier of the money (Д.R8б.33): the rate depends on the cover and on the exchange
+	# the exchange's multiplier of the money (ADR-0120): the rate depends on the cover and on the exchange
 	multiply = zz_ef_xmul_m_v
 }
-# Д.R4а.6: the currency's extreme weakness (is_extreme_weak_currency) -- under half its parity with under 10% cover
+# ADR-0152: the currency's extreme weakness (is_extreme_weak_currency) -- under half its parity with under 10% cover
 zz_ef_cb_crisis_vtp = 0.5
 zz_ef_cb_crisis_cover = 0.1
 zz_ef_value_to_parity = {
@@ -84,7 +84,7 @@ zz_ef_currency_strength = {
 		divide = global_var:zz_ef_ref_vtp
 	}
 }
-# (Д.R3.4) the trade modifier's multiplier from the REAL rate's skew against the reference --
+# (ADR-0052) the trade modifier's multiplier from the REAL rate's skew against the reference --
 # b = (1 / strength) x (the reference's price index / ours): a devaluation (strength down) makes our goods cheaper
 # abroad, the export bonus; as our prices rise after it, b falls back and the bonus melts. (b - 1) x 40 (the slope of
 # 1% of trade per 2.5% of skew), within -50..50. The price indices are the ones the
@@ -385,7 +385,7 @@ zz_ef_is_reference_v = {
 }
 
 # E&F's world average of money (money_value_median, median_currency_value): the mean value in gold of a unit of money
-# over the currencies' leaders (zz_ef_cur_leader, Д.R8в.21)
+# over the currencies' leaders (zz_ef_cur_leader, ADR-0156)
 weighted_average_currency_value = {
 	value = 0
 	every_country = {
