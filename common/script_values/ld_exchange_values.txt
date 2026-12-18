@@ -18,11 +18,11 @@ zz_ef_xch_fee_v = {
 	if = {
 		limit = { zz_ef_xb_has = yes }
 		if = {
-			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_type = building_ld_exchange has_active_production_method = pm_ld_exchange_ticker } } }
+			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_group = bg_financial_centre has_active_production_method = pm_ld_exchange_ticker } } }
 			value = zz_ef_xch_fee_pm_ticker
 		}
 		else_if = {
-			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_type = building_ld_exchange has_active_production_method = pm_ld_exchange_banking_houses } } }
+			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_group = bg_financial_centre has_active_production_method = pm_ld_exchange_banking_houses } } }
 			value = zz_ef_xch_fee_pm_houses
 		}
 		else = {
@@ -126,6 +126,11 @@ zz_ef_xb_level_v = {
 	value = 0
 	if = {
 		limit = { zz_ef_xb_has = yes }
-		value = var:zz_ef_fc_state.b:building_ld_exchange.level
+		var:zz_ef_fc_state = {
+			every_scope_building = {
+				limit = { is_building_group = bg_financial_centre }
+				add = level
+			}
+		}
 	}
 }

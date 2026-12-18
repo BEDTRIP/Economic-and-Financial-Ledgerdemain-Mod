@@ -90,7 +90,7 @@ def building(key, icon, region):
             "\tai_nationalization_desire = -1\n\n"
             f"{tech}"
             "\tproduction_method_groups = {\n"
-            "\t\tpmg_zz_ef_fc_exchange\n"
+            "\t\tpmg_zz_ef_fc_exchange\n\t\tpmg_ld_exchange_trading\n\t\tpmg_bond_exchange\n"
             "\t}\n\n"
             f"{pot}"
             "\t# only the country's own exchange grows (ld_fc_types.txt)\n"
@@ -149,6 +149,11 @@ def effects():
              "\t\t\tcreate_building = { building = building_financial_centre level = 1 }\n\t\t}\n\t}\n"
              "\tif = { limit = { has_variable = zz_ef_fc_state exists = var:zz_ef_fc_state } var:zz_ef_fc_state = { zz_ef_fc_variant_set = yes } }\n"
              "\t# the exchange's investment fund (scripted_effects/ld_investment_fund.txt)\n\tzz_ef_fund_found = yes\n}\n")
+    L.append("\n# State scope: update the existing regional centre only.\nzz_ef_fc_trade_step = {\n")
+    for i, t in enumerate(TYPES):
+        branch = "else_if" if i else "if"
+        L.append(f"\t{branch} = {{ limit = {{ has_building = {t} }} zz_ef_xb_update = {{ TYPE = {t} }} }}\n")
+    L.append("}\n")
     return "".join(L)
 
 

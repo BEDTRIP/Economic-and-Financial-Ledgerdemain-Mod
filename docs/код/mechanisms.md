@@ -298,3 +298,4 @@ paths: ["common/named_colors/00_ef_goods_colors.txt", "common/company_types/00_e
 | Заглушка gui/construction_panel.gui (3 строки) | живой | gui/construction_panel.gui; gui/PSC_construction_panel.gui:20 | пустой файл-заглушка блокирует ванильный; типы стройки в PSC_construction_panel.gui | панель строительства |
 | Компенсация потерь движка | архив | `_archive/leak_back/` | остаток остаётся в сверке | — |
 | Слоты облигаций игрока | архив | `_archive/player_bonds/` | Покупки вне реестра, таблицы и годовое погашение десяти слотов. | — |
+| Дубли зданий фонда и биржи | архив | `_archive/centre/` | Торги и паи перенесены в региональные варианты финцентра. | — |

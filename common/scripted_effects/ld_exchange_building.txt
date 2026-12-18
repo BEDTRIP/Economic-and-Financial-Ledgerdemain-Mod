@@ -1,53 +1,43 @@
-﻿# The exchange's building (R9в; ADR-0279, ADR-0280, ADR-0281; buildings/ld_exchange.txt, docs/код/exchange-companies.md).
-
-# COUNTRY scope, an exchange's country (zz_ef_has_exchange), monthly after the exchanges' month (zz_ef_xch_month_roll,
-# ld_world_month.txt): the building in the exchange's state -- founded at the first month (old saves too), then one
-# level a month up towards the capitalization's target (zz_ef_xb_target_v): create_building of a standing building
-# raises it to the level given (as PSC's regulator); there is no effect taking one level off (add_building_level is
-# unknown to 1.13, error.log), so a fallen capitalization keeps the level (принято ночью); the best trading method its
-# technologies open, activated only where it is not active (activate_production_method on an active method adds a copy).
+﻿# Country scope: growth follows capitalization. Keep the centre's regional type.
 zz_ef_xb_month_step = {
 	if = {
-		limit = { zz_ef_xb_has = no }
-		var:zz_ef_fc_state = { create_building = { building = building_ld_exchange level = 1 } }
-	}
-	if = {
 		limit = { zz_ef_xb_has = yes }
-		set_variable = { name = zz_ef_xb_d value = { value = zz_ef_xb_target_v subtract = zz_ef_xb_level_v } }
-		if = {
-			limit = { var:zz_ef_xb_d >= 1 }
-			set_local_variable = { name = zz_ef_xb_next value = { value = zz_ef_xb_level_v add = 1 } }
-			var:zz_ef_fc_state = { create_building = { building = building_ld_exchange level = local_var:zz_ef_xb_next } }
-		}
-		remove_variable = zz_ef_xb_d
-		var:zz_ef_fc_state = {
-			if = {
-				limit = {
-					owner = { has_technology_researched = international_exchange_standards }
-					any_scope_building = {
-						is_building_type = building_ld_exchange
-						NOT = { has_active_production_method = pm_ld_exchange_ticker }
-					}
-				}
-				activate_production_method = { building_type = building_ld_exchange production_method = pm_ld_exchange_ticker }
-			}
-			else_if = {
-				limit = {
-					owner = {
-						has_technology_researched = investment_banks
-						NOT = { has_technology_researched = international_exchange_standards }
-					}
-					any_scope_building = {
-						is_building_type = building_ld_exchange
-						NOT = { has_active_production_method = pm_ld_exchange_banking_houses }
-					}
-				}
-				activate_production_method = { building_type = building_ld_exchange production_method = pm_ld_exchange_banking_houses }
-			}
-		}
+		var:zz_ef_fc_state = { zz_ef_fc_trade_step = yes }
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_building|level [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_level_v')|0]|target [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_target_v')|0]|cap_x [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_ratio_v')|1]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_fee_v')|5]"
 		}
+	}
+}
+
+# State scope. The trading method determines the exchange fee.
+zz_ef_xb_update = {
+	if = {
+		limit = { owner = { zz_ef_xb_target_v > zz_ef_xb_level_v } }
+		set_local_variable = { name = zz_ef_xb_next value = { value = owner.zz_ef_xb_level_v add = 1 } }
+		create_building = { building = $TYPE$ level = local_var:zz_ef_xb_next }
+	}
+	if = {
+		limit = {
+			owner = { has_technology_researched = international_exchange_standards }
+			any_scope_building = {
+				is_building_type = $TYPE$
+				NOT = { has_active_production_method = pm_ld_exchange_ticker }
+			}
+		}
+		activate_production_method = { building_type = $TYPE$ production_method = pm_ld_exchange_ticker }
+	}
+	else_if = {
+		limit = {
+			owner = {
+				has_technology_researched = investment_banks
+				NOT = { has_technology_researched = international_exchange_standards }
+			}
+			any_scope_building = {
+				is_building_type = $TYPE$
+				NOT = { has_active_production_method = pm_ld_exchange_banking_houses }
+			}
+		}
+		activate_production_method = { building_type = $TYPE$ production_method = pm_ld_exchange_banking_houses }
 	}
 }

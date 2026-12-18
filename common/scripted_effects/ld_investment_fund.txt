@@ -1,5 +1,4 @@
-﻿# The investment fund (понятие «Инвестиционный фонд»; ADR-0090, ADR-0092, ADR-0093, ADR-0099, ADR-0108): the building
-# «Инвестиционный фонд» by each exchange (buildings/ld_investment_fund.txt) makes the fund's shares (mutual_funds); the
+﻿# Fund shares are issued by the financial centre. The fund keeps its own book.
 # pops (their need of financial products) and the banks (their method «Паи фондов») buy them -- a share is a claim on
 # the fund (kind f, maps zz_ef_rq_pp_f / zz_ef_rq_bk_f / zz_ef_rq_co_f -- the special companies', the debtor -- the
 # fund's country). The engine has already moved
@@ -9,18 +8,11 @@
 # it into theirs -- a flow abroad of both, settled by the clearing (zz_ef_ext_net_week). The fund's own claims -- maps
 # zz_ef_rq_fd_m / zz_ef_rq_fd_b (holder fd); its capital = the deposit + the claims at their value.
 
-# Country scope (an exchange country): the fund's building in the exchange's state, if there is none
-# (zz_ef_fc_found, zz_ef_fc_bind).
+# Subscribe once when the exchange is founded or bound.
 zz_ef_fund_found = {
 	if = {
-		limit = {
-			has_variable = zz_ef_fc_state
-			var:zz_ef_fc_state = { NOT = { has_building = building_ld_investment_fund } }
-		}
-		var:zz_ef_fc_state = {
-			create_building = { building = building_ld_investment_fund level = 1 }
-		}
-		# the banks of the exchange put a share of their capital into the new fund (zz_ef_fund_week_step)
+		limit = { zz_ef_xb_has = yes NOT = { has_variable = zz_ef_fd_founded } }
+		set_variable = zz_ef_fd_founded
 		set_variable = zz_ef_fd_start_due
 	}
 }

@@ -1,0 +1,191 @@
+diff --git b/common/script_values/ld_exchange_values.txt a/common/script_values/ld_exchange_values.txt
+index ce2c3590..5e4f780a 100644
+--- b/common/script_values/ld_exchange_values.txt
++++ a/common/script_values/ld_exchange_values.txt
+@@ -21 +21 @@ zz_ef_xch_fee_v = {
+-			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_group = bg_financial_centre has_active_production_method = pm_ld_exchange_ticker } } }
++			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_type = building_ld_exchange has_active_production_method = pm_ld_exchange_ticker } } }
+@@ -25 +25 @@ zz_ef_xch_fee_v = {
+-			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_group = bg_financial_centre has_active_production_method = pm_ld_exchange_banking_houses } } }
++			limit = { var:zz_ef_fc_state = { any_scope_building = { is_building_type = building_ld_exchange has_active_production_method = pm_ld_exchange_banking_houses } } }
+@@ -129,6 +129 @@ zz_ef_xb_level_v = {
+-		var:zz_ef_fc_state = {
+-			every_scope_building = {
+-				limit = { is_building_group = bg_financial_centre }
+-				add = level
+-			}
+-		}
++		value = var:zz_ef_fc_state.b:building_ld_exchange.level
+diff --git b/common/script_values/ld_investment_fund_values.txt a/common/script_values/ld_investment_fund_values.txt
+index 942c7792..cf53708c 100644
+--- b/common/script_values/ld_investment_fund_values.txt
++++ a/common/script_values/ld_investment_fund_values.txt
+@@ -16 +16,4 @@ zz_ef_fd_capacity = {
+-	add = zz_ef_xb_level_v
++	every_scope_building = {
++		limit = { is_building_type = building_ld_investment_fund }
++		add = level
++	}
+diff --git b/common/scripted_effects/ld_exchange_building.txt a/common/scripted_effects/ld_exchange_building.txt
+index 9a82c0a8..6a0630ff 100644
+--- b/common/scripted_effects/ld_exchange_building.txt
++++ a/common/scripted_effects/ld_exchange_building.txt
+@@ -1,11 +1 @@
+-﻿# Country scope: growth follows capitalization. Keep the centre's regional type.
+-zz_ef_xb_month_step = {
+-	if = {
+-		limit = { zz_ef_xb_has = yes }
+-		var:zz_ef_fc_state = { zz_ef_fc_trade_step = yes }
+-		if = {
+-			limit = { zz_ef_logs_on = yes }
+-			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_building|level [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_level_v')|0]|target [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_target_v')|0]|cap_x [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_ratio_v')|1]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_fee_v')|5]"
+-		}
+-	}
+-}
++﻿# The exchange's building (R9в; ADR-0279, ADR-0280, ADR-0281; buildings/ld_exchange.txt, docs/код/exchange-companies.md).
+@@ -13,2 +3,7 @@ zz_ef_xb_month_step = {
+-# State scope. The trading method determines the exchange fee.
+-zz_ef_xb_update = {
++# COUNTRY scope, an exchange's country (zz_ef_has_exchange), monthly after the exchanges' month (zz_ef_xch_month_roll,
++# ld_world_month.txt): the building in the exchange's state -- founded at the first month (old saves too), then one
++# level a month up towards the capitalization's target (zz_ef_xb_target_v): create_building of a standing building
++# raises it to the level given (as PSC's regulator); there is no effect taking one level off (add_building_level is
++# unknown to 1.13, error.log), so a fallen capitalization keeps the level (принято ночью); the best trading method its
++# technologies open, activated only where it is not active (activate_production_method on an active method adds a copy).
++zz_ef_xb_month_step = {
+@@ -16,3 +11,2 @@ zz_ef_xb_update = {
+-		limit = { owner = { zz_ef_xb_target_v > zz_ef_xb_level_v } }
+-		set_local_variable = { name = zz_ef_xb_next value = { value = owner.zz_ef_xb_level_v add = 1 } }
+-		create_building = { building = $TYPE$ level = local_var:zz_ef_xb_next }
++		limit = { zz_ef_xb_has = no }
++		var:zz_ef_fc_state = { create_building = { building = building_ld_exchange level = 1 } }
+@@ -21,6 +15,6 @@ zz_ef_xb_update = {
+-		limit = {
+-			owner = { has_technology_researched = international_exchange_standards }
+-			any_scope_building = {
+-				is_building_type = $TYPE$
+-				NOT = { has_active_production_method = pm_ld_exchange_ticker }
+-			}
++		limit = { zz_ef_xb_has = yes }
++		set_variable = { name = zz_ef_xb_d value = { value = zz_ef_xb_target_v subtract = zz_ef_xb_level_v } }
++		if = {
++			limit = { var:zz_ef_xb_d >= 1 }
++			set_local_variable = { name = zz_ef_xb_next value = { value = zz_ef_xb_level_v add = 1 } }
++			var:zz_ef_fc_state = { create_building = { building = building_ld_exchange level = local_var:zz_ef_xb_next } }
+@@ -28,7 +22,11 @@ zz_ef_xb_update = {
+-		activate_production_method = { building_type = $TYPE$ production_method = pm_ld_exchange_ticker }
+-	}
+-	else_if = {
+-		limit = {
+-			owner = {
+-				has_technology_researched = investment_banks
+-				NOT = { has_technology_researched = international_exchange_standards }
++		remove_variable = zz_ef_xb_d
++		var:zz_ef_fc_state = {
++			if = {
++				limit = {
++					owner = { has_technology_researched = international_exchange_standards }
++					any_scope_building = {
++						is_building_type = building_ld_exchange
++						NOT = { has_active_production_method = pm_ld_exchange_ticker }
++					}
++				}
++				activate_production_method = { building_type = building_ld_exchange production_method = pm_ld_exchange_ticker }
+@@ -36,3 +34,12 @@ zz_ef_xb_update = {
+-			any_scope_building = {
+-				is_building_type = $TYPE$
+-				NOT = { has_active_production_method = pm_ld_exchange_banking_houses }
++			else_if = {
++				limit = {
++					owner = {
++						has_technology_researched = investment_banks
++						NOT = { has_technology_researched = international_exchange_standards }
++					}
++					any_scope_building = {
++						is_building_type = building_ld_exchange
++						NOT = { has_active_production_method = pm_ld_exchange_banking_houses }
++					}
++				}
++				activate_production_method = { building_type = building_ld_exchange production_method = pm_ld_exchange_banking_houses }
+@@ -41 +48,4 @@ zz_ef_xb_update = {
+-		activate_production_method = { building_type = $TYPE$ production_method = pm_ld_exchange_banking_houses }
++		if = {
++			limit = { zz_ef_logs_on = yes }
++			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_building|level [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_level_v')|0]|target [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_target_v')|0]|cap_x [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xb_ratio_v')|1]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_fee_v')|5]"
++		}
+diff --git b/common/scripted_effects/ld_investment_fund.txt a/common/scripted_effects/ld_investment_fund.txt
+index eebc22c1..74bfc9eb 100644
+--- b/common/scripted_effects/ld_investment_fund.txt
++++ a/common/scripted_effects/ld_investment_fund.txt
+@@ -1 +1,2 @@
+-﻿# Fund shares are issued by the financial centre. The fund keeps its own book.
++﻿# The investment fund (понятие «Инвестиционный фонд»; ADR-0090, ADR-0092, ADR-0093, ADR-0099, ADR-0108): the building
++# «Инвестиционный фонд» by each exchange (buildings/ld_investment_fund.txt) makes the fund's shares (mutual_funds); the
+@@ -11 +12,2 @@
+-# Subscribe once when the exchange is founded or bound.
++# Country scope (an exchange country): the fund's building in the exchange's state, if there is none
++# (zz_ef_fc_found, zz_ef_fc_bind).
+@@ -14,2 +16,8 @@ zz_ef_fund_found = {
+-		limit = { zz_ef_xb_has = yes NOT = { has_variable = zz_ef_fd_founded } }
+-		set_variable = zz_ef_fd_founded
++		limit = {
++			has_variable = zz_ef_fc_state
++			var:zz_ef_fc_state = { NOT = { has_building = building_ld_investment_fund } }
++		}
++		var:zz_ef_fc_state = {
++			create_building = { building = building_ld_investment_fund level = 1 }
++		}
++		# the banks of the exchange put a share of their capital into the new fund (zz_ef_fund_week_step)
+diff --git b/common/scripted_triggers/ld_fc_triggers.txt a/common/scripted_triggers/ld_fc_triggers.txt
+index 59a150e4..a30e8e36 100644
+--- b/common/scripted_triggers/ld_fc_triggers.txt
++++ a/common/scripted_triggers/ld_fc_triggers.txt
+@@ -72 +72 @@ zz_ef_xch_bloc_has_influence = {
+-# COUNTRY scope: its exchange's building stands in the exchange's state (ADR-0279, buildings/ef_16_financial_centre.txt)
++# COUNTRY scope: its exchange's building stands in the exchange's state (ADR-0279, buildings/ld_exchange.txt)
+@@ -78 +78 @@ zz_ef_xb_has = {
+-		building_financial_centre_any = yes
++		has_building = building_ld_exchange
+diff --git b/localization/english/ld_cm_goods_l_english.yml a/localization/english/ld_cm_goods_l_english.yml
+index 48fe894e..fa8376f7 100644
+--- b/localization/english/ld_cm_goods_l_english.yml
++++ a/localization/english/ld_cm_goods_l_english.yml
+@@ -38,0 +39,2 @@
++ building_ld_investment_fund:0 "Investment Fund"
++ building_ld_investment_fund_desc:0 "An investment fund pools the money of its shareholders and invests it in claims — foreign money, bonds, stocks. The shareholders — the population and the banks — buy its shares and share its profits and losses. Capitalists and companies that own its building next to the stock exchange run the fund; the building's levels set how many claims the fund can hold. The population pays for the shares out of its deposits, the banks out of their own funds; the fund's money lies as a deposit in the banks of the exchange's country and earns the deposit rate, and when the fund is founded the banks put a tenth of their capital into it. Each level of the building lets it hold 100,000 of claims. On the exchange the fund works as a dealer: for every asset it has two prices, a bid and an ask, no further than 2 % from the fair price; the spread is half the key rate in its country. It takes the unmatched rest of the book and the holders' small positions, and works off the gap between a bimetallic standard's legal ratio and the world's price of the metals."
+diff --git b/localization/english/ld_exchange_building_l_english.yml a/localization/english/ld_exchange_building_l_english.yml
+index 00d0e778..01a0a7f9 100644
+--- b/localization/english/ld_exchange_building_l_english.yml
++++ a/localization/english/ld_exchange_building_l_english.yml
+@@ -1,0 +2,3 @@
++ bg_ld_exchange:0 "Stock Exchange"
++ building_ld_exchange:0 "Stock Exchange"
++ building_ld_exchange_desc:0 "The country's stock exchange. It grows with the capitalization of the exchange; its trading sets the fee on every deal."
+diff --git b/localization/russian/ld_cm_goods_l_russian.yml a/localization/russian/ld_cm_goods_l_russian.yml
+index 4df4191a..d159ad05 100644
+--- b/localization/russian/ld_cm_goods_l_russian.yml
++++ a/localization/russian/ld_cm_goods_l_russian.yml
+@@ -38,0 +39,2 @@
++ building_ld_investment_fund:0 "Инвестиционный фонд"
++ building_ld_investment_fund_desc:0 "Инвестиционный фонд собирает деньги пайщиков и вкладывает их в требования — чужие деньги, облигации, акции. Пайщики — население и банки — покупают его паи и делят между собой его прибыль и убытки. Управляют фондом капиталисты и компании, владеющие его зданием рядом с биржей; уровни здания определяют, сколько требований фонд может держать. Население платит за паи из вкладов, банки — из своих средств; деньги фонда лежат вкладом в банках страны биржи и приносят проценты по вкладам, а при учреждении фонда банки вкладывают в него десятую часть своего капитала. Каждый уровень здания позволяет держать требований на 100 000. На бирже фонд работает дилером: на каждый актив у него две цены, покупки и продажи, не дальше 2 % от справедливой; разница — половина ключевой ставки в его стране. Он забирает несведённый остаток стакана и мелкие позиции держателей и отрабатывает расхождение законного соотношения биметаллизма с мировой ценой металлов."
+diff --git b/localization/russian/ld_exchange_building_l_russian.yml a/localization/russian/ld_exchange_building_l_russian.yml
+index 269f73ac..5e4ecfa1 100644
+--- b/localization/russian/ld_exchange_building_l_russian.yml
++++ a/localization/russian/ld_exchange_building_l_russian.yml
+@@ -1,0 +2,3 @@
++ bg_ld_exchange:0 "Биржа"
++ building_ld_exchange:0 "Биржа"
++ building_ld_exchange_desc:0 "Фондовая биржа страны. Растёт с капитализацией биржи; её торги задают комиссию с каждой сделки."
+diff --git b/tools/regen_ld_financial_centres.py a/tools/regen_ld_financial_centres.py
+index 0bd9ee6b..bcc67fb6 100644
+--- b/tools/regen_ld_financial_centres.py
++++ a/tools/regen_ld_financial_centres.py
+@@ -93 +93 @@ def building(key, icon, region):
+-            "\t\tpmg_zz_ef_fc_exchange\n\t\tpmg_ld_exchange_trading\n\t\tpmg_bond_exchange\n"
++            "\t\tpmg_zz_ef_fc_exchange\n"
+@@ -152,5 +151,0 @@ def effects():
+-    L.append("\n# State scope: update the existing regional centre only.\nzz_ef_fc_trade_step = {\n")
+-    for i, t in enumerate(TYPES):
+-        branch = "else_if" if i else "if"
+-        L.append(f"\t{branch} = {{ limit = {{ has_building = {t} }} zz_ef_xb_update = {{ TYPE = {t} }} }}\n")
+-    L.append("}\n")
