@@ -9,6 +9,7 @@ financial_center_je_1 = {
 	group = je_group_ef
 	should_be_pinned_by_default_uninvolved_or_context = yes
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		NOT = { zz_ef_has_exchange = yes }
 	}
@@ -16,8 +17,12 @@ financial_center_je_1 = {
 		NOT = { zz_ef_has_exchange = yes }
 	}
 	# a country with an exchange (the start's historical ones, a conquered exchange) -- the entry goes away
-	invalid = {
-		zz_ef_has_exchange = yes
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			zz_ef_has_exchange = yes
+		}
 	}
 
 	status_desc = {
@@ -33,20 +38,20 @@ financial_center_je_1 = {
 		}
 	}
 
-	complete = {
-		zz_ef_fc_can_found = yes
-	}
-
-	on_complete = {
-		zz_ef_fc_found = yes
-		financial_center_modifier = yes
-		if = {
-			limit = { NOT = { has_journal_entry = financial_center_je_2 } }
-			add_journal_entry = {
-				type = financial_center_je_2
-			}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			zz_ef_fc_can_found = yes
+		}
+		effect = {
+			zz_ef_fc_found = yes
+			financial_center_modifier = yes
 		}
 	}
+
 }
 
 #faire des évnement spéciaux qui permet de débloquer des projet férroviere ou portuaire de grande enpleur de la meme manière que les pcs en bloquant du cach de coté
@@ -56,6 +61,7 @@ financial_center_je_2 = {
 	group = je_group_ef
  	should_be_pinned_by_default_uninvolved_or_context = yes
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		always = yes
 	}

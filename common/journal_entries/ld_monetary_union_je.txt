@@ -6,6 +6,7 @@ ld_monetary_union_je = {
 	icon = "gfx/interface/icons/event_icons/latin_monetary_union.dds"
 	group = je_group_ef
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		is_power_bloc_leader = yes
 		zz_ef_mu_tech = yes
@@ -15,20 +16,30 @@ ld_monetary_union_je = {
 		zz_ef_mu_tech = yes
 		zz_ef_mu_cb = yes
 	}
-	complete = {
-		custom_tooltip = {
-			text = ld_mu_bloc_goal_tt
-			zz_ef_mu_bloc_half = yes
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = ld_mu_bloc_goal_tt
+				zz_ef_mu_bloc_half = yes
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = ld_mu_union_prestige
+				months = 120
+			}
 		}
 	}
-	on_complete = {
-		add_modifier = {
-			name = ld_mu_union_prestige
-			months = 120
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			NOT = { is_power_bloc_leader = yes }
 		}
-	}
-	invalid = {
-		NOT = { is_power_bloc_leader = yes }
 	}
 	weight = 50
 	should_be_pinned_by_default_uninvolved_or_context = no
@@ -39,6 +50,7 @@ ld_latin_union_je = {
 	icon = "gfx/interface/icons/event_icons/latin_monetary_union.dds"
 	group = je_group_ef
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		c:FRA ?= this
 	}
@@ -46,25 +58,43 @@ ld_latin_union_je = {
 		zz_ef_mu_tech = yes
 		zz_ef_mu_cb = yes
 	}
-	complete = {
-		custom_tooltip = {
-			text = ld_mu_latin_goal_tt
-			zz_ef_mu_latin_half = yes
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = ld_mu_latin_goal_tt
+				zz_ef_mu_latin_half = yes
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = ld_mu_historic_prestige
+				months = 240
+			}
 		}
 	}
-	on_complete = {
-		add_modifier = {
-			name = ld_mu_historic_prestige
-			months = 240
-		}
-	}
-	fail = {
-		custom_tooltip = {
-			text = ld_mu_historic_lost
-			zz_ef_mu_latin_lost = yes
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		color = "blue_negative"
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = ld_mu_historic_lost
+				zz_ef_mu_latin_lost = yes
+			}
 		}
 	}
 	# 25 years (ADR-0141)
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+	}
 	timeout = 9125
 	weight = 100
 	should_be_pinned_by_default_uninvolved_or_context = yes
@@ -75,6 +105,7 @@ ld_scandinavian_union_je = {
 	icon = "gfx/interface/icons/event_icons/scandinavian_monetary_union.dds"
 	group = je_group_ef
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		c:SWE ?= this
 	}
@@ -82,25 +113,43 @@ ld_scandinavian_union_je = {
 		zz_ef_mu_tech = yes
 		zz_ef_mu_cb = yes
 	}
-	complete = {
-		custom_tooltip = {
-			text = ld_mu_scand_goal_tt
-			zz_ef_mu_scand_half = yes
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = ld_mu_scand_goal_tt
+				zz_ef_mu_scand_half = yes
+			}
+		}
+		effect = {
+			add_modifier = {
+				name = ld_mu_historic_prestige
+				months = 240
+			}
 		}
 	}
-	on_complete = {
-		add_modifier = {
-			name = ld_mu_historic_prestige
-			months = 240
-		}
-	}
-	fail = {
-		custom_tooltip = {
-			text = ld_mu_historic_lost
-			zz_ef_mu_scand_lost = yes
+	outcome = {
+		header = je_standard_failure_header
+		effect_header = je_standard_on_failure_header
+		color = "blue_negative"
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = ld_mu_historic_lost
+				zz_ef_mu_scand_lost = yes
+			}
 		}
 	}
 	# 25 years (ADR-0141)
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+	}
 	timeout = 9125
 	weight = 100
 	should_be_pinned_by_default_uninvolved_or_context = yes

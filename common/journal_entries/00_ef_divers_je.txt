@@ -31,6 +31,7 @@ silver_crisis_je_1 = {
 	group = je_group_ef
 	should_be_pinned_by_default_uninvolved_or_context = yes
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		has_modifier = has_central_bank
 		or = {
@@ -220,14 +221,20 @@ silver_crisis_je_1 = {
 	# 	}
 	# }
 
-	complete = {  
-		or = {
-			C:USA = {
-				has_law = law_type:law_gold_standard	
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			or = {
+				C:USA = {
+					has_law = law_type:law_gold_standard
+				}
+				has_law = law_type:law_gold_standard
 			}
-			has_law = law_type:law_gold_standard	
-		} 
-	}	
+		}
+	}
 
 	#Progression des phase de la crise de 1873 à 1900
 	scripted_progress_bar = silver_crisis_progress_bar 
@@ -262,17 +269,6 @@ silver_crisis_je_1 = {
 	# 	}
 	# }
 
- 	on_complete = {
-		# if = {
-		# 	limit = {
-		# 		or = {
-		# 			is_player = no
-		# 			c:FRA ?= this
-		# 		}
-		# 	}
-			
-		# }
-	}
 }
  
 #bimetalic_gestion_je_
@@ -284,6 +280,7 @@ je_ef_efcc_situation = {
 	group = je_group_ef
 	should_be_pinned_by_default_uninvolved_or_context = yes
 
+	activation_description = { always = yes }
 	is_shown_when_inactive = {
 		always = yes 
 	}
@@ -294,8 +291,6 @@ je_ef_efcc_situation = {
 		} 
 	} 
 	
-	complete = { 
-	}  
 
 	status_desc = {
 		first_valid = {
