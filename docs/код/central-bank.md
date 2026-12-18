@@ -82,7 +82,7 @@ paths: ["common/script_values/ld_cb_rate_values.txt", "common/on_actions/ld_cb_r
   металл нормы покрытия банкнот `zz_ef_cb_found_take_gold/_silver`, известное движение сверки); «без ЦБ» →
   `zz_ef_cb_close` (здание снимается, модификатор тоже; металлический — металл власти банкам). ИИ принимает
   государственный и частный при технологии с одним весом `zz_ef_cb_law_ai_weight`. Институт без бонусов привязан
-  к трём законам с ЦБ. Уровень `zz_ef_start_cb_level` задаётся после сверки закона в `ld_start_setup.txt`.
+  к трём законам с ЦБ. Уровень `zz_ef_start_cb_level` задаётся после сверки закона в `ld_start_setup.txt`. Движок принимает в поле уровня только число, поэтому исторические уровни 2 и 3 задаются отдельными ветвями. При законе «[[Без денежной системы]]» стартовая сверка выбирает `law_ld_cb_none`.
   Появление и рост ЦБ E&F по ВВП (`macro_facilities_on_action_bc`, `has_currency_law_but_no_building_central_bank`,
   `introduction_new_currency`) — только при законе (`zz_ef_cb_law_has_cb`; готовность E&F — `zz_ef_cb_ready`,
   `ld_monetary_authority_triggers.txt`). Старт: история ставит закон по ЦБ истории (`zz_ef_cb_law_sync`,

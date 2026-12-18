@@ -507,11 +507,11 @@ zz_ef_bridge_apply = {
 	zz_ef_sw = { F = trade_fin }
 	zz_ef_sw = { F = div }
 	set_variable = { name = zz_ef_f_leak value = zz_ef_leak_week }
-	# the line «engine: the market gap» summed since the start, for the logs (EFW|all: every country, by market)
+	# The money supply panel needs the cumulative residual even with diagnostic logging off.
+	if = { limit = { NOT = { has_variable = zz_ef_leak_cum } } set_variable = { name = zz_ef_leak_cum value = 0 } }
+	change_variable = { name = zz_ef_leak_cum add = var:zz_ef_f_leak }
 	if = {
 		limit = { zz_ef_logs_on = yes }
-		if = { limit = { NOT = { has_variable = zz_ef_leak_cum } } set_variable = { name = zz_ef_leak_cum value = 0 } }
-		change_variable = { name = zz_ef_leak_cum add = var:zz_ef_f_leak }
 		# the market's owner: its market's gap over the same steps (probe)
 		if = {
 			limit = {

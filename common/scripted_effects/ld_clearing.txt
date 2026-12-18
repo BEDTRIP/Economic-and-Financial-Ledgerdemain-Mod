@@ -4,8 +4,8 @@
 #     the country's money against its parity -- its position (var:zz_ef_clr_pos, + to receive / - to pay) and its group
 #     of metal (var:zz_ef_clr_gc); a country with no money of its own -- the world line (global_var:zz_ef_clr_wl, gold);
 #   the world's close of the week (zz_ef_clr_settle, from zz_ef_world_week_close): the positions netted inside each
-#     group of metal (gold, silver, bimetallism by its legal ratio, fiat) -- every payer of the group pays every
-#     receiver of the group a share proportional to their positions; the groups' rests across the groups, as far as
+#     group of metal (gold, silver, bimetallism by its legal ratio, fiat) -- a proportional quota per side,
+#     matched against a stack of open receipts; the groups' rests across the groups, as far as
 #     the world's rests match, less the payer's exchange fee; what the world does not match is not settled (logged);
 #   a payment (zz_ef_clr_pair) -- a set (ADR-0136): n of it in the payer's money (the receiver's claim on the payer,
 #     zz_ef_rq_cb_m / zz_ef_rq_bk_m; n by the strength of the payer's money -- 1 - zz_ef_clr_metal_share), the rest by the
@@ -153,7 +153,91 @@ zz_ef_clr_acc = {
 
 # ---- the world's settlement ------------------------------------------------------------------------------------------
 
-# Any scope, the end of the scheduler's week (zz_ef_world_week_close): every position of the week settled.
+zz_ef_clr_pool_init = {
+	set_variable = { name = zz_ef_clr_qp value = { value = var:zz_ef_clr_gp max = var:zz_ef_clr_gm } }
+	set_variable = { name = zz_ef_clr_qm value = var:zz_ef_clr_qp }
+}
+
+# The pool owns no assets. It only links receivers whose quota is still open.
+zz_ef_clr_round = {
+	every_in_global_list = {
+		variable = zz_ef_clr_list
+		limit = { has_variable = zz_ef_clr_left var:zz_ef_clr_left > 0 }
+		$POOL$ = { save_temporary_scope_as = zz_ef_clr_g }
+		set_variable = { name = zz_ef_clr_amt value = var:zz_ef_clr_left }
+		zz_ef_clr_quota = { SIDE = p }
+		change_variable = { name = zz_ef_clr_left subtract = var:zz_ef_clr_due }
+		if = {
+			limit = { var:zz_ef_clr_due > 0 }
+			if = {
+				limit = { scope:zz_ef_clr_g = { has_variable = zz_ef_clr_top } }
+				set_variable = { name = zz_ef_clr_next value = scope:zz_ef_clr_g.var:zz_ef_clr_top }
+			}
+			scope:zz_ef_clr_g = { set_variable = { name = zz_ef_clr_top value = prev } }
+		}
+	}
+	every_in_global_list = {
+		variable = zz_ef_clr_list
+		limit = { has_variable = zz_ef_clr_left var:zz_ef_clr_left < 0 }
+		save_temporary_scope_as = zz_ef_clr_p
+		$POOL$ = { save_temporary_scope_as = zz_ef_clr_g }
+		set_variable = { name = zz_ef_clr_amt value = { value = var:zz_ef_clr_left multiply = -1 } }
+		zz_ef_clr_quota = { SIDE = m }
+		# Each match exhausts the payer or pops one receiver, at most P + R - 1 matches.
+		while = {
+			limit = { var:zz_ef_clr_due > 0 scope:zz_ef_clr_g = { has_variable = zz_ef_clr_top } }
+			scope:zz_ef_clr_g.var:zz_ef_clr_top = { save_temporary_scope_as = zz_ef_clr_r }
+			set_variable = { name = zz_ef_clr_a value = { value = var:zz_ef_clr_due max = scope:zz_ef_clr_r.var:zz_ef_clr_due } }
+			change_variable = { name = zz_ef_clr_due subtract = var:zz_ef_clr_a }
+			change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_a }
+			scope:zz_ef_clr_r = {
+				change_variable = { name = zz_ef_clr_due subtract = scope:zz_ef_clr_p.var:zz_ef_clr_a }
+				if = {
+					limit = { var:zz_ef_clr_due = 0 }
+					scope:zz_ef_clr_g = { remove_variable = zz_ef_clr_top }
+					if = {
+						limit = { has_variable = zz_ef_clr_next }
+						scope:zz_ef_clr_g = { set_variable = { name = zz_ef_clr_top value = scope:zz_ef_clr_r.var:zz_ef_clr_next } }
+						remove_variable = zz_ef_clr_next
+					}
+				}
+			}
+			zz_ef_clr_bill_$MODE$ = yes
+			zz_ef_clr_pair = yes
+		}
+	}
+}
+
+zz_ef_clr_quota = {
+	# Clip to the amount still available and leave at most the remaining capacity to the next participants.
+	set_variable = {
+		name = zz_ef_clr_due
+		value = {
+			value = scope:zz_ef_clr_g.var:zz_ef_clr_q$SIDE$
+			divide = scope:zz_ef_clr_g.var:zz_ef_clr_g$SIDE$
+			multiply = var:zz_ef_clr_amt
+			min = { value = scope:zz_ef_clr_g.var:zz_ef_clr_q$SIDE$ subtract = scope:zz_ef_clr_g.var:zz_ef_clr_g$SIDE$ add = var:zz_ef_clr_amt }
+			max = scope:zz_ef_clr_g.var:zz_ef_clr_q$SIDE$
+			max = var:zz_ef_clr_amt
+		}
+	}
+	scope:zz_ef_clr_g = {
+		change_variable = { name = zz_ef_clr_g$SIDE$ subtract = prev.var:zz_ef_clr_amt }
+		change_variable = { name = zz_ef_clr_q$SIDE$ subtract = prev.var:zz_ef_clr_due }
+	}
+}
+zz_ef_clr_bill_local = {
+	change_global_variable = { name = zz_ef_clr_w_grp add = var:zz_ef_clr_a }
+}
+zz_ef_clr_bill_cross = {
+	set_variable = { name = zz_ef_clr_x value = { value = var:zz_ef_clr_a multiply = zz_ef_xch_fee_v } }
+	zz_ef_clr_acc = { N = fee V = var:zz_ef_clr_x }
+	change_global_variable = { name = zz_ef_clr_w_fee add = var:zz_ef_clr_x }
+	change_variable = { name = zz_ef_clr_a subtract = var:zz_ef_clr_x }
+	change_global_variable = { name = zz_ef_clr_w_x add = var:zz_ef_clr_a }
+}
+
+# Scheduler anchor, the end of the scheduler's week (zz_ef_world_week_close): every position of the week settled.
 zz_ef_clr_settle = {
 	set_global_variable = { name = zz_ef_clr_w_grp value = 0 }
 	set_global_variable = { name = zz_ef_clr_w_x value = 0 }
@@ -171,7 +255,7 @@ zz_ef_clr_settle = {
 		set_global_variable = { name = zz_ef_clr_wl value = 0 }
 	}
 	clear_global_variable_list = zz_ef_clr_reps
-	clear_global_variable_list = zz_ef_clr_rr
+	clear_global_variable_list = zz_ef_clr_metals
 	# 0. the week's own ratios of the world's pools (zz_ef_world_window_open has just set them from this week's sums) in
 	# place of those the countries' steps used (Ч4)
 	set_global_variable = { name = zz_ef_clr_w_corr value = 0 }
@@ -206,212 +290,104 @@ zz_ef_clr_settle = {
 		change_global_variable = { name = zz_ef_clr_w_corr add = var:zz_ef_clr_x }
 	}
 	# 1. the groups: the first country of a group is its record (var:zz_ef_clr_gp / _gm -- the group's receipts and
-	# payments, list zz_ef_clr_grl -- its receivers)
+	# payments, union heads index the first member; only the bounded metal codes need a search)
 	every_in_global_list = {
 		variable = zz_ef_clr_list
 		limit = {
 			has_variable = zz_ef_clr_pos
 			NOT = { var:zz_ef_clr_pos = 0 }
 		}
+		set_variable = { name = zz_ef_clr_left value = var:zz_ef_clr_pos }
 		save_temporary_scope_as = zz_ef_clr_c
 		change_global_variable = { name = zz_ef_clr_w_n add = 1 }
 		if = {
 			limit = { has_variable = zz_ef_clr_rep }
 			remove_variable = zz_ef_clr_rep
 		}
-		random_in_global_list = {
-			variable = zz_ef_clr_reps
-			limit = { var:zz_ef_clr_gc = scope:zz_ef_clr_c.var:zz_ef_clr_gc }
-			scope:zz_ef_clr_c = { set_variable = { name = zz_ef_clr_rep value = prev } }
+		if = {
+			limit = { zz_ef_mu_member = yes exists = var:zz_ef_mu_head }
+			var:zz_ef_mu_head = {
+				if = {
+					limit = { NOT = { has_variable = zz_ef_clr_union } }
+					set_variable = { name = zz_ef_clr_union value = scope:zz_ef_clr_c }
+				}
+				scope:zz_ef_clr_c = { set_variable = { name = zz_ef_clr_rep value = prev.var:zz_ef_clr_union } }
+			}
+		}
+		else = {
+			random_in_global_list = {
+				variable = zz_ef_clr_metals
+				limit = { var:zz_ef_clr_gc = scope:zz_ef_clr_c.var:zz_ef_clr_gc }
+				scope:zz_ef_clr_c = { set_variable = { name = zz_ef_clr_rep value = prev } }
+			}
+			if = {
+				limit = { NOT = { has_variable = zz_ef_clr_rep } }
+				set_variable = { name = zz_ef_clr_rep value = this }
+				add_to_global_variable_list = { name = zz_ef_clr_metals target = this }
+			}
 		}
 		if = {
-			limit = { NOT = { has_variable = zz_ef_clr_rep } }
+			limit = { var:zz_ef_clr_rep = this }
 			add_to_global_variable_list = { name = zz_ef_clr_reps target = this }
 			change_global_variable = { name = zz_ef_clr_w_ng add = 1 }
 			set_variable = { name = zz_ef_clr_rep value = this }
 			set_variable = { name = zz_ef_clr_gp value = 0 }
 			set_variable = { name = zz_ef_clr_gm value = 0 }
-			clear_variable_list = zz_ef_clr_grl
 		}
 		var:zz_ef_clr_rep = {
 			if = {
 				limit = { scope:zz_ef_clr_c.var:zz_ef_clr_pos > 0 }
 				change_variable = { name = zz_ef_clr_gp add = scope:zz_ef_clr_c.var:zz_ef_clr_pos }
-				add_to_variable_list = { name = zz_ef_clr_grl target = scope:zz_ef_clr_c }
 			}
 			else = {
 				change_variable = { name = zz_ef_clr_gm subtract = scope:zz_ef_clr_c.var:zz_ef_clr_pos }
 			}
 		}
 	}
-	# 2. inside a group: min(receipts, payments) is netted -- the payers' share kp, the receivers' kr; the rests to the
-	# world
+	# Each side consumes the same target. Round against the remaining totals so the last quota closes exactly.
 	every_in_global_list = {
 		variable = zz_ef_clr_reps
-		set_variable = {
-			name = zz_ef_clr_gn
-			value = {
-				value = var:zz_ef_clr_gp
-				max = var:zz_ef_clr_gm
-			}
-		}
-		set_variable = { name = zz_ef_clr_kp value = 0 }
-		set_variable = { name = zz_ef_clr_kr value = 0 }
-		if = {
-			limit = { var:zz_ef_clr_gm > 0 }
-			set_variable = { name = zz_ef_clr_kp value = { value = var:zz_ef_clr_gn divide = var:zz_ef_clr_gm } }
-		}
-		if = {
-			limit = { var:zz_ef_clr_gp > 0 }
-			set_variable = { name = zz_ef_clr_kr value = { value = var:zz_ef_clr_gn divide = var:zz_ef_clr_gp } }
-		}
-		change_global_variable = { name = zz_ef_clr_rp add = { value = var:zz_ef_clr_gp subtract = var:zz_ef_clr_gn } }
-		change_global_variable = { name = zz_ef_clr_rm add = { value = var:zz_ef_clr_gm subtract = var:zz_ef_clr_gn } }
+		zz_ef_clr_pool_init = yes
+		change_global_variable = { name = zz_ef_clr_rp add = { value = var:zz_ef_clr_gp subtract = var:zz_ef_clr_qp } }
+		change_global_variable = { name = zz_ef_clr_rm add = { value = var:zz_ef_clr_gm subtract = var:zz_ef_clr_qm } }
 	}
-	# the world's rests: as far as they match -- the payers' share global_var:zz_ef_clr_xp, the receivers' _xr
-	set_global_variable = { name = zz_ef_clr_xm value = { value = global_var:zz_ef_clr_rp max = global_var:zz_ef_clr_rm } }
-	set_global_variable = { name = zz_ef_clr_xp value = 0 }
-	set_global_variable = { name = zz_ef_clr_xr value = 0 }
-	if = {
-		limit = { global_var:zz_ef_clr_rm > 0 }
-		set_global_variable = { name = zz_ef_clr_xp value = { value = global_var:zz_ef_clr_xm divide = global_var:zz_ef_clr_rm } }
-	}
-	if = {
-		limit = { global_var:zz_ef_clr_rp > 0 }
-		set_global_variable = { name = zz_ef_clr_xr value = { value = global_var:zz_ef_clr_xm divide = global_var:zz_ef_clr_rp } }
-	}
-	# the receivers' rests (var:zz_ef_clr_res, list zz_ef_clr_rr); what the world does not match -- not received
-	every_in_global_list = {
-		variable = zz_ef_clr_list
-		limit = {
-			has_variable = zz_ef_clr_rep
-			var:zz_ef_clr_pos > 0
-		}
-		set_variable = {
-			name = zz_ef_clr_res
-			value = {
-				value = 1
-				subtract = var:zz_ef_clr_rep.var:zz_ef_clr_kr
-				multiply = var:zz_ef_clr_pos
-			}
-		}
-		if = {
-			limit = { var:zz_ef_clr_res > 0 }
-			add_to_global_variable_list = { name = zz_ef_clr_rr target = this }
-			set_variable = {
-				name = zz_ef_clr_x
-				value = {
-					value = 1
-					subtract = global_var:zz_ef_clr_xr
-					multiply = var:zz_ef_clr_res
-				}
-			}
-			zz_ef_clr_acc = { N = unm V = var:zz_ef_clr_x }
-			change_global_variable = { name = zz_ef_clr_w_unr add = var:zz_ef_clr_x }
-		}
-	}
-	# 3. the payers: inside the group, then the rest across the groups
-	every_in_global_list = {
-		variable = zz_ef_clr_list
-		limit = {
-			has_variable = zz_ef_clr_rep
-			var:zz_ef_clr_pos < 0
-		}
-		save_temporary_scope_as = zz_ef_clr_p
-		var:zz_ef_clr_rep = { save_temporary_scope_as = zz_ef_clr_g }
-		set_variable = { name = zz_ef_clr_d value = { value = var:zz_ef_clr_pos multiply = -1 } }
-		if = {
-			limit = { scope:zz_ef_clr_g.var:zz_ef_clr_gn > 0 }
-			scope:zz_ef_clr_g = {
-				every_in_list = {
-					variable = zz_ef_clr_grl
-					save_temporary_scope_as = zz_ef_clr_r
-					scope:zz_ef_clr_p = {
-						set_variable = {
-							name = zz_ef_clr_a
-							value = {
-								value = var:zz_ef_clr_d
-								multiply = scope:zz_ef_clr_g.var:zz_ef_clr_kp
-								multiply = scope:zz_ef_clr_r.var:zz_ef_clr_pos
-								divide = scope:zz_ef_clr_g.var:zz_ef_clr_gp
-							}
-						}
-						change_global_variable = { name = zz_ef_clr_w_grp add = var:zz_ef_clr_a }
-						zz_ef_clr_pair = yes
-					}
-				}
-			}
-		}
-		set_variable = {
-			name = zz_ef_clr_d
-			value = {
-				value = 1
-				subtract = scope:zz_ef_clr_g.var:zz_ef_clr_kp
-				multiply = var:zz_ef_clr_d
-			}
-		}
-		if = {
-			limit = { var:zz_ef_clr_d > 0 }
-			# not matched by the world -- not paid
-			set_variable = {
-				name = zz_ef_clr_x
-				value = {
-					value = 1
-					subtract = global_var:zz_ef_clr_xp
-					multiply = var:zz_ef_clr_d
-					multiply = -1
-				}
-			}
-			zz_ef_clr_acc = { N = unm V = var:zz_ef_clr_x }
-			change_global_variable = { name = zz_ef_clr_w_unp subtract = var:zz_ef_clr_x }
-			if = {
-				limit = { global_var:zz_ef_clr_xp > 0 }
-				set_variable = { name = zz_ef_clr_fx value = zz_ef_xch_fee_v }
-				every_in_global_list = {
-					variable = zz_ef_clr_rr
-					save_temporary_scope_as = zz_ef_clr_r
-					scope:zz_ef_clr_p = {
-						set_variable = {
-							name = zz_ef_clr_a
-							value = {
-								value = var:zz_ef_clr_d
-								multiply = global_var:zz_ef_clr_xp
-								multiply = scope:zz_ef_clr_r.var:zz_ef_clr_res
-								divide = global_var:zz_ef_clr_rp
-							}
-						}
-						# across the groups -- through the exchange: its fee is not paid on
-						set_variable = { name = zz_ef_clr_x value = { value = var:zz_ef_clr_a multiply = var:zz_ef_clr_fx } }
-						zz_ef_clr_acc = { N = fee V = var:zz_ef_clr_x }
-						change_global_variable = { name = zz_ef_clr_w_fee add = var:zz_ef_clr_x }
-						change_variable = { name = zz_ef_clr_a subtract = var:zz_ef_clr_x }
-						change_global_variable = { name = zz_ef_clr_w_x add = var:zz_ef_clr_a }
-						zz_ef_clr_pair = yes
-					}
-				}
-				remove_variable = zz_ef_clr_fx
-			}
-		}
-	}
-	if = {
-		limit = { zz_ef_logs_on = yes }
-		debug_log = "EFN|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_n_v')|0]|groups [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_ng_v')|0]|grp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_grp_v')|0]|x [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_x_v')|0]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_fee_v')|0]|unpaid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_unp_v')|0]|unrec [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_unr_v')|0]|metal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_metal_v')|0]|debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_debt_v')|0]|wl [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_wl_v')|0]|rp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_rp_v')|0]|rm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_rm_v')|0]|corr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_corr_v')|0]|mid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_wld_mid_v')|0]"
-	}
+	save_temporary_scope_as = zz_ef_clr_world
+	zz_ef_clr_round = { POOL = var:zz_ef_clr_rep MODE = local }
+	# The scheduler's anchor can now reuse its empty pool for the residuals.
+	set_variable = { name = zz_ef_clr_gp value = global_var:zz_ef_clr_rp }
+	set_variable = { name = zz_ef_clr_gm value = global_var:zz_ef_clr_rm }
+	zz_ef_clr_pool_init = yes
+	zz_ef_clr_round = { POOL = scope:zz_ef_clr_world MODE = cross }
 	# 4. the week is closed
 	every_in_global_list = {
 		variable = zz_ef_clr_list
 		if = { limit = { has_variable = zz_ef_clr_pos } remove_variable = zz_ef_clr_pos }
 		if = { limit = { has_variable = zz_ef_clr_rep } remove_variable = zz_ef_clr_rep }
-		if = { limit = { has_variable = zz_ef_clr_d } remove_variable = zz_ef_clr_d }
-		if = { limit = { has_variable = zz_ef_clr_res } remove_variable = zz_ef_clr_res }
+		if = {
+			limit = { has_variable = zz_ef_clr_left }
+			zz_ef_clr_acc = { N = unm V = var:zz_ef_clr_left }
+			if = {
+				limit = { var:zz_ef_clr_left > 0 }
+				change_global_variable = { name = zz_ef_clr_w_unr add = var:zz_ef_clr_left }
+			}
+			else = { change_global_variable = { name = zz_ef_clr_w_unp subtract = var:zz_ef_clr_left } }
+			remove_variable = zz_ef_clr_left
+			remove_variable = zz_ef_clr_amt
+			remove_variable = zz_ef_clr_due
+			if = { limit = { exists = var:zz_ef_mu_head } var:zz_ef_mu_head = { if = { limit = { has_variable = zz_ef_clr_union } remove_variable = zz_ef_clr_union } } }
+		}
 		if = { limit = { has_variable = zz_ef_clr_a } remove_variable = zz_ef_clr_a }
 		if = { limit = { has_variable = zz_ef_clr_x } remove_variable = zz_ef_clr_x }
 		if = { limit = { has_variable = zz_ef_clr_ce } remove_variable = zz_ef_clr_ce }
 		if = { limit = { has_variable = zz_ef_clr_ci } remove_variable = zz_ef_clr_ci }
 		if = { limit = { has_variable = zz_ef_clr_ca } remove_variable = zz_ef_clr_ca }
 	}
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		debug_log = "EFN|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_n_v')|0]|groups [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_ng_v')|0]|grp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_grp_v')|0]|x [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_x_v')|0]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_fee_v')|0]|unpaid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_unp_v')|0]|unrec [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_unr_v')|0]|metal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_metal_v')|0]|debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_debt_v')|0]|wl [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_wl_v')|0]|rp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_rp_v')|0]|rm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_rm_v')|0]|corr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_w_corr_v')|0]|mid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_wld_mid_v')|0]"
+	}
 	clear_global_variable_list = zz_ef_clr_list
-	clear_global_variable_list = zz_ef_clr_rr
+	clear_global_variable_list = zz_ef_clr_metals
 	set_global_variable = { name = zz_ef_clr_wl value = 0 }
 }
 

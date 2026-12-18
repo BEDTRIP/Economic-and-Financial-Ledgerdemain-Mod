@@ -73,9 +73,14 @@ zz_ef_start_setup_month = {
 		limit = { has_variable = zz_ef_start_cb_level }
 		if = {
 			limit = { zz_ef_cb_law_has_cb = yes }
-			set_institution_investment_level = {
-				institution = institution_economic_central_bank
-				level = var:zz_ef_start_cb_level
+			# The effect requires a literal level. History seeds levels two and three.
+			if = {
+				limit = { var:zz_ef_start_cb_level = 3 }
+				set_institution_investment_level = { institution = institution_economic_central_bank level = 3 }
+			}
+			else_if = {
+				limit = { var:zz_ef_start_cb_level = 2 }
+				set_institution_investment_level = { institution = institution_economic_central_bank level = 2 }
 			}
 		}
 		remove_variable = zz_ef_start_cb_level

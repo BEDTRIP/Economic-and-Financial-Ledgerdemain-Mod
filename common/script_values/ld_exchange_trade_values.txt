@@ -5,6 +5,8 @@
 zz_ef_xq_w = 0.005
 zz_ef_xq_mid = 5
 zz_ef_xq_top = 9
+# Minimum fair value in gold for automatic portfolio orders. The holding stays in the ledger.
+zz_ef_xch_min_gold = 1
 # a position under this share of the holder's portfolio is offered at the lowest step -- it goes first (ADR-0109)
 zz_ef_xch_small_share = 0.01
 # a holder's buying budget of a week, a share of its free money: the CB -- of its metal in money, the banks -- of their
@@ -689,4 +691,19 @@ zz_ef_cur_unit_v = {
 		value = money_value_in_gold
 		min = 0.0001
 	}
+}
+
+zz_ef_xch_order_gold_m = {
+	value = var:zz_ef_xo_a
+	multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_m
+}
+
+zz_ef_xch_order_gold_b = {
+	value = var:zz_ef_xo_a
+	multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_b
+}
+
+zz_ef_xch_order_gold_s = {
+	value = var:zz_ef_xo_a
+	multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_s
 }
