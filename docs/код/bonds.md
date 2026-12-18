@@ -98,7 +98,7 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 | `zz_ef_consol_debt` | долг казны населению по консолям | `zz_ef_consol_step` | `zz_ef_consol_debt_v`, `zz_ef_consol_debt_to_gdp` |
 | `zz_ef_f_cons_sale/int/buy` | потоки консолей за неделю | `zz_ef_consol_step` | `zz_ef_v_f_cons_*` |
 | `ai_seller_country_general_N`, `ai_total_bond_value_N`, `ai_interest_per_month_calculated_N` | слот ИИ-покупки E&F — больше не пишутся (покупки — в архиве), читает окно E&F (остаток архива — R6.9) | стартовые значения `10_new_country_var.txt` | окно E&F, `ld_cb_rate_panel.gui` |
-| `total_bond_value_N`, `buy_bond_N_on`, `seller_country_general_N` | слот покупки игроком | кнопки `buy_bond_*_market_panel_*`, `bond_maturity_N` | таблицы |
+| `total_bond_value_N`, `buy_bond_N_on`, `seller_country_general_N` | слот покупки игроком. Продавец хранится в списке, входящая таблица проверяет членство, исходящая обходит список при положительной сумме. Уведомление о погашении берёт продавца из непустого списка этого слота | кнопки `buy_bond_*_market_panel_*`, `bond_maturity_N` | таблицы |
 | `zz_ef_bt_t_amt/_week/_b_amt/_b_year`, `zz_ef_bto_*` | строки таблиц (на стране) | `zz_ef_bonds_update` | GUI |
 
 ## Вызовы и связи

@@ -50,7 +50,7 @@ VARS = ["zz_ef_bt_t_amt", "zz_ef_bt_t_week", "zz_ef_bt_b_amt", "zz_ef_bt_b_year"
 def player_slot(n: int, seller: str) -> str:
     """The player's treasury slot n (E&F's buy buttons, outside the ledger) of the scope country bought from `seller`."""
     return (f"\t\t\tif = {{ limit = {{ has_variable = total_bond_value_{n} var:total_bond_value_{n} > 0 "
-            f"has_variable = seller_country_general_{n} var:seller_country_general_{n} = {seller} }}\n"
+            f"is_target_in_variable_list = {{ name = seller_country_general_{n} target = {seller} }} }}\n"
             f"\t\t\t\tchange_variable = {{ name = zz_ef_bt_t_amt add = var:total_bond_value_{n} }}\n"
             f"\t\t\t\tchange_variable = {{ name = zz_ef_bt_t_week add = {{ value = var:interest_per_month_calculated_{n} multiply = 0.25 }} }}\n"
             f"\t\t\t}}\n")
@@ -84,7 +84,7 @@ def sgui() -> str:
            "# claims (maps zz_ef_rq_tr_b, zz_ef_rq_bk_b; ld_claims.txt) and the player's own E&F slots. Rows: variables on the\n"
            "# listed country -- treasury sum and interest a week; banks' sum and interest a week (money). Filled when the player\n"
            "# opens the table (button in Budget -> Finances).\n"
-           "zz_ef_bonds_update = {\n\teffect = {\n\t\tsave_scope_as = bt_root\n"
+           "zz_ef_bonds_update = {\n\tscope = country\n\teffect = {\n\t\tsave_scope_as = bt_root\n"
            "\t\tclear_global_variable_list = zz_ef_bt_in_list\n\t\tclear_global_variable_list = zz_ef_bt_out_list\n"
            "\t\tclear_global_variable_list = zz_ef_bt_in_tmp\n\t\tclear_global_variable_list = zz_ef_bt_out_tmp\n"
            "\t\tevery_country = {\n"]
@@ -103,8 +103,8 @@ def sgui() -> str:
     out.append(held_by_us("tr", "zz_ef_bto_t_amt", "zz_ef_bto_t_week"))
     out.append(held_by_us("bk", "zz_ef_bto_b_amt", "zz_ef_bto_b_year"))
     for n in range(1, N_STATE + 1):
-        out.append(f"\t\tif = {{ limit = {{ has_variable = seller_country_general_{n} has_variable = total_bond_value_{n} var:total_bond_value_{n} > 0 }}\n"
-                   f"\t\t\tvar:seller_country_general_{n} = {{\n"
+        out.append(f"\t\tif = {{ limit = {{ has_variable = total_bond_value_{n} var:total_bond_value_{n} > 0 }}\n"
+                   f"\t\t\tevery_in_list = {{ variable = seller_country_general_{n}\n"
                    f"\t\t\t\tchange_variable = {{ name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_{n} }}\n"
                    f"\t\t\t\tchange_variable = {{ name = zz_ef_bto_t_week add = {{ value = scope:bt_root.var:interest_per_month_calculated_{n} multiply = 0.25 }} }}\n"
                    f"\t\t\t\tif = {{ limit = {{ NOT = {{ is_target_in_global_variable_list = {{ name = zz_ef_bt_out_tmp target = this }} }} }} add_to_global_variable_list = {{ name = zz_ef_bt_out_tmp target = this }} }}\n"

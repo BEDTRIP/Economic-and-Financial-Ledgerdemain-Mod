@@ -249,6 +249,8 @@ paths: ["common/production_methods/ld_fc_pm.txt", "common/company_types/00_ef_co
   `pm_trade_center_principle_external_trade_2`: `goods_output_liquidity_currency_add = 60` (расчёты-ликвидность).
 - Биржевая часть E&F вне перечисленного: `common/script_values/00_financial_scripted_value.txt` (`country_indice`,
   `<вид>_stock_price/_index`, `stockpiling_<вид>_var_state` — переписаны на скользящие средние),
+  до первого значения `country_indice_value_dif_01` потери и баллы роста нулевые, множитель настроений равен 1
+  (как при начальном изменении 0 в `10_new_country_var.txt`),
   `common/scripted_effects/01_financial_scripted_effects.txt` (`financial_crash` 33541, `financial_crash_consequences`
   34007), `common/scripted_effects/09_introduction_building_lvl.txt:22135` (`financial_center_modifier`, вешает
   `has_financial_center` с множителем), `common/scripted_effects/00_on_action_main.txt:499`
