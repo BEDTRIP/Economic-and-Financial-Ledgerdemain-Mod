@@ -81,7 +81,8 @@ paths: ["common/script_values/ld_cb_rate_values.txt", "common/on_actions/ld_cb_r
   модификатор `has_central_bank`, `central_bank_production_methods`; при металлическом стандарте ЦБ забирает у банков
   металл нормы покрытия банкнот `zz_ef_cb_found_take_gold/_silver`, известное движение сверки); «без ЦБ» →
   `zz_ef_cb_close` (здание снимается, модификатор тоже; металлический — металл власти банкам). ИИ принимает
-  государственный при технологии (`ai_enact_weight_modifier` = `zz_ef_cb_law_ai_weight`, 200), частный — только игрок.
+  государственный и частный при технологии с одним весом `zz_ef_cb_law_ai_weight`. Институт без бонусов привязан
+  к трём законам с ЦБ. Уровень `zz_ef_start_cb_level` задаётся после сверки закона в `ld_start_setup.txt`.
   Появление и рост ЦБ E&F по ВВП (`macro_facilities_on_action_bc`, `has_currency_law_but_no_building_central_bank`,
   `introduction_new_currency`) — только при законе (`zz_ef_cb_law_has_cb`; готовность E&F — `zz_ef_cb_ready`,
   `ld_monetary_authority_triggers.txt`). Старт: история ставит закон по ЦБ истории (`zz_ef_cb_law_sync`,

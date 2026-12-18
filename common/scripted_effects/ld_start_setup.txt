@@ -70,6 +70,17 @@ zz_ef_start_setup_month = {
 	zz_ef_cur_set = yes
 	zz_ef_cb_law_sync = yes
 	if = {
+		limit = { has_variable = zz_ef_start_cb_level }
+		if = {
+			limit = { zz_ef_cb_law_has_cb = yes }
+			set_institution_investment_level = {
+				institution = institution_economic_central_bank
+				level = var:zz_ef_start_cb_level
+			}
+		}
+		remove_variable = zz_ef_start_cb_level
+	}
+	if = {
 		limit = { has_modifier = has_central_bank }
 		central_bank_ef_on_monthly_pulse_country = yes
 	}

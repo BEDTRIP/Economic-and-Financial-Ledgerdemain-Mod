@@ -51,8 +51,7 @@ ADR-0049–3.5 (`docs/решения/`). **От E&F, не решалось:** ц
 - `common/scripted_triggers/ld_customs_union_triggers.txt` (генерируется `tools/regen_ef_customs_union.py`) —
   `zz_ef_cu_member`, `zz_ef_currency_own`. Торговля стран одного рынка — `money-model.md`, «Торговля — одна проводка».
 - `common/history/global/ld_start_currency_standards.txt` — старт: страны с подушным налогом без технологии
-  `currency_standards` (E&F перенёс её в эру 2) получают её (метка `zz_ef_start_currency_standards` — `on_researched`
-  E&F не переводит их в фиат). Грузится после `99_ef_history_global_variable.txt`.
+  `currency_standards` (E&F перенёс её в эру 2) получают её. Исследование не меняет стандарт. Грузится после `99_ef_history_global_variable.txt`.
 - `common/scripted_triggers/00_ef_custom_trigger.txt` — `is_reference_currency` (:582), `is_reference_currency_no`
   (:587), `is_strong/balanced/weak_currency` (:592-:637, тело E&F, сравнение с `zz_ef_currency_strength` вместо
   медианы), `is_extreme_weak_currency` (:623), `market_goods_is_currency` (:1423).

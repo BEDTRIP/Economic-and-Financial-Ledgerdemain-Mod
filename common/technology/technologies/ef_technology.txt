@@ -37,21 +37,6 @@ REPLACE:currency_standards = {
 		banking
 	}
 
-	on_researched = {
-		if  = {
-			limit = {
-				not = {
-					or = {
-						has_technology_researched = central_banking
-						has_technology_researched = metalique_standard
-					}
-				}
-				# given at the start for per-capita taxation (history/global/ld_start_currency_standards.txt) -- no fiat then
-				NOT = { has_variable = zz_ef_start_currency_standards }
-			}
-			activate_law = law_type:law_fiat_standard
-		}
-	}
 
 	ai_weight = {
 		value = 3 # Very important in general
@@ -332,27 +317,6 @@ metalique_standard = {
 	modifier = {
 		#country_minting_mult = 0.1
 		country_institution_economic_central_bank_max_investment_add = 1
-	}
-	on_researched = {
-		activate_law = law_type:law_fiat_standard
-		# if = {
-		# 	limit = {
-		# 		or = {
-		# 			has_law = law_type:law_no_monetary_system
-		# 			has_law = law_type:law_fiat_standard
-		# 		}
-		# 		not = {
-		# 			has_law = law_type:law_isolationism
-		# 		}
-		# 	}
-		# 	activate_law = law_type:law_silver_standard
-		# }
-		# if = {
-		# 	limit = {
-		# 		has_law = law_type:law_isolationism
-		# 	}
-		# 	activate_law = law_type:law_fiat_standard
-		# }
 	}
 
 	ai_weight = {
