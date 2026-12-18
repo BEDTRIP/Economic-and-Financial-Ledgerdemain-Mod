@@ -7,6 +7,13 @@ zz_ef_bank_book_v = {
 	if = { limit = { has_variable = zz_ef_bk_interoffice } subtract = var:zz_ef_bk_interoffice }
 	add = zz_ef_ledger_deposits_v
 	add = zz_ef_fd_dep_v
+	if = {
+		limit = { exists = var:zz_ef_bk_pri_box var:zz_ef_bk_pri_box = { has_variable = zz_ef_fcash } }
+		add = var:zz_ef_bk_pri_box.var:zz_ef_fcash
+		subtract = var:zz_ef_bk_pri_box.var:zz_ef_collateral
+		subtract = var:zz_ef_bk_pri_box.var:zz_ef_funits
+		subtract = var:zz_ef_bk_pri_box.var:zz_ef_floans
+	}
 	add = zz_ef_nr_dep_v
 	# (ADR-0206) the register's change the pool gets only at our step
 	subtract = zz_ef_nr_dep_pending_v

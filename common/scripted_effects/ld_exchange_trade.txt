@@ -65,6 +65,7 @@ zz_ef_xch_step = {
 	if = {
 		limit = {
 			zz_ef_xch_posts_this_week = yes
+			zz_ef_venue_open = { E = var:zz_ef_xch }
 			has_variable = zz_ef_xch
 			has_variable = zz_ef_pop_savings
 			has_global_variable = zz_ef_sched_week
@@ -781,6 +782,7 @@ zz_ef_xch_settle = {
 	if = {
 		limit = {
 			has_variable = zz_ef_xo_e
+			zz_ef_venue_open = { E = var:zz_ef_xo_e }
 			has_variable = zz_ef_xo_week
 			has_global_variable = zz_ef_xr_week
 			var:zz_ef_xo_week = global_var:zz_ef_xr_week
@@ -1007,6 +1009,7 @@ zz_ef_xch_settle_cheap_m = {
 			var:zz_ef_xo_xf > 0
 			var:zz_ef_xo_p <= scope:zz_ef_xch_e.var:zz_ef_xr_ib
 			scope:zz_ef_xch_d = { has_variable = zz_ef_xcf_m }
+			zz_ef_venue_open = { E = scope:zz_ef_xch_d.var:zz_ef_xcf_m }
 		}
 		set_variable = { name = zz_ef_xd_a value = { value = var:zz_ef_xo_a subtract = var:zz_ef_xo_a1 subtract = var:zz_ef_xo_a2 subtract = var:zz_ef_xo_a3 subtract = var:zz_ef_xo_a4 multiply = var:zz_ef_xo_xf multiply = -1 } }
 		if = {
@@ -1247,6 +1250,9 @@ zz_ef_xch_ext_in = {
 # Country scope (a fund's exchange), var:zz_ef_xd_xe: into the fund's deposit and its country's pool (out of them, if < 0)
 zz_ef_xch_fund_cash = {
 	zz_ef_fd_dep_add = { V = var:zz_ef_xd_xe }
+	zz_ef_fund_pool = yes
+}
+zz_ef_fund_pool = {
 	add_investment_pool = var:zz_ef_xd_xe
 	if = { limit = { NOT = { has_variable = zz_ef_xch_pool_acc } } set_variable = { name = zz_ef_xch_pool_acc value = 0 } }
 	change_variable = { name = zz_ef_xch_pool_acc add = var:zz_ef_xd_xe }
@@ -1319,6 +1325,7 @@ zz_ef_xch_bimet_arb = {
 		limit = {
 			has_modifier = has_central_bank
 			zz_ef_metal_bimet_law = yes
+			zz_ef_venue_open = { E = var:zz_ef_xch }
 			has_variable = zz_ef_xch
 			var:zz_ef_xch = {
 				zz_ef_has_exchange = yes
@@ -1385,6 +1392,7 @@ zz_ef_xch_bimet_arb = {
 # world's money held abroad, in gold), the reference currency's country, the three deepest markets (the buyers' short
 # list); every exchange's books cleared, the results tagged with the week.
 zz_ef_xch_week_close = {
+	zz_ef_fund_close = yes
 	set_global_variable = { name = zz_ef_xw_out_g value = 0 }
 	every_country = {
 		limit = {
@@ -1818,9 +1826,10 @@ zz_ef_xch_fund_rest = {
 	set_variable = { name = zz_ef_t_fb value = 0 }
 	zz_ef_xch_fund_rest_$K$ = yes
 }
-zz_ef_xch_fund_rest_b = { }
+zz_ef_xch_fund_rest_b = { zz_ef_dealer_rest = { K = b } }
 zz_ef_xch_fund_rest_s = { }
-zz_ef_xch_fund_rest_m = {
+zz_ef_xch_fund_rest_m = { zz_ef_dealer_rest = { K = m } }
+zz_ef_dealer_rest = {
 	if = {
 		limit = {
 			var:zz_ef_t_rs > 0
@@ -1830,7 +1839,7 @@ zz_ef_xch_fund_rest_m = {
 		set_variable = {
 			name = zz_ef_t_pu
 			value = {
-				value = scope:zz_ef_rq_key.zz_ef_xq_gold_m
+				value = scope:zz_ef_rq_key.zz_ef_xq_gold_$K$
 				multiply = zz_ef_xr_bid_ratio_v
 				divide = zz_ef_xch_gpm_v
 			}
@@ -1860,9 +1869,9 @@ zz_ef_xch_fund_rest_m = {
 	if = {
 		limit = {
 			var:zz_ef_t_rb > 0
-			has_variable_map = zz_ef_rq_fd_m
+			has_variable_map = zz_ef_rq_fd_$K$
 		}
-		zz_ef_rq_fd_m_read = yes
+		zz_ef_rq_fd_$K$_read = yes
 		if = {
 			limit = { var:zz_ef_rq_h > 0 }
 			set_variable = {
@@ -2258,6 +2267,14 @@ zz_ef_xch_month_roll = {
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_b K = b }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_b K = b }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_b K = b }
+		every_in_list = {
+			variable = zz_ef_funds
+			limit = { var:zz_ef_qty > 0 exists = var:zz_ef_issue }
+			scope:zz_ef_xm_hd = {
+				change_variable = { name = zz_ef_xm_hc add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_gold_b_v } }
+				change_variable = { name = zz_ef_xm_hb add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_base_b_v } }
+			}
+		}
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_f K = f }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_f K = f }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_co_f K = f }

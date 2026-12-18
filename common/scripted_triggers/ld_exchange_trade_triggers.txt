@@ -97,3 +97,26 @@ zz_ef_xch_banned_s = {
 zz_ef_xch_is_own_m = { scope:zz_ef_xch_d = this }
 zz_ef_xch_is_own_b = { scope:zz_ef_xch_d = this }
 zz_ef_xch_is_own_s = { always = no }
+
+zz_ef_venue_open = {
+	exists = $E$
+	$E$ = { is_country_alive = yes zz_ef_has_exchange = yes }
+	OR = {
+		this = $E$
+		AND = {
+			NOT = { has_war_with = $E$ }
+			NOT = { has_law_or_variant = law_type:law_isolationism }
+			$E$ = { NOT = { has_law_or_variant = law_type:law_isolationism } }
+		}
+	}
+}
+zz_ef_fund_access = {
+	zz_ef_has_exchange = yes
+	scope:zz_ef_fh = {
+		NOT = { has_war_with = prev }
+		NOT = { zz_ef_xch_banned = yes }
+		NOT = { has_war_with = scope:zz_ef_xch_d }
+	}
+	NOT = { has_war_with = scope:zz_ef_xch_d }
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+}

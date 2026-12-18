@@ -145,6 +145,9 @@ zz_ef_bk_cty_capr_v = {
 # SUBJECT scope: earning assets, capital ratio, the rate's premium (none for «госбанки»)
 zz_ef_bk_assets_v = {
 	value = 0
+	if = { limit = { has_variable = zz_ef_collateral } add = var:zz_ef_collateral }
+	if = { limit = { has_variable = zz_ef_funits } add = var:zz_ef_funits }
+	if = { limit = { has_variable = zz_ef_floans } add = var:zz_ef_floans }
 	if = { limit = { has_variable = zz_ef_bk_cc } add = var:zz_ef_bk_cc }
 	if = { limit = { has_variable = zz_ef_bk_bc } add = var:zz_ef_bk_bc }
 	if = { limit = { has_variable = zz_ef_bk_bnd } add = var:zz_ef_bk_bnd }
@@ -309,6 +312,7 @@ zz_ef_bk_mv_v = {
 # SUBJECT scope: its part of the banks' cash (the pool): liabilities and capital less its earning assets
 zz_ef_bk_cash_v = {
 	value = 0
+	if = { limit = { has_variable = zz_ef_fcash } add = var:zz_ef_fcash }
 	if = { limit = { has_variable = zz_ef_bk_interoffice } subtract = var:zz_ef_bk_interoffice }
 	if = { limit = { has_variable = zz_ef_bk_dep } add = var:zz_ef_bk_dep }
 	if = { limit = { has_variable = zz_ef_bk_fdd } add = var:zz_ef_bk_fdd }
@@ -323,6 +327,7 @@ zz_ef_bk_cash_v = {
 # companies, the fund, foreign CBs, the treasury) and loans (consumer, business)
 zz_ef_bk_deposits_v = {
 	value = 0
+	if = { limit = { has_variable = zz_ef_fcash } add = var:zz_ef_fcash }
 	if = { limit = { has_variable = zz_ef_bk_dep } add = var:zz_ef_bk_dep }
 	if = { limit = { has_variable = zz_ef_bk_fdd } add = var:zz_ef_bk_fdd }
 	if = { limit = { has_variable = zz_ef_bk_cpd } add = var:zz_ef_bk_cpd }
@@ -331,6 +336,7 @@ zz_ef_bk_deposits_v = {
 }
 zz_ef_bk_loans_v = {
 	value = 0
+	if = { limit = { has_variable = zz_ef_floans } add = var:zz_ef_floans }
 	if = { limit = { has_variable = zz_ef_bk_cc } add = var:zz_ef_bk_cc }
 	if = { limit = { has_variable = zz_ef_bk_bc } add = var:zz_ef_bk_bc }
 }

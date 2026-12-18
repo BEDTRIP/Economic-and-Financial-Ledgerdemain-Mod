@@ -29,6 +29,7 @@ zz_ef_fund_shares_step = {
 	if = {
 		limit = {
 			has_variable = zz_ef_xch
+			zz_ef_venue_open = { E = var:zz_ef_xch }
 			has_variable = zz_ef_pop_savings
 			zz_ef_fund_bought_week > 0
 		}
@@ -53,12 +54,14 @@ zz_ef_fund_shares_step = {
 		change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_f_fd_pp }
 		if = {
 			limit = { var:zz_ef_f_fd_pp > 0 }
-			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = var:zz_ef_f_fd_pp }
+			set_variable = { name = zz_ef_dealer_sub value = var:zz_ef_f_fd_pp }
+			if = { limit = { scope:zz_ef_fd_c = this has_variable = zz_ef_fund_spread } zz_ef_fund_subscribe = yes }
+			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = var:zz_ef_dealer_sub }
 		}
 		scope:zz_ef_fd_c = {
 			if = {
 				limit = { scope:zz_ef_fd_h = this }
-				zz_ef_fd_dep_add = { V = scope:zz_ef_fd_h.var:zz_ef_f_fd_pp }
+				if = { limit = { scope:zz_ef_fd_h.var:zz_ef_f_fd_pp > 0 } zz_ef_fd_dep_add = { V = scope:zz_ef_fd_h.var:zz_ef_dealer_sub } }
 			}
 			else = {
 				if = { limit = { NOT = { has_variable = zz_ef_fd_in_for } } set_variable = { name = zz_ef_fd_in_for value = 0 } }
@@ -106,6 +109,7 @@ zz_ef_fund_week_step = {
 					multiply = zz_ef_fd_start_share_of_capital
 				}
 			}
+			zz_ef_fund_launch = yes
 			zz_ef_bank_inv_add = { V = var:zz_ef_f_fd_start }
 			zz_ef_fd_dep_add = { V = var:zz_ef_f_fd_start }
 			save_temporary_scope_as = zz_ef_fd_c
@@ -192,10 +196,17 @@ zz_ef_fd_capital_update = {
 	}
 	if = {
 		limit = { has_variable_map = zz_ef_rq_fd_b }
-		zz_ef_rq_value_gold = { MAP = zz_ef_rq_fd_b CONV = no }
-		change_variable = { name = zz_ef_t_fd_gold add = var:zz_ef_rq_gold }
+		save_temporary_scope_as = zz_ef_dealer
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_fd_b
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_dealer = {
+				zz_ef_rq_fd_b_read = yes
+				change_variable = { name = zz_ef_t_fd_gold add = { value = var:zz_ef_rq_h multiply = scope:zz_ef_rq_key.zz_ef_xq_gold_b } }
+			}
+		}
 	}
-	change_variable = { name = zz_ef_t_fd_gold divide = zz_ef_rq_gpm_v }
+	change_variable = { name = zz_ef_t_fd_gold divide = zz_ef_xch_gpm_v }
 	change_variable = { name = zz_ef_fd_capital add = var:zz_ef_t_fd_gold }
 	remove_variable = zz_ef_t_fd_gold
 }
