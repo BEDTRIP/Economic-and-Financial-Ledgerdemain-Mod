@@ -134,7 +134,7 @@ def cb_check(keys: list[str]) -> str:
 
 def build() -> str:
     keys = companies()
-    return HEADER + f"# {len(keys)} companies\n\n" + dispatcher("zz_ef_listing_go_public", PM_PUBLIC, keys) + "\n" + \
+    return HEADER + dispatcher("zz_ef_listing_go_public", PM_PUBLIC, keys) + "\n" + \
         dispatcher("zz_ef_listing_go_private", PM_PRIVATE, keys) + "\n" + marker(keys) + "\n" + \
         dispatcher("zz_ef_listing_go_cb_state", PM_CB_STATE, keys) + "\n" + cb_check(keys)
 

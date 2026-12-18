@@ -34,8 +34,8 @@ paths: ["common/production_methods/ld_fc_pm.txt", "common/company_types/00_ef_co
   `private_bank_*_reserve*` (фонды банков E&F — в `_archive/ef_bank_funds/`). Подсистема банков; здесь — только связь.
 - `common/scripted_effects/ld_listing.txt` — `zz_ef_listing_update` (месячный перевод ШК в «публичные/частные»),
   `zz_ef_listing_log` (лог `EFL|`).
-- `common/scripted_effects/ld_listing_switch.txt` — ГЕНЕРИРУЕТСЯ (`tools/regen_ef_listing.py` в vic3_mods):
-  `zz_ef_listing_go_public`, `zz_ef_listing_go_private` — диспетчер по 271 типу ШК (`building_company_*` ванили и E&F;
+- `common/scripted_effects/ld_listing_switch.txt` — ГЕНЕРИРУЕТСЯ (`tools/regen_ef_listing.py` форка):
+  `zz_ef_listing_go_public`, `zz_ef_listing_go_private` — диспетчер по типам ШК капиталистических компаний (`building_company_*` ванили и E&F;
   `activate_production_method` берёт тип литералом).
 - `common/script_values/ld_listing_values.txt` — `zz_ef_hq_levels/_count/_div_week`, `zz_ef_listed_hq_levels`,
   `zz_ef_listed_share`, `zz_ef_listed_div_year`, `zz_ef_equity_premium` (0.04), `zz_ef_cap_discount`,
@@ -320,7 +320,7 @@ paths: ["common/production_methods/ld_fc_pm.txt", "common/company_types/00_ef_co
 - `financial_crash_consequences` перечисляет не все национальные биржи (нет `_dei`, `_han`, `_sax`, `_usa_2`, `_gbr_2`;
   `_TUS` в другом регистре).
 - `08_list_effect.txt` ссылается на ключи компаний, которых нет в диспетчере `ld_listing_switch.txt` (диспетчер знает
-  только 271 тип); ссылки на ключи, которых нет ни в ванили, ни в CMF/ETF, ни в форке, удалены.
+  только типы `capitalist_owned`); ссылки на ключи, которых нет ни в ванили, ни в CMF/ETF, ни в форке, удалены.
 
 **Счёт компании** ([[ADR-0225 — Счёт компании|ADR-0225]]; Компания): `common/scripted_effects/ld_company_accounts.txt`,
 `common/script_values/ld_company_accounts_values.txt`. Счёт — вклад компании в банках страны, `var:zz_ef_co_acc` на
