@@ -20,19 +20,19 @@ GUI-тип регистрирует первый файл по имени (ASCII
 же именем (так «потерянные» типы в `maj/*` ломали ваниль).
 
 ### Заменяют ванильный файл по пути (копия ванили + вставки E&F)
-- `gui/budget_panel.gui` — `budget_panel` (2186 строк); вкладки вставляют типы `budget_panel_economy_panel_content`
-  (:1497), `budget_panel_financial_panel_content` (:1522); `@money!` вместо символа валюты.
-- `gui/market_panel.gui` — `market_panel`; вкладка «global» (`'msa'`) с `market_global_panel_content` (:949), кнопки
-  `market_gui_market_currency_list` / `market_gui_market_financial_product_list` (:52, :1212-1403).
-- `gui/states_panel.gui` — `states_panel`; `state_panel_currency_panel_content` (:1459).
-- `gui/country_panel.gui` — `country_panel`; `country_panel_currency_panel_content` (:968).
+- `gui/budget_panel.gui` — вкладки `budget_panel_economy_panel_content` и `budget_panel_financial_panel_content`,
+  кнопка и шкала банкротства, раздельные расходы на военные суда и снабжение. Валюта — `@money!`.
+- `gui/market_panel.gui` — вкладки проливов, продовольствия и `msa` с `market_global_panel_content`.
+  Список `gui_market_financial_product_list` глобальный и в окне, и в `09_ef_other.txt`.
+- `gui/states_panel.gui` — `state_panel_currency_panel_content`, меню количества строек, торговая ёмкость.
+- `gui/country_panel.gui` — `country_panel`, `country_panel_currency_panel_content`.
 - `gui/topbar.gui` — `topbar`; `currency_symbol_top_bar` (:540), прогрессбары `white_/gold_progressbar_horizontal_law`
   (:576, :591).
 - `gui/companies_panel.gui` — ванильная + `ef_company_type_row` / `ef_established_company_row`, флаг
   `ef_companies_compact` (сжатый список непостроенных компаний).
 - `gui/construction_panel.gui` — заглушка (3 строки, комментарий): не даёт загрузиться ванильному; типы стройки — в
-  PSC-файле.
-- `gui/texticons.gui` (309 текстиконок) — копия ванильного; 30 имён иконок повторены в `gui/00_ef_texticons.gui` (249).
+  `gui/PSC_construction_panel.gui`, включая страницы очереди кораблей.
+- `gui/texticons.gui` — ванильные значки и текстура денег E&F. Отдельные значки — в `gui/00_ef_texticons.gui`.
 
 ### Файлы E&F
 - `gui/00_ef_deported_gui_1.gui` (16 тыс. строк) — 3 типа: `market_global_panel_content` (:37, сравнение страны игрока и

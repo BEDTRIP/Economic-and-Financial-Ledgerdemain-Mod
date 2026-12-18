@@ -52,7 +52,7 @@ types company_change_name
 
 				# "Choose Name" section
 				flowcontainer = {
-					direction = vertical	
+					direction = vertical
 					spacing = 10
 
 					# Set a custom name
@@ -73,12 +73,12 @@ types company_change_name
 						focus_on_visible = yes
 						align = left|nobaseline
 					}
-					
+
 					flowcontainer = {
 						direction = horizontal
 						using = default_list_position
 						spacing = 20
-					
+
 						button = {
 							using = default_button
 							using = close_button_sound
@@ -99,7 +99,7 @@ types company_change_name
 							onclick = "[PopupManager.HideCompanyChangeName]"
 						}
 					}
-					
+
 					widget = {
 						size = { 420 10 }
 					}
@@ -108,7 +108,7 @@ types company_change_name
 
 			}
 		}
-		
+
 		blockoverride "bottom_margin"
 		{
 			margin_bottom = 50
@@ -120,7 +120,7 @@ types companies_panel
 {
 	type companies_panel = default_block_window {
 		name = "companies_panel"
-		
+
 		blockoverride "animation_state_block" {
 			state = {
 				name = _show
@@ -129,7 +129,7 @@ types companies_panel
 					soundeffect = "event:/SFX/UI/SideBar/companies"
 				}
 			}
-		
+
 			state = {
 				name = _hide
 				start_sound = {
@@ -158,7 +158,7 @@ types companies_panel
 				input_action = "back"
 			}
 		}
-		
+
 		blockoverride "window_header_name"
 		{
 			text = "COMPANIES_HEADER"
@@ -208,7 +208,7 @@ types companies_panel
 				}
 			}
 		}
-		
+
 		blockoverride "scrollarea_content"
 		{
 			flowcontainer = {
@@ -273,20 +273,20 @@ types companies_panel
 						direction = vertical
 						parentanchor = center
 
-						textbox = {	
-							margin_top = 2			
+						textbox = {
+							margin_top = 2
 							text = "BONUS_FOR_ESTABLISHED_COMPANIES"
 							using = fontsize_xl
 							using = companies_header_texts
 						}
 
-						textbox = {				
+						textbox = {
 							text = "COMPANY_THROUGHPUT_BONUS_HEADER"
 							using = companies_header_texts
 						}
 
 
-						textbox = {				
+						textbox = {
 							text = "COMPANY_CONSTRUCTION_BONUS_HEADER"
 							using = companies_header_texts
 						}
@@ -312,7 +312,7 @@ types companies_panel
 					blockoverride "onclick" {
 						onclick = "[GetVariableSystem.Toggle('established_companies')]"
 					}
-					
+
 					blockoverride "onclick_showmore" {
 						visible = "[GetVariableSystem.Exists('established_companies')]" # Flipped to show by default
 					}
@@ -735,7 +735,7 @@ types companies_panel
 			flowcontainer = {
 				parentanchor = hcenter
 				direction = vertical
-				
+
 				visible = "[InformationPanel.IsTabSelected('ranking')]"
 
 				flowcontainer = {
@@ -752,7 +752,7 @@ types companies_panel
 				widget = {
 					visible = "[InformationPanel.IsTabSelected('ranking')]"
 					size = { @panel_width 30 }
-					
+
 					hbox = {
 
 						sort_button = {
@@ -863,7 +863,7 @@ types companies_panel
 										inherit_visual_state = no
 										alpha = "[TransparentIfZero_int32(BuildingType.GetNumLevelsOwnedByCompanyRaw(Company.Self))]"
 										size = { 30 30 }
-										
+
 										textbox = {
 											autoresize = yes
 											position = { 4 0 }
@@ -902,11 +902,11 @@ types companies_panel
 
 		flowcontainer = {
 			direction = vertical
-			minimumsize = { @panel_width -1 }		
+			minimumsize = { @panel_width -1 }
 			maximumsize = { @panel_width -1 }
 			margin = { 10 10 }
 			margin_top = 3
-			
+
 			background = {
 				using = simple_frame
 			}
@@ -987,7 +987,7 @@ types companies_panel
 						flowcontainer = {
 							parentanchor = vcenter
 							spacing = 5
-							
+
 							### EDIT COMPANY NAME
 							button_icon_edit = {
 								size = { 26 26 }
@@ -995,7 +995,7 @@ types companies_panel
 								tooltip = "CHANGE_NAME"
 								using = tooltip_above
 							}
-						
+
 							flowcontainer = {
 								#direction = vertical
 								spacing = 5
@@ -1037,7 +1037,7 @@ types companies_panel
 
 			flowcontainer = {
 				spacing = 10
-				
+
 				container = {
 					flowcontainer = {
 						direction = vertical
@@ -1051,7 +1051,7 @@ types companies_panel
 						background = {
 							texture = "[Company.AccessCompanyType.GetBackground]"
 							using = simple_frame_mask
-						}	
+						}
 
 						background = {
 							using = entry_bg_simple
@@ -1100,7 +1100,7 @@ types companies_panel
 										flipdirection = yes
 										datamodel_wrap = 6
 										datamodel = "[Company.GetPrestigeGoods]"
-										
+
 										item = {
 											button = {
 												texture = "gfx/interface/market_view/trade_good_icon_bg.dds"
@@ -1262,17 +1262,17 @@ types companies_panel
 					}
 				}
 			}
-		}		
+		}
 	}
-	
+
 	type potential_company_item = flowcontainer {
 		direction = vertical
-		minimumsize = { @panel_width -1 }		
+		minimumsize = { @panel_width -1 }
 		maximumsize = { @panel_width -1 }
 		margin = { 10 10 }
 		margin_top = 3
-		spacing = 5		
-			
+		spacing = 5
+
 		background = {
 			using = simple_frame
 		}
@@ -1307,8 +1307,8 @@ types companies_panel
 					using = fontsize_large
 					using = company_item_text
 					margin_bottom = 5
-				}	
-			}	
+				}
+			}
 		}
 
 		flowcontainer = {
@@ -1327,7 +1327,7 @@ types companies_panel
 					background = {
 						texture = "[CompanyType.GetBackground]"
 					}
-				
+
 					background = {
 						using = entry_bg_simple
 					}
@@ -1752,7 +1752,7 @@ types companies_panel
 					}
 
 					blockoverride "arrow_texture_density" {
-						texture_density = 4 #use to match height of progressbar
+						texture_density = 13 #use to match height of progressbar
 					}
 				}
 
@@ -1767,7 +1767,7 @@ types companies_panel
 					}
 
 					blockoverride "arrow_texture_density" {
-						texture_density = 4 #use to match height of progressbar
+						texture_density = 13 #use to match height of progressbar
 					}
 				}
 
@@ -1796,13 +1796,20 @@ types companies_panel
 					blockoverride "background" {}
 
 					blockoverride  "frame" {}
+
+					blockoverride "progressbar" {}
 				}
 			}
 
 			textbox = {
-				text = "COMPANY_PROSPERITY_MODIFIER"
+				using = company_item_text
+				text = "COMPANY_PROSPERITY_MODIFIERS_TITLE"
+			}
+
+			textbox = {
 				alpha = "[TransparentIfFalse(Company.IsProsperous)]"
 				using = company_item_text
+				text = "COMPANY_PROSPERITY_MODIFIER"
 			}
 		}
 	}
