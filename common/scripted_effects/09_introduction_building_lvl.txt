@@ -22130,6 +22130,7 @@ central_bank_modifier = {
 financial_center_modifier = {
 	# root is empty during history/buildings; the country itself is saved for the fixed-var calls.
 	save_scope_as = financial_center_country
+	set_local_variable = { name = ld_fc_limit value = var:gdp_view_fc }
     every_scope_state = {
         if = {
             limit = {
@@ -22170,7 +22171,7 @@ financial_center_modifier = {
 				}
 				add_modifier = {
 					name = financial_center_place
-					multiplier = var:gdp_view_fc
+					multiplier = local_var:ld_fc_limit
 				}
 			}
 			if = {
@@ -22221,7 +22222,7 @@ financial_center_modifier = {
 			}
 			if = {
 				limit = { has_variable = gdp_view_fc_by_num exists = scope:financial_center_country }
-				# the multiplier is not evaluated in the state's scope (hotfix README, EF.36); a local variable is (PSC does so)
+				# Keep the country calculation available inside the state.
 				set_local_variable = {
 					name = fc_place_spe_mult
 					value = scope:financial_center_country.max_building_financial_center_by_number_in_market
@@ -22319,18 +22320,20 @@ financial_center_modifier = {
 
 			scope:financial_center_country = {
 				financial_center_modifier_fixed_var = yes
+				set_local_variable = { name = ld_fc_bonds value = target_demand_bond_for_modifier }
+				set_local_variable = { name = ld_fc_funds value = target_supply_mutual_fund_for_modifier }
 			}
 
 			if = { limit = { has_modifier = bond_deemande } remove_modifier = bond_deemande }
 			add_modifier = {
 				name = bond_deemande
-				multiplier = target_demand_bond_for_modifier
+				multiplier = local_var:ld_fc_bonds
 			}
 
 			if = { limit = { has_modifier = mutual_fund_supply } remove_modifier = mutual_fund_supply }
 			add_modifier = {
 				name = mutual_fund_supply
-				multiplier = target_supply_mutual_fund_for_modifier
+				multiplier = local_var:ld_fc_funds
 			}
 
 			if = {
@@ -22375,18 +22378,20 @@ financial_center_modifier = {
 
 			scope:financial_center_country = {
 				financial_center_modifier_fixed_var = yes
+				set_local_variable = { name = ld_fc_bonds value = target_demand_bond_for_modifier }
+				set_local_variable = { name = ld_fc_funds value = target_supply_mutual_fund_for_modifier }
 			}
 
 			if = { limit = { has_modifier = bond_deemande } remove_modifier = bond_deemande }
 			add_modifier = {
 				name = bond_deemande
-				multiplier = target_demand_bond_for_modifier
+				multiplier = local_var:ld_fc_bonds
 			}
 
 			if = { limit = { has_modifier = mutual_fund_supply } remove_modifier = mutual_fund_supply }
 			add_modifier = {
 				name = mutual_fund_supply
-				multiplier = target_supply_mutual_fund_for_modifier
+				multiplier = local_var:ld_fc_funds
 			}
 
 			if = {
