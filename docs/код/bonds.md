@@ -6,13 +6,13 @@ tags: [форк, код]
 paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_bond_ledger_values.txt", "common/script_values/ld_bond_tables_values.txt", "common/scripted_guis/ld_bond_tables.txt", "common/scripted_effects/ld_gov_loan.txt", "common/script_values/ld_gov_loan_values.txt", "common/scripted_effects/ld_consols.txt", "common/scripted_triggers/ld_consols_triggers.txt", "common/script_values/ld_consols_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/scripted_effects/01_financial_scripted_effects.txt", "common/scripted_effects/00_on_action_main.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/00_ef_deported_gui_1.gui", "common/history/global/00_ef_financial_global_variable.txt", "gui/ld_cb_rate_panel.gui"]
 ---
 # Облигации и консоли
-**Смысл.** Госдолг как доли держателей в долге движка; консоли — бессрочный долг казны населению. Сейчас — слоты E&F,
-цель — словари требований (R8б) и аукцион на бирже (R5). **Понятия:** [[Облигации]], [[Консоли]], Казна,
+**Смысл.** Госдолг как доли держателей в долге движка; консоли — бессрочный долг казны населению. Доли держателей ведёт [[claims|реестр требований]], торги — [[Биржа (механика форка)|биржа]].
+[[Облигации и долг (механика форка)|Расчёт и потоки долга]]. **Понятия:** [[Облигации]], [[Консоли]], [[Казна в форке|Казна]],
 [[Словарь требований]]. **Решения:** [[ADR-0044 — Облигации банков — актив в книге банков, покупки погашения проценты|ADR-0044]], [[ADR-0171 — Кубышка — металлический счёт казны|ADR-0171]] (`docs/решения/`).
 
 Облигации — доли в движковом долге продавца (`principal`): «реестр облигаций» `ld`. Доли держит реестр требований
-(`claims.md`): карты казны `zz_ef_rq_tr_b` и банков `zz_ef_rq_bk_b`, ключ — продавец. Доли покупаются на бирже (стакан,
-`exchange-companies.md`; банки продают за рубеж долю внутреннего долга — [[ADR-0224 — Свои облигации в реестре|ADR-0224]]); покупки ИИ E&F (казна —
+([[claims]]): карты казны `zz_ef_rq_tr_b` и банков `zz_ef_rq_bk_b`, ключ — продавец. Доли покупаются на бирже (стакан,
+[[exchange-companies]]; банки продают за рубеж долю внутреннего долга — [[ADR-0224 — Свои облигации в реестре|ADR-0224]]); покупки ИИ E&F (казна —
 `ai_buy_bond_1..10`, частные банки — `ai_privat_bank_bond_1..25`) — в `_archive/ef_ai_treasury_bonds/` (R6.9, [[ADR-0224 — Свои облигации в реестре|ADR-0224]]);
 кнопки покупки игрока E&F (`buy_bond_N`, `bond_maturity_N`) — пока живые (остаток архива — R6.9). Облигации ЦБ,
 проданные населению, — консоли (бессрочный долг казны населению). Выплаты процентов и погашение идут деньгами между
@@ -90,7 +90,7 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 ## Переменные
 | имя | смысл | пишет | читает |
 |---|---|---|---|
-| `zz_ef_rq_out_b` (страна-продавец) | доли нашего долга за рубежом — итог реестра (`claims.md`) | `zz_ef_rq_add` | `zz_ef_bl_held_v`, `zz_ef_bl_room` |
+| `zz_ef_rq_out_b` (страна-продавец) | доли нашего долга за рубежом — итог реестра ([[claims]]) | `zz_ef_rq_add` | `zz_ef_bl_held_v`, `zz_ef_bl_room` |
 | `zz_ef_bl_ratio`, `zz_ef_bl_prev_principal`, `zz_ef_bl_woff_now` | коэффициент урезания, прошлый принципал, признак списания | `zz_ef_bond_ledger_step` | слоты держателей |
 | карты `zz_ef_rq_tr_b`, `zz_ef_rq_bk_b` (держатель) | наши доли долга продавцов: казна, банки | биржа (`zz_ef_xch_deal`), `zz_ef_bl_hold_one` | `zz_ef_bl_parts`, `zz_ef_bl_bank_parts`, `ld_bond_tables.txt` |
 | `zz_ef_bl_acc_<F>` / `zz_ef_f_bl_<F>` (`sold`,`int_out`,`redeem`,`woff`) | недельные суммы продавца | `zz_ef_bl_acc_add` / `zz_ef_bl_roll` | `zz_ef_v_f_bl_*` (модель денег, лог) |
