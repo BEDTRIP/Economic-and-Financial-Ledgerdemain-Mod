@@ -135,7 +135,7 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
 - `common/defines/zz_ef_reinvestment_defines.txt` — `REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION = 0`,
   `OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.4`; `zzzz_ef_credit_def.txt` (кредитный лимит) и
   `00_ef_defines.txt` (приватизация закомментирована) со стройкой не связаны.
-- `common/scripted_guis/00_financial_scripted_guis.txt:3997-4152` — кнопки стимула `speculative_share_9..12_button`
+- `common/scripted_guis/00_financial_scripted_guis.txt:1825-1982` — кнопки стимула `speculative_share_9..12_button`
   (ставят `var:zz_pb_ef_stimulus_mult` на 1080 дней, +10..+40 к `speculative_share_2`).
 
 ## Поток / порядок

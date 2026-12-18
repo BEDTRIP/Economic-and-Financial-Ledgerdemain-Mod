@@ -49,15 +49,7 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 - `common/scripted_effects/ld_cb_bond_issuance.txt` — `zz_ef_cb_bond_issuance_update` (товар «облигации» выпускают «Банки»
   страны с ЦБ — по размеру ЦБ и долгу / ВВП, [[ADR-0251 — Здание ЦБ E&F building_bank — в архив|ADR-0251]]; зов из `update_modifiers_bc_fc_ns`) — смежно, `central-bank.md`.
 - E&F, облигационная часть:
-  - `common/scripted_effects/01_financial_scripted_effects.txt`: `bond_maturity_1..10` (годовой счётчик срока слота
-    игрока, сброс слота), `buy_bond_in_currrency_var` (:32059), `country_credit_rating` (:18), `sovereign_bond_yields`
-    (:499), кризисы (`currency_crisis` :33346, `economic_crisis`, `financial_crash`, `central_bank_bankruptcy`,
-    `country_bankruptcy`), `central_bank_debt_buyer_list_clear`.
-  - `common/scripted_effects/00_on_action_main.txt`: `financial_center_ef_on_yearly_pulse_country`,
-    `bond_maturity_on_action` (слоты игрока; ИИ-часть — в архиве).
-  - `common/scripted_guis/00_financial_scripted_guis.txt` — кнопки игрока: `buy_bond_market_panel_5Y/10Y`,
-    `buy_bond_in_currrency_market_panel_5Y/10Y`, `increase_bond_quantity`, `reduce_bond_quantity`, `set_debt_issued`,
-    `refund_credit_at_central_bank*`, `base_rate_increase/reduce`, `speculative_share_N_button`; окно:
+  - `common/scripted_guis/00_financial_scripted_guis.txt`: `refund_credit_at_central_bank*`, `base_rate_increase/reduce`, `speculative_share_N_button`; окно:
     `gui/00_ef_deported_gui_1.gui` (:81879 и др.).
   - `common/history/global/00_ef_financial_global_variable.txt` — стартовые `speculative_share_N` и переменные слотов.
 
@@ -72,8 +64,6 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 - Позже в том же шаге (`ld_money_model.txt:238`): `zz_ef_consol_step`: до отчисления излишка казны в пул. Неделя продаж
   `sg:bond.state_goods_production` × `bond_price` → `zz_ef_consol_debt`; проценты по ставке правительства / 52 — казна →
   `zz_ef_pop_savings`; выкуп, когда казна выше предела (`gold_reserves_limit`). Лог `EFS|`.
-- Год (`financial_center_ef_on_yearly_pulse_country`): `sovereign_bond_yields`, `bond_maturity_on_action`
-  (`bond_maturity_N` — слоты игрока); покупки ИИ E&F — в архиве.
 - Проценты частным банкам по их долям — в реестре, как казне (R8б.2; прежняя половина E&F —
   `_archive/ld_privbank_interest/`).
 - Таблицы: кнопка в Бюджет → Финансы, `gui/ld_cb_rate_panel.gui:12404…17347` (`zz_ef_bt_in_list`/`zz_ef_bt_out_list`,
@@ -90,7 +80,6 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 | `zz_ef_consol_debt` | долг казны населению по консолям | `zz_ef_consol_step` | `zz_ef_consol_debt_v`, `zz_ef_consol_debt_to_gdp` |
 | `zz_ef_f_cons_sale/int/buy` | потоки консолей за неделю | `zz_ef_consol_step` | `zz_ef_v_f_cons_*` |
 | `ai_seller_country_general_N`, `ai_total_bond_value_N`, `ai_interest_per_month_calculated_N` | слот ИИ-покупки E&F — больше не пишутся (покупки — в архиве), читает окно E&F (остаток архива — R6.9) | стартовые значения `10_new_country_var.txt` | окно E&F, `ld_cb_rate_panel.gui` |
-| `total_bond_value_N`, `buy_bond_N_on`, `seller_country_general_N` | слот покупки игроком. Продавец хранится в списке, входящая таблица проверяет членство, исходящая обходит список при положительной сумме. Уведомление о погашении берёт продавца из непустого списка этого слота | кнопки `buy_bond_*_market_panel_*`, `bond_maturity_N` | таблицы |
 | `zz_ef_bt_t_amt/_week/_b_amt/_b_year`, `zz_ef_bto_*` | строки таблиц (на стране) | `zz_ef_bonds_update` | GUI |
 
 ## Вызовы и связи
@@ -101,8 +90,7 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
   `zz_ef_f_bl_int_short`/`lost`).
 - Учёт (R2, шаг 7): у продавца выручка от продажи долей (в пул) и выплаты держателям (из пула) — капитал его банков
   (`zz_ef_bl_seller_capital`, `_out`); у банков-держателей доли — актив книги (`zz_ef_bank_bonds` в
-  `zz_ef_bank_book_v`), списание доли и недоплата продавца — из их капитала (`zz_ef_bl_short_pool`). Слоты игрока
-  (`buy_bond_*`, погашение `bond_maturity_N`) реестр не ведёт — остаток архива (R6.9).
+  `zz_ef_bank_book_v`), списание доли и недоплата продавца — из их капитала (`zz_ef_bl_short_pool`).
 - Облигации ЦБ как товар `bond` — `pm_*_standard_bank_money_currency` (`production_methods/15_ef_bank.txt`,
   `goods_output_bond_add`), множитель по долгу — `ld_cb_bond_issuance.txt`.
 - Смежные: `ld_capitalization_snapshot.txt` (средние капитализации), `ld_reference_currency_values.txt:86-112` (проценты

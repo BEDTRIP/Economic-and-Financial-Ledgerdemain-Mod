@@ -27,7 +27,7 @@ paths: ["common/script_values/ld_cb_rate_values.txt", "common/on_actions/ld_cb_r
 - Кнопки/подсказки: `common/scripted_guis/ld_cb_rate_buttons.txt` (`zz_ef_cb_rule_above_rate/_below_rate/_at_rate` —
   цвет блока правила), `common/game_concepts/ld_cb_rate_concepts.txt` (`concept_zz_ef_policy_rule_rate`,
   `concept_zz_ef_discretionary_adjustment`). Сами кнопки — `base_rate_increase` / `base_rate_reduce` в
-  `common/scripted_guis/00_financial_scripted_guis.txt:3683, 3729` (тело E&F переписано под `zz_ef_rate_bias`). Панель —
+  `common/scripted_guis/00_financial_scripted_guis.txt:1468, 1514` (тело E&F переписано под `zz_ef_rate_bias`). Панель —
   `gui/ld_cb_rate_panel.gui` (описана отдельно).
 - Цена политики ставки: `common/scripted_effects/ld_rate_policy.txt` (`zz_ef_rate_policy_costs`),
   `common/static_modifiers/ld_rate_policy.txt` (`zz_ef_rate_policy_authority`, `_hard_money`, `_soft_money`).

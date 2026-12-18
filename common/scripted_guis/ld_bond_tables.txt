@@ -20,7 +20,7 @@ zz_ef_bonds_update = {
 			set_variable = { name = zz_ef_bto_b_amt value = 0 }
 			set_variable = { name = zz_ef_bto_b_year value = 0 }
 		}
-		# 1. other countries holding our bonds: their treasury's and banks' maps, the player's slots naming us
+		# 1. other countries holding our bonds: their treasury's and banks' maps
 		every_country = {
 			limit = { NOT = { this = scope:bt_root } }
 			if = {
@@ -35,49 +35,9 @@ zz_ef_bonds_update = {
 				change_variable = { name = zz_ef_bt_b_amt add = var:zz_ef_rq_h }
 				change_variable = { name = zz_ef_bt_b_year add = { value = var:zz_ef_rq_h multiply = scope:bt_root.zz_ef_bl_int_per_part } }
 			}
-			if = { limit = { has_variable = total_bond_value_1 var:total_bond_value_1 > 0 is_target_in_variable_list = { name = seller_country_general_1 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_1 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_1 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_2 var:total_bond_value_2 > 0 is_target_in_variable_list = { name = seller_country_general_2 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_2 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_2 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_3 var:total_bond_value_3 > 0 is_target_in_variable_list = { name = seller_country_general_3 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_3 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_3 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_4 var:total_bond_value_4 > 0 is_target_in_variable_list = { name = seller_country_general_4 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_4 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_4 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_5 var:total_bond_value_5 > 0 is_target_in_variable_list = { name = seller_country_general_5 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_5 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_5 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_6 var:total_bond_value_6 > 0 is_target_in_variable_list = { name = seller_country_general_6 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_6 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_6 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_7 var:total_bond_value_7 > 0 is_target_in_variable_list = { name = seller_country_general_7 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_7 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_7 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_8 var:total_bond_value_8 > 0 is_target_in_variable_list = { name = seller_country_general_8 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_8 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_8 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_9 var:total_bond_value_9 > 0 is_target_in_variable_list = { name = seller_country_general_9 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_9 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_9 multiply = 0.25 } }
-			}
-			if = { limit = { has_variable = total_bond_value_10 var:total_bond_value_10 > 0 is_target_in_variable_list = { name = seller_country_general_10 target = scope:bt_root } }
-				change_variable = { name = zz_ef_bt_t_amt add = var:total_bond_value_10 }
-				change_variable = { name = zz_ef_bt_t_week add = { value = var:interest_per_month_calculated_10 multiply = 0.25 } }
-			}
 			if = { limit = { OR = { var:zz_ef_bt_t_amt > 0 var:zz_ef_bt_b_amt > 0 } } add_to_global_variable_list = { name = zz_ef_bt_in_tmp target = this } }
 		}
-		# 2. our bonds of other countries: our maps and our own E&F slots, on the seller's row
+		# 2. our bonds of other countries: our maps, on the seller's row
 		if = {
 			limit = { has_variable_map = zz_ef_rq_tr_b }
 			zz_ef_rq_keys_take = { MAP = zz_ef_rq_tr_b }
@@ -103,76 +63,6 @@ zz_ef_bonds_update = {
 				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
 			}
 			clear_variable_list = zz_ef_rq_keys
-		}
-		if = { limit = { has_variable = total_bond_value_1 var:total_bond_value_1 > 0 }
-			every_in_list = { variable = seller_country_general_1
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_1 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_1 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_2 var:total_bond_value_2 > 0 }
-			every_in_list = { variable = seller_country_general_2
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_2 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_2 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_3 var:total_bond_value_3 > 0 }
-			every_in_list = { variable = seller_country_general_3
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_3 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_3 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_4 var:total_bond_value_4 > 0 }
-			every_in_list = { variable = seller_country_general_4
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_4 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_4 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_5 var:total_bond_value_5 > 0 }
-			every_in_list = { variable = seller_country_general_5
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_5 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_5 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_6 var:total_bond_value_6 > 0 }
-			every_in_list = { variable = seller_country_general_6
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_6 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_6 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_7 var:total_bond_value_7 > 0 }
-			every_in_list = { variable = seller_country_general_7
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_7 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_7 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_8 var:total_bond_value_8 > 0 }
-			every_in_list = { variable = seller_country_general_8
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_8 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_8 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_9 var:total_bond_value_9 > 0 }
-			every_in_list = { variable = seller_country_general_9
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_9 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_9 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
-		}
-		if = { limit = { has_variable = total_bond_value_10 var:total_bond_value_10 > 0 }
-			every_in_list = { variable = seller_country_general_10
-				change_variable = { name = zz_ef_bto_t_amt add = scope:bt_root.var:total_bond_value_10 }
-				change_variable = { name = zz_ef_bto_t_week add = { value = scope:bt_root.var:interest_per_month_calculated_10 multiply = 0.25 } }
-				if = { limit = { NOT = { is_target_in_global_variable_list = { name = zz_ef_bt_out_tmp target = this } } } add_to_global_variable_list = { name = zz_ef_bt_out_tmp target = this } }
-			}
 		}
 		ordered_in_global_list = { variable = zz_ef_bt_in_tmp order_by = zz_ef_bt_in_key max = 1000 check_range_bounds = no add_to_global_variable_list = { name = zz_ef_bt_in_list target = this } }
 		ordered_in_global_list = { variable = zz_ef_bt_out_tmp order_by = zz_ef_bt_out_key max = 1000 check_range_bounds = no add_to_global_variable_list = { name = zz_ef_bt_out_list target = this } }
