@@ -107,7 +107,8 @@ paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_P
 - `common/production_methods/ld_household_construction_pms.txt` — 10 `INJECT:` в натуральные PM
   (`pm_home_workshops_*_subsistence_*`: +0.06 `wood_construction`, рисовые — 0.12; [[ADR-0002 — Сколько дают натуральные хозяйства — столько, сколько покупают|ADR-0002]]) и 4 `REPLACE:` ванильных PM
   городского центра (`pm_market_stalls/squares/covered_markets/arcades`: вход — стройтовар). Ключи — ванильные имена,
-  поэтому refs=0 в индексе.
+  поэтому refs=0 в индексе. Аркады берут 3,43 единицы стройтовара и электричество. Медь входит в стоимость
+  стройтовара вместе со стеклом и сталью, её закупает сам сектор (5 меди и 35 инструментов).
 
 **E&F**
 - `common/building_groups/00_ef_building_groups.txt:72` — группа `bg_ef_private_construction` (зданий в ней нет; на неё

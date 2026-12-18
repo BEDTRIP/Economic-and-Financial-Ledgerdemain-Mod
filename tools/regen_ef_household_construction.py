@@ -77,9 +77,9 @@ SECTOR_INPUTS = {
     "wood_construction": {"wood", "fabric"},
     "iron_construction": {"wood", "fabric", "iron", "tools"},
     "steel_construction": {"steel", "glass", "explosives", "tools"},
-    "arc_welded_construction": {"steel", "glass", "explosives", "tools"},
+    "arc_welded_construction": {"copper", "steel", "glass", "explosives", "tools"},
 }
-COST = {"wood": 20, "fabric": 20, "iron": 40, "tools": 40, "glass": 40, "steel": 50, "explosives": 50,
+COST = {"copper": 40, "wood": 20, "fabric": 20, "iron": 40, "tools": 40, "glass": 40, "steel": 50, "explosives": 50,
         "wood_construction": 130, "iron_construction": 92, "steel_construction": 70, "arc_welded_construction": 70}
 UNLOCK = {"arc_welded_construction": "arc_welding"}  # PSC: pm_arc_welded_buildings
 VANILLA_URBAN =REPO.parent / "vic3_mods_out/.vanillaVIC3/common/production_methods/06_urban_center.txt"
