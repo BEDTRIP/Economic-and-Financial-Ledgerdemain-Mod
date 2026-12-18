@@ -735,7 +735,6 @@ central_bank_ef_on_yearly_pulse_country = {
 }
 financial_center_ef_on_yearly_pulse_country = {
 	sovereign_bond_yields = yes #verif
-	financial_crash_count_reset_condition = yes
 }
 
 ef_on_yearly_pulse_event_at_date = {
@@ -1961,17 +1960,6 @@ crisis_general_reset_count = {
 		}
 	}
 	if = {
-		limit  = {
-			var:financial_crash_count >= 1
-			var:financial_crash = 0
-			is_at_war = no
-		}
-		set_variable = {
-			name = financial_crash_count
-			value = 0
-		}
-	}
-	if = {
 		limit = {
 			var:economic_crisis_count >= 1
 			var:economic_crisis = 0
@@ -1993,7 +1981,6 @@ economic_instability_count_reset_condition = {
 				or = {
 					has_modifier = currency_crisis_country
 					has_modifier = central_bank_bankruptcy_country
-					has_modifier = financial_crash_country
 					has_modifier = economic_crisis_country
 					has_modifier = declared_bankruptcy
 				}
@@ -2012,7 +1999,6 @@ currency_crisis_count_reset_condition = {
 				or = {
 					has_modifier = currency_crisis_country
 					has_modifier = central_bank_bankruptcy_country
-					has_modifier = financial_crash_country
 					has_modifier = economic_crisis_country
 					has_modifier = declared_bankruptcy
 				}
@@ -2031,32 +2017,12 @@ central_bank_bankruptcy_count_reset_condition = {
 				or = {
 					has_modifier = currency_crisis_country
 					has_modifier = central_bank_bankruptcy_country
-					has_modifier = financial_crash_country
 					has_modifier = economic_crisis_country
 					has_modifier = declared_bankruptcy
 				}
 			}
 		}
 		central_bank_bankruptcy_count_reset = yes
-	}
-}
-#financial_crash
-financial_crash_count_reset_condition = {
-	if = {
-		limit  = {
-			var:financial_crash >= 1
-			is_at_war = no
-			not = {
-				or = {
-					has_modifier = currency_crisis_country
-					has_modifier = central_bank_bankruptcy_country
-					has_modifier = financial_crash_country
-					has_modifier = economic_crisis_country
-					has_modifier = declared_bankruptcy
-				}
-			}
-		}
-		financial_crash_count_reset = yes
 	}
 }
 #economic_crisis
@@ -2069,7 +2035,6 @@ economic_crisis_count_reset_condition = {
 				or = {
 					has_modifier = currency_crisis_country
 					has_modifier = central_bank_bankruptcy_country
-					has_modifier = financial_crash_country
 					has_modifier = economic_crisis_country
 					has_modifier = declared_bankruptcy
 				}
@@ -2138,27 +2103,6 @@ currency_crisis_count_reset = {
 		}
 		set_variable = {
 			name = currency_crisis_count
-			value = 0
-		}
-	}
-}
-#financial_crash
-financial_crash_count_reset = {
-	change_variable = {
-		name = financial_crash_count
-		add = 1
-	}
-	if = {
-		limit  = {
-			var:financial_crash_count >= 3
-		}
-
-		set_variable = {
-			name = financial_crash
-			value = 0
-		}
-		set_variable = {
-			name = financial_crash_count
 			value = 0
 		}
 	}

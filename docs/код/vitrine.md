@@ -16,7 +16,7 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 (`var:zz_ef_bank_capital`, `money-model.md`) + «прочее». Окна и файлы — `interface.md`.
 
 <!-- vitrine -->
-Сгенерировано `tools/ld_vitrine.py --write`. Имён 284: переменных 31, значений-витрины 91, вычисляемых при перерисовке 162; файлов 18.
+Сгенерировано `tools/ld_vitrine.py --write`. Имён 283: переменных 31, значений-витрины 91, вычисляемых при перерисовке 161; файлов 17.
 
 | имя | класс | где читается |
 | --- | --- | --- |
@@ -86,7 +86,6 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 | `zz_ef_bto_t_amt` | var | `gui/ld_cb_rate_panel.gui`, `localization/english/ld_bond_tables_l_english.yml` |
 | `zz_ef_bto_t_rate` | calc | `localization/english/ld_bond_tables_l_english.yml` |
 | `zz_ef_bto_t_week` | var | `localization/english/ld_bond_tables_l_english.yml` |
-| `zz_ef_bubble_step_eff` | calc | `localization/english/ld_pb_overbuild_l_english.yml` |
 | `zz_ef_cb_cover` | calc | `localization/english/01_ef_tooltips_localization_l_english.yml`, `localization/english/ld_cb_rate_panel_l_english.yml`, `localization/english/ld_economy_panel_l_english.yml` и ещё 3 |
 | `zz_ef_cb_credit_target` | calc | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_cb_loan_after_to_gdp` | calc | `localization/english/replace/ld_cb_loan_replace_l_english.yml` |

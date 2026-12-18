@@ -97,7 +97,7 @@ GUI-тип регистрирует первый файл по имени (ASCII
   `ld_monetary_policy_buttons` (девальвация/ревальвация как инструмент ЦБ), `ld_bond_tables` (заполнение таблиц
   держателей), `ld_cbfx` (`zz_ef_cbfx_update_sorted`, `zz_ef_holders_update`: списки для таблицы валют и круга
   держателей), `ld_pb_fso_sguis` (показ строк журнала).
-- `common/scripted_buttons/00_ef_buttons.txt` (16) — кнопки журналов: `speculative_share_1..8_button` (кнопки союзов E&F
+- `common/scripted_buttons/00_ef_buttons.txt` (16) — кнопки журналов: `speculative_share_5..8_button` (кнопки союзов E&F
   — `_archive/ef_monetary_unions/`). `ld_pb_css_private_ban_buttons.txt` — `zz_pb_ef_css_private_ban_button` /
   `_allow_button` (кнопки ИИ).
 - `common/scripted_progress_bars/00_ef_progressbar.txt` (10) — полосы журналов (`currency_standards_`,

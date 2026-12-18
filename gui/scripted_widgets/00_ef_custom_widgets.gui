@@ -33,7 +33,6 @@ flowcontainer = {
 			# Ces 5 evenement sripted effect:
 			# currency_crisis
 			# economic_crisis
-			# financial_crash
 			# country_bankruptcy
 			# central_bank_bankruptcy
 
@@ -43,7 +42,6 @@ flowcontainer = {
 			# 	> fluctuations_money_value_1_year si la valeur de la monaie perd 50% en 1an
 			# - economic_crisis -> appel
 			# 	> fluctuations_gdp_1_year si la valeur du GDP perd 50% en 1an
-			# - financial_crash -> appel
 			# 	> fluctuations_country_indice_value_year si la valeur boursière perd 50% en 1an
 			# - country_bankruptcy -> appel
 			# 	> fluctuations_gdp_1_year -> spectre large du trigger -> déclanche si le pays a le declared_bankruptcy moddificateur
@@ -250,85 +248,6 @@ flowcontainer = {
 							minimumsize = { 230 80 }
 							maximumsize = { 230 -1 }
 						} 
-						#financial_crash_country
-						flowcontainer = {
-							spacing = 10
-							direction = horizontal
- 
-							icon = { 
-								size = { 60 60 }
-								texture = "gfx/interface/icons/timed_modifier_icons/financial_crash.dds"
-							}  
-
-							widget = {
-								size = { 1 1 }  
-
-								textbox = { 								
-									position = { -70 70 } 
-
-									autoresize = yes
-									text = "[GetPlayer.GetCustom('financial_crash_country')]" 
-									align = left
-									parentanchor = vcenter
-									fontsize = 20
-									multiline = yes
-									minimumsize = { 200 40 }
-									maximumsize = { 200 -1 }
-									default_format = "#white #bold"
-								}
-								
-							}  
-								
-							widget = { 
-								size = { 20 10 }  
-
-								textbox = { 
-									position = { 10 0 }
-									autoresize = yes
-									text = "financial_crash_country"
-									align = left
-									parentanchor = vcenter
-									fontsize = 17
-									multiline = yes
-									minimumsize = { 200 40 }
-									maximumsize = { 200 -1 }
-									default_format = "#white #bold"
-								}  
-								textbox = {  
-									position = { 50 20 }
-									autoresize = yes
-									text = "financial_crash_country_var"
-									align = left
-									parentanchor = hcenter
-									fontsize = 35 
-									default_format = "#white #bold" 
-								} 
-								textbox = {  
-									position = { 20 68 } 
-									autoresize = yes
-									text = "financial_crash_country_count"
-									align = left
-									parentanchor = vcenter
-									fontsize = 18
-								}  
-								round_progress_default = {  
-									position = { 120 55 }
-									size = { 30 30 } 
-									
-									value = "[GetPlayer.MakeScope.ScriptValue('financial_crash_count_reset_var_pourcentage')]"   
-								}
-							}   
-
-							background = {
-								using = entry_bg_simple
-								margin = { 10 10 }
-							}
- 
-							tooltip = "financial_crash_country_tooltip"
-
-							minimumsize = { 230 80 }
-							maximumsize = { 230 -1 }
-						}
 					}
 					flowcontainer  = {
 						margin_top = 0
@@ -837,37 +756,6 @@ flowcontainer = {
 
 							direction = horizontal
 	
-							#financial_crash_country
-							flowcontainer = {
-								visible = "[GetScriptedGui('financial_crash').IsShown( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-								spacing = 10
-								direction = horizontal
-
-								icon = {
-									position = { 0 0 }
-									size = { 35 35 }
-									texture = "gfx/interface/icons/timed_modifier_icons/financial_crash.dds"
-								}
-
-								textbox = {
-									autoresize = yes
-									text = "financial_crash_country"
-									align = left
-									parentanchor = vcenter
-									fontsize = 18
-									multiline = yes
-									minimumsize = { 200 40 }
-									maximumsize = { 200 -1 }
-								}
-
-								background = {
-									using = entry_bg_simple
-									margin = { 10 10 }
-								}
-
-								minimumsize = { 230 20 }
-								maximumsize = { 230 -1 }
-							} 
 						} 
 					}
 					#nothing_status_no

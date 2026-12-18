@@ -58,14 +58,13 @@ paths: ["common/buildings/ef_01_industry.txt", "common/buildings/ef_03_mines.txt
   технологиям), `country_change_gold_silver_ratio_bool`.
 - `common/static_modifiers/00_ef_dynamic_modifier_country.txt` — страновые: `has_central_bank`, `has_financial_center`,
   `global_monetary_reference`, `foreign_exchange_controls`, `monetary_systeme_transition`, кризисы
-  (`economic_instability`, `central_bank_bankruptcy_country`, `currency_crisis_country`, `economic_crisis_country`,
-  `financial_crash_country`), `speculative_share_modifier_1..7`, `speculative_bubble_modifier`,
+  (`economic_instability`, `central_bank_bankruptcy_country`, `currency_crisis_country`, `economic_crisis_country`),
   `rise_base_rate`/`down_base_rate`, `devaluation_currency_*`/`revaluation_currency_*`, `country_credit_rating_AAA..D`,
   `strong/balanced/weak/extreme_weak_currency`, `no_money_production`, `inflation_country`/`deflation_country`,
   `economic_sentiment_index_modifier_1..3`.
 - `.../00_ef_dynamic_modifier_state.txt` — штатные: `central_bank_place`/`_historic_place`, `financial_center_place*`,
   `looted_state`, `silver_mine_max_level`, `offshore_port`.
-- `.../00_ef_dynamic_modifier_building.txt` — зданий: `financial_crash`, `economic_crisis`, `bond_deemande` (спрос на облигации; спрос на акции — в `_archive/ef_exchange_demands/`), `mutual_fund_supply`,
+- `.../00_ef_dynamic_modifier_building.txt` — зданий: `economic_crisis`, `bond_deemande` (спрос на облигации; спрос на акции — в `_archive/ef_exchange_demands/`), `mutual_fund_supply`,
   `overbuilt_economy_modifier`, `modifier_desactive_bank/_building`.
 - `.../00_ef_static_modifier.txt` — движковые `base_values`, `country_gdp`.
 ### Скрипты
@@ -90,7 +89,7 @@ paths: ["common/buildings/ef_01_industry.txt", "common/buildings/ef_03_mines.txt
   `international_exchange_standards`, `joint_stock_companies`, `postal_savings`, `modern_financial_instruments`) и 7
   своих (`debt_currency_exchange_regime`, `gold_exchange_standard`, `metalique_standard`, `financial_center`,
   `monetary_policy_tools`, `private_liquidity_provision`, `advanced_interbank_refinancing`).
-- `common/messages/00_ef_messages.txt` (+ `ld_bubble_messages.txt`, `ld_pb_overbuild_messages.txt`) — 10 сообщений
+- `common/messages/00_ef_messages.txt` (+ `ld_pb_overbuild_messages.txt`) — 10 сообщений
   событий, `maturity_arrives_message`, `ai_selle_bond_maturity_1..10_message`, 4×8
   `ai_privat_bank_*_bond_maturity_N_message`.
 - `common/alert_types/00_ef_alert_types.txt` — 3 алерта: `fso_alert`, `selle_bond_maturity_yers_time_5_Y/_10_Y`;
@@ -137,7 +136,7 @@ paths: ["common/buildings/ef_01_industry.txt", "common/buildings/ef_03_mines.txt
 | `gold_state_1`, `silver_state_1` (штат) | металл, записанный E&F в штат ЦБ: стартовая формула истории, кнопка «золото в резервы ЦБ»; каждую неделю переходит на счёт страны `zz_ef_am_*` (`zz_ef_am_sweep`, [[ADR-0148 — Счета денежной власти\|ADR-0148]]) | history, `transfer_gold_to_central_bank_metal_reserves` | `zz_ef_am_sweep`; вне штата ЦБ — правило старта `zz_ef_metal_start_step` |
 | `money_value_<cur>` / `money_value_in_gold_<cur>` (глобальные) | курс валюты и в золоте по каждой из 95 валют | `money_value[_in_gold]_<cur>_global_var` | инфляция, GUI |
 | `base_rate_percentage`, `rise_base_rate`, `down_base_rate` | ставка ЦБ; модификаторы направления | `zz_ef_cb_rate_step` | `central_bank_ef_on_monthly_pulse_country`, PSC |
-| `speculative_share_1` / `_2` | пузырь / индекс перестройки | `ld_bubble`, `ld_pb_overbuild_counter` | JE `financial_center_je_2` |
+| `speculative_share_2` | индекс перестройки | `zz_pb_ef_overbuild_counter` | `financial_center_je_2` |
 | `looting_1_year` | флаг грабежа | `enemy_capital_is_occuped`, годовой пульс | `ef_on_yearly_pulse_reset` |
 | `global_var:money_value_median` | медиана курсов | `median_currency_value` (`zz_ef_world_month_ef`, `ld_world_month.txt`) | `is_reference_currency` |
 

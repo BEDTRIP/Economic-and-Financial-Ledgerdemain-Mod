@@ -1570,157 +1570,17 @@ base_rate_reduce = {
 ############################################################################################################################################################
 
 #Regulation mesure
-speculative_share_1_button = {
-
-	# is_shown = {
-	# 	var:speculative_share_1 > 0
-	# }
-	is_valid = {
-		NOT = {
-			has_modifier = speculative_share_modifier_1
-		}
-		custom_tooltip = {
-			text = speculative_share_1_button_tt
-			#var:speculative_share_1 > 40
-		}
-		is_player = yes
-	}
-	effect = {
-		add_banned_goods = g:bond
-		add_banned_goods = g:manufacture_stock
-		add_banned_goods = g:agricultural_stock
-		add_banned_goods = g:mining_stock
-		add_banned_goods = g:railroad_stock
-
-		if = { limit = { has_modifier = speculative_share_modifier_1 } remove_modifier = speculative_share_modifier_1 }
-		add_modifier = {
-			name = speculative_share_modifier_1
-			months = 12
-		}
-	}
-}
-speculative_share_2_button = {
-
-	# is_shown = {
-	# 	var:speculative_share_1 > 0
-	# }
-	is_valid = {
-		NOT = {
-			has_modifier = speculative_share_modifier_2
-			has_modifier = speculative_share_modifier_3
-			has_modifier = speculative_share_modifier_4
-		}
-		custom_tooltip = {
-			text = speculative_share_2_button_tt
-			var:speculative_share_1 >= 20
-			var:speculative_share_1 < 40
-		}
-		#is_player = yes
-	}
-	effect = {
-		add_banned_goods = g:bond
-		add_banned_goods = g:manufacture_stock
-		add_banned_goods = g:agricultural_stock
-		add_banned_goods = g:mining_stock
-		add_banned_goods = g:railroad_stock
-
-		if = { limit = { has_modifier = speculative_share_modifier_1 } remove_modifier = speculative_share_modifier_1 }
-		add_modifier = {
-			name = speculative_share_modifier_1
-			months = 12
-		}
-		add_modifier = {
-			name = speculative_share_modifier_2
-			months = 12
-		}
-	}
-}
-speculative_share_3_button = {
-
-	# is_shown = {
-	# 	var:speculative_share_1 > 0
-	# }
-	is_valid = {
-		NOT = {
-			has_modifier = speculative_share_modifier_2
-			has_modifier = speculative_share_modifier_3
-			has_modifier = speculative_share_modifier_4
-		}
-		custom_tooltip = {
-			text = speculative_share_3_button_tt
-			var:speculative_share_1 >= 40
-			var:speculative_share_1 < 60
-		}
-		#is_player = yes
-	}
-	effect = {
-		add_banned_goods = g:bond
-		add_banned_goods = g:manufacture_stock
-		add_banned_goods = g:agricultural_stock
-		add_banned_goods = g:mining_stock
-		add_banned_goods = g:railroad_stock
-
-		if = { limit = { has_modifier = speculative_share_modifier_1 } remove_modifier = speculative_share_modifier_1 }
-		add_modifier = {
-			name = speculative_share_modifier_1
-			months = 12
-		}
-		add_modifier = {
-			name = speculative_share_modifier_3
-			months = 12
-		}
-	}
-}
-speculative_share_4_button = {
-
-	# is_shown = {
-	# 	var:speculative_share_1 > 0
-	# }
-	is_valid = {
-		NOT = {
-			has_modifier = speculative_share_modifier_2
-			has_modifier = speculative_share_modifier_3
-			has_modifier = speculative_share_modifier_4
-		}
-		custom_tooltip = {
-			text = speculative_share_4_button_tt
-			var:speculative_share_1 >= 60
-		}
-		#is_player = yes
-	}
-	effect = {
-		add_banned_goods = g:bond
-		add_banned_goods = g:manufacture_stock
-		add_banned_goods = g:agricultural_stock
-		add_banned_goods = g:mining_stock
-		add_banned_goods = g:railroad_stock
-
-		if = { limit = { has_modifier = speculative_share_modifier_1 } remove_modifier = speculative_share_modifier_1 }
-		add_modifier = {
-			name = speculative_share_modifier_1
-			months = 12
-		}
-		add_modifier = {
-			name = speculative_share_modifier_4
-			months = 12
-		}
-	}
-}
 
 #Fc expenssion
 speculative_share_5_button = { #count = 5
 
 	# is_shown = {
-	# 	var:speculative_share_1 = 0
 	# }
 	is_valid = {
 		NOT = {
 			has_modifier = speculative_share_modifier_5
 		}
-		custom_tooltip = {
-			text = speculative_share_5_button_tt_1
-			var:speculative_share_1 < 20
-		}
+
 		custom_tooltip = {
 			text = speculative_share_5_button_tt_2
 			bg_financial_centre_lvl < 5000
@@ -1740,16 +1600,12 @@ speculative_share_5_button = { #count = 5
 speculative_share_6_button = { #count = 10
 
 	# is_shown = {
-	# 	var:speculative_share_1 = 0 
 	# }
 	is_valid = {
 		NOT = {
 			has_modifier = speculative_share_modifier_5
 		}
-		custom_tooltip = {
-			text = speculative_share_6_button_tt_1
-			var:speculative_share_1 < 20
-		}
+
 		custom_tooltip = {
 			text = speculative_share_6_button_tt_2
 			bg_financial_centre_lvl < 5000
@@ -1768,16 +1624,12 @@ speculative_share_6_button = { #count = 10
 speculative_share_7_button = { #count = 15
 
 	# is_shown = {
-	# 	var:speculative_share_1 = 0 
 	# }
 	is_valid = {
 		NOT = {
 			has_modifier = speculative_share_modifier_5
 		}
-		custom_tooltip = {
-			text = speculative_share_7_button_tt_1
-			var:speculative_share_1 < 20
-		}
+
 		custom_tooltip = {
 			text = speculative_share_7_button_tt_2
 			bg_financial_centre_lvl < 5000
@@ -1796,16 +1648,12 @@ speculative_share_7_button = { #count = 15
 speculative_share_8_button = { #count = 20
 
 	# is_shown = {
-	# 	var:speculative_share_1 = 0 
 	# }
 	is_valid = {
 		NOT = {
 			has_modifier = speculative_share_modifier_5
 		}
-		custom_tooltip = {
-			text = speculative_share_8_button_tt_1
-			var:speculative_share_1 < 20
-		}
+
 		custom_tooltip = {
 			text = speculative_share_8_button_tt_2
 			bg_financial_centre_lvl < 5000

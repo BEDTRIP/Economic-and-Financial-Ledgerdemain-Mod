@@ -332,18 +332,6 @@ num_company = {
 		add = 1
 	}
 }
-investor_massive_capital_loss = {
-	value = 0
-	if = {
-		limit  = {
-			var:financial_crash = 1
-			has_variable = country_indice_value_dif_01
-			var:country_indice_value_dif_01 < 0
-		}
-		add = investment_pool
-		multiply = var:country_indice_value_dif_01
-	}
-}
 pop_capital_loss = {
 	value = 0
 	if = {
@@ -1992,7 +1980,6 @@ economic_sentiment_index = {
 				has_modifier = declared_bankruptcy
 				has_modifier = currency_crisis_country
 				has_modifier = central_bank_bankruptcy_country
-				has_modifier = financial_crash_country
 				has_modifier = economic_crisis_country
 			}
 		}
@@ -2322,82 +2309,12 @@ manufacture_stock_market_goods_sell_orders = {
 }
 ### Quantities read by every E&F formula: the yearly average / today's price (0 before the first average; the
 ### capitalization is the listed shares, ld_listing_values.txt).
-stockpiling_manufacture_stock_var_state = {
-	if = {
-		limit = { has_variable = zz_ef_cap_avg_ms }
-		value = var:zz_ef_cap_avg_ms
-		divide = {
-			value = manufacture_stock_price
-			min = 1
-		}
-	}
-	else = {
-		value = 0
-	}
-}
-manufacture_stock_by_price_in_gold = {
-	value = stockpiling_manufacture_stock_var_state
-	multiply = manufacture_stock_price_in_gold
-}
-manufacture_stock_price_in_gold = {
-	value = manufacture_stock_price
-	if = {
-		limit = {
-			has_law = law_type:law_silver_standard
-		}
-		multiply = money_value_silver_standard_in_gold
-	}
-	if = {
-		limit = {
-			has_law = law_type:law_bimetallism_standard
-		}
-		multiply = money_value_bimetallism_standard_in_gold
-	}
-}
-manufacture_stock_index_in_gold = {
-	value = manufacture_stock_by_price_in_gold
-}
 
 #agricultural_stock
 agricultural_stock_market_goods_sell_orders = {
 	value = {
 		add = market.mg:agricultural_stock.market_goods_sell_orders
 	}
-}
-stockpiling_agricultural_stock_var_state = {
-	if = {
-		limit = { has_variable = zz_ef_cap_avg_as }
-		value = var:zz_ef_cap_avg_as
-		divide = {
-			value = agricultural_stock_price
-			min = 1
-		}
-	}
-	else = {
-		value = 0
-	}
-}
-agricultural_stock_by_price_in_gold = {
-	value = stockpiling_agricultural_stock_var_state
-	multiply = agricultural_stock_price_in_gold
-}
-agricultural_stock_price_in_gold = {
-	value = agricultural_stock_price
-	if = {
-		limit = {
-			has_law = law_type:law_silver_standard
-		}
-		multiply = money_value_silver_standard_in_gold
-	}
-	if = {
-		limit = {
-			has_law = law_type:law_bimetallism_standard
-		}
-		multiply = money_value_bimetallism_standard_in_gold
-	}
-}
-agricultural_stock_index_in_gold = {
-	value = agricultural_stock_by_price_in_gold
 }
 
 #railroad_stock
@@ -2406,82 +2323,12 @@ railroad_stock_market_goods_sell_orders = {
 		add = market.mg:railroad_stock.market_goods_sell_orders
 	}
 }
-stockpiling_railroad_stock_var_state = {
-	if = {
-		limit = { has_variable = zz_ef_cap_avg_rr }
-		value = var:zz_ef_cap_avg_rr
-		divide = {
-			value = railroad_stock_price
-			min = 1
-		}
-	}
-	else = {
-		value = 0
-	}
-}
-railroad_stock_by_price_in_gold = {
-	value = stockpiling_railroad_stock_var_state
-	multiply = railroad_stock_price_in_gold
-}
-railroad_stock_price_in_gold = {
-	value = railroad_stock_price
-	if = {
-		limit = {
-			has_law = law_type:law_silver_standard
-		}
-		multiply = money_value_silver_standard_in_gold
-	}
-	if = {
-		limit = {
-			has_law = law_type:law_bimetallism_standard
-		}
-		multiply = money_value_bimetallism_standard_in_gold
-	}
-}
-railroad_stock_index_in_gold = {
-	value = railroad_stock_by_price_in_gold
-}
 
 #mining_stock
 mining_stock_market_goods_sell_orders = {
 	value = {
 		add = market.mg:mining_stock.market_goods_sell_orders
 	}
-}
-stockpiling_mining_stock_var_state = {
-	if = {
-		limit = { has_variable = zz_ef_cap_avg_mn }
-		value = var:zz_ef_cap_avg_mn
-		divide = {
-			value = mining_stock_price
-			min = 1
-		}
-	}
-	else = {
-		value = 0
-	}
-}
-mining_stock_by_price_in_gold = {
-	value = stockpiling_mining_stock_var_state
-	multiply = mining_stock_price_in_gold
-}
-mining_stock_price_in_gold = {
-	value = mining_stock_price
-	if = {
-		limit = {
-			has_law = law_type:law_silver_standard
-		}
-		multiply = money_value_silver_standard_in_gold
-	}
-	if = {
-		limit = {
-			has_law = law_type:law_bimetallism_standard
-		}
-		multiply = money_value_bimetallism_standard_in_gold
-	}
-}
-mining_stock_index_in_gold = {
-	value = mining_stock_by_price_in_gold
 }
 
 ########################################################################################################################################
@@ -2511,17 +2358,11 @@ mining_stock_index_in_gold = {
 # General indice
 country_indice = {
 	add = bond_market_index
-	add = manufacture_stock_index
-	add = agricultural_stock_index
-	add = mining_stock_index
-	add = railroad_stock_index
+	add = zz_ef_equity_capitalization
 }
 country_indice_in_gold = {
 	add = bond_market_index_in_gold
-	add = manufacture_stock_index_in_gold
-	add = agricultural_stock_index_in_gold
-	add = mining_stock_index_in_gold
-	add = railroad_stock_index_in_gold
+	add = zz_ef_equity_capitalization_gold
 }
 
 # bond_indice
@@ -2651,153 +2492,10 @@ total_debt_80 = {
 }
 
 # manufacture_stock
-manufacture_stock_price = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:manufacture_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-	#add = prosperity_by_company
-}
-manufacture_stock_price_brut = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:manufacture_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-}
-manufacture_stock_index = {
-	value = stockpiling_manufacture_stock_var_state
-	multiply = manufacture_stock_price
 
-	#multiply = money_value #money_value_exchange_rate_with_reference_currency
-}
 
-# agricultural_stock_index
 
-agricultural_stock_price = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:agricultural_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-	#add = prosperity_by_company
-}
-agricultural_stock_price_brut = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:agricultural_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-}
-agricultural_stock_index = {
-	value = stockpiling_agricultural_stock_var_state
-	multiply = agricultural_stock_price
 
-	#multiply = money_value #money_value_exchange_rate_with_reference_currency
-}
-
-# mining_stock_index
-mining_stock_price = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:mining_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-	#add = prosperity_by_company
-}
-mining_stock_price_brut = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:mining_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-}
-mining_stock_index = {
-	value = stockpiling_mining_stock_var_state
-	multiply = mining_stock_price
-
-	#multiply = money_value #money_value_exchange_rate_with_reference_currency
-}
-
-# railroad_stock_index
-railroad_stock_price = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:railroad_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-	#add = prosperity_by_company
-}
-railroad_stock_price_brut = {
-	value = 25
-	subtract = {
-		value = 25
-		multiply = {
-			value = 0
-			subtract = {
-				value = market.mg:railroad_stock.market_goods_pricier
-				multiply = 25
-			}
-			divide = 25
-		}
-	}
-}
-railroad_stock_index = {
-	value = stockpiling_railroad_stock_var_state
-	multiply = railroad_stock_price
-
-	#multiply = money_value #money_value_exchange_rate_with_reference_currency
-}
 
 ###########################################################################################################################################################################################
 ###########################################################################################################################################################################################
@@ -2892,10 +2590,6 @@ fiancial_center_week_balance_in_ratio = {
 	divide = gdp_var
 }
 
-speculative_share_1_penality = {
-    value = var:speculative_share_1
-	multiply = -1
-}
 
 ############
 #bond
@@ -2924,9 +2618,6 @@ target_demand_bond_ajusted = {
 		}
 		multiply = 0.05
 	}
-	if = { limit = { has_modifier = speculative_share_modifier_2 } multiply = 0.75 }
-	if = { limit = { has_modifier = speculative_share_modifier_3 } multiply = 0.5 }
-	if = { limit = { has_modifier = speculative_share_modifier_4 } multiply = 0.25 }
 
 	min = 0
 }
@@ -3291,12 +2982,6 @@ interconnected_crises = {
 	if = {
 		limit  = {
 			var:economic_crisis = 1
-		}
-		add = 1
-	}
-	if = {
-		limit  = {
-			var:financial_crash = 1
 		}
 		add = 1
 	}

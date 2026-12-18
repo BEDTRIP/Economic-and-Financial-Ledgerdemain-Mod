@@ -1,28 +1,11 @@
-﻿#############################################
-# capitalization: the listed companies' shares (ADR-0230, script_values/ld_listing_values.txt), averaged over about a
-# year (scripted_effects/ld_capitalization_average.txt, monthly) for E&F's menu, the crash and the bubble.
-# E&F's four quantities (stockpiling_<stock>_var_state, 00_financial_scripted_value.txt) are re-issued as average /
-# today's price, so quantity x price gives the average. The capitalization from the stock goods' output (output x 520 x
-# price) -- _archive/ld_stock_goods_capitalization/.
-# !! TUNING !! zz_ef_cap_weight_year, zz_ef_cap_weight_half, zz_ef_crash_floor.
-#############################################
-
-# Weights of the moving averages: 1/12 ~ the last year (shown capitalization),
-# 1/6 ~ the last half year (crash check, ld_capitalization_crash.txt).
+﻿# Listed capitalization in domestic units, smoothed over a year.
 zz_ef_cap_weight_year = 0.0833
-zz_ef_cap_weight_half = 0.1667
-
-# Equity below this is too small for E&F's half-yearly index and crash
-#.
-zz_ef_crash_floor = 5000000
-
-### Equity capitalization: the four stocks (yearly averages), without the debt.
-### Mass shareholding (EF.25) and the crash floor read it. country_indice
-### keeps E&F's meaning (stocks + debt): the menu total and the
-### financial-power ranking read it.
 zz_ef_equity_capitalization = {
-	value = manufacture_stock_index
-	add = agricultural_stock_index
-	add = mining_stock_index
-	add = railroad_stock_index
+	value = 0
+	if = { limit = { exists = this has_variable = zz_ef_cap_avg } value = var:zz_ef_cap_avg }
+}
+zz_ef_equity_capitalization_gold = {
+	value = zz_ef_equity_capitalization
+	if = { limit = { has_law = law_type:law_silver_standard } multiply = money_value_silver_standard_in_gold }
+	else_if = { limit = { has_law = law_type:law_bimetallism_standard } multiply = money_value_bimetallism_standard_in_gold }
 }
