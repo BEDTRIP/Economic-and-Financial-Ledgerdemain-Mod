@@ -19,18 +19,41 @@ function Hook-AfterLoad($p, $noModLogs) {
     # in a game without the fork the event is unknown -- a harmless console error
     if ($noModLogs) { Console-Cmd $p "event zz_ef_logs.2" } else { Console-Cmd $p "event zz_ef_logs.1" }
     Start-Sleep 2
+    # A resumed save can open in the lobby with a random country. Ask the actual player scope.
+    $script:NeedPlayerTag = $StartSave -and -not $script:PSBoundParameters.ContainsKey('Tag')
+    if ($script:NeedPlayerTag) {
+        Console-Cmd $p 'effect debug_log = "EFH|player|tag [THIS.GetCountry.GetTagName]"'
+    }
 }
 
 function Hook-FindHeir($tag) {
-    $files = @(Get-ChildItem (Join-Path $OutDir "dbgparts") -Filter "*.log" -ErrorAction SilentlyContinue) +
-        @(Get-ChildItem $Logs -Filter "debug*.log" -ErrorAction SilentlyContinue)
-    $hit = $files | Select-String -Pattern (': EFH\|[^|]*\|[^|]*\|gone\|tag ' + $tag + '\s*$') -Context 0, 5 `
-        -ErrorAction SilentlyContinue | Select-Object -Last 1
-    if (-not $hit) { return $null }
-    foreach ($l in $hit.Context.PostContext) {
-        if ($l -match ': EFH\|[^|]*\|([^|]*)\|heir\|tag (\S+)') { return @($Matches[2], $Matches[1]) }
+    $files = @(Get-ChildItem (Join-Path $OutDir "dbgparts") -File -Filter "*.log" -ErrorAction SilentlyContinue) +
+        @(Get-ChildItem $Logs -File -Filter "debug*.log" -ErrorAction SilentlyContinue)
+    # A rotation may split a pair. Only the next EFH record can complete a pending handoff.
+    $records = $files | Where-Object { $_.LastWriteTime -gt $t0 } | Sort-Object LastWriteTime |
+        Select-String -SimpleMatch ': EFH|' -Encoding UTF8 -ErrorAction SilentlyContinue
+    $pending = $false
+    $result = $null
+    foreach ($record in $records) {
+        if ($script:NeedPlayerTag) {
+            if ($record.Line -match ': EFH\|player\|tag (\S+)\s*$') {
+                $tag = $Matches[1]
+                $script:Tag = $tag
+                $script:NeedPlayerTag = $false
+            }
+            continue
+        }
+        if ($record.Line -match ': EFH\|[^|]*\|[^|]*\|gone\|tag (\S+)\s*$') {
+            $pending = $Matches[1] -eq $tag
+            if ($pending) { $result = $null }
+            continue
+        }
+        if ($pending -and $record.Line -match ': EFH\|[^|]*\|([^|]*)\|heir\|tag (\S+)\s*$') {
+            $result = @($Matches[2], $Matches[1])
+        }
+        $pending = $false
     }
-    return $null
+    return $result
 }
 
 function Hook-ShotSteps($own) {
