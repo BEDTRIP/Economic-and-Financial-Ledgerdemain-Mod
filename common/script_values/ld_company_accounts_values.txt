@@ -76,6 +76,26 @@ zz_ef_bc_debt_v = {
 }
 # ADR-0226: the months of outflow a company keeps on its account; over it -- the dividend (принято ночью: 3)
 zz_ef_co_reserve_months = 3
+# FORK-42 / ADR-0342 / ADR-0344: company debt distress parameters -- executive popularity penalty duration (months),
+# consecutive months of distress before restructuring/default, and share of unbacked debt written off from creditor banks.
+zz_ef_co_exec_hit_months = 12
+zz_ef_co_default_months = 6
+zz_ef_co_writeoff_share = 0.5
+# COMPANY scope (FORK-42): unrecoverable debt written off on prolonged distress --
+# zz_ef_co_writeoff_share of the company's business debt above its positive account balance.
+zz_ef_co_writeoff_due_v = {
+	value = zz_ef_co_debt_v
+	subtract = {
+		value = zz_ef_co_acc_v
+		min = 0
+	}
+	min = 0
+	multiply = zz_ef_co_writeoff_share
+}
+zz_ef_co_distress_months_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_co_distress_months } value = var:zz_ef_co_distress_months }
+}
 # COMPANY scope: the dividend due -- the account over its norm
 zz_ef_co_div_due_v = {
 	value = zz_ef_co_acc_v

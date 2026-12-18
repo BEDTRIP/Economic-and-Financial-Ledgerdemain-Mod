@@ -1083,6 +1083,16 @@ zz_ef_money_model_monthly_step = {
 		name = zz_ef_rate_private_construction
 		multiplier = var:zz_ef_rate_constr_applied
 	}
+	# FORK-42: credit crunch -> real-sector working capital (0 under normal rate and free credit)
+	set_variable = { name = zz_ef_credit_crunch_applied value = zz_ef_credit_crunch_mult }
+	if = { limit = { has_modifier = zz_ef_credit_crunch } remove_modifier = zz_ef_credit_crunch }
+	if = {
+		limit = { var:zz_ef_credit_crunch_applied > 0 }
+		add_modifier = {
+			name = zz_ef_credit_crunch
+			multiplier = var:zz_ef_credit_crunch_applied
+		}
+	}
 	# the companies' levels and their share of the private levels (ADR-0225, ld_company_accounts.txt)
 	zz_ef_co_month_step = yes
 	# trust in money (ADR-0235, ld_trust.txt)

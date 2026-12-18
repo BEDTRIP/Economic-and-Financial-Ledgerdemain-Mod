@@ -94,17 +94,149 @@ zz_ef_co_month_step = {
 	}
 	# the holders' totals of shares by the maps' passes (ld_company_shares.txt)
 	zz_ef_co_holders_month = yes
-	# the companies that cannot pay their month's interest out of the account (ADR-0227; bankruptcy -- R11)
+	# the companies that cannot pay their month's interest out of the account (ADR-0227, ADR-0342, ADR-0344, FORK-42):
+	# once per distress episode hit the current executive's popularity; after zz_ef_co_default_months consecutive
+	# months of distress write off the unrecoverable part of the company's debt from creditor banks' capital (0/0).
 	every_company = {
 		if = {
-			limit = { zz_ef_co_acc_v < zz_ef_co_int_month_v }
+			limit = {
+				zz_ef_co_debt_v > 0
+				zz_ef_co_acc_v < zz_ef_co_int_month_v
+			}
 			set_variable = { name = zz_ef_co_distress value = 1 }
+			if = { limit = { NOT = { has_variable = zz_ef_co_distress_months } } set_variable = { name = zz_ef_co_distress_months value = 0 } }
+			change_variable = { name = zz_ef_co_distress_months add = 1 }
+			zz_ef_co_distress_exec_hit = yes
+			if = {
+				limit = { var:zz_ef_co_distress_months >= zz_ef_co_default_months }
+				zz_ef_co_debt_writeoff = yes
+				set_variable = { name = zz_ef_co_distress_months value = 0 }
+			}
 		}
 		else_if = {
 			limit = { has_variable = zz_ef_co_distress }
 			remove_variable = zz_ef_co_distress
+			if = { limit = { has_variable = zz_ef_co_distress_months } remove_variable = zz_ef_co_distress_months }
+			if = { limit = { has_variable = zz_ef_co_exec_hit } remove_variable = zz_ef_co_exec_hit }
 		}
 	}
+}
+
+# COMPANY scope (FORK-42, ADR-0344): once per distress episode temporarily reduce the current executive's popularity
+# (lowering target prosperity via the vanilla executive-popularity term). Guards against a missing executive and never
+# transfers or reapplies the penalty to a successor during the same distress episode.
+zz_ef_co_distress_exec_hit = {
+	if = {
+		limit = { NOT = { has_variable = zz_ef_co_exec_hit } }
+		set_variable = zz_ef_co_exec_hit
+		if = {
+			limit = { exists = executive }
+			executive = {
+				if = {
+					limit = { NOT = { has_modifier = zz_ef_co_exec_distress } }
+					add_modifier = {
+						name = zz_ef_co_exec_distress
+						months = zz_ef_co_exec_hit_months
+					}
+				}
+			}
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCompany.GetCountry.GetNameNoFormatting]|co_distress_exec|[THIS.GetCompany.GetNameNoFormatting]|debt [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_debt_v')|0]|acc [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_acc_v')|0]"
+			}
+		}
+	}
+}
+
+# COMPANY scope, scope:zz_ef_co_cty -- the country (FORK-42, ADR-0342): prolonged distress restructuring/default.
+# Writes off zz_ef_co_writeoff_due_v directly from the creditor bank subjects holding business loans (zz_ef_bk_bc > 0)
+# pro rata to their business loan portfolios: each creditor loses W_i from both zz_ef_bk_bc and zz_ef_bk_cap, and the
+# country's zz_ef_bc_debt and zz_ef_bank_capital fall by the exact sum W_act (strict 0/0 double-entry).
+zz_ef_co_debt_writeoff = {
+	set_variable = { name = zz_ef_t_wo value = zz_ef_co_writeoff_due_v }
+	if = {
+		limit = {
+			var:zz_ef_t_wo > 0
+			scope:zz_ef_co_cty = {
+				has_variable_list = zz_ef_bk_subj
+				has_variable = zz_ef_bc_debt
+				var:zz_ef_bc_debt > 0
+				has_variable = zz_ef_bank_capital
+			}
+		}
+		save_temporary_scope_as = zz_ef_wo_co
+		scope:zz_ef_co_cty = {
+			set_variable = { name = zz_ef_t_sbc value = 0 }
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				limit = {
+					has_variable = zz_ef_bk_bc
+					var:zz_ef_bk_bc > 0
+				}
+				scope:zz_ef_co_cty = { change_variable = { name = zz_ef_t_sbc add = prev.var:zz_ef_bk_bc } }
+			}
+			set_variable = {
+				name = zz_ef_t_wreq
+				value = {
+					value = scope:zz_ef_wo_co.var:zz_ef_t_wo
+					max = var:zz_ef_bc_debt
+					max = var:zz_ef_t_sbc
+					min = 0
+				}
+			}
+			set_variable = { name = zz_ef_t_wact value = 0 }
+			if = {
+				limit = {
+					var:zz_ef_t_wreq > 0
+					var:zz_ef_t_sbc > 0
+				}
+				every_in_list = {
+					variable = zz_ef_bk_subj
+					limit = {
+						has_variable = zz_ef_bk_bc
+						var:zz_ef_bk_bc > 0
+					}
+					set_variable = {
+						name = zz_ef_t_wbk
+						value = {
+							value = scope:zz_ef_co_cty.var:zz_ef_t_wreq
+							multiply = var:zz_ef_bk_bc
+							divide = scope:zz_ef_co_cty.var:zz_ef_t_sbc
+							max = var:zz_ef_bk_bc
+							min = 0
+						}
+					}
+					change_variable = { name = zz_ef_bk_bc subtract = var:zz_ef_t_wbk }
+					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+					change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_t_wbk }
+					scope:zz_ef_co_cty = { change_variable = { name = zz_ef_t_wact add = prev.var:zz_ef_t_wbk } }
+					if = {
+						limit = {
+							zz_ef_logs_on = yes
+							scope:zz_ef_co_cty = { zz_ef_log_country = yes }
+						}
+						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|co_writeoff_bk|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|loss [THIS.Var('zz_ef_t_wbk').GetValue|0]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]"
+					}
+					remove_variable = zz_ef_t_wbk
+				}
+				change_variable = { name = zz_ef_bc_debt subtract = var:zz_ef_t_wact }
+				change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_t_wact }
+				if = { limit = { NOT = { has_variable = zz_ef_f_co_writeoff } } set_variable = { name = zz_ef_f_co_writeoff value = 0 } }
+				change_variable = { name = zz_ef_f_co_writeoff add = var:zz_ef_t_wact }
+			}
+			remove_variable = zz_ef_t_wreq
+			remove_variable = zz_ef_t_sbc
+		}
+		if = {
+			limit = {
+				zz_ef_logs_on = yes
+				scope:zz_ef_co_cty = { var:zz_ef_t_wact > 0 }
+			}
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCompany.GetCountry.GetNameNoFormatting]|co_writeoff|[THIS.GetCompany.GetNameNoFormatting]|writeoff [THIS.GetCompany.GetCountry.MakeScope.Var('zz_ef_t_wact').GetValue|0]|bc_debt [THIS.GetCompany.GetCountry.MakeScope.Var('zz_ef_bc_debt').GetValue|0]|bkcap [THIS.GetCompany.GetCountry.MakeScope.Var('zz_ef_bank_capital').GetValue|0]"
+		}
+		scope:zz_ef_co_cty = { remove_variable = zz_ef_t_wact }
+	}
+	remove_variable = zz_ef_t_wo
 }
 
 # COUNTRY scope. $V$ >= 0 into the accounts of the companies by their levels (var:zz_ef_co_lv / var:zz_ef_co_lv_sum)
