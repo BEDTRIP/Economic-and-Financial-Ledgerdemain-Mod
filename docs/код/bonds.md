@@ -1,12 +1,12 @@
 ---
 type: code
-description: "Облигации и консоли: Госдолг как доли держателей в долге движка; консоли — бессрочный долг казны населению."
+description: "Облигации: Госдолг как доли держателей в долге движка."
 project: vic3
 tags: [форк, код]
-paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_bond_ledger_values.txt", "common/script_values/ld_bond_tables_values.txt", "common/scripted_guis/ld_bond_tables.txt", "common/scripted_effects/ld_gov_loan.txt", "common/script_values/ld_gov_loan_values.txt", "common/scripted_effects/ld_consols.txt", "common/scripted_triggers/ld_consols_triggers.txt", "common/script_values/ld_consols_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/scripted_effects/01_financial_scripted_effects.txt", "common/scripted_effects/00_on_action_main.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/00_ef_deported_gui_1.gui", "common/history/global/00_ef_financial_global_variable.txt", "gui/ld_cb_rate_panel.gui"]
+paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_bond_ledger_values.txt", "common/script_values/ld_bond_tables_values.txt", "common/scripted_guis/ld_bond_tables.txt", "common/scripted_effects/ld_gov_loan.txt", "common/script_values/ld_gov_loan_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/scripted_effects/01_financial_scripted_effects.txt", "common/scripted_effects/00_on_action_main.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/00_ef_deported_gui_1.gui", "common/history/global/00_ef_financial_global_variable.txt", "gui/ld_cb_rate_panel.gui"]
 ---
-# Облигации и консоли
-**Смысл.** Госдолг как доли держателей в долге движка; консоли — бессрочный долг казны населению. Доли держателей ведёт [[claims|реестр требований]], торги — [[Биржа (механика форка)|биржа]].
+# Облигации
+**Смысл.** Госдолг как доли держателей в долге движка. Доли держателей ведёт [[claims|реестр требований]], торги — [[Биржа (механика форка)|биржа]].
 [[Облигации и долг (механика форка)|Расчёт и потоки долга]]. **Понятия:** [[Облигации]], [[Консоли]], [[Казна в форке|Казна]],
 [[Словарь требований]]. **Решения:** [[ADR-0044 — Облигации банков — актив в книге банков, покупки погашения проценты|ADR-0044]], [[ADR-0171 — Кубышка — металлический счёт казны|ADR-0171]] (`docs/решения/`).
 
@@ -46,14 +46,6 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
   `zz_ef_bank_gov_loan` по справедливой × (1 + выгода банков), не выше верхнего шага стакана (`zz_ef_xq_top`); сделка не
   трогает реестр продавца (`zz_ef_xch_is_own_b`), цена — в пул и капитал (`zz_ef_xch_pay_ob_b`), доля покупателя — его
   карта, итог `zz_ef_rq_out_b` растёт — на следующем шаге здесь актив и капитал вниз на долю.
-- `common/scripted_effects/ld_consols.txt` — `zz_ef_consol_step` (недельный: продажа → долг, проценты казна → сбережения
-  населения, выкуп излишка казны). При частном ЦБ с компанией-ЦБ (`zz_ef_consol_private`,
-  `common/scripted_triggers/ld_consols_triggers.txt`; [[ADR-0274 — Облигации у «Банков» компании-ЦБ, консоль — долг того, чей ЦБ|ADR-0274]]) консоли — долг компании: проценты и выкуп (счёт сверх
-  годовых процентов, за год — принято ночью, `zz_ef_consol_co_buyback_week`) — со счёта компании-ЦБ `zz_ef_co_acc` во
-  вклады населения (`zz_ef_post` вклады компаний → вклады населения, поток `zz_ef_f_co_div` — карточка вкладов; за
-  неделю — `zz_ef_f_cons_co`, лог `EFS|…|co`); казна не платит.
-- `common/script_values/ld_consols_values.txt` — `zz_ef_consol_output`, `zz_ef_consol_sale_week`, `zz_ef_consol_debt_v`,
-  `zz_ef_consol_interest_week`, `zz_ef_consol_buyback_week`, `zz_ef_consol_debt_to_gdp`, потоки `zz_ef_v_f_cons_*`.
 - `common/scripted_effects/ld_cb_bond_issuance.txt` — `zz_ef_cb_bond_issuance_update` (товар «облигации» выпускают «Банки»
   страны с ЦБ — по размеру ЦБ и долгу / ВВП, [[ADR-0251 — Здание ЦБ E&F building_bank — в архив|ADR-0251]]; зов из `update_modifiers_bc_fc_ns`) — смежно, `central-bank.md`.
 - E&F, облигационная часть:
@@ -103,7 +95,7 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 
 ## Вызовы и связи
 - `zz_ef_foreign_assets` = `zz_ef_bank_bonds` + `zz_ef_treasury_bonds` (`ld_money_model_values.txt`) — облигации в
-  счёте «заграница»; в M3 — облигации населения и фонда биржи и консоли ([[ADR-0273 — M3 = M2 + бумаги небанковской публики страны без двойного счёта|ADR-0273]]), не эти.
+  счёте «заграница»; в M3 — облигации населения и фонда биржи ([[ADR-0273 — M3 = M2 + бумаги небанковской публики страны без двойного счёта|ADR-0273]]), не эти.
 - Процент за неделю реестр берёт у движка (`zz_ef_v_g_ipay`).
 - Пул продавца (`investment_pool`) платит процент и погашения (не больше, чем там есть; недостающее —
   `zz_ef_f_bl_int_short`/`lost`).
@@ -119,4 +111,3 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 ## Логи
 - `EFB|` — состояние реестра страны (принципал, доли, проценты) — `ld_bond_ledger.txt:91`.
 - `EFP|` — частные банки: `no_seller` (покупка без продавца возвращена в пул).
-- `EFS|` — консоли: долг, продажа, проценты, выкуп.

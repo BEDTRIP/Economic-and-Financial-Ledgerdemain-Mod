@@ -157,7 +157,7 @@ def main_text(lang, c):
                  m1="M0 + счета", bld="Касса предприятий", tc="из них торговые центры",
                  m2="M1 + вклады", dep="Вклады в банках", check="Сверка с движком",
                  m3="M2 + облигации у публики", abroad="Внешний сектор — чистая международная позиция", bonds="Облигации у публики",
-                 abf="население {0}, фонд биржи {1}, консоли {2}",
+                 abf="население {0}, фонд биржи {1}",
                  abrf="облигации {0} + валюта в ЦБ {1} − наша валюта за рубежом {2}",
                  out="Вне денежной массы:", tr="Казна (счёт правительства)",
                  bank="Резервы банков (пул)", bankf="банки должны вкладчикам {0} и ЦБ {1}, выдали кредитов {2}; капитал банков {3} {4}; касса зданий «Банк» {5} — деньги банков, не в M1",
@@ -174,7 +174,7 @@ def main_text(lang, c):
                  m1="M0 + accounts", bld="Business cash", tc="of it trade centres",
                  m2="M1 + deposits", dep="Bank deposits", check="Reconciliation with the engine",
                  m3="M2 + the public's bonds", abroad="External sector — net international position", bonds="The public's bonds",
-                 abf="pops {0}, the exchange's fund {1}, consols {2}",
+                 abf="pops {0}, the exchange's fund {1}",
                  abrf="bonds {0} + currency in the CB {1} − our currency abroad {2}",
                  out="Outside the money supply:", tr="Treasury (the government's account)",
                  bank="Bank reserves (the pool)", bankf="banks owe depositors {0} and the CB {1}, lent {2}; banks' capital {3} {4}; the Bank buildings' cash {5} — the banks' own money, not in M1",
@@ -216,7 +216,7 @@ def main_text(lang, c):
         f"{delta('zz_ef_v_d_deposits')}",
         f"#b M3#! = {L['m3']}: #T {money('zz_ef_agg_m3')}#! {dyn(3)}",
         f"→   {L['bonds']}: ("
-        + L["abf"].format(money("zz_ef_m3_pp_bonds"), money("zz_ef_m3_fd_bonds"), money("zz_ef_consol_debt_v"))
+        + L["abf"].format(money("zz_ef_m3_pp_bonds"), money("zz_ef_m3_fd_bonds"))
         + f"){mark('mod', ru)}",
         f"#b {L['out']}#!",
         f"→   {tt('zz_ef_ms_tt_treasury', L['tr'])}: #T {money('zz_ef_treasury')}#!{mark('eng', ru)} {delta('zz_ef_v_d_treasury')}",
@@ -587,11 +587,6 @@ FLOWS = [
     # ADR-0003 (4.10): the treasury's surplus over its limit buys the banks' bonds
     (K, B, "излишек казны сверх потолка — покупка облигаций банков", "the treasury's surplus over its limit — banks' bonds bought",
      sv_("zz_ef_v_f_tr_pool"), None),
-    # consols -- the CB's bonds sold are the treasury's perpetual debt to pops (zz_ef_consols.txt)
-    (K, N, "консоли: проценты держателям облигаций ЦБ (ставка правительства)",
-     "consols: interest to the holders of the CB's bonds (the government's rate)", sv_("zz_ef_v_f_cons_int"), None),
-    (K, N, "консоли: выкуп из излишка казны сверх потолка", "consols: bought back out of the treasury's surplus over its limit",
-     sv_("zz_ef_v_f_cons_buy"), None),
 ]
 
 NOTES = {
@@ -815,7 +810,7 @@ CLAIM_VALUES = {"zz_ef_v_d_bonds", "zz_ef_v_d_tbonds", "zz_ef_v_w_clr_fx_in_mone
 #   est  -- an estimate (wages = GDP / 52, purchases closing the pops' card);
 #   ef   -- an E&F variable (its bonds).
 SRC_ENGINE = {"zz_ef_v_d_tc", "zz_ef_v_f_contrib", "zz_ef_v_f_transfer"}
-SRC_MOD = {"zz_ef_v_w_bk_div_tr", "zz_ef_v_w_bk_div_pop", "zz_ef_v_f_cons_int", "zz_ef_v_f_cons_buy", "zz_ef_v_f_fd_out", "zz_ef_v_f_fd_in", "zz_ef_v_f_xch_pool", "zz_ef_v_f_bl_int_in", "zz_ef_v_f_bl_sold", "zz_ef_v_f_bl_int_out", "zz_ef_v_f_bl_redeem", "zz_ef_v_w_clr_fx_in_money", "zz_ef_v_w_clr_cur_out", "zz_ef_v_w_clr_own_back", "zz_ef_v_w_clr_fx_out_money", "zz_ef_v_w_nr_xch", "zz_ef_v_w_xch_abr", "zz_ef_v_w_fxint_abr", "zz_ef_v_w_hume_money", "zz_ef_v_w_nr_dep", "zz_ef_v_w_lvl_post", "zz_ef_v_w_cash_dep", "zz_ef_v_f_gl_pool", "zz_ef_v_f_tr_pool", "zz_ef_v_w_dep_int", "zz_ef_v_w_cc_issue", "zz_ef_v_w_cc_repay",
+SRC_MOD = {"zz_ef_v_w_bk_div_tr", "zz_ef_v_w_bk_div_pop", "zz_ef_v_f_fd_out", "zz_ef_v_f_fd_in", "zz_ef_v_f_xch_pool", "zz_ef_v_f_bl_int_in", "zz_ef_v_f_bl_sold", "zz_ef_v_f_bl_int_out", "zz_ef_v_f_bl_redeem", "zz_ef_v_w_clr_fx_in_money", "zz_ef_v_w_clr_cur_out", "zz_ef_v_w_clr_own_back", "zz_ef_v_w_clr_fx_out_money", "zz_ef_v_w_nr_xch", "zz_ef_v_w_xch_abr", "zz_ef_v_w_fxint_abr", "zz_ef_v_w_hume_money", "zz_ef_v_w_nr_dep", "zz_ef_v_w_lvl_post", "zz_ef_v_w_cash_dep", "zz_ef_v_f_gl_pool", "zz_ef_v_f_tr_pool", "zz_ef_v_w_dep_int", "zz_ef_v_w_cc_issue", "zz_ef_v_w_cc_repay",
            "zz_ef_v_w_cc_int", "zz_ef_v_f_cb_borrow", "zz_ef_v_f_cb_repay", "zz_ef_v_f_cb_interest", "zz_ef_v_f_mint",
            "zz_ef_v_f_mint_own", "zz_ef_v_f_mint_tr", "zz_ef_v_f_cb_hume_m"}
 SRC_CALC = {"zz_ef_v_f_inflow", "zz_ef_v_f_leak", "zz_ef_v_f_pool_other", "zz_ef_v_f_cb_reval",
@@ -928,10 +923,10 @@ def card_resid(head, rows):
 
 
 # the rows of the pops' cards -- what moves each account in the code: the banknotes (M0) -- the CB's metal buy-back, the
-# pops' metal over their norm sold to the CB, the consols; the deposits -- the engine's contributions less construction
+# pops' metal over their norm sold to the CB; the deposits -- the engine's contributions less construction
 # out of them (zz_ef_pop_deposits_step), the interest, the metal sold to the banks, a private CB's profit, the fund's
 # shares, the exchange
-POPS_ROWS = (("zz_ef_v_f_buyback_m", -1), ("zz_ef_v_f_popm_cb", -1), ("zz_ef_v_f_cons_int", -1), ("zz_ef_v_f_cons_buy", -1),
+POPS_ROWS = (("zz_ef_v_f_buyback_m", -1), ("zz_ef_v_f_popm_cb", -1),
              ("zz_ef_v_w_cash_dep", 1))
 DEP_ROWS = (("zz_ef_v_w_inflow", -1), ("zz_ef_v_w_dep_int", -1), ("zz_ef_v_f_popm_bank", -1), ("zz_ef_v_f_cb_int_dep", -1),
             ("zz_ef_v_f_fd_pp", 1), ("zz_ef_v_f_xch_pp", -1), ("zz_ef_v_w_lvl_post", -1),
@@ -960,8 +955,6 @@ def pops_card(lang):
                                                                        if ru else "pops sold their metal over the norm to the CB — new banknotes"),
          # stage 2, night 6.10: the mint is gone (М); the CB's buy-back of the pops' metal and the savings over their norm
          f"  ← #P +{money('zz_ef_v_f_buyback_m')}#!{mark('mod', ru)} " + ("ЦБ выкупил металл населения (паритет + 2%, новые деньги)" if ru else "the CB bought the pops' metal (parity + 2%, new money)"),
-         f"  ← #P +[Subtract_CFixedPoint({v('zz_ef_v_f_cons_int')}, Negate_CFixedPoint({v('zz_ef_v_f_cons_buy')}))|D]#!{mark('mod', ru)} "
-         + ("консоли: проценты и выкуп из казны" if ru else "consols: interest and buy-back from the treasury"),
          f"  ↔ [Negate_CFixedPoint({v('zz_ef_v_w_cash_dep')})|D+=] {cur}{mark('mod', ru)} "
          + ("к цели наличных: сняли с вкладов (+), сдали во вклады (−) — прошлая неделя" if ru else
             "towards the cash target: drawn from deposits (+), brought into deposits (−) — last week"),
@@ -980,13 +973,13 @@ def pops_card(lang):
         L.append(f"  ← #P +[{e}|D] {cur}#! {lab}" if dr == "in" else f"  → #N −[{e}|D] {cur}#! {lab}")
     L.append("")
     L.append((f"Накопления {money('zz_ef_pop_savings')}: во вкладах {money('zz_ef_pop_deposits')}, на руках "
-              f"{money('zz_ef_pop_cash')} — банкноты, долг ЦБ населению (двигают только проводки: консоли, выкуп металла); "
+              f"{money('zz_ef_pop_cash')} — банкноты, долг ЦБ населению (двигают только проводки: выкуп металла); "
               f"норма накоплений {money('zz_ef_sav_norm')}. Потребкредит: долг {money('zz_ef_cc_debt')}, "
               f"ставка {sv('zz_ef_cc_rate', '%1')}. Металл населения: золото {sv('zz_ef_popm_gold', 'D')}, серебро "
               f"{sv('zz_ef_popm_silver', 'D')} ед. — по паритету {money('zz_ef_popm_money')}.")
              if ru else
              (f"Savings {money('zz_ef_pop_savings')}: in deposits {money('zz_ef_pop_deposits')}, at hand "
-              f"{money('zz_ef_pop_cash')} — banknotes, the CB's debt to pops (moved by postings only: consols, the metal "
+              f"{money('zz_ef_pop_cash')} — banknotes, the CB's debt to pops (moved by postings only: the metal "
               f"buy-back); savings norm {money('zz_ef_sav_norm')}. Consumer credit: debt {money('zz_ef_cc_debt')}, "
               f"rate {sv('zz_ef_cc_rate', '%1')}. Pops' metal: gold {sv('zz_ef_popm_gold', 'D')}, silver "
               f"{sv('zz_ef_popm_silver', 'D')} units — {money('zz_ef_popm_money')} at parity."))
@@ -1013,8 +1006,8 @@ def deposits_card(lang):
                                                                        if ru else "exchange: pops sold (+) and bought (−) claims"),
          f"  ← #P +{money('zz_ef_v_w_lvl_post')}#!{mark('mod', ru)} " + ("выкуп уровней у частных владельцев: цена продавцам (прошлая неделя)"
                                                                        if ru else "levels bought from private owners: the price to the sellers (last week)"),
-         f"  ← #P +{money('zz_ef_v_w_co_div')}#!{mark('mod', ru)} " + ("дивиденды компаний владельцам — со счетов сверх нормы; консоли частного ЦБ — проценты и выкуп со счёта компании-ЦБ (прошлая неделя)"
-                                                                      if ru else "the companies' dividends to their owners — out of the accounts over their norm; a private CB's consols — interest and buy-back out of the CB company's account (last week)"),
+         f"  ← #P +{money('zz_ef_v_w_co_div')}#!{mark('mod', ru)} " + ("дивиденды компаний владельцам — со счетов сверх нормы (прошлая неделя)"
+                                                                      if ru else "the companies' dividends to their owners — out of the accounts over their norm (last week)"),
          f"  ← #P +{money('zz_ef_v_w_bk_div_pop')}#!{mark('mod', ru)} " + ("частные банкиры: капитал банков сверх норматива — владельцам (прошлая неделя)"
                                                                           if ru else "private bankers: the banks' capital over its norm — to the owners (last week)"),
          f"  ↔ {sv('zz_ef_v_w_cash_dep', 'D+=')} {cur}{mark('mod', ru)} " + ("наличные к цели: сдали во вклады (+), сняли (−) — прошлая неделя"

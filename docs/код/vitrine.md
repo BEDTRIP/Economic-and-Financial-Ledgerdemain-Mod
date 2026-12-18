@@ -16,7 +16,7 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 (`var:zz_ef_bank_capital`, `money-model.md`) + «прочее». Окна и файлы — `interface.md`.
 
 <!-- vitrine -->
-Сгенерировано `tools/ld_vitrine.py --write`. Имён 287: переменных 31, значений-витрины 94, вычисляемых при перерисовке 162; файлов 18.
+Сгенерировано `tools/ld_vitrine.py --write`. Имён 284: переменных 31, значений-витрины 91, вычисляемых при перерисовке 162; файлов 18.
 
 | имя | класс | где читается |
 | --- | --- | --- |
@@ -119,7 +119,6 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 | `zz_ef_co_rest_v` | calc | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_co_share_v` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_comp_dep_v` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
-| `zz_ef_consol_debt_v` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_credit_limit` | calc | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_credit_now` | calc | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_credit_to_gdp` | calc | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
@@ -245,8 +244,6 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 | `zz_ef_v_f_clr_reserves_money` | calc | `localization/english/ld_economy_panel_l_english.yml`, `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_v_f_clr_unsettled` | calc | `localization/english/ld_economy_panel_l_english.yml`, `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_v_f_co_contrib` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
-| `zz_ef_v_f_cons_buy` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
-| `zz_ef_v_f_cons_int` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_v_f_contrib` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |
 | `zz_ef_v_f_exp` | vit | `gui/ld_economy_panel.gui` |
 | `zz_ef_v_f_ext` | vit | `localization/english/replace/ld_money_supply_replace_l_english.yml` |

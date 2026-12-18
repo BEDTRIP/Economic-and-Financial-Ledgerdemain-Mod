@@ -171,9 +171,6 @@ zz_ef_money_model_step = {
 		zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_capital V = var:zz_ef_f_cb_interest }
 	}
 
-	# consols -- the CB's bonds sold are the treasury's perpetual debt to pops: interest treasury -> pops'
-	# savings, buy-back out of the surplus over the engine's limit first (scripted_effects/ld_consols.txt)
-	zz_ef_consol_step = yes
 
 	# R2 closing: the treasury's surplus over the engine's limit no longer goes into the pool by itself
 	# (ADR-0003 removed): the private sector builds on its own and the banks' money; the state adds to
@@ -623,7 +620,7 @@ zz_ef_money_window_roll = {
 # + their deposits var:zz_ef_pop_deposits (D). R1а.6 (ADR-0034, the user 7.10: "the pool is money in the bank, a contribution
 # to the pool is putting money into a deposit"): the deposits are the pops' contributions to the pool by the engine
 # (zz_ef_pop_deposits_step, at the step) -- no money of ours is added to the pool for them (the probe 7.10: our
-# add_investment_pool is not in investment_pool_gross_income). The banknotes move only by postings: the consols, the
+# add_investment_pool is not in investment_pool_gross_income). The banknotes move only by postings: the
 # CB's buy-back of the pops' metal. The leak (the reconciliation's rest of the week) is «прочее» (ld_ledger.txt), not
 # savings. Interest on deposits: the banks' capital -> D. The start (once): the deposits out of the pool as it is,
 # the banknotes up to the savings' norm, the banks' metal by their reserve norm.

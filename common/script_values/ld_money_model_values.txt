@@ -335,9 +335,6 @@ zz_ef_other_treasury_budget = {
 	add = zz_ef_v_f_tr_pool
 	# interest on the treasury's parts of other countries' debt (the bond ledger)
 	subtract = zz_ef_v_f_bl_int_in
-	# consols' interest and buy-back, treasury -> pops' savings (ld_consols.txt)
-	add = zz_ef_v_f_cons_int
-	add = zz_ef_v_f_cons_buy
 }
 # treasury -> pool this step (zz_ef_money_model_step)
 zz_ef_v_f_tr_pool = {
@@ -521,9 +518,6 @@ zz_ef_leak_week = {
 	add = zz_ef_v_f_bl_int_out
 	add = zz_ef_v_f_bl_redeem
 	subtract = zz_ef_v_f_bl_int_in
-	# consols' interest and buy-back left M2 for pops' savings by our rule (put there at the step)
-	add = zz_ef_v_f_cons_int
-	add = zz_ef_v_f_cons_buy
 	# a loan to the government the pool could not pay -- the CB's credit to the banks, not the engine's (ADR-0194)
 	subtract = zz_ef_v_f_gl_short
 	# the pops' banknotes into the pool and out of it -- ours (ADR-0233)
@@ -666,7 +660,7 @@ zz_ef_pop_deposits = {
 	if = { limit = { has_variable = zz_ef_pop_deposits } value = var:zz_ef_pop_deposits }
 }
 # the pops' cash at hand = the banknotes in circulation (the CB's debt to them; without a CB -- the
-# banks'), var:zz_ef_notes; moved only by postings: consols (treasury -> notes), the CB's buy-back of the pops' metal
+# banks'), var:zz_ef_notes; moved only by postings: the CB's buy-back of the pops' metal
 # (new notes). The savings S = notes + deposits.
 zz_ef_pop_cash = {
 	value = 0
@@ -2021,7 +2015,7 @@ zz_ef_agg_m2_to_gdp = {
 	}
 }
 # M3 (ADR-0273) = M2 + the bonds the public holds: any treasury's bonds of the pops and of the fund of the country's
-# exchange, and the consols. Not the fund's shares (the fund's money is its deposit, in M2; its bonds are here), shares,
+# exchange. Not the fund's shares (the fund's money is its deposit, in M2; its bonds are here), shares,
 # nor the banks' and the treasury's paper (their claims -- the account "abroad"). The maps' bonds are parts of the
 # sellers' engine debt, in the engine's money, as M2.
 zz_ef_m3_pp_bonds = {
@@ -2038,7 +2032,6 @@ zz_ef_agg_m3 = {
 	value = zz_ef_agg_m2
 	add = zz_ef_m3_pp_bonds
 	add = zz_ef_m3_fd_bonds
-	add = zz_ef_consol_debt_v
 }
 zz_ef_v_d_tbonds = {
 	value = 0

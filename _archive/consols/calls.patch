@@ -1,0 +1,73 @@
+diff --git b/common/script_values/ld_money_model_values.txt a/common/script_values/ld_money_model_values.txt
+index 4c50b36a..d333abba 100644
+--- b/common/script_values/ld_money_model_values.txt
++++ a/common/script_values/ld_money_model_values.txt
+@@ -337,0 +338,3 @@ zz_ef_other_treasury_budget = {
++	# consols' interest and buy-back, treasury -> pops' savings (ld_consols.txt)
++	add = zz_ef_v_f_cons_int
++	add = zz_ef_v_f_cons_buy
+@@ -520,0 +524,3 @@ zz_ef_leak_week = {
++	# consols' interest and buy-back left M2 for pops' savings by our rule (put there at the step)
++	add = zz_ef_v_f_cons_int
++	add = zz_ef_v_f_cons_buy
+@@ -663 +669 @@ zz_ef_pop_deposits = {
+-# banks'), var:zz_ef_notes; moved only by postings: the CB's buy-back of the pops' metal
++# banks'), var:zz_ef_notes; moved only by postings: consols (treasury -> notes), the CB's buy-back of the pops' metal
+@@ -2018 +2024 @@ zz_ef_agg_m2_to_gdp = {
+-# exchange. Not the fund's shares (the fund's money is its deposit, in M2; its bonds are here), shares,
++# exchange, and the consols. Not the fund's shares (the fund's money is its deposit, in M2; its bonds are here), shares,
+@@ -2034,0 +2041 @@ zz_ef_agg_m3 = {
++	add = zz_ef_consol_debt_v
+diff --git b/common/scripted_effects/ld_money_model.txt a/common/scripted_effects/ld_money_model.txt
+index b5435e1a..f802c979 100644
+--- b/common/scripted_effects/ld_money_model.txt
++++ a/common/scripted_effects/ld_money_model.txt
+@@ -173,0 +174,3 @@ zz_ef_money_model_step = {
++	# consols -- the CB's bonds sold are the treasury's perpetual debt to pops: interest treasury -> pops'
++	# savings, buy-back out of the surplus over the engine's limit first (scripted_effects/ld_consols.txt)
++	zz_ef_consol_step = yes
+@@ -623 +626 @@ zz_ef_money_window_roll = {
+-# add_investment_pool is not in investment_pool_gross_income). The banknotes move only by postings: the
++# add_investment_pool is not in investment_pool_gross_income). The banknotes move only by postings: the consols, the
+diff --git b/tools/regen_ef_money_supply_loc.py a/tools/regen_ef_money_supply_loc.py
+index bc9b1adc..79f0a187 100644
+--- b/tools/regen_ef_money_supply_loc.py
++++ a/tools/regen_ef_money_supply_loc.py
+@@ -160 +160 @@ def main_text(lang, c):
+-                 abf="население {0}, фонд биржи {1}",
++                 abf="население {0}, фонд биржи {1}, консоли {2}",
+@@ -177 +177 @@ def main_text(lang, c):
+-                 abf="pops {0}, the exchange's fund {1}",
++                 abf="pops {0}, the exchange's fund {1}, consols {2}",
+@@ -219 +219 @@ def main_text(lang, c):
+-        + L["abf"].format(money("zz_ef_m3_pp_bonds"), money("zz_ef_m3_fd_bonds"))
++        + L["abf"].format(money("zz_ef_m3_pp_bonds"), money("zz_ef_m3_fd_bonds"), money("zz_ef_consol_debt_v"))
+@@ -589,0 +590,5 @@ FLOWS = [
++    # consols -- the CB's bonds sold are the treasury's perpetual debt to pops (zz_ef_consols.txt)
++    (K, N, "консоли: проценты держателям облигаций ЦБ (ставка правительства)",
++     "consols: interest to the holders of the CB's bonds (the government's rate)", sv_("zz_ef_v_f_cons_int"), None),
++    (K, N, "консоли: выкуп из излишка казны сверх потолка", "consols: bought back out of the treasury's surplus over its limit",
++     sv_("zz_ef_v_f_cons_buy"), None),
+@@ -813 +818 @@ SRC_ENGINE = {"zz_ef_v_d_tc", "zz_ef_v_f_contrib", "zz_ef_v_f_transfer"}
+-SRC_MOD = {"zz_ef_v_w_bk_div_tr", "zz_ef_v_w_bk_div_pop", "zz_ef_v_f_fd_out", "zz_ef_v_f_fd_in", "zz_ef_v_f_xch_pool", "zz_ef_v_f_bl_int_in", "zz_ef_v_f_bl_sold", "zz_ef_v_f_bl_int_out", "zz_ef_v_f_bl_redeem", "zz_ef_v_w_clr_fx_in_money", "zz_ef_v_w_clr_cur_out", "zz_ef_v_w_clr_own_back", "zz_ef_v_w_clr_fx_out_money", "zz_ef_v_w_nr_xch", "zz_ef_v_w_xch_abr", "zz_ef_v_w_fxint_abr", "zz_ef_v_w_hume_money", "zz_ef_v_w_nr_dep", "zz_ef_v_w_lvl_post", "zz_ef_v_w_cash_dep", "zz_ef_v_f_gl_pool", "zz_ef_v_f_tr_pool", "zz_ef_v_w_dep_int", "zz_ef_v_w_cc_issue", "zz_ef_v_w_cc_repay",
++SRC_MOD = {"zz_ef_v_w_bk_div_tr", "zz_ef_v_w_bk_div_pop", "zz_ef_v_f_cons_int", "zz_ef_v_f_cons_buy", "zz_ef_v_f_fd_out", "zz_ef_v_f_fd_in", "zz_ef_v_f_xch_pool", "zz_ef_v_f_bl_int_in", "zz_ef_v_f_bl_sold", "zz_ef_v_f_bl_int_out", "zz_ef_v_f_bl_redeem", "zz_ef_v_w_clr_fx_in_money", "zz_ef_v_w_clr_cur_out", "zz_ef_v_w_clr_own_back", "zz_ef_v_w_clr_fx_out_money", "zz_ef_v_w_nr_xch", "zz_ef_v_w_xch_abr", "zz_ef_v_w_fxint_abr", "zz_ef_v_w_hume_money", "zz_ef_v_w_nr_dep", "zz_ef_v_w_lvl_post", "zz_ef_v_w_cash_dep", "zz_ef_v_f_gl_pool", "zz_ef_v_f_tr_pool", "zz_ef_v_w_dep_int", "zz_ef_v_w_cc_issue", "zz_ef_v_w_cc_repay",
+@@ -926 +931 @@ def card_resid(head, rows):
+-# pops' metal over their norm sold to the CB; the deposits -- the engine's contributions less construction
++# pops' metal over their norm sold to the CB, the consols; the deposits -- the engine's contributions less construction
+@@ -929 +934 @@ def card_resid(head, rows):
+-POPS_ROWS = (("zz_ef_v_f_buyback_m", -1), ("zz_ef_v_f_popm_cb", -1),
++POPS_ROWS = (("zz_ef_v_f_buyback_m", -1), ("zz_ef_v_f_popm_cb", -1), ("zz_ef_v_f_cons_int", -1), ("zz_ef_v_f_cons_buy", -1),
+@@ -957,0 +963,2 @@ def pops_card(lang):
++         f"  ← #P +[Subtract_CFixedPoint({v('zz_ef_v_f_cons_int')}, Negate_CFixedPoint({v('zz_ef_v_f_cons_buy')}))|D]#!{mark('mod', ru)} "
++         + ("консоли: проценты и выкуп из казны" if ru else "consols: interest and buy-back from the treasury"),
+@@ -976 +983 @@ def pops_card(lang):
+-              f"{money('zz_ef_pop_cash')} — банкноты, долг ЦБ населению (двигают только проводки: выкуп металла); "
++              f"{money('zz_ef_pop_cash')} — банкноты, долг ЦБ населению (двигают только проводки: консоли, выкуп металла); "
+@@ -982 +989 @@ def pops_card(lang):
+-              f"{money('zz_ef_pop_cash')} — banknotes, the CB's debt to pops (moved by postings only: the metal "
++              f"{money('zz_ef_pop_cash')} — banknotes, the CB's debt to pops (moved by postings only: consols, the metal "
+@@ -1009,2 +1016,2 @@ def deposits_card(lang):
+-         f"  ← #P +{money('zz_ef_v_w_co_div')}#!{mark('mod', ru)} " + ("дивиденды компаний владельцам — со счетов сверх нормы (прошлая неделя)"
+-                                                                      if ru else "the companies' dividends to their owners — out of the accounts over their norm (last week)"),
++         f"  ← #P +{money('zz_ef_v_w_co_div')}#!{mark('mod', ru)} " + ("дивиденды компаний владельцам — со счетов сверх нормы; консоли частного ЦБ — проценты и выкуп со счёта компании-ЦБ (прошлая неделя)"
++                                                                      if ru else "the companies' dividends to their owners — out of the accounts over their norm; a private CB's consols — interest and buy-back out of the CB company's account (last week)"),
