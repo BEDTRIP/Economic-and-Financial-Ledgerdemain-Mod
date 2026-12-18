@@ -168,3 +168,4 @@ _archive/<механизм>/
 | Проба R9а.1 `ld_probe_rhq.1` (уровни компании в чужой стране, региональный штаб скриптом; [[ADR-0265 — Присутствие компании в стране — её уровни «Банка» там\|ADR-0265]]) | `ld_probe_rhq/` | файл пробы целиком |
 | Правила игры E&F `unique_companies_banks` / `_newspapers` (`TRY_REPLACE:` несуществующей записи, флаги не читаются) | `ef_unique_companies_rules/` | файл `common/game_rules/00_EF_unique_companies_game_rules.txt` целиком |
 | Копии ванильных панелей E&F `maj/` (18 файлов, 360 типов и шаблонов, игра их не применяла; R12 Л.2, [[ADR-0298 — Копии ванильных панелей E&F в gui ef_dev_and_custom_windows maj\|ADR-0298]]) | `ef_gui_maj_copies/` | папка `gui/ef_dev_and_custom_windows/maj/` целиком |
+| Возврат остатка движка | `leak_back/` | недельная сверка и вклады |

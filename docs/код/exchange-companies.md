@@ -332,8 +332,7 @@ paths: ["common/production_methods/ld_fc_pm.txt", "common/company_types/00_ef_co
 `zz_ef_money_model_monthly_step`): уровни компании `var:zz_ef_co_lv` = `company_owned_levels`, сумма
 `var:zz_ef_co_lv_sum`, доля в частных уровнях `var:zz_ef_co_share` (`zz_ef_priv_levels`, не больше 1), приход прошлого
 месяца `var:zz_ef_co_in_last`. Приход: `zz_ef_co_credit_lv = { V }` — по уровням на счета и в `zz_ef_comp_dep`: доля
-взносов в пул (`zz_ef_f_co_contrib`, `zz_ef_pop_deposits_step`), доля возврата сгоревшего (`zz_ef_co_leak_back`; остаток
-— собирателю); снятие `zz_ef_co_take = { V }` — со всех счетов и собирателя одной долей. Лог `EFJ|…|comp` — `acc`, `in`;
+взносов в пул (`zz_ef_f_co_contrib`, `zz_ef_pop_deposits_step`); снятие `zz_ef_co_take = { V }` — со всех счетов и собирателя одной долей. Лог `EFJ|…|comp` — `acc`, `in`;
 `comp_sum` — `comp_dep`, `acc_sum`, `rest`, `share`, `bc_debt`, `co_debt`. Карточка вкладов — строкой (генератор
 `regen_ef_money_supply_loc.py`). **Кредит компаний** ([[ADR-0227 — Кредит компаний|ADR-0227]], [[ADR-0231 — Частная стройка — из делового кредита|ADR-0231]]): деловой кредит страны `zz_ef_bc_debt`
 (`zz_ef_business_credit_step`, `ld_money_model.txt`; вся частная стройка пула сверх нового кредита — тоже он) — компаний

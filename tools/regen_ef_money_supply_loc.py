@@ -263,11 +263,11 @@ def check_text(lang, c):
     lines.append("#b Сверка — сырые числа движка, в неделю:#!" if ru else "#b Reconciliation — engine raw numbers, weekly:#!")
     ext_now = ext_expr().replace("Country.", c + ".")
     lines.append((f"мост GUI → скрипт: внешние статьи бюджета записано {sv('zz_ef_v_f_ext')}, сейчас "
-                  f"[{ext_now}|D]; оплачено сверх продаж рынка за неделю {sv('zz_ef_v_f_leak', 'D+=')} (данные недели: "
+                  f"[{ext_now}|D]; утечка/эмиссия движка за неделю {sv('zz_ef_v_f_leak', 'D+=')}, накопительно {sv('zz_ef_leak_cum_v', 'D+=')} (данные недели: "
                   f"{sv('zz_ef_hook_ok', '0')}; в очереди [GetDataModelSize(GetGlobalList('zz_ef_hook_countries'))]; "
                   f"вызовов моста всего {sv('zz_ef_hook_calls', '0')}, пробных {sv('zz_ef_hook_probe_calls', '0')})") if ru else
                  (f"GUI → script bridge: budget lines outside the accounts recorded {sv('zz_ef_v_f_ext')}, now "
-                  f"[{ext_now}|D]; paid beyond the market's sales this week {sv('zz_ef_v_f_leak', 'D+=')} (this week's data: "
+                  f"[{ext_now}|D]; engine leakage/issuance this week {sv('zz_ef_v_f_leak', 'D+=')}, cumulative {sv('zz_ef_leak_cum_v', 'D+=')} (this week's data: "
                   f"{sv('zz_ef_hook_ok', '0')}; queued [GetDataModelSize(GetGlobalList('zz_ef_hook_countries'))]; "
                   f"bridge calls in total {sv('zz_ef_hook_calls', '0')}, probe {sv('zz_ef_hook_probe_calls', '0')})"))
     tx_t = f"[GetTrendValue({c}.GetTaxIncomeTrend)|D]"
@@ -427,10 +427,10 @@ FLOWS = [
     # sellers get paid for what sold: orders beyond the market's sell orders burn money (the mod's goods about one to
     # one, vanilla goods much less -- the pops' shortage cuts their consumption); the week's residual by money
     # conservation (zz_ef_f_leak: the script sees neither the orders by buyer nor a country's part of the market)
-    (P, X, "движок: оплачено сверх продаж рынка — деньги исчезли (по сохранению денег)",
-     "engine: paid beyond the market's sales — money gone (by money conservation)", svn("zz_ef_v_f_leak"), None),
-    (X, P, "движок: денег появилось больше, чем исчезло на заказах сверх продаж (по сохранению денег)",
-     "engine: more money appeared than orders beyond the sales took (by money conservation)", svp("zz_ef_v_f_leak"), None),
+    (P, X, "движок: утечка (остаток сверки)",
+     "engine: leakage (residual)", svn("zz_ef_v_f_leak"), None),
+    (X, P, "движок: эмиссия (остаток сверки)",
+     "engine: issuance (residual)", svp("zz_ef_v_f_leak"), None),
     # pops' savings: the money the engine lost this week, exact and merged (the bridge)
     (N, X, "в накопления: остаток дохода — деньги, выпавшие из казны и касс предприятий (точно, по сохранению "
            "денег)",
@@ -581,12 +581,6 @@ FLOWS = [
     # ADR-0219: the price of levels the pool bought from private owners -- paid to the sellers as their deposits
     (X, B, "выкуп уровней у частных владельцев: цена — во вклады населения (прошлая неделя)",
      "levels bought from private owners: the price into the pops' deposits (last week)", svp("zz_ef_v_w_lvl_post"), B),
-    # ADR-0208: the line «оплачено сверх продаж рынка» goes back to the pool as the deposits of those who lost it
-    # (ld_leak_back.txt форка): the pops' and the companies'
-    (X, B, "возврат сгоревшего движком: вклады населения и компаний (прошлая неделя)",
-     "the engine's burnt money returned: deposits of pops and companies (last week)", svp("zz_ef_v_w_leak_back"), B),
-    (B, X, "сгоревшее движком сверх: снято с вкладов населения и компаний (прошлая неделя)",
-     "the engine made money: taken out of the deposits of pops and companies (last week)", svn("zz_ef_v_w_leak_back"), B),
     # ADR-0242: «госбанки» -- the banks' capital over its norm to the treasury out of the pool (ld_bank_subjects.txt форка)
     (B, K, "госбанки: капитал банков сверх норматива — в казну (прошлая неделя)",
      "state banks: the banks' capital over its norm — to the treasury (last week)", svp("zz_ef_v_w_bk_div_tr"), None),
@@ -821,7 +815,7 @@ CLAIM_VALUES = {"zz_ef_v_d_bonds", "zz_ef_v_d_tbonds", "zz_ef_v_w_clr_fx_in_mone
 #   est  -- an estimate (wages = GDP / 52, purchases closing the pops' card);
 #   ef   -- an E&F variable (its bonds).
 SRC_ENGINE = {"zz_ef_v_d_tc", "zz_ef_v_f_contrib", "zz_ef_v_f_transfer"}
-SRC_MOD = {"zz_ef_v_w_bk_div_tr", "zz_ef_v_w_bk_div_pop", "zz_ef_v_f_cons_int", "zz_ef_v_f_cons_buy", "zz_ef_v_f_fd_out", "zz_ef_v_f_fd_in", "zz_ef_v_f_xch_pool", "zz_ef_v_f_bl_int_in", "zz_ef_v_f_bl_sold", "zz_ef_v_f_bl_int_out", "zz_ef_v_f_bl_redeem", "zz_ef_v_w_clr_fx_in_money", "zz_ef_v_w_clr_cur_out", "zz_ef_v_w_clr_own_back", "zz_ef_v_w_clr_fx_out_money", "zz_ef_v_w_nr_xch", "zz_ef_v_w_xch_abr", "zz_ef_v_w_fxint_abr", "zz_ef_v_w_hume_money", "zz_ef_v_w_nr_dep", "zz_ef_v_w_leak_back", "zz_ef_v_w_leak_back_pop", "zz_ef_v_w_lvl_post", "zz_ef_v_w_cash_dep", "zz_ef_v_f_gl_pool", "zz_ef_v_f_tr_pool", "zz_ef_v_w_dep_int", "zz_ef_v_w_cc_issue", "zz_ef_v_w_cc_repay",
+SRC_MOD = {"zz_ef_v_w_bk_div_tr", "zz_ef_v_w_bk_div_pop", "zz_ef_v_f_cons_int", "zz_ef_v_f_cons_buy", "zz_ef_v_f_fd_out", "zz_ef_v_f_fd_in", "zz_ef_v_f_xch_pool", "zz_ef_v_f_bl_int_in", "zz_ef_v_f_bl_sold", "zz_ef_v_f_bl_int_out", "zz_ef_v_f_bl_redeem", "zz_ef_v_w_clr_fx_in_money", "zz_ef_v_w_clr_cur_out", "zz_ef_v_w_clr_own_back", "zz_ef_v_w_clr_fx_out_money", "zz_ef_v_w_nr_xch", "zz_ef_v_w_xch_abr", "zz_ef_v_w_fxint_abr", "zz_ef_v_w_hume_money", "zz_ef_v_w_nr_dep", "zz_ef_v_w_lvl_post", "zz_ef_v_w_cash_dep", "zz_ef_v_f_gl_pool", "zz_ef_v_f_tr_pool", "zz_ef_v_w_dep_int", "zz_ef_v_w_cc_issue", "zz_ef_v_w_cc_repay",
            "zz_ef_v_w_cc_int", "zz_ef_v_f_cb_borrow", "zz_ef_v_f_cb_repay", "zz_ef_v_f_cb_interest", "zz_ef_v_f_mint",
            "zz_ef_v_f_mint_own", "zz_ef_v_f_mint_tr", "zz_ef_v_f_cb_hume_m"}
 SRC_CALC = {"zz_ef_v_f_inflow", "zz_ef_v_f_leak", "zz_ef_v_f_pool_other", "zz_ef_v_f_cb_reval",
@@ -940,7 +934,7 @@ def card_resid(head, rows):
 POPS_ROWS = (("zz_ef_v_f_buyback_m", -1), ("zz_ef_v_f_popm_cb", -1), ("zz_ef_v_f_cons_int", -1), ("zz_ef_v_f_cons_buy", -1),
              ("zz_ef_v_w_cash_dep", 1))
 DEP_ROWS = (("zz_ef_v_w_inflow", -1), ("zz_ef_v_w_dep_int", -1), ("zz_ef_v_f_popm_bank", -1), ("zz_ef_v_f_cb_int_dep", -1),
-            ("zz_ef_v_f_fd_pp", 1), ("zz_ef_v_f_xch_pp", -1), ("zz_ef_v_w_leak_back_pop", -1), ("zz_ef_v_w_lvl_post", -1),
+            ("zz_ef_v_f_fd_pp", 1), ("zz_ef_v_f_xch_pp", -1), ("zz_ef_v_w_lvl_post", -1),
             ("zz_ef_v_w_co_div", -1), ("zz_ef_v_w_bk_div_pop", -1), ("zz_ef_v_w_cash_dep", -1))
 
 
@@ -1017,8 +1011,6 @@ def deposits_card(lang):
                                                                      if ru else "investment fund shares: pops bought them out of deposits"),
          f"  ↔ {sv('zz_ef_v_f_xch_pp', 'D+=')} {cur}{mark('mod', ru)} " + ("биржа: население продало (+) и купило (−) требования"
                                                                        if ru else "exchange: pops sold (+) and bought (−) claims"),
-         f"  ↔ {sv('zz_ef_v_w_leak_back_pop', 'D+=')} {cur}{mark('mod', ru)} " + ("возврат сгоревшего движком: доля населения (прошлая неделя)"
-                                                                               if ru else "the engine's burnt money returned: the pops' part (last week)"),
          f"  ← #P +{money('zz_ef_v_w_lvl_post')}#!{mark('mod', ru)} " + ("выкуп уровней у частных владельцев: цена продавцам (прошлая неделя)"
                                                                        if ru else "levels bought from private owners: the price to the sellers (last week)"),
          f"  ← #P +{money('zz_ef_v_w_co_div')}#!{mark('mod', ru)} " + ("дивиденды компаний владельцам — со счетов сверх нормы; консоли частного ЦБ — проценты и выкуп со счёта компании-ЦБ (прошлая неделя)"

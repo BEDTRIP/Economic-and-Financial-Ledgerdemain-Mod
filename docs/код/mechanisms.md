@@ -296,3 +296,4 @@ paths: ["common/named_colors/00_ef_goods_colors.txt", "common/company_types/00_e
 | Игровые понятия E&F (75 concept_*) и ld_cb_rate_concepts (2) | живой | common/game_concepts/00_ef_game_concepts.txt; common/game_concepts/ld_cb_rate_concepts.txt | используются из локализации и панелей | подсказки-ссылки |
 | Компактный список компаний (ef_company_type_row, ef_companies_compact) | живой | gui/companies_panel.gui:343-389 | вставка в ванильную панель компаний, флаг GetVariableSystem | панель компаний |
 | Заглушка gui/construction_panel.gui (3 строки) | живой | gui/construction_panel.gui; gui/PSC_construction_panel.gui:20 | пустой файл-заглушка блокирует ванильный; типы стройки в PSC_construction_panel.gui | панель строительства |
+| Компенсация потерь движка | архив | `_archive/leak_back/` | остаток остаётся в сверке | — |

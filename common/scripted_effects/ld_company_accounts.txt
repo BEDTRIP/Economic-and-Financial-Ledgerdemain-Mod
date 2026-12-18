@@ -5,10 +5,7 @@
 # that exist (a gone company's account is the collector's by itself; its variables go with it). The buildings' cash is
 # the engine's money (the script cannot move it): not the account.
 # In: the engine's contributions to the pool by the share of the companies' levels among the private levels
-# (zz_ef_pop_deposits_step, ld_money_model.txt; the rest -- the pops' deposits); the companies' part of the engine's
-# burnt money returned (ld_leak_back.txt: by the same share to the accounts, the rest to the collector); the credit,
-# the shares (R6.3, R6.6). A take (the engine made money) -- out of every account and the collector by the same
-# fraction.
+# (zz_ef_pop_deposits_step, ld_money_model.txt; the rest -- the pops' deposits).
 # The business credit (ADR-0227): the country's zz_ef_bc_debt is the companies' by the share of their levels
 # (zz_ef_co_debt_v on a company: its levels' part of zz_ef_co_share of the debt), the rest -- the collector's; the
 # companies' part of the week's service (zz_ef_f_co_paid) is paid out of their accounts by their levels
@@ -190,24 +187,4 @@ zz_ef_co_take = {
 		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cov }
 	}
 	remove_variable = zz_ef_t_cov
-}
-
-# COUNTRY scope, the leak-back's companies' part var:zz_ef_t_lb_c (ld_leak_back.txt): + by the share of the companies'
-# levels into their accounts, the rest to the collector; - out of all of it.
-zz_ef_co_leak_back = {
-	if = {
-		limit = { var:zz_ef_t_lb_c > 0 }
-		if = { limit = { NOT = { has_variable = zz_ef_co_share } } set_variable = { name = zz_ef_co_share value = 0 } }
-		set_variable = { name = zz_ef_t_lbs value = { value = var:zz_ef_t_lb_c multiply = var:zz_ef_co_share } }
-		zz_ef_co_credit_lv = { V = var:zz_ef_t_lbs }
-		change_variable = { name = zz_ef_comp_dep add = { value = var:zz_ef_t_lb_c subtract = var:zz_ef_t_lbs } }
-		remove_variable = zz_ef_t_lbs
-	}
-	else_if = {
-		limit = { var:zz_ef_t_lb_c < 0 }
-		# (a parameter is one token: a value block in it does not compile -- the sum goes in a variable)
-		set_variable = { name = zz_ef_t_lbn value = { value = var:zz_ef_t_lb_c multiply = -1 } }
-		zz_ef_co_take = { V = var:zz_ef_t_lbn }
-		remove_variable = zz_ef_t_lbn
-	}
 }
