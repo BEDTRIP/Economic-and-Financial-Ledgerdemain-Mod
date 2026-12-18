@@ -428,6 +428,7 @@ zz_ef_bk_book_step = {
 		set_variable = { name = zz_ef_bk_free value = zz_ef_bk_free_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
+	zz_ef_bk_issue_close = yes
 	set_variable = { name = zz_ef_bk_over value = { value = var:zz_ef_bk_r_bc subtract = var:zz_ef_bk_free_cr min = 0 } }
 	# the business credit's rate of the country (ADR-0240): the subjects' loan rates weighted by their business loans --
 	# its interest (zz_ef_bc_rate_v, ld_money_model_values.txt) is the sum over the banks
@@ -701,7 +702,8 @@ zz_ef_bk_subj_log = {
 		limit = { var:zz_ef_bk_kind ?= flag:company }
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book_co|[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]"
 	}
-	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|levels [THIS.Var('zz_ef_bk_lv').GetValue|0]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]"
+	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|levels [THIS.Var('zz_ef_bk_lv').GetValue|0]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]"
+	set_variable = { name = zz_ef_bk_issue_bc value = 0 }
 }
 
 # SUBJECT scope: all its accounts and claims to subject $TO$ (it closes: its company has no "Bank" levels).
@@ -867,8 +869,25 @@ zz_ef_bk_box_fail = {
 		var:zz_ef_bk_cty = {
 			change_variable = { name = zz_ef_bank_cb_debt subtract = prev.var:zz_ef_bk_cb_loss }
 			change_variable = { name = zz_ef_bank_capital add = prev.var:zz_ef_bk_cb_loss }
-			if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
-			change_variable = { name = zz_ef_cb_retained subtract = prev.var:zz_ef_bk_cb_loss }
+			if = {
+				limit = { exists = var:zz_ef_issuer NOT = { has_law = law_type:law_ld_cb_state } }
+				change_variable = { name = zz_ef_bank_capital subtract = prev.var:zz_ef_bk_cb_loss }
+				save_temporary_scope_as = zz_ef_loss_country
+				set_variable = { name = zz_ef_charge value = prev.var:zz_ef_bk_cb_loss }
+				var:zz_ef_issuer = {
+					change_variable = { name = zz_ef_bk_cap subtract = scope:zz_ef_loss_country.var:zz_ef_charge }
+					change_variable = { name = zz_ef_refi subtract = scope:zz_ef_loss_country.var:zz_ef_charge }
+				}
+			}
+			else = {
+				if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
+				change_variable = { name = zz_ef_cb_retained subtract = prev.var:zz_ef_bk_cb_loss }
+				if = {
+					limit = { exists = var:zz_ef_issuer }
+					set_variable = { name = zz_ef_charge value = prev.var:zz_ef_bk_cb_loss }
+					var:zz_ef_issuer = { change_variable = { name = zz_ef_refi subtract = prev.var:zz_ef_charge } }
+				}
+			}
 		}
 	}
 	set_variable = { name = zz_ef_bk_liab value = 0 }
@@ -1108,5 +1127,101 @@ zz_ef_bk_branch_settle = {
 				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|branch|host [THIS.Var('zz_ef_bk_gold_post').GetValue|5]|home [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_gold_post').GetValue|5]"
 			}
 		}
+	}
+}
+
+# Only the holder has an issue account. State issue lives on the government book.
+zz_ef_bk_charter = {
+	save_temporary_scope_as = zz_ef_bk_c
+	zz_ef_bk_aggregates_ensure = yes
+	set_variable = { name = zz_ef_refi_open value = zz_ef_bk_c_cbd_v }
+	if = {
+		limit = { exists = var:zz_ef_issuer var:zz_ef_issuer = { has_variable = zz_ef_refi } }
+		set_variable = { name = zz_ef_refi_open value = var:zz_ef_issuer.var:zz_ef_refi }
+	}
+	if = {
+		limit = { exists = var:zz_ef_issuer }
+		var:zz_ef_issuer = {
+			if = { limit = { has_variable = zz_ef_refi } remove_variable = zz_ef_refi }
+			if = { limit = { has_variable = zz_ef_issue_notes } remove_variable = zz_ef_issue_notes }
+		}
+		remove_variable = zz_ef_issuer
+	}
+	if = {
+		limit = { has_law = law_type:law_ld_cb_private exists = var:zz_ef_bk_pri_box }
+		set_variable = { name = zz_ef_issuer value = var:zz_ef_bk_pri_box }
+	}
+	else_if = {
+		limit = { has_law = law_type:law_ld_cb_foreign exists = var:zz_ef_cb_fbook }
+		set_variable = { name = zz_ef_issuer value = var:zz_ef_cb_fbook }
+	}
+	else_if = {
+		limit = { has_law = law_type:law_ld_cb_state exists = var:zz_ef_bk_gov_box }
+		set_variable = { name = zz_ef_issuer value = var:zz_ef_bk_gov_box }
+	}
+	if = {
+		limit = { exists = var:zz_ef_issuer }
+		var:zz_ef_issuer = { set_variable = { name = zz_ef_refi value = prev.var:zz_ef_refi_open } }
+	}
+	remove_variable = zz_ef_refi_open
+}
+
+zz_ef_bk_refinance = {
+	if = {
+		limit = { exists = var:zz_ef_issuer }
+		var:zz_ef_issuer = { change_variable = { name = zz_ef_refi $OP$ = prev.var:$FLOW$ } }
+	}
+	change_variable = { name = zz_ef_bank_cb_debt $OP$ = var:$FLOW$ }
+}
+
+zz_ef_bk_issue_close = {
+	set_variable = { name = zz_ef_bk_cover_left value = 0 }
+	if = {
+		limit = { exists = var:zz_ef_issuer }
+		var:zz_ef_issuer = {
+			set_variable = { name = zz_ef_issue_notes value = scope:zz_ef_bk_c.zz_ef_pop_cash }
+		}
+	}
+	if = {
+		limit = { zz_ef_logs_on = yes exists = var:zz_ef_issuer var:zz_ef_f_cb_borrow > 0 }
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|refi|issued [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_borrow').GetValue|2]|claim [THIS.GetCountry.MakeScope.Var('zz_ef_issuer').Var('zz_ef_refi').GetValue|2]|debt [THIS.GetCountry.MakeScope.Var('zz_ef_bank_cb_debt').GetValue|2]"
+	}
+	set_variable = { name = zz_ef_bk_gap value = 0 }
+	set_variable = { name = zz_ef_bk_surplus value = 0 }
+	set_variable = { name = zz_ef_bk_unplaced value = zz_ef_pop_cash }
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		set_variable = { name = zz_ef_bk_paper value = 0 }
+		if = { limit = { NOT = { has_variable = zz_ef_bk_issue_bc } } set_variable = { name = zz_ef_bk_issue_bc value = 0 } }
+		if = {
+			limit = { scope:zz_ef_bk_c = { has_law = law_type:law_ld_cb_none } }
+			set_variable = { name = zz_ef_bk_buffer value = { value = zz_ef_bk_cash_v subtract = zz_ef_bk_reserve } }
+			scope:zz_ef_bk_c = {
+				change_variable = { name = zz_ef_bk_gap subtract = { value = prev.var:zz_ef_bk_buffer max = 0 } }
+				change_variable = { name = zz_ef_bk_surplus add = { value = prev.var:zz_ef_bk_buffer min = 0 } }
+			}
+			set_variable = { name = zz_ef_bk_backing value = {
+				value = var:zz_ef_bk_ms
+				multiply = scope:zz_ef_bk_c.silver_to_gold_rate
+				add = var:zz_ef_bk_mg
+				divide = scope:zz_ef_bk_c.zz_ef_gold_per_money_par
+				multiply = zz_ef_bank_notes_per_metal
+				min = 0
+			} }
+			set_variable = { name = zz_ef_bk_paper value = { value = var:zz_ef_bk_backing max = scope:zz_ef_bk_c.var:zz_ef_bk_unplaced min = 0 } }
+			scope:zz_ef_bk_c = {
+				change_variable = { name = zz_ef_bk_unplaced subtract = prev.var:zz_ef_bk_paper }
+				change_variable = { name = zz_ef_bk_cover_left add = { value = prev.var:zz_ef_bk_backing subtract = prev.var:zz_ef_bk_paper } }
+			}
+		}
+	}
+	if = {
+		limit = { has_law = law_type:law_ld_cb_none }
+		set_variable = { name = zz_ef_bk_call value = {
+			value = var:zz_ef_bk_gap
+			divide = { value = var:zz_ef_bk_gap add = var:zz_ef_bk_surplus min = 1 }
+			multiply = zz_ef_bk_cap_norm
+			add = zz_ef_bk_prem_max
+		} }
 	}
 }

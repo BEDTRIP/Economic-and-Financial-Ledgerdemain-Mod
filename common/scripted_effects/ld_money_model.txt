@@ -130,47 +130,33 @@ zz_ef_money_model_step = {
 		limit = { NOT = { has_variable = zz_ef_bank_cb_debt } }
 		set_variable = { name = zz_ef_bank_cb_debt value = 0 }
 	}
+	zz_ef_bk_charter = yes
 	set_variable = { name = zz_ef_f_cb_interest value = zz_ef_cb_interest }
 	zz_ef_sw = { F = cb_interest }
 	set_variable = { name = zz_ef_f_cb_borrow value = zz_ef_cb_borrow }
 	set_variable = { name = zz_ef_f_cb_repay value = zz_ef_cb_repay }
+	if = {
+		limit = { NOT = { exists = var:zz_ef_issuer } }
+		set_variable = { name = zz_ef_f_cb_borrow value = 0 }
+	}
 	add_investment_pool = var:zz_ef_f_cb_borrow
-	change_variable = { name = zz_ef_bank_cb_debt add = var:zz_ef_f_cb_borrow }
+	zz_ef_bk_refinance = { OP = add FLOW = zz_ef_f_cb_borrow }
 	add_investment_pool = {
 		value = var:zz_ef_f_cb_repay
 		multiply = -1
 	}
-	change_variable = { name = zz_ef_bank_cb_debt subtract = var:zz_ef_f_cb_repay }
-	# the interest -- the banks pay it (their capital) to the CB; the CB's profit (ADR-0151): a state CB's -- the
-	# treasury's, a private one's -- its owners', the capitalists' deposits (no company of the CB: the probe Р25); a
-	# foreign one's (ADR-0264) -- its bank's local book here: the banks' capital stays, the book gains it (the other books
-	# lose it as the week's residual, ld_bank_subjects.txt)
+	zz_ef_bk_refinance = { OP = subtract FLOW = zz_ef_f_cb_repay }
+	# A commercial charter earns the interest in its own portfolio.
 	if = {
-		limit = {
-			has_law = law_type:law_ld_cb_foreign
-			exists = var:zz_ef_cb_fbook
-		}
-		var:zz_ef_cb_fbook = {
+		limit = { exists = var:zz_ef_issuer NOT = { has_law = law_type:law_ld_cb_state } }
+		var:zz_ef_issuer = {
 			if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
 			change_variable = { name = zz_ef_bk_cap add = prev.var:zz_ef_f_cb_interest }
 		}
 	}
-	else_if = {
-		limit = {
-			has_law = law_type:law_ld_cb_private
-			# after the pops' savings start (zz_ef_pop_savings_step): before it the deposits do not exist (a
-			# change_variable of a missing variable is an error), and var:zz_ef_pop_savings is also the start's own
-			# "not yet" mark -- writing it first skips the start
-			has_variable = zz_ef_pop_savings
-			has_variable = zz_ef_pop_deposits
-		}
-		zz_ef_post = { FROM = zz_ef_bank_capital TO = zz_ef_pop_deposits V = var:zz_ef_f_cb_interest }
-		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_cb_interest }
-	}
 	else = {
 		zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_capital V = var:zz_ef_f_cb_interest }
 	}
-
 
 	# R2 closing: the treasury's surplus over the engine's limit no longer goes into the pool by itself
 	# (ADR-0003 removed): the private sector builds on its own and the banks' money; the state adds to
