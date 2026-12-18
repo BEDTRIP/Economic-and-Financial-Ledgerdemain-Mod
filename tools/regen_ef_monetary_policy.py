@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EF.48, В4.1 (decided 2.10): devaluation / revaluation as a central bank tool with a target scale.
+EF.48, devaluation / revaluation as a central bank tool with a target scale.
 
 E&F's law_devaluation / law_revaluation (lawgroup_monetary_policy, laws/01_ef_monetary_policy.txt)
 only hang a modifier (devaluation_currency_25..75: E&F's currency-good demand x1.25..1.75, its
@@ -26,7 +26,7 @@ Now the measure is the metal cover (zz_ef_cb_cover: reserves at parity / money s
     a cover already past the target when armed means the parity is rewritten at once (the AI's
     case below);
   * AI (M.4, the user 4.10; monthly, no law, metal standard with a CB, not in isolationism; no
-    central_banking requirement since В4.4, 5.10 -- at the start only tech tier 1 has it, Qing lost its
+    central_banking requirement for the central bank -- at the start only tech tier 1 has it, Qing lost its
     reserves 0.52 -> 0.12 in 2.3 years with no reaction): the parity is fixed; the cover under 25% (over 80%) for 24 months running ->
     the parity x cover / 40%, within 1 -+ 25% (devaluation / revaluation as a new metal content,
     no printing), then a 5 years' pause. E&F's petition and ai weights go (laws re-issued with
@@ -124,7 +124,7 @@ zz_ef_mp_complete = {{
 	}}
 	if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|done|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|target [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_target_v')|3]|cum [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_cum_v')|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }}
 	set_variable = {{ name = zz_ef_mp_cooldown value = yes days = 730 }}
-	# EF.43 + В4.3 (5.10): a parity change raises the risk premium (scripted_effects/zz_ef_risk_premium.txt)
+	# EF.43 (5.10): a parity change raises the risk premium (scripted_effects/zz_ef_risk_premium.txt)
 	zz_ef_risk_parity_changed = yes
 	activate_law = law_type:law_no_monetary_policy
 	zz_ef_mp_clear = yes

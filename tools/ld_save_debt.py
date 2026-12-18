@@ -1,4 +1,4 @@
-"""Government debt of every country in a text save (форк, разбор R4б, В.R4б.14).
+"""Government debt of every country in a text save (форк, разбор R4б).
 
 Usage:  py tools/ld_save_debt.py [save ...] [--top N]
         save -- names in "save games" or full paths (default autosave.v3)

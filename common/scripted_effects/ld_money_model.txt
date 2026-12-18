@@ -518,7 +518,7 @@ zz_ef_bridge_apply = {
 		limit = { zz_ef_logs_on = yes }
 		if = { limit = { NOT = { has_variable = zz_ef_leak_cum } } set_variable = { name = zz_ef_leak_cum value = 0 } }
 		change_variable = { name = zz_ef_leak_cum add = var:zz_ef_f_leak }
-		# the market's owner: its market's gap over the same steps (В.R4б.28 probe)
+		# the market's owner: its market's gap over the same steps (probe)
 		if = {
 			limit = {
 				exists = market
@@ -751,10 +751,10 @@ zz_ef_cb_hume_step = {
 # zz_ef_clr_gold_per_money; a country with no value of its money counts in n0 only); the first receiver of the
 # next 7-day window writes them (EFG|date|WORLD|..., tools/check_flows.py) and zeroes them. Keys: in / out -- the
 # net inflows / outflows with abroad (zz_ef_f_ext_net) of all countries; nocl -- |flow| of the countries outside
-# the clearing (no CB); subj_in / subj_out -- the subjects' part (В1.7); hume -- the CBs' metal moved by the
+# the clearing (no CB); subj_in / subj_out -- the subjects' part; hume -- the CBs' metal moved by the
 # clearing, + in / - out, signed sum and |sum|; n / n0 -- countries counted / with no gold value. In the engine's
 # money: in_m / out_m; trade_m, abr_m, div_m, bond_m -- the signed world sums of the flow's parts (bond_m:
-# the rest -- bonds and the bond ledger); sub -- the members' flows settled by their heads (В1.7), gold.
+# the rest -- bonds and the bond ledger); sub -- the members' flows settled by their heads, gold.
 # the world line's next window -- opened by the scheduler at the end of the week (zz_ef_world_week_close,
 # ld_scheduler.txt); the first receiver opens it only if the scheduler is lost (the window var lives 9 days).
 zz_ef_world_window_open = {
@@ -1092,7 +1092,7 @@ zz_ef_money_model_monthly_step = {
 	# (generated, scripted_effects/ld_monetary_policy.txt)
 	zz_ef_mp_step = yes
 
-	# СТР.5 (CB company dividends -> treasury) removed 5.10 (Д2.5): the central bank is the state's again.
+	# СТР.5 (CB company dividends -> treasury) removed 5.10: the central bank is the state's again.
 
 	# the rate's share of private construction. PSC rewrites the whole
 	# private share every week; it keeps this line only because our

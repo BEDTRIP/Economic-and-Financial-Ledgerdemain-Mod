@@ -330,11 +330,11 @@ def svn(name):
 
 
 def gtx(fn, name):
-    """В5.4: a budget trend minus a script value (the part of the line that is not what it says)."""
+    """a budget trend minus a script value (the part of the line that is not what it says)."""
     return ("gtx", fn, name)
 
 
-# В5.4 (5.10): interest on the treasury's loan from its own CB -- inside the "additional expenses"
+# interest on the treasury's loan from its own CB -- inside the "additional expenses"
 CBL_INT = ("sv", "zz_ef_v_cbl_int")
 
 
@@ -400,7 +400,7 @@ FLOWS = [
     # additional income, the debtor's (interest_at_the_central_bank) into the additional expenses -- and
     # events' payments between countries (Haiti's independence debt). Payments with abroad: the CB settles
     # them (Hume), they belong to the abroad group, not outside the accounts.
-    # В1.6 (the user 5.10 evening, "what about event expenses -- expeditions..."): since В5.5 the bonds' interest is not
+    # the bonds' interest is not
     # here (the ledger pays it); what is left are vanilla expeditions (modifier_large_expedition_cost,
     # expedition_extra_expenses_modifier) and DLC events' country_expenses_add / country_tax_income_add -- spending at
     # home, not payments abroad: outside the accounts (was abroad -- the CB's metal paid for an expedition to the Congo,
@@ -408,7 +408,7 @@ FLOWS = [
     (X, K, "[concept_budget_additional_income] — события и модификаторы (внутри страны)",
      "[concept_budget_additional_income] — events and modifiers (at home)",
      gt("GetAdditionalIncomeTrend"), None),
-    # В5.4 (5.10): the additional expenses also hold E&F's interest on the treasury's loan from its own CB
+    # the additional expenses also hold E&F's interest on the treasury's loan from its own CB
     # (interest_at_the_central_bank) -- a payment inside the country: out of the abroad line, treasury -> CB, and
     # withdrawn there (the treasury is outside the money, the engine's expense destroys it)
     (K, X, "[concept_budget_additional_expenses] — экспедиции, события (внутри страны)",
@@ -513,7 +513,7 @@ FLOWS = [
      svp("zz_ef_v_f_cb_rescale"), C),
     (C, X, "пересчёт металла до 40% покрытия (начало игры)", "metal rescaled to 40% cover (game start)",
      svn("zz_ef_v_f_cb_rescale"), C),
-    # the CB coins mined metal (В2.3, 2.10): the owners' part and the treasury's brassage
+    # the CB coins mined metal (2.10): the owners' part and the treasury's brassage
     (X, N, "чеканка ЦБ из добытого металла — владельцам", "the CB coins mined metal — to the owners",
      sv_("zz_ef_v_f_mint_own"), None),
     (X, K, "чеканка ЦБ: брассаж в казну", "the CB coins mined metal: brassage to the treasury",
@@ -532,7 +532,7 @@ FLOWS = [
     (K, Z, "E&F: казна покупает облигации других стран", "E&F: the treasury buys other countries' bonds",
      svp("zz_ef_v_d_tbonds"), None),
     (Z, K, "E&F: облигации казны погашены", "E&F: the treasury's bonds repaid", svn("zz_ef_v_d_tbonds"), None),
-    # В5.5 (5.10): bonds as parts of the engine's debt (the bond ledger, tools/regen_ef_bond_ledger.py)
+    # bonds as parts of the engine's debt (the bond ledger, tools/regen_ef_bond_ledger.py)
     (Z, K, "проценты по облигациям других стран (наша часть их госдолга)",
      "interest on other countries' bonds (our part of their government debt)", sv_("zz_ef_v_f_bl_int_in"), None),
     (Z, B, "облигации: держатели за рубежом купили часть нашего госдолга — цена в пул",
@@ -554,7 +554,7 @@ FLOWS = [
     (Z, B, "биржа: банки и население продали требования — в пул", "exchange: banks and pops sold claims — into the pool",
      svp("zz_ef_v_f_xch_pool"), None),
     # the pool's unexplained loss (EF.48 item 2): R1а, 8.10 -- «прочее», nobody's money (was: guessed to be companies
-    # buying levels and credited to the pops' savings, В1.2 -- archived, _archive/ld_pop_savings_guesses/)
+    # buying levels and credited to the pops' savings -- archived, _archive/ld_pop_savings_guesses/)
     (B, X, "необъяснённая убыль пула (прочее)", "the pool's unexplained loss (other)", svn("zz_ef_v_f_pool_other"), None),
     (X, B, "необъяснённый приход в пул", "the pool's unexplained gain", svp("zz_ef_v_f_pool_other"), None),
     # M.3 (4.10): the CB issues money for Hume's inflow of metal into the banks, withdraws it for an outflow
@@ -562,7 +562,7 @@ FLOWS = [
      "Hume: the CB issued money for the metal that came in (last week)", svp("zz_ef_v_w_hume_money"), B),
     (B, C, "Юм: ЦБ изъял деньги под отток металла (прошлая неделя)",
      "Hume: the CB withdrew money for the metal that went out (last week)", svn("zz_ef_v_w_hume_money"), B),
-    # Д2.30 (6.10 day): our currency held by other CBs lies in our banks as their deposits
+    # our currency held by other CBs lies in our banks as their deposits
     (X, B, "вклады чужих ЦБ: наша валюта у них лежит в наших банках (прошлая неделя)",
      "other CBs' deposits: our currency they hold lies in our banks (last week)", svp("zz_ef_v_w_nr_dep"), B),
     (B, X, "вклады чужих ЦБ сняты: наша валюта вернулась домой (прошлая неделя)",
@@ -593,7 +593,7 @@ FLOWS = [
     # ADR-0003 (4.10): the treasury's surplus over its limit buys the banks' bonds
     (K, B, "излишек казны сверх потолка — покупка облигаций банков", "the treasury's surplus over its limit — banks' bonds bought",
      sv_("zz_ef_v_f_tr_pool"), None),
-    # Д2.7б (5.10): consols -- the CB's bonds sold are the treasury's perpetual debt to pops (zz_ef_consols.txt)
+    # consols -- the CB's bonds sold are the treasury's perpetual debt to pops (zz_ef_consols.txt)
     (K, N, "консоли: проценты держателям облигаций ЦБ (ставка правительства)",
      "consols: interest to the holders of the CB's bonds (the government's rate)", sv_("zz_ef_v_f_cons_int"), None),
     (K, N, "консоли: выкуп из излишка казны сверх потолка", "consols: bought back out of the treasury's surplus over its limit",
@@ -789,7 +789,7 @@ PROBES = [
     # income / expenses (zz_ef_f_aint in the receiver)
     ("aint", "Subtract_CFixedPoint(Abs_CFixedPoint(GetTrendValue(Country.GetAdditionalIncomeTrend)), "
              "Abs_CFixedPoint(GetTrendValue(Country.GetAdditionalExpensesTrend)))"),
-    # В1.6 (5.10 evening): the treasury's income the world's trade pays -- market fees, strait tolls, piracy (the world
+    # the treasury's income the world's trade pays -- market fees, strait tolls, piracy (the world
     # trade pool, zz_ef_wtr_*: the importers' payments are shared by the exporters and these)
     ("tfees", "Subtract_CFixedPoint(Subtract_CFixedPoint(Abs_CFixedPoint(Country.GetMarketFeesIncome), "
               "Negate_CFixedPoint(Abs_CFixedPoint(Country.PredictTolls))), "
@@ -1143,7 +1143,7 @@ def nested(lang):
             L += clr
         L += ["", NOTES[acc][k]]
         if acc == B:
-            # Ф.1 (В7.3) and the CB's credit, a line per item (the user 4.10: one paragraph does not read)
+            # Ф.1 and the CB's credit, a line per item (the user 4.10: one paragraph does not read)
             if ru:
                 L += [f"#b Баланс банков#!",
                       f"  активы {money('zz_ef_bank_assets')}: резервы (пул) {money('zz_ef_pool')}, кредит бизнесу "

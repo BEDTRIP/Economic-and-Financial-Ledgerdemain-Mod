@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Д2.11 (night 6.10.2026) -- the switch of a company headquarters' ownership method, by company:
+the switch of a company headquarters' ownership method, by company:
 scripted_effects/ld_listing_switch.txt of the fork «E&F: Ledgerdemain» (via ld_gen: written by entry keys).
 
 In 1.13 every company has its own headquarters building type, building_company_<company key> (the save: company

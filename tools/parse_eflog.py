@@ -3,7 +3,7 @@
 Usage: py tools/parse_eflog.py <run>/eflog.txt [more eflog.txt ...] <out.json>
 Output: {country: {"EFW": [{"date": "1837-01-05", key: value, ...}], "EFR": [...], "EFX": [...], "EFC": [...]}}
 (EFX: the monthly currency line of every country; EFC: a currency-crisis redemption, night 2;
-EFS: consols, Д2.7б -- debt, sale, interest, buy-back; EFL: listed companies and capitalization, Д2.10-Д2.11, monthly;
+EFS: consols -- debt, sale, interest, buy-back; EFL: listed companies and capitalization, monthly;
 EFT: the metal accounts of a country, weekly; EFV: the world line of metal (WORLD), weekly -- stage 2, night 6.10).
 Dates are written by the game in Russian month names (the user's language).
 """

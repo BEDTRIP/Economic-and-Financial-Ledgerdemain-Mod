@@ -1,18 +1,18 @@
-"""Stage 1 (5.10, В1.6): do the money model's flows with the world add up?  eflog.txt of a run -> a monthly table.
+"""Stage 1 (5.10): do the money model's flows with the world add up?  eflog.txt of a run -> a monthly table.
 
 The user's goal for stage 1: every operation converges -- between the accounts and between the countries; money and
 metal neither appear nor vanish. This reads the money model's log lines (vic3_tools bridge/game/run_vic3_sandbox.ps1 with tools/vic3_hooks.ps1 -> eflog.txt):
 
   EFR (weekly; 5.10 -- only the ~9 countries the model logs, not the whole world: the sums below are theirs, a
-      world check needs a world line from the model -- stage 1, В1.6): ext_net -- the week's net flow with the rest of the world, hume -- metal through the
+      world check needs a world line from the model -- stage 1): ext_net -- the week's net flow with the rest of the world, hume -- metal through the
       clearing (money at parity), trade -- the market's trade balance, div -- dividends from abroad, gmined -- metal
       mined; summed per calendar month and country;
-  EFG (В1.6, 5.10; weekly, the WHOLE world, in gold): in / out -- the net inflows / outflows with abroad of all
+  EFG (5.10; weekly, the WHOLE world, in gold): in / out -- the net inflows / outflows with abroad of all
       countries; nocl -- |flow| of the countries outside the clearing (no CB); subj_in / subj_out -- the subjects' part;
       hume / hume_abs -- the CBs' metal moved by the clearing, signed sum and |sum|; n / n0 -- countries / with no value;
       clr_in / clr_out / clr_pot -- the clearing's last window; in the engine's money (5.10): in_m / out_m, and the
       signed world sums of the flow's parts trade_m / abr_m / div_m / bond_m; sub -- members' flows settled by their
-      heads (В1.7, gold); wexp / wimp / wfee / waint -- the world's exports, imports (base prices), the treasuries'
+      heads (gold); wexp / wimp / wfee / waint -- the world's exports, imports (base prices), the treasuries'
       market fees + tolls + piracy, additional income - expenses; kr / kp -- the world trade pool's ratios;
   EFV (stage 2, night 6.10; weekly, the WHOLE world): the metal accounts -- cb / bank / pop -- against the start's
       stock + bought - sold (cumulative), rest = the difference; gold and silver apart, reserve units;
@@ -24,7 +24,7 @@ Printed per month:
   world   sum(ext_net) / sum|ext_net| -- the share of the flows with no counterpart (0 = every payment has a payer);
           sum(hume) -- metal sent minus metal received through the clearing (0 = metal conserved), sum(trade);
   metal   world gold, silver (in gold), fx reserves; the change against last month and against mining; when it jumps
-          without mining, the countries that made the jump (В2.4: E&F's "metal from nowhere");
+          without mining, the countries that made the jump (E&F's "metal from nowhere");
   clear   the clearing window: inflows, outflows, the share paid, what lies in the pot.
 Flags (>> at the line's start) when the share without a counterpart is over --tol (default 0.05) or the world metal moves
 by more than --metal-tol (default 0.01) of itself beyond the month's mining.
@@ -146,9 +146,9 @@ def metal_table(efv, mtol):
 
 
 def world_table(efg, tol):
-    """В1.6: the EFG lines -- the whole world's flows with abroad, in gold, summed by month."""
+    """the EFG lines -- the whole world's flows with abroad, in gold, summed by month."""
     if not efg:
-        print("\nno EFG lines (the world line, В1.6) -- a run before 5.10")
+        print("\nno EFG lines (the world line) -- a run before 5.10")
         return [], 0
     print(f"\nWORLD (EFG, gold): {'month':8} {'wk':>3} {'in':>12} {'out':>12} {'in-out':>12} {'share':>7} {'nocl':>11} "
           f"{'subj in':>11} {'subj out':>11} {'hume':>10} {'|hume|':>10} {'n':>4} {'n0':>4}")

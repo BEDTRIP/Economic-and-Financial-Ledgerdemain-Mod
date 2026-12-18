@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Д2.4 (5.10.2026) -- the banks' seed: scripted_effects/ld_bank_seed.txt of the fork «E&F: Ledgerdemain» (via ld_gen:
+the banks' seed: scripted_effects/ld_bank_seed.txt of the fork «E&F: Ledgerdemain» (via ld_gen:
 written by entry keys).
 
 Banks (building_zz_ef_bank) make the bank settlements (the former E&F currency good) that used to come from the
@@ -8,7 +8,7 @@ central bank from day one. The user (5.10): enough banks to cover the initial de
 trade centres, not only the capital; owned by the population and by companies.
 
 How (once per market, by its owner, in the owner's first monthly pulse):
-  * levels wanted L = (the market's buy orders of liquidity_currency x 1.2 - its sell orders) / 500 (Д2.8, 5.10: the
+  * levels wanted L = (the market's buy orders of liquidity_currency x 1.2 - its sell orders) / 500 (5.10: the
     counting house's 500 a level -- a new bank starts with the money changer, 300, and the AI moves it to a counting
     house where there is paper; until 5.10 the divisor was 300 and the seed overshot; the sell orders are what trade
     centres already make -- they produce settlements too);

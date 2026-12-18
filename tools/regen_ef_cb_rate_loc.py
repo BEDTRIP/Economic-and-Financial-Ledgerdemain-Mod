@@ -38,7 +38,7 @@ NEU = f"[{SV}('zz_ef_cb_rule_neutral_pp')|1]"
 PIN = f"[{SV}('zz_ef_cb_rule_inflation_pp')|+1]"
 PRI = f"[{SV}('zz_ef_cb_rule_risk_pp')|+1]"
 PCO = f"[{SV}('zz_ef_cb_rule_cover_pp')|+1]"
-# EF.43 + В4.3 (5.10): the currency (parity changes, suspended redemption) and debt / deficit parts of the premium
+# EF.43 (5.10): the currency (parity changes, suspended redemption) and debt / deficit parts of the premium
 PFX = f"[{SV}('zz_ef_risk_fx_pp')|+1]"
 PDB = f"[{SV}('zz_ef_risk_debt_pp')|+1]"
 PMO = f"[{SV}('zz_ef_cb_rule_money_pp')|+1]"

@@ -1,4 +1,4 @@
-"""Reads the market probe of a sandbox run (форк, R4б, В.R4б.28).
+"""Reads the market probe of a sandbox run (форк, R4б).
 
 Usage:  py tools/ld_probe_mkt.py <run>/eflog.txt
 

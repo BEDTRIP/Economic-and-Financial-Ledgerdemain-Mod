@@ -1,4 +1,4 @@
-"""Expected weekly demand of the population for one need, from the pops of a save (Д2.2, этап 2).
+"""Expected weekly demand of the population for one need, from the pops of a save (этап 2).
 
 Usage:  py tools/scan_pop_need.py <save> [--need popneed_currency] [--packages FILE] [--per 10000]
 

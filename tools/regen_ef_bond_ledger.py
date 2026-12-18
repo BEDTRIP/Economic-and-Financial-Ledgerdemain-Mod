@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-В5.5 (decided by the user 5.10; with EF.37, Ф.10): a bond is a part of the engine's government debt.
+a bond is a part of the engine's government debt.
 
 The engine's debt (principal) is the treasury's loan from its own economy: the interest goes to the pops whose
 privately owned cash reserves back the loans (vanilla concept_budget_interest_desc; the nationally owned part lowers
@@ -22,7 +22,7 @@ record of WHO HOLDS A PART of the seller's principal:
 Weekly, in the money model's step: the holder walks its 10 slots; the seller's side is summed in var:zz_ef_bl_acc_*
 and rolled into var:zz_ef_f_bl_* at its own step (at most a week late). The bond tables (Е.6) -- later.
 
-Private banks' bonds (В1.6, the user 5.10 evening: "as В5.5"): E&F's ai_privat_bank_bond_N / _renforcement (25 slots on
+Private banks' bonds: E&F's ai_privat_bank_bond_N / _renforcement (25 slots on
 the buyer country, var:ai_privat_bank_bond_value_N, the seller in its list ai_privat_bank_seller_country_general_N) took
 the price out of the buyer's pool and gave the seller nothing -- run s1e: one-off flows without a counterpart of
 6-16M a month (Britain 1837.1, 1838.1; Qing 1837.8). The ledger watches each slot weekly: a rise of E&F's value is a
@@ -67,7 +67,7 @@ def ledger():
     slots = ""
     calls = ""
     pslots = ""
-    return HEAD + f"""# В5.5, R8б.2: bonds as parts of the seller's engine debt, held in the register of claims -- see the
+    return HEAD + f"""# R8б.2: bonds as parts of the seller's engine debt, held in the register of claims -- see the
 # generator's docstring. Values: script_values/ld_bond_ledger_values.txt (generated with this file).
 
 # Country scope, weekly (zz_ef_money_model_step): the seller's side first (roll last week's sums, the ratio of the
@@ -294,7 +294,7 @@ def values():
                  for k in ("sold", "int_out", "redeem", "woff", "buy", "refund", "int_in", "back", "lost", "int_short"))
     vf += "".join(f"zz_ef_v_f_pb_{k} = {{\n\tvalue = 0\n\tif = {{ limit = {{ has_variable = zz_ef_f_pb_{k} }} value = var:zz_ef_f_pb_{k} }}\n}}\n"
                   for k in ("buy", "refund", "back", "int_in"))
-    return HEAD + f"""# В5.5, R8б.2: values of the bond ledger (scripted_effects/ld_bond_ledger.txt) -- see the generator's docstring.
+    return HEAD + f"""# R8б.2: values of the bond ledger (scripted_effects/ld_bond_ledger.txt) -- see the generator's docstring.
 
 # the engine's debt
 zz_ef_bl_principal = {{

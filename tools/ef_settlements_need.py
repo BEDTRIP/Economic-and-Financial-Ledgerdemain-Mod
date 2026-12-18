@@ -1,6 +1,6 @@
-"""Д2.2 (5.10.2026, decided by the user) -- the population's need for bank settlements (popneed_currency).
+"""the population's need for bank settlements (popneed_currency).
 
-The need is E&F's (its buy packages, ~8% of a middle pop's basket); since Д2.1 it buys bank settlements
+The need is E&F's (its buy packages, ~8% of a middle pop's basket); it buys bank settlements
 (liquidity_currency), and run r1005_201105 showed ~90% of the demand coming from the population -- ~8% of GDP for
 Britain against the 5% decided for everything. The user split the 5%: population ~2%, businesses ~3%
 (production_methods/zz_ef_market_liquidity_input.txt). So every popneed_currency of E&F's packages is scaled by
