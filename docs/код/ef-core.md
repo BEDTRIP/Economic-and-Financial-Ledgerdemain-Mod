@@ -27,6 +27,7 @@ paths: ["common/buildings/ef_01_industry.txt", "common/buildings/ef_03_mines.txt
 - `common/buildings/ef_03_mines.txt:53` — новое `building_silver_mine` (группа `bg_silver_mining`, доступно только при
   `silver_mine_max_level`, 4 PMG); стартовый рудник мексиканской компании (`establish_bank_and_ef_compagnie`,
   `01_financial_scripted_effects.txt`) — в случайном штате Мексики с этим модификатором.
+  Камчатка вместе с Чукоткой получает 6 уровней рудника российской компании при лимите 10.
 - Частная стройка — PSC `common/buildings/zz_PSC_construction.txt` (`building_construction_sector`); здания E&F
   `building_ef_private_construction` в форке нет.
 - [[Центральный банк]] E&F `building_bank` — в архиве (`_archive/ef_central_bank_building/`, [[ADR-0251 — Здание ЦБ E&F building_bank — в архив|ADR-0251]]): ЦБ — модификатор
