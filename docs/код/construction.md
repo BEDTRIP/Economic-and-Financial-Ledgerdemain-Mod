@@ -3,17 +3,26 @@ type: code
 description: "Стройка (PSC + E&F private construction + лимит секторов): Стройка — PSC внутри форка: частный сектор и казна платят за строительные товары, частная стройка — кредит банков из пула, рычаг — ставка."
 project: vic3
 tags: [форк, код]
+uses: ["[[vanilla/Механики/Стройка]]", "[[psc/Механики/Стройка (PSC)]]", "[[vanilla/Термины/Частное строительство]]"]
+replaces: ["[[vanilla/Потоки/Казна оплачивает стройку]]", "[[vanilla/Потоки/Сектора покупают стройматериалы]]"]
 paths: ["common/buildings/zz_PSC_construction.txt", "common/building_groups/zz_PSC_building_groups.txt", "common/production_methods/zz_PSC_construction.txt", "common/production_method_groups/PSC_construction.txt", "common/goods/PSC_goods.txt", "common/defines/PSC_defines.txt", "common/history/global/PSC_global.txt", "common/history/buildings/PSC_buildings.txt", "common/modifier_type_definitions/PSC_building_modifier_types.txt", "common/static_modifiers/PSC_modifiers.txt", "common/alert_types/PSC_alert_types.txt", "common/on_actions/PSC_on_actions.txt", "common/scripted_effects/PSC_scripted_effects.txt", "common/scripted_effects/PSC_delay_event_switch.txt", "common/script_values/PSC_construction_values.txt", "common/scripted_guis/PSC_construction_sguis.txt", "gui/PSC_construction_panel.gui", "gui/shared/PSC_construction_spending_options.gui", "gui/PSC_construction_expense_widget.gui", "gui/PSC_states_panel_buildings.gui", "gui/PSC_goods_texticons.gui", "common/game_concepts/PSC_game_concepts.txt", "gui/scripted_widgets/PSC_scripted_widgets.txt", "common/scripted_effects/ld_psc_market_fill.txt", "common/script_values/ld_psc_market_fill_values.txt", "common/script_values/ld_psc_private_allocation.txt", "common/script_values/ld_pb_overbuild_values.txt", "common/script_values/ld_pb_remap_pcs_values.txt", "common/on_actions/ld_pb_overbuild_counter.txt", "common/on_actions/ld_pb_ai_sector_downsize.txt", "common/scripted_effects/ld_pb_ai_sector_downsize_effects.txt", "common/static_modifiers/ld_pb_overbuild_modifiers.txt", "common/messages/ld_pb_overbuild_messages.txt", "common/scripted_buttons/ld_pb_css_private_ban_buttons.txt", "common/scripted_guis/ld_pb_fso_sguis.txt", "gui/scripted_widgets/ld_pb_fso_widgets.gui", "gui/ld_national_capacity_chart.gui", "common/static_modifiers/ld_rate_private_construction.txt", "common/pop_needs/ld_household_construction.txt", "common/buy_packages/00_ef_buy_packages.txt", "common/production_methods/ld_household_construction_pms.txt", "common/building_groups/00_ef_building_groups.txt", "common/buildings/ef_11_private_infrastructure.txt", "common/script_values/00_financial_scripted_value.txt", "common/scripted_effects/09_introduction_building_lvl.txt", "common/history/buildings/00_ef_building.txt", "common/defines/zz_ef_reinvestment_defines.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "common/scripted_effects/ld_psc_log.txt", "common/script_values/PSC_set_values.txt", "common/script_values/PSC_event_values.txt", "common/scripted_effects/PSC_production_method_building_switch.txt", "common/script_values/ld_pb_ai_construction_values.txt"]
 ---
 # Стройка (PSC + E&F private construction + лимит секторов)
-**Смысл.** Стройка — PSC внутри форка: частный сектор и казна платят за строительные товары, частная стройка — кредит
-банков из пула, рычаг — ставка. **Понятия:** Стройка, Пул, [[Ставка ЦБ]],
-[[Рычаги на движок]]. **Решения:** [[ADR-0054 — Частная стройка — только на деньги населения и банков|ADR-0054]], [[ADR-0047 — Выкуп сектора PSC — проводка казна → пул|ADR-0047]], [[ADR-0001 — Где нет секторов — натуральные хозяйства производят немного|ADR-0001]], [[ADR-0002 — Сколько дают натуральные хозяйства — столько, сколько покупают|ADR-0002]], [[ADR-0244 — Аудит PSC и закупка регулятора по рынку — в R9|ADR-0244]] (аудит PSC; правила — [[ADR-0162 — Цикл PSC|ADR-0162]])
+
+Исходная механика — [[vanilla/Механики/Стройка|стройка в игре]]. Схему закупок и оплаты задаёт
+[[psc/Механики/Стройка (PSC)#Потоки — что меняется против ваниль|встроенный PSC]].
+Форк меняет два расчёта независимо друг от друга.
+
+- [[Частное строительство в форке|Частная доля]] — в `private_construction_increase` цель зависит от свободных денег
+  пула, [[Ставка ЦБ|ставки ЦБ]] и кредитного лимита банков. В логе `EFZ` кредитный множитель виден в `cf`.
+- [[Строительство в форке|Заказ регулятора]] — `zz_ef_psc_fill_update` пересчитывает коэффициент по каждому стройтовару.
+  В штате `zz_ef_psc_fill_v` выбирает коэффициент товара действующего метода. Он ограничивает пропускную способность
+  регулятора и число очков при нехватке товара ([[ADR-0243 — Регулятор стройки — не больше предложения рынка|ADR-0243]]).
+
+**Решения.** [[ADR-0054 — Частная стройка — только на деньги населения и банков|ADR-0054]], [[ADR-0047 — Выкуп сектора PSC — проводка казна → пул|ADR-0047]], [[ADR-0001 — Где нет секторов — натуральные хозяйства производят немного|ADR-0001]], [[ADR-0002 — Сколько дают натуральные хозяйства — столько, сколько покупают|ADR-0002]], [[ADR-0244 — Аудит PSC и закупка регулятора по рынку — в R9|ADR-0244]] (аудит PSC; правила — [[ADR-0162 — Цикл PSC|ADR-0162]])
 (`docs/решения/`); отменённые [[ADR-0159 — Регулятор стройки покупает все четыре стройматериала|ADR-0159]], [[ADR-0161 — В регуляторе стройки работают рабочие|ADR-0161]] — [[2026-10-14 этап R9]], «Перенесено».
 
-Частный сектор строит через здание `building_construction_sector` (PSC), казна платит остаток через регулятор очков
-`building_construction_regulator`; делёж долей (частные/государственные очки стройки) пересчитывается раз в неделю.
-Кол-во секторов ограничено уровнями городских центров и ключевой ставкой; сверх лимита копится «перестройка»
+Число секторов ограничено уровнями городских центров и ключевой ставкой; сверх лимита копится «перестройка»
 (`speculative_share_2`, штраф к пропускной способности), ИИ сносит лишнее. Домохозяйства и ЖКХ покупают стройтовары.
 Настоящее здание стройки — `building_construction_sector` (PSC); E&F-овского `building_ef_private_construction` в форке
 нет, его имя остаётся только в названиях скрипт-значений `building_ef_private_construction_lvl*`.
