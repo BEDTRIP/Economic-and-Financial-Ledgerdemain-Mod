@@ -16,7 +16,7 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 (`var:zz_ef_bank_capital`, `money-model.md`) + «прочее». Окна и файлы — `interface.md`.
 
 <!-- vitrine -->
-Сгенерировано `tools/ld_vitrine.py --write`. Имён 283: переменных 31, значений-витрины 91, вычисляемых при перерисовке 161; файлов 17.
+Сгенерировано `tools/ld_vitrine.py --write`. Имён 284: переменных 32, значений-витрины 91, вычисляемых при перерисовке 161; файлов 18.
 
 | имя | класс | где читается |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ paths: ["localization/english/replace/ld_money_supply_replace_l_english.yml", "l
 | `zz_ef_bk_cap` | var | `gui/ld_cb_rate_panel.gui` |
 | `zz_ef_bk_co` | var | `gui/ld_cb_rate_panel.gui` |
 | `zz_ef_bk_deposits_v` | calc | `gui/ld_cb_rate_panel.gui` |
+| `zz_ef_bk_ev_total` | var | `localization/english/ld_bank_crash_l_english.yml` |
 | `zz_ef_bk_inc_v` | vit | `gui/ld_cb_rate_panel.gui` |
 | `zz_ef_bk_kind` | var | `gui/ld_cb_rate_panel.gui` |
 | `zz_ef_bk_loans_v` | calc | `gui/ld_cb_rate_panel.gui` |

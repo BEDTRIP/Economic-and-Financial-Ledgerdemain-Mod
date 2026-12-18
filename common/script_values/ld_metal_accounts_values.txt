@@ -640,6 +640,8 @@ zz_ef_cb_buyback_premium = 1.02
 # target nothing is forced: they buy through their need on the market.
 zz_ef_popm_share_base = 0.1
 zz_ef_popm_share_distrust_k = 0.5
+zz_ef_popm_share_panic_add = 0.15
+zz_ef_popm_share_fragile_add = 0.05
 zz_ef_popm_share_min = 0.02
 zz_ef_popm_share_max = 0.6
 zz_ef_popm_dishoard_speed = 0.01
@@ -648,6 +650,22 @@ zz_ef_popm_share_v = {
 	subtract = zz_ef_trust_v
 	multiply = zz_ef_popm_share_distrust_k
 	add = zz_ef_popm_share_base
+	if = {
+		limit = { has_variable = zz_ef_panic }
+		add = zz_ef_popm_share_panic_add
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_fiat_standard
+				AND = {
+					zz_ef_cb_metal_standard = yes
+					zz_ef_cb_cover < zz_ef_value_floor_cover
+				}
+			}
+		}
+		add = zz_ef_popm_share_fragile_add
+	}
 	min = zz_ef_popm_share_min
 	max = zz_ef_popm_share_max
 }

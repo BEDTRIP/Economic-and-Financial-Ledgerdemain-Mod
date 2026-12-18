@@ -95,7 +95,11 @@ zz_ef_fund_mark = {
 		set_variable = { name = zz_ef_old_nav value = var:zz_ef_nav }
 		set_variable = { name = zz_ef_nav value = { value = var:zz_ef_equity min = 0 divide = { value = var:zz_ef_bank_units add = var:zz_ef_pop_units min = 0.001 } } }
 		set_variable = { name = zz_ef_pop_loss value = { value = var:zz_ef_old_nav subtract = var:zz_ef_nav min = 0 multiply = var:zz_ef_pop_units } }
-		scope:zz_ef_fh = { change_variable = { name = zz_ef_fund_loss_pp add = scope:zz_ef_ff.var:zz_ef_pop_loss } }
+		scope:zz_ef_fh = {
+			change_variable = { name = zz_ef_fund_loss_pp add = scope:zz_ef_ff.var:zz_ef_pop_loss }
+			if = { limit = { NOT = { has_variable = zz_ef_hl_fund_acc } } set_variable = { name = zz_ef_hl_fund_acc value = 0 } }
+			change_variable = { name = zz_ef_hl_fund_acc add = scope:zz_ef_ff.var:zz_ef_pop_loss }
+		}
 		set_variable = { name = zz_ef_new_mark value = { value = var:zz_ef_nav multiply = var:zz_ef_bank_units } }
 		if = {
 			limit = { var:zz_ef_equity <= 0 }

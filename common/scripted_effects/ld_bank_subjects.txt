@@ -908,23 +908,32 @@ zz_ef_bk_box_fail = {
 	set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
 	if = { limit = { has_variable = zz_ef_bk_cap } change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_hole } }
 	var:zz_ef_bk_cty = {
-		if = {
-			limit = { prev.var:zz_ef_bk_rescue > 0 }
-			zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = prev.var:zz_ef_bk_rescue }
-		}
 		set_variable = { name = zz_ef_bk_fxd value = prev.var:zz_ef_bk_xd }
 		set_variable = { name = zz_ef_bk_fxf value = prev.var:zz_ef_bk_xf }
+		set_variable = { name = zz_ef_bk_fres value = prev.var:zz_ef_bk_rescue }
 		set_variable = { name = zz_ef_bk_fhole value = prev.var:zz_ef_bk_hole }
 		set_variable = { name = zz_ef_bk_fdep value = 0 }
 		if = { limit = { prev = { has_variable = zz_ef_bk_dep } } set_variable = { name = zz_ef_bk_fdep value = prev.var:zz_ef_bk_dep } }
 		if = {
-			limit = { has_variable = zz_ef_pop_deposits }
-			zz_ef_post = { FROM = zz_ef_pop_deposits TO = zz_ef_bank_capital V = var:zz_ef_bk_fxd }
-			if = { limit = { has_variable = zz_ef_pop_savings } change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_bk_fxd } }
-		}
-		if = {
 			limit = { has_variable = zz_ef_fd_dep }
 			zz_ef_post = { FROM = zz_ef_fd_dep TO = zz_ef_bank_capital V = var:zz_ef_bk_fxf }
+		}
+		# Depositor losses and uncovered remainder go to the country's bank-crash choice event (ld_bank_crash.1, FORK-38):
+		# no automatic treasury bailout.
+		if = { limit = { NOT = { has_variable = zz_ef_bk_pend_xd } } set_variable = { name = zz_ef_bk_pend_xd value = 0 } }
+		if = { limit = { NOT = { has_variable = zz_ef_bk_pend_res } } set_variable = { name = zz_ef_bk_pend_res value = 0 } }
+		change_variable = { name = zz_ef_bk_pend_xd add = var:zz_ef_bk_fxd }
+		change_variable = { name = zz_ef_bk_pend_res add = var:zz_ef_bk_fres }
+		if = {
+			limit = {
+				NOT = { has_variable = zz_ef_bk_ev_open }
+				OR = {
+					var:zz_ef_bk_pend_xd > 0
+					var:zz_ef_bk_pend_res > 0
+				}
+			}
+			set_variable = zz_ef_bk_ev_open
+			trigger_event = { id = ld_bank_crash.1 days = 0 }
 		}
 	}
 	if = {

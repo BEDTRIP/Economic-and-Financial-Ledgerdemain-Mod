@@ -1,11 +1,12 @@
-﻿# The holders' losses (R7.6; ADR-0239; понятия «Группа населения», «Биржа», «Требование»): the pops' claims on the
-# exchange (foreign money, bonds, shares, the fund's shares -- the maps zz_ef_rq_pp_<K>) re-valued monthly at this month's
-# prices against last month's; a fall over zz_ef_hl_min of the portfolio costs the rich pops (wealth from
-# zz_ef_hl_rich_wealth -- those whose needs hold the financial products) zz_ef_hl_levels_k levels of wealth per 100 % lost
-# (add_pop_wealth, whole levels, at most zz_ef_hl_levels_max a month), if the portfolio is at least zz_ef_hl_min_port of
-# the pops' savings (a few coins abroad do not move anyone's wealth). A rise is not paid back: the gains stay in the holders' deposits when they sell.
-# The price of a unit -- zz_ef_xk_gold_<K>_v of the debtor (a country, a company), in gold; last month's -- var:zz_ef_hl_px_<K>
-# on the debtor (taken after the losses).
+﻿# The holders' losses (ADR-0239, ADR-0342; понятия «Благосостояние в форке», «Доверие к деньгам»):
+# Stratified transfer of financial shocks into add_pop_wealth (update_loyalties = yes, no duplicate add_radicals).
+# Peasants stay outside banks, funds and domestic debt; only high inflation / sharp devaluation reaches all 3 strata.
+# Channels:
+#   1. Exchange claims revaluation (zz_ef_rq_pp_m/b/s/f) -> upper (100 %), middle (50 %, excl. peasants).
+#   2. Fund NAV drop / failure (var:zz_ef_hl_fund_acc from ld_fund_books.txt) -> upper (100 %), middle (50 %, excl. peasants).
+#   3. Domestic treasury default (var:zz_ef_hl_def_acc from ld_ledger.txt) -> upper (100 %), middle (75 %, excl. peasants).
+#   4. High inflation (>8 %/yr) / sharp devaluation (>5 %/mo) -> lower (100 %), middle (100 %), upper (50 %) via buffer.
+#   5. Bank failure depositor losses (zz_ef_hl_apply_bank_loss, called from ld_bank_crash.1 Option B) -> middle (100 %), upper (75 %, excl. peasants).
 
 # any scope, monthly (zz_ef_world_month_ef), after the exchanges' month
 zz_ef_hl_world_month = {
@@ -24,16 +25,19 @@ zz_ef_hl_world_month = {
 	}
 }
 
-# COUNTRY scope -- the pops' holder
+# COUNTRY scope -- the pops' holder (monthly)
 zz_ef_hl_country = {
 	set_variable = { name = zz_ef_hl_v0 value = 0 }
 	set_variable = { name = zz_ef_hl_v1 value = 0 }
+	set_variable = { name = zz_ef_hl_raw_u value = 0 }
+	set_variable = { name = zz_ef_hl_raw_m value = 0 }
+	set_variable = { name = zz_ef_hl_raw_l value = 0 }
 	save_temporary_scope_as = zz_ef_hl_h
+	# 1. Exchange claims revaluation
 	zz_ef_hl_map = { MAP = zz_ef_rq_pp_m K = m }
 	zz_ef_hl_map = { MAP = zz_ef_rq_pp_b K = b }
 	zz_ef_hl_map = { MAP = zz_ef_rq_pp_s K = s }
 	zz_ef_hl_map = { MAP = zz_ef_rq_pp_f K = f }
-	set_variable = { name = zz_ef_hl_levels value = 0 }
 	if = {
 		limit = {
 			var:zz_ef_hl_v0 > 0
@@ -43,24 +47,244 @@ zz_ef_hl_country = {
 		set_variable = { name = zz_ef_hl_frac value = { value = var:zz_ef_hl_v0 subtract = var:zz_ef_hl_v1 divide = var:zz_ef_hl_v0 } }
 		if = {
 			limit = { var:zz_ef_hl_frac > zz_ef_hl_min }
-			set_variable = { name = zz_ef_hl_levels value = { value = var:zz_ef_hl_frac multiply = zz_ef_hl_levels_k floor = yes max = zz_ef_hl_levels_max } }
+			set_variable = { name = zz_ef_hl_t value = { value = var:zz_ef_hl_frac multiply = zz_ef_hl_levels_k } }
+			change_variable = { name = zz_ef_hl_raw_u add = var:zz_ef_hl_t }
+			change_variable = { name = zz_ef_hl_raw_m add = { value = var:zz_ef_hl_t multiply = zz_ef_hl_mid_claim_w } }
+			remove_variable = zz_ef_hl_t
 		}
 		remove_variable = zz_ef_hl_frac
 	}
+	# 2. Investment fund NAV drop / failure (FORK-46 handoff)
 	if = {
-		limit = { var:zz_ef_hl_levels >= 1 }
-		every_scope_pop = {
-			limit = { wealth >= zz_ef_hl_rich_wealth }
-			add_pop_wealth = {
-				wealth_distribution = { value = scope:zz_ef_hl_h.var:zz_ef_hl_levels multiply = -1 }
-				update_loyalties = yes
+		limit = {
+			has_variable = zz_ef_hl_fund_acc
+			var:zz_ef_hl_fund_acc > 0
+			zz_ef_pop_savings > 0
+		}
+		set_variable = { name = zz_ef_hl_frac value = { value = var:zz_ef_hl_fund_acc divide = zz_ef_pop_savings } }
+		if = {
+			limit = { var:zz_ef_hl_frac > zz_ef_hl_min }
+			set_variable = { name = zz_ef_hl_t value = { value = var:zz_ef_hl_frac multiply = zz_ef_hl_levels_k } }
+			change_variable = { name = zz_ef_hl_raw_u add = var:zz_ef_hl_t }
+			change_variable = { name = zz_ef_hl_raw_m add = { value = var:zz_ef_hl_t multiply = zz_ef_hl_mid_claim_w } }
+			remove_variable = zz_ef_hl_t
+		}
+		remove_variable = zz_ef_hl_frac
+	}
+	if = { limit = { has_variable = zz_ef_hl_fund_acc } set_variable = { name = zz_ef_hl_fund_acc value = 0 } }
+	# 3. Treasury domestic debt default (principal write-off in default/bankruptcy)
+	if = {
+		limit = {
+			has_variable = zz_ef_hl_def_acc
+			var:zz_ef_hl_def_acc > 0
+		}
+		set_variable = { name = zz_ef_hl_frac value = { value = var:zz_ef_hl_def_acc divide = zz_ef_hl_def_base_v } }
+		if = {
+			limit = { var:zz_ef_hl_frac > zz_ef_hl_min }
+			set_variable = { name = zz_ef_hl_t value = { value = var:zz_ef_hl_frac multiply = zz_ef_hl_def_k } }
+			change_variable = { name = zz_ef_hl_raw_u add = var:zz_ef_hl_t }
+			change_variable = { name = zz_ef_hl_raw_m add = { value = var:zz_ef_hl_t multiply = zz_ef_hl_def_mid_w } }
+			remove_variable = zz_ef_hl_t
+		}
+		remove_variable = zz_ef_hl_frac
+	}
+	if = { limit = { has_variable = zz_ef_hl_def_acc } set_variable = { name = zz_ef_hl_def_acc value = 0 } }
+	# 4. High inflation (>8 %/yr) and sharp devaluation (>5 %/mo) -> all 3 strata (cash & wages)
+	set_variable = { name = zz_ef_hl_inf_shk value = 0 }
+	if = {
+		limit = { zz_ef_inflation > zz_ef_hl_inf_thr }
+		change_variable = {
+			name = zz_ef_hl_inf_shk
+			add = {
+				value = zz_ef_inflation
+				subtract = zz_ef_hl_inf_thr
+				divide = 12
+				multiply = zz_ef_hl_inf_k
 			}
 		}
-		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|hold_loss|v0 [THIS.GetCountry.MakeScope.Var('zz_ef_hl_v0').GetValue|0]|v1 [THIS.GetCountry.MakeScope.Var('zz_ef_hl_v1').GetValue|0]|levels [THIS.GetCountry.MakeScope.Var('zz_ef_hl_levels').GetValue|0]" }
+	}
+	if = {
+		limit = {
+			has_variable = zz_ef_hl_prev_gpm
+			var:zz_ef_hl_prev_gpm > 0
+			zz_ef_clr_gold_per_money > 0
+			zz_ef_clr_gold_per_money < var:zz_ef_hl_prev_gpm
+		}
+		set_variable = {
+			name = zz_ef_hl_deval
+			value = {
+				value = var:zz_ef_hl_prev_gpm
+				subtract = zz_ef_clr_gold_per_money
+				divide = var:zz_ef_hl_prev_gpm
+			}
+		}
+		if = {
+			limit = { var:zz_ef_hl_deval > zz_ef_hl_deval_thr }
+			change_variable = {
+				name = zz_ef_hl_inf_shk
+				add = {
+					value = var:zz_ef_hl_deval
+					subtract = zz_ef_hl_deval_thr
+					multiply = zz_ef_hl_deval_k
+				}
+			}
+		}
+		remove_variable = zz_ef_hl_deval
+	}
+	if = {
+		limit = { zz_ef_clr_gold_per_money > 0 }
+		set_variable = { name = zz_ef_hl_prev_gpm value = zz_ef_clr_gold_per_money }
+	}
+	if = { limit = { NOT = { has_variable = zz_ef_hl_inf_buf } } set_variable = { name = zz_ef_hl_inf_buf value = 0 } }
+	if = {
+		limit = { var:zz_ef_hl_inf_shk > 0 }
+		change_variable = { name = zz_ef_hl_inf_buf add = var:zz_ef_hl_inf_shk }
+	}
+	else = {
+		change_variable = { name = zz_ef_hl_inf_buf multiply = zz_ef_hl_inf_decay }
+	}
+	if = {
+		limit = { var:zz_ef_hl_inf_buf >= 1 }
+		set_variable = { name = zz_ef_hl_inf_lvl value = { value = var:zz_ef_hl_inf_buf floor = yes max = zz_ef_hl_levels_max } }
+		change_variable = { name = zz_ef_hl_inf_buf subtract = var:zz_ef_hl_inf_lvl }
+		change_variable = { name = zz_ef_hl_raw_l add = var:zz_ef_hl_inf_lvl }
+		change_variable = { name = zz_ef_hl_raw_m add = var:zz_ef_hl_inf_lvl }
+		change_variable = { name = zz_ef_hl_raw_u add = { value = var:zz_ef_hl_inf_lvl multiply = zz_ef_hl_inf_upper_w } }
+		remove_variable = zz_ef_hl_inf_lvl
+	}
+	remove_variable = zz_ef_hl_inf_shk
+	# Convert raw stratum shocks into whole wealth levels (capped at zz_ef_hl_levels_max)
+	set_variable = { name = zz_ef_hl_u value = { value = var:zz_ef_hl_raw_u floor = yes max = zz_ef_hl_levels_max } }
+	set_variable = { name = zz_ef_hl_m value = { value = var:zz_ef_hl_raw_m floor = yes max = zz_ef_hl_levels_max } }
+	set_variable = { name = zz_ef_hl_l value = { value = var:zz_ef_hl_raw_l floor = yes max = zz_ef_hl_levels_max } }
+	if = {
+		limit = {
+			OR = {
+				var:zz_ef_hl_u >= 1
+				var:zz_ef_hl_m >= 1
+				var:zz_ef_hl_l >= 1
+			}
+		}
+		every_scope_pop = {
+			if = {
+				limit = {
+					strata = upper
+					NOT = { is_pop_type = peasants }
+					scope:zz_ef_hl_h.var:zz_ef_hl_u >= 1
+				}
+				add_pop_wealth = {
+					wealth_distribution = { value = scope:zz_ef_hl_h.var:zz_ef_hl_u multiply = -1 }
+					update_loyalties = yes
+				}
+			}
+			else_if = {
+				limit = {
+					strata = middle
+					NOT = { is_pop_type = peasants }
+					scope:zz_ef_hl_h.var:zz_ef_hl_m >= 1
+				}
+				add_pop_wealth = {
+					wealth_distribution = { value = scope:zz_ef_hl_h.var:zz_ef_hl_m multiply = -1 }
+					update_loyalties = yes
+				}
+			}
+			else_if = {
+				limit = {
+					strata = lower
+					scope:zz_ef_hl_h.var:zz_ef_hl_l >= 1
+				}
+				add_pop_wealth = {
+					wealth_distribution = { value = scope:zz_ef_hl_h.var:zz_ef_hl_l multiply = -1 }
+					update_loyalties = yes
+				}
+			}
+		}
+		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|hold_loss|v0 [THIS.GetCountry.MakeScope.Var('zz_ef_hl_v0').GetValue|0]|v1 [THIS.GetCountry.MakeScope.Var('zz_ef_hl_v1').GetValue|0]|u [THIS.GetCountry.MakeScope.Var('zz_ef_hl_u').GetValue|0]|m [THIS.GetCountry.MakeScope.Var('zz_ef_hl_m').GetValue|0]|l [THIS.GetCountry.MakeScope.Var('zz_ef_hl_l').GetValue|0]" }
 	}
 	remove_variable = zz_ef_hl_v0
 	remove_variable = zz_ef_hl_v1
-	remove_variable = zz_ef_hl_levels
+	remove_variable = zz_ef_hl_raw_u
+	remove_variable = zz_ef_hl_raw_m
+	remove_variable = zz_ef_hl_raw_l
+	remove_variable = zz_ef_hl_u
+	remove_variable = zz_ef_hl_m
+	remove_variable = zz_ef_hl_l
+}
+
+# COUNTRY scope, called from ld_bank_crash.1 Option B ("Let the bank fail"):
+# Applies uncovered depositor loss (var:zz_ef_bk_ev_loss) relative to pre-loss savings to middle and upper strata
+# (peasants excluded). Refreshes var:zz_ef_trust immediately so a bank run can self-reinforce.
+zz_ef_hl_apply_bank_loss = {
+	if = {
+		limit = {
+			has_variable = zz_ef_bk_ev_loss
+			var:zz_ef_bk_ev_loss > 0
+		}
+		save_temporary_scope_as = zz_ef_hl_h
+		set_variable = {
+			name = zz_ef_hl_bbase
+			value = {
+				value = zz_ef_pop_savings
+				add = var:zz_ef_bk_ev_loss
+				min = 1
+			}
+		}
+		set_variable = { name = zz_ef_hl_frac value = { value = var:zz_ef_bk_ev_loss divide = var:zz_ef_hl_bbase } }
+		set_variable = { name = zz_ef_hl_bm value = 0 }
+		set_variable = { name = zz_ef_hl_bu value = 0 }
+		if = {
+			limit = { var:zz_ef_hl_frac > zz_ef_hl_min }
+			set_variable = { name = zz_ef_hl_bm value = { value = var:zz_ef_hl_frac multiply = zz_ef_hl_levels_k floor = yes min = 1 max = zz_ef_hl_levels_max } }
+			set_variable = { name = zz_ef_hl_bu value = { value = var:zz_ef_hl_frac multiply = zz_ef_hl_levels_k multiply = zz_ef_hl_bank_upper_w floor = yes max = zz_ef_hl_levels_max } }
+		}
+		if = {
+			limit = {
+				OR = {
+					var:zz_ef_hl_bm >= 1
+					var:zz_ef_hl_bu >= 1
+				}
+			}
+			every_scope_pop = {
+				if = {
+					limit = {
+						strata = middle
+						NOT = { is_pop_type = peasants }
+						scope:zz_ef_hl_h.var:zz_ef_hl_bm >= 1
+					}
+					add_pop_wealth = {
+						wealth_distribution = { value = scope:zz_ef_hl_h.var:zz_ef_hl_bm multiply = -1 }
+						update_loyalties = yes
+					}
+				}
+				else_if = {
+					limit = {
+						strata = upper
+						NOT = { is_pop_type = peasants }
+						scope:zz_ef_hl_h.var:zz_ef_hl_bu >= 1
+					}
+					add_pop_wealth = {
+						wealth_distribution = { value = scope:zz_ef_hl_h.var:zz_ef_hl_bu multiply = -1 }
+						update_loyalties = yes
+					}
+				}
+			}
+			# Refresh trust right away so deposit flight reacts on the next weekly step
+			set_variable = { name = zz_ef_trust value = zz_ef_trust_now_v }
+			if = {
+				limit = {
+					NOT = { has_variable = zz_ef_panic }
+					var:zz_ef_trust < zz_ef_panic_trust
+				}
+				set_variable = zz_ef_panic
+				trigger_event = { id = ld_panic.1 }
+			}
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_loss|loss [THIS.GetCountry.MakeScope.Var('zz_ef_bk_ev_loss').GetValue|0]|m [THIS.GetCountry.MakeScope.Var('zz_ef_hl_bm').GetValue|0]|u [THIS.GetCountry.MakeScope.Var('zz_ef_hl_bu').GetValue|0]|trust [THIS.GetCountry.MakeScope.Var('zz_ef_trust').GetValue|3]" }
+		}
+		remove_variable = zz_ef_hl_bbase
+		remove_variable = zz_ef_hl_frac
+		remove_variable = zz_ef_hl_bm
+		remove_variable = zz_ef_hl_bu
+	}
 }
 # holder scope, scope:zz_ef_hl_h: the map's holdings at last month's price (var:zz_ef_hl_v0; a debtor with none yet -- at
 # this month's) and at this month's (var:zz_ef_hl_v1), gold

@@ -1,0 +1,146 @@
+﻿namespace = ld_bank_crash
+
+# Bank bankruptcy resolution choice (FORK-38, ADR-0342): replaces automatic treasury rescue.
+# Triggered from zz_ef_bk_box_fail when a failing bank leaves uncovered depositor losses (var:zz_ef_bk_pend_xd)
+# or an uncovered residual hole (var:zz_ef_bk_pend_res).
+ld_bank_crash.1 = {
+	type = country_event
+	placement = root
+
+	title = ld_bank_crash.1.t
+	desc = ld_bank_crash.1.d
+	flavor = ld_bank_crash.1.f
+
+	duration = 3
+
+	event_image = {
+		texture = "gfx/event_pictures/00_ef_economic_event_1.dds"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	immediate = {
+		if = { limit = { NOT = { has_variable = zz_ef_bk_pend_xd } } set_variable = { name = zz_ef_bk_pend_xd value = 0 } }
+		if = { limit = { NOT = { has_variable = zz_ef_bk_pend_res } } set_variable = { name = zz_ef_bk_pend_res value = 0 } }
+		set_variable = {
+			name = zz_ef_bk_ev_total
+			value = {
+				value = var:zz_ef_bk_pend_xd
+				add = var:zz_ef_bk_pend_res
+				min = 0
+			}
+		}
+	}
+
+	# Option A: Bail out depositors from the treasury (debt rises / reserves fall, deposits preserved, working-class backlash)
+	option = {
+		name = ld_bank_crash.1.a
+		custom_tooltip = ld_bank_crash.1.a.tt
+		if = {
+			limit = { has_variable = zz_ef_bk_ev_total var:zz_ef_bk_ev_total > 0 }
+			zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = var:zz_ef_bk_ev_total }
+		}
+		add_radicals = {
+			value = small_radicals
+			strata = lower
+		}
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_bailout|cost [THIS.GetCountry.MakeScope.Var('zz_ef_bk_ev_total').GetValue|0]"
+		}
+		set_variable = { name = zz_ef_bk_pend_xd value = 0 }
+		set_variable = { name = zz_ef_bk_pend_res value = 0 }
+		if = { limit = { has_variable = zz_ef_bk_ev_total } remove_variable = zz_ef_bk_ev_total }
+		if = { limit = { has_variable = zz_ef_bk_ev_open } remove_variable = zz_ef_bk_ev_open }
+
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = {
+					in_default = no
+					gold_reserves > 0
+					scaled_debt < 0.25
+				}
+				add = 40
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						has_law = law_type:law_interventionism
+						has_law = law_type:law_command_economy
+						has_law = law_type:law_ld_cb_state
+					}
+				}
+				add = 30
+			}
+			modifier = {
+				trigger = {
+					OR = {
+						in_default = yes
+						scaled_debt >= 0.75
+						has_law = law_type:law_laissez_faire
+					}
+				}
+				factor = 0.1
+			}
+		}
+	}
+
+	# Option B: Let the bank fail (treasury pays nothing; depositors lose wealth -> SoL drop -> vanilla radicals -> trust drop)
+	option = {
+		name = ld_bank_crash.1.b
+		default_option = yes
+		custom_tooltip = ld_bank_crash.1.b.tt
+		if = {
+			limit = {
+				has_variable = zz_ef_pop_deposits
+				has_variable = zz_ef_bk_pend_xd
+				var:zz_ef_bk_pend_xd > 0
+			}
+			set_variable = {
+				name = zz_ef_bk_ev_xd
+				value = {
+					value = var:zz_ef_bk_pend_xd
+					max = { value = var:zz_ef_pop_deposits min = 0 }
+					min = 0
+				}
+			}
+			zz_ef_post = { FROM = zz_ef_pop_deposits TO = zz_ef_bank_capital V = var:zz_ef_bk_ev_xd }
+			if = {
+				limit = { has_variable = zz_ef_pop_savings }
+				change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_bk_ev_xd }
+			}
+			remove_variable = zz_ef_bk_ev_xd
+		}
+		set_variable = { name = zz_ef_bk_ev_loss value = var:zz_ef_bk_ev_total }
+		zz_ef_hl_apply_bank_loss = yes
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_burn|xd [THIS.GetCountry.MakeScope.Var('zz_ef_bk_pend_xd').GetValue|0]|res [THIS.GetCountry.MakeScope.Var('zz_ef_bk_pend_res').GetValue|0]"
+		}
+		set_variable = { name = zz_ef_bk_pend_xd value = 0 }
+		set_variable = { name = zz_ef_bk_pend_res value = 0 }
+		if = { limit = { has_variable = zz_ef_bk_ev_loss } remove_variable = zz_ef_bk_ev_loss }
+		if = { limit = { has_variable = zz_ef_bk_ev_total } remove_variable = zz_ef_bk_ev_total }
+		if = { limit = { has_variable = zz_ef_bk_ev_open } remove_variable = zz_ef_bk_ev_open }
+
+		ai_chance = {
+			base = 70
+			modifier = {
+				trigger = {
+					OR = {
+						has_law = law_type:law_laissez_faire
+						in_default = yes
+						scaled_debt >= 0.5
+					}
+				}
+				add = 50
+			}
+			modifier = {
+				trigger = { zz_ef_trust_v >= 0.7 }
+				add = 30
+			}
+		}
+	}
+}

@@ -406,20 +406,24 @@ paths: ["gui/ld_economy_panel.gui", "common/on_actions/ld_money_model_on_actions
   (вклад + пул, `zz_ef_f_popm_bank`), [[ADR-0189 — Металл населения|ADR-0189]].
 - **Доверие к деньгам** ([[ADR-0235 — Доверие к деньгам|ADR-0235]], [[Доверие к деньгам]]): `common/scripted_effects/ld_trust.txt`,
   `common/script_values/ld_trust_values.txt` — раз в месяц (`zz_ef_trust_month_step` из
-  `zz_ef_money_model_monthly_step`) `var:zz_ef_trust` = 1 − `radical_fraction` + `zz_ef_trust_loyalist_k` (½) ×
-  `loyalist_fraction`; `zz_ef_trust_v` — оно (до первого месяца — сейчас). Лог `EFW|…|all` — `trust`. Паника ([[ADR-0236 — Паника|ADR-0236]]):
-  там же — доверие ниже `zz_ef_panic_trust` (0,5) или упало за месяц больше `zz_ef_panic_drop` (0,1) → `var:zz_ef_panic`
-  и событие `ld_panic.1` (сообщение `zz_ef_panic_start`, `events/ld_panic_events.txt`,
-  `common/messages/ld_panic_messages.txt`); снятие — доверие не ниже `zz_ef_panic_trust_end` (0,6) и не падает
-  (`ld_panic.2`). В панике снятие вкладов наличными к цели — × `zz_ef_panic_mult` (3) в `zz_ef_pop_cash_move_v`. Лог —
-  `panic`.
-- **Потери держателей** ([[ADR-0239 — Потери держателей|ADR-0239]]): `common/scripted_effects/ld_holder_losses.txt`,
-  `common/script_values/ld_holder_losses_values.txt` — раз в месяц из `zz_ef_world_month_ef` после месяца бирж
-  (`zz_ef_hl_world_month`): карты населения `zz_ef_rq_pp_m/b/s/f` по цене единицы `zz_ef_xk_gold_<K>_v` должника —
-  сейчас и прошлого месяца (`var:zz_ef_hl_px_<K>` на должнике, снимок после расчёта); падение больше `zz_ef_hl_min` (2
-  %) портфеля (если он не меньше `zz_ef_hl_min_port` — 1 % сбережений населения) — группам населения с благосостоянием
-  от `zz_ef_hl_rich_wealth` (15) `add_pop_wealth` − ⌊доля × `zz_ef_hl_levels_k` (10)⌋ уровней, не больше
-  `zz_ef_hl_levels_max` (2) в месяц, `update_loyalties`. Рост не возмещается. Лог `EFJ|…|hold_loss` (v0, v1, уровни).
+  `zz_ef_money_model_monthly_step`) `var:zz_ef_trust` = 1 − `radical_fraction` (× 1,5 при фиате или остановке размена,
+  при остановке размена также −0,15) + `zz_ef_trust_loyalist_k` (½) × `loyalist_fraction` − 1,5 × (инфляция − 8 %) при
+  инфляции выше `zz_ef_trust_inf_thr` (8 %/год); `zz_ef_trust_v` — оно (до первого месяца — сейчас). Лог `EFW|…|all` —
+  `trust`. Паника ([[ADR-0236 — Паника|ADR-0236]]): там же — доверие ниже `zz_ef_panic_trust` (0,5) или упало за месяц
+  больше `zz_ef_panic_drop` (0,1) → `var:zz_ef_panic` и событие `ld_panic.1` (сообщение `zz_ef_panic_start`,
+  `events/ld_panic_events.txt`, `common/messages/ld_panic_messages.txt`); снятие — доверие не ниже
+  `zz_ef_panic_trust_end` (0,6) и не падает (`ld_panic.2`). В панике снятие вкладов наличными к цели — × `zz_ef_panic_mult`
+  (3), при фиате или остановке размена дополнительно × `zz_ef_pop_cash_stress_mult` (1,5) в `zz_ef_pop_cash_move_v`;
+  цель металла `zz_ef_popm_share_v` растёт на +15 п. п. в панике и +5 п. п. при фиате/остановке размена. Лог — `panic`.
+- **Потери держателей** ([[ADR-0239 — Потери держателей|ADR-0239]], [[ADR-0342 — костяк модели форка — субъекты, живые банки и чартер ЦБ, пирамида долга, суровый реализм|ADR-0342]]):
+  `common/scripted_effects/ld_holder_losses.txt`, `common/script_values/ld_holder_losses_values.txt` — раз в месяц из
+  `zz_ef_world_month_ef` (`zz_ef_hl_world_month`) переносит финансовые потери в `add_pop_wealth` (`update_loyalties = yes`,
+  без дублирующего `add_radicals`, не более `zz_ef_hl_levels_max` = 2 уровней в месяц на слой) по 3 слоям населения:
+  биржевые требования (`zz_ef_rq_pp_m/b/s/f`), паи фондов (`var:zz_ef_hl_fund_acc` из `ld_fund_books.txt`) и дефолт казны
+  по внутреннему долгу (`var:zz_ef_hl_def_acc` из `ld_ledger.txt`) → высший и средний слои (крестьяне исключены);
+  быстрая инфляция (>8 %/год) и резкая девальвация (>5 %/мес) через буфер `zz_ef_hl_inf_buf` → все 3 слоя (сильнее низший
+  и средний). При отказе спасать обанкротившийся банк (`ld_bank_crash.1`, вариант Б) `zz_ef_hl_apply_bank_loss` сразу бьёт
+  по среднему и высшему слоям (без крестьян) и обновляет `zz_ef_trust`. Логи `EFJ|…|hold_loss` и `EFJ|…|bank_loss`.
 - `EFT` — недельные покупки металла ЦБ/банков/населения (`zz_ef_metal_week_step`); `EFQ` — невязка металла ЦБ > 1000
   золота / 10000 серебра: металл ЦБ − снимок прошлого шага − известные движения (клиринг `zz_ef_f_clr_hume_g` / `_s`,
   кризисный выкуп `zz_ef_mt_known_g` / `_s` — `zz_ef_mt_known_add` у эмитента и продавца, пересчёт старта, арбитраж

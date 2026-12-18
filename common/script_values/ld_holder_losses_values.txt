@@ -1,11 +1,24 @@
-﻿# The holders' losses (scripted_effects/ld_holder_losses.txt; ADR-0239; принято ночью).
-# a month's fall of the pops' portfolio under this share is not felt
+﻿# The holders' losses (scripted_effects/ld_holder_losses.txt; ADR-0239, ADR-0342).
+# a month's loss under this share is not felt
 zz_ef_hl_min = 0.02
-# levels of wealth lost per 100 % of the portfolio lost (10 % -- one level)
+# levels of wealth lost per 100 % of the portfolio / deposits lost (10 % -- one level)
 zz_ef_hl_levels_k = 10
-# the pops who hold financial products: wealth from this (E&F's popneed_financial_products)
-zz_ef_hl_rich_wealth = 15
-# the portfolio counts from this share of the pops' savings; at most this many levels a month
+# domestic debt default scaling (relative to pops' savings or 25 % of GDP)
+zz_ef_hl_def_k = 8
+zz_ef_hl_def_gdp_floor = 0.25
+# stratum weights: exchange & fund claims hit upper hardest, middle half; bank failure hits middle hardest, upper 75 %;
+# domestic default hits upper full, middle 75 %; inflation/devaluation hits lower & middle full, upper half
+zz_ef_hl_mid_claim_w = 0.5
+zz_ef_hl_bank_upper_w = 0.75
+zz_ef_hl_def_mid_w = 0.75
+zz_ef_hl_inf_upper_w = 0.5
+# inflation and devaluation thresholds & scaling (all 3 strata; annual inflation above 8 %, monthly devaluation above 5 %)
+zz_ef_hl_inf_thr = 0.08
+zz_ef_hl_inf_k = 10
+zz_ef_hl_deval_thr = 0.05
+zz_ef_hl_deval_k = 8
+zz_ef_hl_inf_decay = 0.5
+# the portfolio counts from this share of the pops' savings; at most this many levels a month per stratum
 zz_ef_hl_min_port = 0.01
 zz_ef_hl_levels_max = 2
 # COUNTRY scope, in zz_ef_hl_country: the portfolio at last month's prices (var:zz_ef_hl_v0, gold) over the pops' savings
@@ -20,4 +33,13 @@ zz_ef_hl_port_share_v = {
 		divide = zz_ef_clr_gold_per_money
 		divide = zz_ef_pop_savings
 	}
+}
+# COUNTRY scope: denominator for domestic default loss share (at least 25 % of GDP so tiny savings do not over-amplify)
+zz_ef_hl_def_base_v = {
+	value = zz_ef_pop_savings
+	min = {
+		value = gdp
+		multiply = zz_ef_hl_def_gdp_floor
+	}
+	min = 1
 }

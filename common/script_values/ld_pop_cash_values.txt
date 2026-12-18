@@ -7,6 +7,9 @@ zz_ef_pop_cash_trust_ref = 0.8
 zz_ef_pop_cash_trust_k = 1
 # the target's rise when the deposit rate is under inflation (принято ночью)
 zz_ef_pop_cash_neg_real_add = 0.5
+# extra cash preference and faster deposit outflow under fiat or suspended convertibility (FORK-38)
+zz_ef_pop_cash_inf_add = 0.25
+zz_ef_pop_cash_stress_mult = 1.5
 # the share of the gap moved a week (ADR-0233)
 zz_ef_pop_cash_move_share = 0.1
 
@@ -44,17 +47,44 @@ zz_ef_pop_cash_want_v = {
 		limit = { zz_ef_deposit_rate < zz_ef_inflation }
 		multiply = { value = 1 add = zz_ef_pop_cash_neg_real_add }
 	}
+	if = {
+		limit = {
+			zz_ef_inflation > zz_ef_trust_inf_thr
+			OR = {
+				has_law = law_type:law_fiat_standard
+				AND = {
+					zz_ef_cb_metal_standard = yes
+					zz_ef_cb_cover < zz_ef_value_floor_cover
+				}
+			}
+		}
+		multiply = { value = 1 add = zz_ef_pop_cash_inf_add }
+	}
 	multiply = { value = 1 subtract = zz_ef_marg_v }
 	add = { value = zz_ef_pop_cash_sav_v multiply = zz_ef_marg_v }
 }
 # the step's move into banknotes (+) or into deposits (-): the share of the gap a week x the weeks of the step; in a panic
-# (ADR-0236, ld_trust.txt) the deposits go out zz_ef_panic_mult times faster
+# (ADR-0236, ld_trust.txt) the deposits go out zz_ef_panic_mult times faster, and under fiat/suspended convertibility
+# outflow accelerates by zz_ef_pop_cash_stress_mult
 zz_ef_pop_cash_move_v = {
 	value = zz_ef_pop_cash_target_v
 	subtract = zz_ef_pop_cash
 	multiply = {
 		value = zz_ef_pop_cash_move_share
 		multiply = zz_ef_step_weeks_v
+		if = {
+			limit = {
+				zz_ef_pop_cash_target_v > zz_ef_pop_cash
+				OR = {
+					has_law = law_type:law_fiat_standard
+					AND = {
+						zz_ef_cb_metal_standard = yes
+						zz_ef_cb_cover < zz_ef_value_floor_cover
+					}
+				}
+			}
+			multiply = zz_ef_pop_cash_stress_mult
+		}
 		if = {
 			limit = {
 				has_variable = zz_ef_panic

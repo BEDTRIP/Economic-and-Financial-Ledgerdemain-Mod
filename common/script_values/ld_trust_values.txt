@@ -1,11 +1,39 @@
-﻿# Trust in money (scripted_effects/ld_trust.txt; ADR-0235).
+﻿# Trust in money (scripted_effects/ld_trust.txt; ADR-0235, ADR-0342).
 # the loyalists' weight in trust (ADR-0235: ½)
 zz_ef_trust_loyalist_k = 0.5
+# distrust amplification under fiat or suspended metal convertibility, and high inflation (>8 %/yr)
+zz_ef_trust_fiat_rad_k = 1.5
+zz_ef_trust_susp_rad_k = 1.5
+zz_ef_trust_susp_pen = 0.15
+zz_ef_trust_inf_thr = 0.08
+zz_ef_trust_inf_k = 1.5
 # COUNTRY scope: trust now, and as of the last month (var:zz_ef_trust; before the first month -- now)
 zz_ef_trust_now_v = {
 	value = 1
-	subtract = radical_fraction
+	if = {
+		limit = { has_law = law_type:law_fiat_standard }
+		subtract = { value = radical_fraction multiply = zz_ef_trust_fiat_rad_k }
+	}
+	else_if = {
+		limit = {
+			zz_ef_cb_metal_standard = yes
+			zz_ef_cb_cover < zz_ef_value_floor_cover
+		}
+		subtract = { value = radical_fraction multiply = zz_ef_trust_susp_rad_k }
+		subtract = zz_ef_trust_susp_pen
+	}
+	else = {
+		subtract = radical_fraction
+	}
 	add = { value = loyalist_fraction multiply = zz_ef_trust_loyalist_k }
+	if = {
+		limit = { zz_ef_inflation > zz_ef_trust_inf_thr }
+		subtract = {
+			value = zz_ef_inflation
+			subtract = zz_ef_trust_inf_thr
+			multiply = zz_ef_trust_inf_k
+		}
+	}
 	min = 0
 }
 zz_ef_trust_v = {
