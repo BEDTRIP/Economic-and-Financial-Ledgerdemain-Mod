@@ -22,7 +22,8 @@ GUI-тип регистрирует первый файл по имени (ASCII
 ### Заменяют ванильный файл по пути (копия ванили + вставки E&F)
 - `gui/budget_panel.gui` — вкладки `budget_panel_economy_panel_content` и `budget_panel_financial_panel_content`,
   кнопка и шкала банкротства, раздельные расходы на военные суда и снабжение. Валюта — `@money!`.
-- `gui/market_panel.gui` — вкладки проливов, продовольствия и `msa` с `market_global_panel_content`.
+- `gui/market_panel.gui` — вкладки проливов, продовольствия и `msa` с `market_global_panel_content`. В режиме отладки список
+  модификаторов рынка выводит `Market.GetModifierDesc`.
   Список `gui_market_financial_product_list` глобальный и в окне, и в `09_ef_other.txt`.
 - `gui/states_panel.gui` — `state_panel_currency_panel_content`, меню количества строек, торговая ёмкость.
 - `gui/country_panel.gui` — `country_panel`, `country_panel_currency_panel_content`.
