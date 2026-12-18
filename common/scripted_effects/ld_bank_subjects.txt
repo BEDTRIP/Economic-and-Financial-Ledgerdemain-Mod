@@ -3,7 +3,7 @@
 # (aristocrats, capitalists, foreign small owners) is «частные банкиры». A subject is a script container (1.13,
 # create_container; probe Р26): a company's -- with the company as parent (it goes when the company goes), the two
 # aggregates' -- with the country as parent. Its variables (ADR-0174): zz_ef_bk_kind (flag:company | gov | pri),
-# zz_ef_bk_lv -- its levels, zz_ef_bk_sh -- its share of the country's levels, zz_ef_bk_cty -- the country,
+# zz_ef_bk_lv -- its levels, zz_ef_bk_sh -- its weight before normalization, zz_ef_bk_cty -- the country,
 # zz_ef_bk_co -- the company.
 #   on the country: var:zz_ef_bk_gov_box, var:zz_ef_bk_pri_box -- the aggregates, list zz_ef_bk_subj -- every subject
 #   (rebuilt each step), zz_ef_bk_t / _g / _cl / _ck -- all levels, the government's, the companies', their scale
@@ -18,7 +18,6 @@
 # COUNTRY scope, its weekly step (zz_ef_money_model_step, after the reconciliation).
 zz_ef_bk_subj_step = {
 	save_temporary_scope_as = zz_ef_bk_c
-	zz_ef_bk_aggregates_ensure = yes
 	set_variable = { name = zz_ef_bk_t value = zz_ef_bk_levels_v }
 	set_variable = { name = zz_ef_bk_g value = zz_ef_bk_gov_levels_v }
 	set_variable = { name = zz_ef_bk_cl value = 0 }
@@ -94,6 +93,18 @@ zz_ef_bk_subj_step = {
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		zz_ef_bk_assign_owner = yes
+		if = {
+			limit = {
+				has_variable = zz_ef_bk_local
+				exists = var:zz_ef_parent_bank
+				zz_ef_same_controller = { OTHER = var:zz_ef_parent_bank }
+				var:zz_ef_owner_country.var:zz_ef_fd_controller ?= var:zz_ef_controller
+				NOT = { has_variable = zz_ef_bk_control_seen }
+				zz_ef_logs_on = yes
+			}
+			set_variable = zz_ef_bk_control_seen
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|house_control|[THIS.Var('zz_ef_controller').GetCompany.GetNameNoFormatting]"
+		}
 		set_variable = { name = zz_ef_bk_sh value = { value = zz_ef_bk_share_v min = zz_ef_bk_cap_norm } }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_shsum add = prev.var:zz_ef_bk_sh } }
 	}
@@ -351,17 +362,8 @@ zz_ef_bk_seed_cap = {
 # companies', ADR-0208), _fdd (the investment fund's), _nrd (foreign CBs'), _gvd (the treasury's), _cbd (debt to the CB), _cap (capital), _cc / _bc
 # (consumer / business loans), _bnd (parts of foreign bonds), _gvl (the loan to the government, ADR-0194), _inv (fund shares and foreign money bought), _prv (the
 # state's levels bought, ADR-0199), _mg / _ms (metal) -- and its maps of claims zz_ef_rq_bk_m / _b / _f (the country's maps' keys and kinds, ld_claims.txt). The
-# country's accounts stay the books' sum, written where they were; at the country's step each subject account follows
-# the country's: what moved since the last step (the residual R = country - sum of subjects) is shared -- new deposits
-# and loans by the subjects' capacity (share of levels) x the appeal of their rate, debt to the CB by the liquidity gap,
-# metal, bonds, fund shares and claims by the share of levels, a fall by the subjects' own balances; capital (signed)
-# always by earning assets. What rounding leaves goes to «частные банкиры», so the sum equals the country's account
-# every step (log EFJ|bank_sum). A subject that is gone with its company drops out of the sum -- its balances come back
-# as residual.
-#   rate (принято ночью): «госбанки» -- the country's deposit rate; a private subject -- plus a premium from its capital
-#   ratio against the country's (zz_ef_bk_prem_k x the gap, within zz_ef_bk_prem_max); the appeal of the rate
-#   1 + zz_ef_bk_appeal_k x premium. Its loan rate (ADR-0240) -- the credit rate zz_ef_cc_rate + the same premium; new
-#   business credit by its free limit (ADR-0241) x the appeal of the loan rate 1 - zz_ef_bk_appeal_k x premium.
+# Loan originations and interest margins post on each subject first. Only the residual (repayment, initial stocks,
+# capitalized interest and common adjustments) is reconciled here. The private book takes rounding dust.
 
 # COUNTRY scope, its weekly step after zz_ef_bk_subj_step.
 zz_ef_bk_book_step = {
@@ -587,7 +589,7 @@ zz_ef_bk_map_alloc = {
 								scope:zz_ef_bk_c.var:zz_ef_bk_ks <= 0
 							}
 						}
-						change_variable = { name = zz_ef_bk_mv add = { value = scope:zz_ef_bk_c.var:zz_ef_bk_kr multiply = var:zz_ef_bk_sh } }
+						change_variable = { name = zz_ef_bk_mv add = { value = scope:zz_ef_bk_c.var:zz_ef_bk_kr multiply = var:zz_ef_bk_sh divide = scope:zz_ef_bk_c.var:zz_ef_bk_shsum } }
 					}
 					else = {
 						change_variable = {
@@ -1091,8 +1093,10 @@ zz_ef_bk_assign_owner = {
 # A signed receivable offsets the capital entry, leaving the local pool untouched.
 zz_ef_bk_interoffice_post = {
 	if = { limit = { NOT = { has_variable = zz_ef_bk_interoffice } } set_variable = { name = zz_ef_bk_interoffice value = 0 } }
+	set_variable = { name = zz_ef_bk_post_diff value = { value = var:zz_ef_bk_interoffice subtract = var:zz_ef_bk_cap } }
 	change_variable = { name = zz_ef_bk_interoffice add = var:zz_ef_bk_transfer }
 	change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_transfer }
+	change_variable = { name = zz_ef_bk_post_diff add = { value = var:zz_ef_bk_cap subtract = var:zz_ef_bk_interoffice } }
 	var:zz_ef_bk_cty = {
 		if = { limit = { NOT = { has_variable = zz_ef_bk_interoffice } } set_variable = { name = zz_ef_bk_interoffice value = 0 } }
 		change_variable = { name = zz_ef_bk_interoffice add = prev.var:zz_ef_bk_transfer }
@@ -1109,6 +1113,10 @@ zz_ef_bk_branch_settle = {
 		}
 		set_variable = { name = zz_ef_bk_transfer value = {
 			value = var:zz_ef_bk_margin
+			if = {
+				limit = { var:zz_ef_bk_cty.var:zz_ef_issuer ?= this }
+				add = var:zz_ef_bk_cty.var:zz_ef_f_cb_interest
+			}
 			min = 0
 			max = var:zz_ef_bk_cap
 			multiply = -1
@@ -1124,7 +1132,7 @@ zz_ef_bk_branch_settle = {
 			}
 			if = {
 				limit = { zz_ef_logs_on = yes }
-				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|branch|host [THIS.Var('zz_ef_bk_gold_post').GetValue|5]|home [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_gold_post').GetValue|5]"
+				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|branch|host [THIS.Var('zz_ef_bk_gold_post').GetValue|5]|home [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_gold_post').GetValue|5]|host_diff [THIS.Var('zz_ef_bk_post_diff').GetValue|5]|home_diff [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_post_diff').GetValue|5]"
 			}
 		}
 	}
@@ -1134,6 +1142,20 @@ zz_ef_bk_branch_settle = {
 zz_ef_bk_charter = {
 	save_temporary_scope_as = zz_ef_bk_c
 	zz_ef_bk_aggregates_ensure = yes
+	if = {
+		limit = {
+			NOR = {
+				AND = { has_law = law_type:law_ld_cb_none NOT = { exists = var:zz_ef_issuer } }
+				AND = { has_law = law_type:law_ld_cb_state var:zz_ef_issuer ?= var:zz_ef_bk_gov_box }
+				AND = { has_law = law_type:law_ld_cb_private var:zz_ef_issuer ?= var:zz_ef_bk_pri_box }
+				AND = { has_law = law_type:law_ld_cb_foreign exists = var:zz_ef_cb_fbook var:zz_ef_issuer ?= var:zz_ef_cb_fbook }
+			}
+		}
+		zz_ef_bk_move_charter = yes
+	}
+}
+
+zz_ef_bk_move_charter = {
 	set_variable = { name = zz_ef_refi_open value = zz_ef_bk_c_cbd_v }
 	if = {
 		limit = { exists = var:zz_ef_issuer var:zz_ef_issuer = { has_variable = zz_ef_refi } }
