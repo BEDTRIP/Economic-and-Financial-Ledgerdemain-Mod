@@ -93,6 +93,7 @@ zz_ef_bk_subj_step = {
 	set_variable = { name = zz_ef_bk_shsum value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		zz_ef_bk_assign_owner = yes
 		set_variable = { name = zz_ef_bk_sh value = { value = zz_ef_bk_share_v min = zz_ef_bk_cap_norm } }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_shsum add = prev.var:zz_ef_bk_sh } }
 	}
@@ -395,6 +396,21 @@ zz_ef_bk_book_step = {
 	zz_ef_bk_alloc = { A = mg V = zz_ef_bankm_gold W = zz_ef_bk_w_lv_v BYW = no }
 	zz_ef_bk_alloc = { A = ms V = zz_ef_bankm_silver W = zz_ef_bk_w_lv_v BYW = no }
 	zz_ef_bk_alloc = { A = cbd V = zz_ef_bk_c_cbd_v W = zz_ef_bk_w_cbd_v BYW = no }
+	# Book each margin before reconciling common expenses and exceptional flows.
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		limit = { has_variable = zz_ef_bk_cap }
+		set_variable = { name = zz_ef_bk_margin value = {
+			value = var:zz_ef_bk_bc
+			multiply = var:zz_ef_bk_lrate
+			add = { value = var:zz_ef_bk_cc multiply = scope:zz_ef_bk_c.zz_ef_cc_rate }
+			subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
+			subtract = { value = var:zz_ef_bk_cbd multiply = scope:zz_ef_bk_c.zz_ef_money_rate }
+			divide = 52
+			multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
+		} }
+		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
+	}
 	zz_ef_bk_alloc = { A = cap V = zz_ef_bk_c_cap_v W = zz_ef_bk_w_cap_v BYW = yes }
 	zz_ef_bk_map_alloc = { K = m }
 	zz_ef_bk_map_alloc = { K = b }
@@ -405,6 +421,10 @@ zz_ef_bk_book_step = {
 	set_variable = { name = zz_ef_bk_free_cr value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		if = {
+			limit = { has_variable = zz_ef_bk_local exists = var:zz_ef_parent_bank has_variable = zz_ef_bk_margin }
+			zz_ef_bk_branch_settle = yes
+		}
 		set_variable = { name = zz_ef_bk_free value = zz_ef_bk_free_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
@@ -687,6 +707,7 @@ zz_ef_bk_subj_log = {
 # SUBJECT scope: all its accounts and claims to subject $TO$ (it closes: its company has no "Bank" levels).
 zz_ef_bk_accounts_move = {
 	save_temporary_scope_as = zz_ef_bk_from
+	zz_ef_bk_acc_move = { A = interoffice TO = $TO$ }
 	zz_ef_bk_acc_move = { A = dep TO = $TO$ }
 	zz_ef_bk_acc_move = { A = fdd TO = $TO$ }
 	zz_ef_bk_acc_move = { A = cpd TO = $TO$ }
@@ -1005,5 +1026,87 @@ zz_ef_bk_originate = {
 			scope:zz_ef_bk_market = { change_variable = { name = zz_ef_f_$FLOW$ add = prev.var:zz_ef_bk_issue_$A$ } }
 		}
 		change_variable = { name = zz_ef_bk_free_cr subtract = var:zz_ef_f_$FLOW$ }
+	}
+}
+
+# Control is an identity, independent of the company's fund units.
+zz_ef_bk_assign_owner = {
+	set_variable = { name = zz_ef_owner_country value = var:zz_ef_bk_cty }
+	set_variable = { name = zz_ef_owner_kind value = flag:self_owned }
+	if = {
+		limit = { has_variable = zz_ef_bk_local exists = var:zz_ef_bk_home }
+		set_variable = { name = zz_ef_owner_country value = var:zz_ef_bk_home }
+		if = {
+			limit = { exists = var:zz_ef_bk_co.var:zz_ef_bk_box }
+			set_variable = { name = zz_ef_parent_bank value = var:zz_ef_bk_co.var:zz_ef_bk_box }
+		}
+		else_if = {
+			limit = { exists = var:zz_ef_bk_home.var:zz_ef_bk_pri_box }
+			set_variable = { name = zz_ef_parent_bank value = var:zz_ef_bk_home.var:zz_ef_bk_pri_box }
+		}
+	}
+	if = {
+		limit = { exists = var:zz_ef_bk_co }
+		set_variable = { name = zz_ef_owner_kind value = flag:house }
+		set_variable = { name = zz_ef_controller value = var:zz_ef_bk_co }
+		save_temporary_scope_as = zz_ef_controlled_bank
+		var:zz_ef_bk_co = {
+			if = {
+				limit = { zz_ef_co_special_fund = yes }
+				set_variable = { name = zz_ef_controller value = this }
+				scope:zz_ef_bk_c = {
+					if = {
+						limit = { prev.var:zz_ef_bk_box ?= scope:zz_ef_controlled_bank NOT = { exists = var:zz_ef_fd_controller } }
+						set_variable = { name = zz_ef_fd_controller value = prev }
+					}
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { var:zz_ef_bk_kind ?= flag:gov }
+		set_variable = { name = zz_ef_owner_kind value = flag:sovereign }
+	}
+}
+
+# A signed receivable offsets the capital entry, leaving the local pool untouched.
+zz_ef_bk_interoffice_post = {
+	if = { limit = { NOT = { has_variable = zz_ef_bk_interoffice } } set_variable = { name = zz_ef_bk_interoffice value = 0 } }
+	change_variable = { name = zz_ef_bk_interoffice add = var:zz_ef_bk_transfer }
+	change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_transfer }
+	var:zz_ef_bk_cty = {
+		if = { limit = { NOT = { has_variable = zz_ef_bk_interoffice } } set_variable = { name = zz_ef_bk_interoffice value = 0 } }
+		change_variable = { name = zz_ef_bk_interoffice add = prev.var:zz_ef_bk_transfer }
+		change_variable = { name = zz_ef_bank_capital add = prev.var:zz_ef_bk_transfer }
+	}
+}
+
+zz_ef_bk_branch_settle = {
+	if = {
+		limit = {
+			var:zz_ef_parent_bank = { has_variable = zz_ef_bk_cap }
+			var:zz_ef_owner_country.zz_ef_rq_gpm_v > 0
+			var:zz_ef_bk_cty.zz_ef_rq_gpm_v > 0
+		}
+		set_variable = { name = zz_ef_bk_transfer value = {
+			value = var:zz_ef_bk_margin
+			min = 0
+			max = var:zz_ef_bk_cap
+			multiply = -1
+		} }
+		if = {
+			limit = { NOT = { var:zz_ef_bk_transfer = 0 } }
+			zz_ef_bk_interoffice_post = yes
+			set_variable = { name = zz_ef_bk_gold_post value = { value = var:zz_ef_bk_transfer multiply = var:zz_ef_bk_cty.zz_ef_rq_gpm_v } }
+			var:zz_ef_parent_bank = {
+				set_variable = { name = zz_ef_bk_gold_post value = { value = prev.var:zz_ef_bk_gold_post multiply = -1 } }
+				set_variable = { name = zz_ef_bk_transfer value = { value = var:zz_ef_bk_gold_post divide = var:zz_ef_bk_cty.zz_ef_rq_gpm_v } }
+				zz_ef_bk_interoffice_post = yes
+			}
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|branch|host [THIS.Var('zz_ef_bk_gold_post').GetValue|5]|home [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_gold_post').GetValue|5]"
+			}
+		}
 	}
 }
