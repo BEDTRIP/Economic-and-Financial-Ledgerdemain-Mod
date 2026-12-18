@@ -83,7 +83,7 @@ paths: ["common/buildings/ef_01_industry.txt", "common/buildings/ef_03_mines.txt
 ### Прочее
 - `common/decisions/00_ef_ai_loooting.txt` (ИИ-грабёж центробанка столицы).
 - `common/ideologies/00_ef_ig_ideologies.txt` — 4 новые идеологии (`ideology_monetary_{moderate,conservative,left}`,
-  `ideology_monetary_policy`) + `INJECT` оценок законов в 9 ванильных (`laissez_faire … socialist`).
+  `ideology_monetary_policy`) + `INJECT` оценок законов в 8 ванильных (`laissez_faire … populist`).
 - `common/institutions/00_ef_institutions.txt` — `institution_economic_central_bank`.
 - `common/technology/technologies/ef_technology.txt` — 10 `REPLACE:` ванильных финтехнологий (`banking`,
   `currency_standards`, `central_banking`, `mutual_funds`, `corporate_charters`, `investment_banks`,
