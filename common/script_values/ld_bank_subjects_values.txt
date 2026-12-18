@@ -238,12 +238,27 @@ zz_ef_bk_limit_v = {
 		}
 		value = var:zz_ef_bk_cap
 		multiply = var:zz_ef_bk_cty.var:zz_ef_bk_lev
+		multiply = zz_ef_bk_risk
 		min = 0
 	}
+}
+zz_ef_bk_cautious = 0.75
+zz_ef_bk_enterprising = 1.25
+zz_ef_bk_reset = 0.125
+zz_ef_bk_risk = {
+	value = 1
+	if = { limit = { var:zz_ef_bk_kind ?= flag:gov } value = zz_ef_bk_cautious }
+	else_if = { limit = { var:zz_ef_bk_kind ?= flag:company } value = zz_ef_bk_enterprising }
+}
+zz_ef_bk_reserve = {
+	value = zz_ef_bk_deposits_v
+	multiply = zz_ef_bk_cap_norm
+	divide = zz_ef_bk_risk
 }
 zz_ef_bk_free_v = {
 	value = zz_ef_bk_limit_v
 	subtract = zz_ef_bk_loans_v
+	max = { value = zz_ef_bk_cash_v subtract = zz_ef_bk_reserve }
 	min = 0
 }
 # SUBJECT scope: the capital its norm keeps -- the larger of the norms by kind of its earning assets and its loans x

@@ -23,8 +23,13 @@ zz_ef_bk_subj_step = {
 	set_variable = { name = zz_ef_bk_g value = zz_ef_bk_gov_levels_v }
 	set_variable = { name = zz_ef_bk_cl value = 0 }
 	clear_variable_list = zz_ef_bk_subj
-	add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
+	set_variable = { name = zz_ef_bk_slots value = 2 }
+	if = {
+		limit = { OR = { country_rank = rank_value:great_power country_rank = rank_value:major_power country_rank = rank_value:unrecognized_major_power } }
+		set_variable = { name = zz_ef_bk_slots value = 4 }
+	}
 	add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
+	zz_ef_bk_presence_step = yes
 	every_company = {
 		limit = { company_owned_levels > 0 }
 		# the window measures its "Bank" levels (read next step)
@@ -34,7 +39,7 @@ zz_ef_bk_subj_step = {
 		}
 		zz_ef_bk_home_levels = yes
 		if = {
-			limit = { zz_ef_bk_company_banks = yes }
+			limit = { zz_ef_bk_company_banks = yes scope:zz_ef_bk_c = { zz_ef_bk_subj_n_v < var:zz_ef_bk_slots } }
 			if = {
 				limit = { NOT = { has_variable = zz_ef_bk_box } }
 				zz_ef_bk_box_create = { KIND = company PARENT = this }
@@ -57,7 +62,7 @@ zz_ef_bk_subj_step = {
 	every_company = {
 		limit = {
 			has_variable = zz_ef_bk_box
-			NOT = { zz_ef_bk_company_banks = yes }
+			NOT = { scope:zz_ef_bk_c = { is_target_in_variable_list = { name = zz_ef_bk_subj target = prev.var:zz_ef_bk_box } } }
 		}
 		var:zz_ef_bk_box = {
 			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
@@ -66,8 +71,16 @@ zz_ef_bk_subj_step = {
 		remove_variable = zz_ef_bk_box
 	}
 	# the local books of the companies of other countries present here (ADR-0259)
-	zz_ef_bk_presence_step = yes
+
 	# the companies' levels within the private ones (the window lags a step)
+	if = {
+		limit = { zz_ef_bk_subj_n_v < var:zz_ef_bk_slots }
+		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
+	}
+	else = {
+		var:zz_ef_bk_gov_box = { zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box } }
+		set_variable = { name = zz_ef_bk_g value = 0 }
+	}
 	set_variable = { name = zz_ef_bk_free value = { value = var:zz_ef_bk_t subtract = var:zz_ef_bk_g min = 0 } }
 	set_variable = { name = zz_ef_bk_ck value = 1 }
 	if = {
@@ -80,7 +93,7 @@ zz_ef_bk_subj_step = {
 	set_variable = { name = zz_ef_bk_shsum value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
-		set_variable = { name = zz_ef_bk_sh value = zz_ef_bk_share_v }
+		set_variable = { name = zz_ef_bk_sh value = { value = zz_ef_bk_share_v min = zz_ef_bk_cap_norm } }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_shsum add = prev.var:zz_ef_bk_sh } }
 	}
 	# the "Bank" buildings' profit of the week by the subjects' shares (ADR-0185): the engine pays it to the buildings'
@@ -181,6 +194,7 @@ zz_ef_bk_local_book = {
 	if = {
 		limit = {
 			var:zz_ef_bk_xl > 0
+			zz_ef_bk_subj_n_v < var:zz_ef_bk_slots
 			scope:zz_ef_bk_x = { NOT = { has_variable = zz_ef_bk_failed } }
 		}
 		if = {
@@ -356,10 +370,15 @@ zz_ef_bk_book_step = {
 	set_variable = { name = zz_ef_bk_lev value = zz_ef_bk_lev_v }
 	every_in_list = {
 		variable = zz_ef_bk_subj
-		set_variable = { name = zz_ef_bk_prem value = zz_ef_bk_prem_v }
+		set_variable = { name = zz_ef_bk_prem value = { value = zz_ef_bk_prem_v add = { value = zz_ef_bk_risk subtract = 1 multiply = zz_ef_bk_prem_max } } }
 		set_variable = { name = zz_ef_bk_rate value = { value = scope:zz_ef_bk_c.zz_ef_deposit_rate add = var:zz_ef_bk_prem } }
 		# its loan rate (ADR-0240): the credit rate + the same premium
-		set_variable = { name = zz_ef_bk_lrate value = { value = scope:zz_ef_bk_c.zz_ef_cc_rate add = var:zz_ef_bk_prem } }
+		set_variable = { name = zz_ef_bk_quote value = { value = scope:zz_ef_bk_c.zz_ef_cc_rate add = var:zz_ef_bk_prem } }
+		if = {
+			limit = { has_variable = zz_ef_bk_lrate }
+			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_reset } }
+		}
+		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
 	}
 	zz_ef_bk_seed_cap = yes
 	zz_ef_bk_alloc = { A = dep V = zz_ef_ledger_deposits_v W = zz_ef_bk_w_dep_v BYW = no }
@@ -715,17 +734,18 @@ zz_ef_bk_map_move = {
 	}
 }
 
-# Bankruptcy of a bank (ADR-0178; понятие «Банкротство»): once a month a company whose capital is < 0 with no credit from
-# the CB closes -- over all its books, home and local abroad (ADR-0259: one capital, in gold, zz_ef_rq_gpm_v of each
-# book's country; a local book's loss is covered by the rest while the sum holds). Each book's depositors (pops and the
-# investment fund) lose its hole pro rata, up to their deposits (posting deposits -> capital in the book's country);
-# what a book held goes back as the week's residual to the other banks of its country by their shares
-# (zz_ef_bk_book_step); the company is out of the subjects for zz_ef_bk_fail_days (its levels count with «частные
-# банкиры»), then new subjects. A company with a book younger than a year does not close (ADR-0268). Принято ночью, проверить: the aggregates («госбанки», «частные
-# банкиры») do not close; foreign CBs' and the treasury's deposits do not lose (their registers live elsewhere).
+# Negative equity triggers resolution. Refinancing is a claim at risk.
 # Logs EFK|bank_fail (a book), EFK|bank_group (a company with books abroad). COUNTRY scope, its monthly pulse
 # (zz_ef_bank_monthly).
 zz_ef_bk_fail_step = {
+	if = {
+		limit = { has_variable_list = zz_ef_bk_subj }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { NOT = { has_variable = zz_ef_bk_co } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap < 0 }
+			zz_ef_bk_box_fail = yes
+		}
+	}
 	save_temporary_scope_as = zz_ef_bk_c
 	every_company = {
 		limit = {
@@ -756,8 +776,7 @@ zz_ef_bk_fail_step = {
 		if = {
 			limit = {
 				var:zz_ef_bk_gcap < 0
-				var:zz_ef_bk_gcbd <= 0
-				var:zz_ef_bk_gyoung = 0
+				OR = { var:zz_ef_bk_gcbd > 0 var:zz_ef_bk_gyoung = 0 }
 			}
 			if = {
 				limit = { has_variable = zz_ef_bk_box }
@@ -817,6 +836,20 @@ zz_ef_bk_group_add = {
 zz_ef_bk_box_fail = {
 	set_variable = { name = zz_ef_bk_hole value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_cap } set_variable = { name = zz_ef_bk_hole value = { value = 0 subtract = var:zz_ef_bk_cap min = 0 } } }
+	set_variable = { name = zz_ef_bk_cb_loss value = 0 }
+	if = {
+		limit = { has_variable = zz_ef_bk_cbd var:zz_ef_bk_cbd > 0 }
+		set_variable = { name = zz_ef_bk_cb_loss value = { value = var:zz_ef_bk_hole max = var:zz_ef_bk_cbd max = var:zz_ef_bk_cty.zz_ef_bk_c_cbd_v } }
+		change_variable = { name = zz_ef_bk_cbd subtract = var:zz_ef_bk_cb_loss }
+		change_variable = { name = zz_ef_bk_hole subtract = var:zz_ef_bk_cb_loss }
+		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_cb_loss }
+		var:zz_ef_bk_cty = {
+			change_variable = { name = zz_ef_bank_cb_debt subtract = prev.var:zz_ef_bk_cb_loss }
+			change_variable = { name = zz_ef_bank_capital add = prev.var:zz_ef_bk_cb_loss }
+			if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
+			change_variable = { name = zz_ef_cb_retained subtract = prev.var:zz_ef_bk_cb_loss }
+		}
+	}
 	set_variable = { name = zz_ef_bk_liab value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_liab add = var:zz_ef_bk_dep } }
 	if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_liab add = var:zz_ef_bk_fdd } }
@@ -828,7 +861,15 @@ zz_ef_bk_box_fail = {
 		if = { limit = { has_variable = zz_ef_bk_dep } set_variable = { name = zz_ef_bk_xd value = { value = var:zz_ef_bk_loss multiply = var:zz_ef_bk_dep divide = var:zz_ef_bk_liab } } }
 		if = { limit = { has_variable = zz_ef_bk_fdd } set_variable = { name = zz_ef_bk_xf value = { value = var:zz_ef_bk_loss multiply = var:zz_ef_bk_fdd divide = var:zz_ef_bk_liab } } }
 	}
+	if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_dep subtract = var:zz_ef_bk_xd } }
+	if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_fdd subtract = var:zz_ef_bk_xf } }
+	set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
+	if = { limit = { has_variable = zz_ef_bk_cap } change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_hole } }
 	var:zz_ef_bk_cty = {
+		if = {
+			limit = { prev.var:zz_ef_bk_rescue > 0 }
+			zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = prev.var:zz_ef_bk_rescue }
+		}
 		set_variable = { name = zz_ef_bk_fxd value = prev.var:zz_ef_bk_xd }
 		set_variable = { name = zz_ef_bk_fxf value = prev.var:zz_ef_bk_xf }
 		set_variable = { name = zz_ef_bk_fhole value = prev.var:zz_ef_bk_hole }
@@ -846,7 +887,7 @@ zz_ef_bk_box_fail = {
 	}
 	if = {
 		limit = { zz_ef_logs_on = yes }
-		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_fail|[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]|hole [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fhole').GetValue|0]|dep [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fdep').GetValue|0]|pop_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxd').GetValue|0]|fund_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxf').GetValue|0]|levels [THIS.Var('zz_ef_bk_lv').GetValue|0]"
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_fail|cb_loss [THIS.Var('zz_ef_bk_cb_loss').GetValue|2]|rescue [THIS.Var('zz_ef_bk_rescue').GetValue|2]|hole [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fhole').GetValue|0]|dep [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fdep').GetValue|0]|pop_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxd').GetValue|0]|fund_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxf').GetValue|0]|levels [THIS.Var('zz_ef_bk_lv').GetValue|0]"
 	}
 }
 
@@ -939,5 +980,30 @@ zz_ef_bk_div_step = {
 		remove_variable = zz_ef_bk_dv_room
 		remove_variable = zz_ef_bk_dv_due
 		remove_variable = zz_ef_bk_dv_k
+	}
+}
+
+# Demand is a ceiling. Both markets draw on the same remaining headroom.
+zz_ef_bk_originate = {
+	save_temporary_scope_as = zz_ef_bk_market
+	set_variable = { name = zz_ef_bk_demand value = var:zz_ef_f_$FLOW$ }
+	set_variable = { name = zz_ef_f_$FLOW$ value = 0 }
+	if = {
+		limit = { var:zz_ef_bk_demand > 0 has_variable = zz_ef_bk_free_cr var:zz_ef_bk_free_cr > 0 }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { has_variable = zz_ef_bk_free var:zz_ef_bk_free > 0 }
+			set_variable = { name = zz_ef_bk_issue_$A$ value = {
+				value = scope:zz_ef_bk_market.var:zz_ef_bk_demand
+				max = scope:zz_ef_bk_market.var:zz_ef_bk_free_cr
+				multiply = var:zz_ef_bk_free
+				divide = scope:zz_ef_bk_market.var:zz_ef_bk_free_cr
+				max = var:zz_ef_bk_free
+			} }
+			change_variable = { name = zz_ef_bk_$A$ add = var:zz_ef_bk_issue_$A$ }
+			change_variable = { name = zz_ef_bk_free subtract = var:zz_ef_bk_issue_$A$ }
+			scope:zz_ef_bk_market = { change_variable = { name = zz_ef_f_$FLOW$ add = prev.var:zz_ef_bk_issue_$A$ } }
+		}
+		change_variable = { name = zz_ef_bk_free_cr subtract = var:zz_ef_f_$FLOW$ }
 	}
 }

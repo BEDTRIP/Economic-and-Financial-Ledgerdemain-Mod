@@ -978,6 +978,7 @@ zz_ef_consumer_credit_step = {
 		set_variable = { name = zz_ef_f_cc_repay value = zz_ef_cc_repay }
 		set_variable = { name = zz_ef_f_cc_int value = zz_ef_cc_interest }
 		zz_ef_sw = { F = cc_issue }
+		zz_ef_bk_originate = { A = cc FLOW = cc_issue }
 		zz_ef_sw = { F = cc_repay }
 		zz_ef_sw = { F = cc_int }
 		# the interest due is the banks' income (paid now, or added to the debt below) -- their capital
@@ -1346,6 +1347,7 @@ zz_ef_business_credit_step = {
 		set_variable = { name = zz_ef_bc_svc value = 0 }
 	}
 	set_variable = { name = zz_ef_f_bc_new value = zz_ef_bc_new }
+	zz_ef_bk_originate = { A = bc FLOW = bc_new }
 	set_variable = { name = zz_ef_f_bc_int value = zz_ef_bc_interest }
 	set_variable = { name = zz_ef_f_bc_due value = zz_ef_bc_due }
 	set_variable = { name = zz_ef_f_bc_paid value = zz_ef_bc_paid }
