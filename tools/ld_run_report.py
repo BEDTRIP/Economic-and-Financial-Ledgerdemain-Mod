@@ -12,6 +12,7 @@ or a direct path to eflog.txt / debug.log. Supports both legacy logs and commit 
 EFK|branch_month, EFU|dep assets/debt/equity/units/inc/exp/pnl/arb, EFD|xch_month
 fund_arb/bid_vol/ask_vol/freeze, and EFF| gross monthly asset flows).
 """
+import base64
 import csv
 import glob
 import json
@@ -19,6 +20,7 @@ import math
 import os
 import re
 import sys
+import zlib
 from collections import defaultdict
 
 MON = {
@@ -200,7 +202,19 @@ def r4(v):
         return 0
     if not math.isfinite(v):
         return None
-    return round(v, -int(math.floor(math.log10(abs(v)))) + 3)
+    x = round(v, -int(math.floor(math.log10(abs(v)))) + 3)
+    return int(x) if x == int(x) else x
+
+
+def r3(v):
+    if v is None:
+        return None
+    if v == 0:
+        return 0
+    if not math.isfinite(v):
+        return None
+    x = round(v, -int(math.floor(math.log10(abs(v)))) + 2)
+    return int(x) if x == int(x) else x
 
 
 def fmt(v):
@@ -1075,17 +1089,46 @@ def read_run(run_arg, until, profile_arg=None):
         if c not in big:
             big.append(c)
 
-    # Compact per-country series dict for ALL countries
+    # Compact per-country series dict for ALL countries (only plotted non-zero keys, r3 + trimmed trailing None)
+    PLOT_CTY_KEYS = (
+        'gdp', 'treasury', 'debt', 'credit', 'bonds_abroad', 'deposits', 'loans', 'bkcap', 'pool',
+        'cbdebt', 'cbm', 'savings', 'popm', 'comp_dep', 'bcash', 'm0', 'm1', 'm2', 'm3', 'cash_want',
+        'liab_conv', 'res_conv', 'popm_share', 'popm_target', 'base_rate', 'ib_rate', 'grate', 'infl',
+        'price', 'cover', 'trust', 'radical', 'loyalist', 'panic',
+    )
+
+    def ser_c(dm, nd=None):
+        v = [None] * len(months)
+        has_nz = False
+        for m, x in dm.items():
+            if m in idx and x is not None and math.isfinite(x):
+                val = round(x, nd) if nd is not None else r3(x)
+                if val == int(val):
+                    val = int(val)
+                v[idx[m]] = val
+                if val != 0:
+                    has_nz = True
+        if not has_nz:
+            return None
+        while v and v[-1] is None:
+            v.pop()
+        return v
+
     C = {}
     for c in all_countries:
         cc = {}
-        for k, dm in cty[c].items():
-            if any(v is not None for v in dm.values()):
-                cc[k] = ser(dm)
+        for k in PLOT_CTY_KEYS:
+            dm = cty[c].get(k)
+            if dm:
+                arr = ser_c(dm, 4 if k in ('base_rate', 'ib_rate', 'grate', 'infl') else None)
+                if arr is not None:
+                    cc[k] = arr
         # If M0 wasn't logged via EFW|acc, estimate M0 = max(0, savings - deposits)
         if 'm0' not in cc and 'savings' in cty[c] and 'deposits' in cty[c]:
             m0_est = {m: max(0.0, cty[c]['savings'][m] - cty[c]['deposits'].get(m, 0.0)) for m in cty[c]['savings']}
-            cc['m0_est'] = ser(m0_est)
+            arr = ser_c(m0_est)
+            if arr is not None:
+                cc['m0_est'] = arr
         # Compute YoY inflation from price if infl wasn't logged
         if 'infl' not in cc and 'price' in cty[c]:
             pr = cty[c]['price']
@@ -1095,42 +1138,60 @@ def read_run(run_arg, until, profile_arg=None):
                 if prev_m in pr and pr[prev_m] > 0:
                     inf_est[m] = (pval / pr[prev_m]) - 1.0
             if inf_est:
-                cc['infl'] = ser(inf_est, 4)
-        for k, dm in cavg[c].items():
-            cc[k] = ser({m: sum(x) / len(x) for m, x in dm.items()})
-        # Add EFX series (rates/parity/clearing)
-        for k, dm in efx_mo.get(c, {}).items():
-            if any(v != 0 for v in dm.values()) or k in ('mv0', 'target1', 'strength', 'crisis'):
-                cc['fx_' + k] = ser(dm)
+                arr = ser_c(inf_est, 4)
+                if arr is not None:
+                    cc['infl'] = arr
+        # Add EFX series (only plotted keys, non-zero)
+        for k in ('strength', 'gpm', 'std', 'crisis', 'clr_metal', 'clr_hume', 'clr_paid', 'clr_got', 'clr_debt'):
+            dm = efx_mo.get(c, {}).get(k)
+            if dm:
+                arr = ser_c(dm)
+                if arr is not None:
+                    cc['fx_' + k] = arr
         # Add bank_book aggregated by kind & total
         if c in bk_mo:
             bk_kinds = {}
             for mo_k, kd in bk_mo[c].items():
                 for kind, vals in kd.items():
                     kd_d = bk_kinds.setdefault(kind, defaultdict(dict))
-                    for f_k in ('cap', 'dep', 'cc', 'bc', 'cbd', 'bonds', 'inc_month', 'exp', 'woff', 'cash', 'mg', 'ms'):
+                    for f_k in ('bonds', 'inc_month', 'exp', 'woff'):
                         if f_k in vals:
                             kd_d[f_k][mo_k] = vals[f_k]
                     if vals.get('_lv_w', 0) > 0:
                         kd_d['rate'][mo_k] = vals['_rate_w'] / vals['_lv_w']
                         kd_d['lrate'][mo_k] = vals['_lrate_w'] / vals['_lv_w']
-            cc['_bk'] = {kind: {fk: ser(dm) for fk, dm in fdict.items()} for kind, fdict in bk_kinds.items()}
-        # Add branches monthly
-        if c in br_mo:
-            cc['_br'] = {fk: ser({m: vals.get(fk, 0) for m, vals in br_mo[c].items()})
-                         for fk in ('n', 'dep', 'cc', 'bc', 'cap', 'inc', 'exp')}
+            bk_clean = {}
+            for kind, fdict in bk_kinds.items():
+                kd_out = {}
+                for fk, dm in fdict.items():
+                    arr = ser_c(dm, 4 if fk in ('rate', 'lrate') else None)
+                    if arr is not None:
+                        kd_out[fk] = arr
+                if kd_out:
+                    bk_clean[kind] = kd_out
+            if bk_clean:
+                cc['_bk'] = bk_clean
         # Add fund monthly
         if c in fd_mo:
-            cc['_fd'] = {fk: ser(dm) for fk, dm in fd_mo[c].items()}
-        # Add company summary & distress
-        if c in co_sum_mo:
-            cc['_co'] = {fk: ser(dm) for fk, dm in co_sum_mo[c].items()}
+            fd_out = {}
+            for fk in ('assets', 'equity', 'debt', 'dep', 'pnl', 'arb'):
+                dm = fd_mo[c].get(fk)
+                if dm:
+                    arr = ser_c(dm)
+                    if arr is not None:
+                        fd_out[fk] = arr
+            if fd_out:
+                cc['_fd'] = fd_out
         if c in co_distress_mo:
-            cc['co_distress'] = ser(co_distress_mo[c])
+            arr = ser_c(co_distress_mo[c])
+            if arr is not None:
+                cc['co_distress'] = arr
         # Add holder losses
         if c in hl_mo:
-            for ci, cname in enumerate(('u', 'm', 'l', 'bank')):
-                cc['hl_' + cname] = ser({m: v[ci] for m, v in hl_mo[c].items()})
+            for ci, cname in enumerate(('u', 'm', 'l')):
+                arr = ser_c({m: v[ci] for m, v in hl_mo[c].items()})
+                if arr is not None:
+                    cc['hl_' + cname] = arr
         C[c] = cc
 
     # World-level EFF gross flows + per-country EFF gross flows
@@ -1224,16 +1285,28 @@ def read_run(run_arg, until, profile_arg=None):
     prof_path = find_profile_csv(run_dir, profile_arg)
     profile = read_profile_csv(prof_path) if prof_path else None
 
-    # End snapshot with tags, d_leak, d_gap
+    # Compact end snapshot (only fields shown in KPIs, drift banner, and rates badge)
+    END_KEYS = (
+        'gdp', 'm2', 'treasury', 'debt', 'inc', 'exp', 'pool', 'bkcap', 'deposits', 'loans',
+        'savings', 'popm', 'base_rate', 'ib_rate', 'grate', 'rate_src', 'std',
+    )
     end_dict = {}
     for c in all_countries:
-        d = dict(allc[c])
-        d['_gdp0'] = gdp0.get(c, 0)
-        d['_tag'] = tags.get(c, '')
+        src_d = allc[c]
+        d = {}
+        for k in END_KEYS:
+            if k in src_d and src_d[k] is not None:
+                v = r4(src_d[k])
+                if v != 0 or k in ('rate_src', 'std'):
+                    d[k] = v
+        if gdp0.get(c, 0):
+            d['_gdp0'] = r4(gdp0[c])
+        if tags.get(c):
+            d['_tag'] = tags[c]
         if c in cty_d_leak:
-            d['_d_leak'] = round(cty_d_leak[c])
+            d['_d_leak'] = int(round(cty_d_leak[c]))
         if c in cty_d_gap:
-            d['_d_gap'] = round(cty_d_gap[c])
+            d['_d_gap'] = int(round(cty_d_gap[c]))
         end_dict[c] = d
 
     run_name = os.path.basename(run_dir)
@@ -1446,6 +1519,9 @@ code{font:.88em var(--mono);background:var(--chip);padding:1px 4px;border-radius
 .subpills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
 .subpills button{font:600 12px var(--body);padding:4px 10px;border-radius:999px;border:1px solid var(--rule);background:var(--chip);color:var(--fg);cursor:pointer}
 .subpills button.active{background:var(--s1);color:#fff;border-color:var(--s1)}
+.more-btn{margin-top:8px;font:600 12px var(--body);padding:5px 12px;border-radius:6px;border:1px solid var(--rule);background:var(--chip);color:var(--fg);cursor:pointer}
+.more-btn:hover{border-color:var(--mut)}
+tr.xrow[hidden]{display:none}
 .empty{color:var(--mut);font-size:13px;padding:12px 0}
 """
 
@@ -1597,14 +1673,29 @@ function initCountrySelector(){
   inp.addEventListener('input',()=>{renderDD(inp.value);dd.classList.add('open');});
   inp.addEventListener('blur',()=>setTimeout(()=>dd.classList.remove('open'),150));
 
-  // Quick chips: WORLD + GBR, FRA, RUS, PRU, AUS, USA, CHI, SWI (or top countries)
+  // Quick chips: WORLD + top-8 majors by GDP + player country (SWI)
   const tagMap={};
   DATA.countries.forEach(c=>{const t=DATA.tags[c];if(t&&!tagMap[t])tagMap[t]=c;});
   const qlist=[{id:'WORLD',lbl:'Мир'}];
-  DATA.quick_tags.forEach(t=>{if(tagMap[t])qlist.push({id:tagMap[t],lbl:t});});
-  if(qlist.length<5){DATA.countries.slice(0,6).forEach(c=>{if(!qlist.some(x=>x.id===c))qlist.push({id:c,lbl:DATA.tags[c]||c.slice(0,6)});});}
+  DATA.countries.slice(0,8).forEach(c=>{qlist.push({id:c,lbl:DATA.tags[c]||c.slice(0,8)});});
+  const swi=tagMap['SWI'];
+  if(swi&&!qlist.some(x=>x.id===swi))qlist.push({id:swi,lbl:'SWI ★'});
   chips.innerHTML=qlist.map(q=>`<button type="button" class="chip" data-id="${escH(q.id)}" aria-pressed="${q.id===CUR}">${escH(q.lbl)}</button>`).join('');
   chips.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>selectCountry(b.dataset.id)));
+}
+
+function wireExpandables(root){
+  (root||document).querySelectorAll('button.more-btn').forEach(btn=>{
+    if(btn.dataset.wired)return;
+    btn.dataset.wired='1';
+    btn.addEventListener('click',()=>{
+      const tb=btn.previousElementSibling.querySelector('tbody');
+      const expanded=btn.dataset.open==='1';
+      tb.querySelectorAll('tr.xrow').forEach(tr=>{tr.hidden=expanded;});
+      btn.dataset.open=expanded?'0':'1';
+      btn.textContent=expanded?`Показать все (${btn.dataset.tot})`:'Свернуть до топ-15';
+    });
+  });
 }
 
 function selectCountry(id){
@@ -1738,20 +1829,21 @@ function renderBooksTable(scope){
   const brs=DATA.br_last.filter(r=>scope==='WORLD'||r.host===scope||r.parent===DATA.tags[scope]);
   if(brs.length){
     html+='<h3 style="margin-top:14px">Иностранные филиалы банков (EFK|branch_month)</h3><div class="tw"><table><thead><tr><th>Страна пребывания</th><th>Головной (тег)</th><th>Тип</th><th>Компания</th><th class="n">Вклады</th><th class="n">Потреб. кр.</th><th class="n">Дел. кр.</th><th class="n">Капитал</th><th class="n">Приход (зол.)</th><th class="n">Выплата (зол.)</th></tr></thead><tbody>';
-    brs.slice(0,40).forEach(r=>{
-      html+=`<tr><td>${escH(r.host)}</td><td><code>${escH(r.parent)}</code></td><td>${escH(r.parent_kind)}</td><td>${escH(r.company)}</td><td class="n">${fm(r.dep)}</td><td class="n">${fm(r.cc)}</td><td class="n">${fm(r.bc)}</td><td class="n">${fm(r.cap)}</td><td class="n">${fx(r.inc)}</td><td class="n">${fx(r.exp)}</td></tr>`;
+    brs.forEach((r,i)=>{
+      html+=`<tr${i>=15?' class="xrow" hidden':''}><td>${escH(r.host)}</td><td><code>${escH(r.parent)}</code></td><td>${escH(r.parent_kind)}</td><td>${escH(r.company)}</td><td class="n">${fm(r.dep)}</td><td class="n">${fm(r.cc)}</td><td class="n">${fm(r.bc)}</td><td class="n">${fm(r.cap)}</td><td class="n">${fx(r.inc)}</td><td class="n">${fx(r.exp)}</td></tr>`;
     });
-    html+='</tbody></table></div>';
+    html+='</tbody></table></div>'+(brs.length>15?`<button type="button" class="more-btn" data-tot="${brs.length}">Показать все (${brs.length})</button>`:'');
   }
-  const fds=Object.entries(DATA.fd_last).filter(([c])=>scope==='WORLD'||c===scope).slice(0,20);
+  const fds=Object.entries(DATA.fd_last).filter(([c])=>scope==='WORLD'||c===scope);
   if(fds.length){
     html+='<h3 style="margin-top:14px">Инвестиционные фонды (EFU|dep)</h3><div class="tw"><table><thead><tr><th>Страна</th><th class="n">Активы</th><th class="n">Долг</th><th class="n">Капитал (equity)</th><th class="n">Паи (units)</th><th class="n">Доход</th><th class="n">Расход</th><th class="n">PnL</th><th class="n">Арбитраж (зол.)</th><th class="n">Вклад дилера</th></tr></thead><tbody>';
-    fds.forEach(([c,f])=>{
-      html+=`<tr><td>${escH(c)}</td><td class="n">${fm(f.assets)}</td><td class="n">${fm(f.debt)}</td><td class="n">${fm(f.equity!=null?f.equity:f.capital)}</td><td class="n">${fm(f.units!=null?f.units:f.shares)}</td><td class="n">${fm(f.inc)}</td><td class="n">${fm(f.exp)}</td><td class="n">${fm(f.pnl)}</td><td class="n">${fx(f.arb)}</td><td class="n">${fm(f.dep)}</td></tr>`;
+    fds.forEach(([c,f],i)=>{
+      html+=`<tr${i>=15?' class="xrow" hidden':''}><td>${escH(c)}</td><td class="n">${fm(f.assets)}</td><td class="n">${fm(f.debt)}</td><td class="n">${fm(f.equity!=null?f.equity:f.capital)}</td><td class="n">${fm(f.units!=null?f.units:f.shares)}</td><td class="n">${fm(f.inc)}</td><td class="n">${fm(f.exp)}</td><td class="n">${fm(f.pnl)}</td><td class="n">${fx(f.arb)}</td><td class="n">${fm(f.dep)}</td></tr>`;
     });
-    html+='</tbody></table></div>';
+    html+='</tbody></table></div>'+(fds.length>15?`<button type="button" class="more-btn" data-tot="${fds.length}">Показать все (${fds.length})</button>`:'');
   }
   el.innerHTML=html||'<div class="empty">Для выбранного субъекта нет детализированных книг банков/филиалов/фондов.</div>';
+  wireExpandables(el);
 }
 
 function renderMoney(){
@@ -1960,11 +2052,16 @@ function renderCrises(){
       ['Лоялисты',ptsFrom(cc.loyalist,1)],['Паника (0/1)',ptsFrom(cc.panic,1)]
     ]});
   }
-  // Filterable timeline table
+  // Filterable timeline table (top-15 + expand)
   const tb=document.getElementById('crisisBody');
+  const crBtn=document.getElementById('crisisMore');
   const rows=DATA.crises.filter(r=>(CUR==='WORLD'||r[1]===CUR)&&(CUR_CRISIS_TYPE==='all'||r[2]===CUR_CRISIS_TYPE));
-  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Дефолт',std_switch:'Смена стандарта',parity:'Паритет',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи'};
-  tb.innerHTML=rows.slice(0,150).map(r=>`<tr><td style="white-space:nowrap">${escH(r[0])}</td><td>${escH(r[1])}</td><td><span class="badge b-${r[3]==='bad'?'bad':'warn'}">${escH(labels[r[2]]||r[2])}</span></td><td>${escH(r[4])}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Нет событий по фильтру.</td></tr>';
+  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Дефолт',std_switch:'Смена стандарта',parity:'Девальвация',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи'};
+  tb.innerHTML=rows.map((r,i)=>`<tr${i>=15?' class="xrow" hidden':''}><td style="white-space:nowrap">${escH(r[0])}</td><td>${escH(r[1])}</td><td><span class="badge b-${r[3]==='bad'?'bad':'warn'}">${escH(labels[r[2]]||r[2])}</span></td><td>${escH(r[4])}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Нет событий по фильтру.</td></tr>';
+  if(crBtn){
+    if(rows.length>15){crBtn.hidden=false;crBtn.dataset.open='0';crBtn.dataset.tot=rows.length;crBtn.textContent=`Показать все (${rows.length})`;}
+    else{crBtn.hidden=true;}
+  }
 }
 
 function renderIntl(){
@@ -2115,10 +2212,22 @@ tbtn.addEventListener('click',()=>{
   tbtn.textContent=next==='dark'?'Светлая тема':'Тёмная тема';
 });
 
-initCountrySelector();
-renderStaticCharts();
-renderProfile();
-selectCountry('WORLD');
+async function boot(){
+  if(typeof DATA_C_Z==='string'&&DATA_C_Z.length){
+    try{
+      const bin=Uint8Array.from(atob(DATA_C_Z),c=>c.charCodeAt(0));
+      const ds=new DecompressionStream('deflate');
+      const w=ds.writable.getWriter();w.write(bin);w.close();
+      DATA.C=JSON.parse(await new Response(ds.readable).text());
+    }catch(e){console.error('Decompression failed',e);}
+  }
+  initCountrySelector();
+  wireExpandables(document);
+  renderStaticCharts();
+  renderProfile();
+  selectCountry('WORLD');
+}
+boot();
 """
 
 
@@ -2189,21 +2298,30 @@ def render(D, out, base=None, title=None):
     for y in oy_yrs:
         ops_rows.append(f'<tr><td>{y}</td>' + ''.join(f'<td class="n">{fmt(oy[k].get(y))}</td>' for k, _ in OPS) + '</tr>')
 
+    def cap_rows(rows_list, limit=15):
+        out_r = []
+        for idx_r, tr in enumerate(rows_list):
+            if idx_r >= limit:
+                tr = tr.replace('<tr>', '<tr class="xrow" hidden>', 1)
+            out_r.append(tr)
+        btn = f'<button type="button" class="more-btn" data-tot="{len(rows_list)}">Показать все ({len(rows_list)})</button>' if len(rows_list) > limit else ''
+        return ''.join(out_r), btn
+
     # Exchanges table
     xlist = list(D['X'].keys())
     x_pills = ''.join(
         f'<button type="button" class="{"active" if i == 0 else ""}" data-xch="{esc(c)}">{esc(c)}</button>'
         for i, c in enumerate(xlist)
     )
-    x_rows = []
-    for c, d in list(D['xend'].items())[:20]:
+    x_rows_list = []
+    for c, d in D['xend'].items():
         fr = int(d.get('freeze', 0))
         fr_html = '<span class="badge b-ok">активна</span>' if fr == 0 else (
             '<span class="badge b-warn">след без биржи</span>' if fr < 0 else f'<span class="badge b-bad">заморожена ({fr})</span>'
         )
         bs = ' / '.join(fmt(d.get(f'b_{k}_g', 0)) for k in ('cb', 'bk', 'pp', 'tr'))
         ss = ' / '.join(fmt(d.get(f's_{k}_g', 0)) for k in ('cb', 'bk', 'pp', 'tr'))
-        x_rows.append(
+        x_rows_list.append(
             f'<tr><td><b>{esc(c)}</b></td><td class="n">{fmt(d.get("_total"))}</td>'
             f'<td class="n">{fmt(d.get("cap_g"))}</td><td class="n">{d.get("heat", 0):.2f}</td>'
             f'<td class="n">{d.get("nav", 1):.3f}</td><td class="n">{fmt(d.get("bid_vol"))} / {fmt(d.get("ask_vol"))}</td>'
@@ -2211,31 +2329,39 @@ def render(D, out, base=None, title=None):
             f'<td class="n">{d.get("members", 0):.0f} ({100 * d.get("foreign", 0):.0f}%)</td>'
             f'<td class="n" style="font-size:11px">{bs}<br>{ss}</td></tr>'
         )
+    x_rows_html, x_more = cap_rows(x_rows_list)
 
     # Monetary unions table
-    mu_rows_html = ''.join(
+    mu_rows_list = [
         f'<tr><td>#{r["union"]}</td><td>{"<b>Глава</b>" if r["head"] else "Участник"}</td>'
         f'<td>{esc(r["country"])}</td><td><code>{esc(r["code"])}</code></td>'
         f'<td>{esc(STD_LABELS.get(r["std"], str(r["std"])))}</td>'
         f'<td class="n">{r["parity"]:.4f}</td><td class="n">{r["cover"]:.3f}</td><td>{esc(r["date"])}</td></tr>'
         for r in (D.get('mu_rows') or [])
-    ) or '<tr><td colspan="8" class="empty">Валютных союзов не зафиксировано.</td></tr>'
+    ]
+    mu_rows_html, mu_more = cap_rows(mu_rows_list)
+    if not mu_rows_html:
+        mu_rows_html = '<tr><td colspan="8" class="empty">Валютных союзов не зафиксировано.</td></tr>'
 
-    mu_ev_html = ''.join(
+    mu_ev_list = [
         f'<tr><td>{esc(r[0])}</td><td>{esc(r[1])}</td><td><code>{esc(r[2])}</code></td><td>{esc(r[3])}</td></tr>'
         for r in (D.get('mu_events') or [])
-    ) or '<tr><td colspan="4" class="empty">Событий союзов нет.</td></tr>'
+    ]
+    mu_ev_html, mu_ev_more = cap_rows(mu_ev_list)
+    if not mu_ev_html:
+        mu_ev_html = '<tr><td colspan="4" class="empty">Событий союзов нет.</td></tr>'
 
     # Market gap vs leak_cum table
-    mkt_rows_html = ''
+    mkt_rows_list = []
     for row in D.get('mkt') or []:
         m, n, b, g, gr = row if len(row) == 5 else (row[0], 0, row[1], row[2], {})
-        mkt_rows_html += (
+        mkt_rows_list.append(
             f'<tr><td><code>{esc(m)}</code></td><td class="n">{n or "—"}</td><td class="n">{fmt(b)}</td>'
             f'<td class="n">{fmt(g)}</td><td class="n">{b / g if g else 0:.2f}</td>'
             + ''.join(f'<td class="n">{fmt(gr[k]) if k in gr else "—"}</td>' for k in ('fin', 'psc', 'metal'))
             + '</tr>'
         )
+    mkt_rows_html, mkt_more = cap_rows(mkt_rows_list)
     if D.get('mkt_world'):
         b, g = D['mkt_world']
         mkt_rows_html += (
@@ -2250,16 +2376,27 @@ def render(D, out, base=None, title=None):
     ) or '<tr><td colspan="3" class="empty">Ошибок скрипта не найдено.</td></tr>'
 
     # Leak per country table
-    leak_html = ''.join(
+    leak_list = [
         f'<tr><td>{esc(c)}</td><td class="n">{fmt(d.get("last"))}</td><td class="n">{fmt(d.get("other_pool"))}</td>'
         f'<td class="n">{fmt(d.get("other_tr"))}</td><td class="n">{fmt(d.get("jump"))}</td><td>{esc(d.get("jump_at", ""))}</td></tr>'
-        for c, d in list((D.get('leak') or {}).items())[:15]
-    ) or '<tr><td colspan="6" class="empty">Нет данных EFJ|other.</td></tr>'
+        for c, d in (D.get('leak') or {}).items()
+    ]
+    leak_html, leak_more = cap_rows(leak_list)
+    if not leak_html:
+        leak_html = '<tr><td colspan="6" class="empty">Нет данных EFJ|other.</td></tr>'
+
+    c_json = json.dumps(D['C'], ensure_ascii=False, separators=(',', ':'))
+    if len(c_json) > 400_000:
+        c_z = base64.b64encode(zlib.compress(c_json.encode('utf-8'), 6)).decode('ascii')
+        c_payload = {}
+    else:
+        c_z = ''
+        c_payload = D['C']
 
     payload = dict(
         t=t,
         S=S,
-        C=D['C'],
+        C=c_payload,
         X=D['X'],
         xlist=xlist,
         big=D['big'],
@@ -2387,11 +2524,13 @@ def render(D, out, base=None, title=None):
       <h3>Рынки: дрейф движка (Δleak_cum) vs разрыв ордеров ванили (gap_cum)</h3>
       <p class="lead">Доля около 1 означает, что ванильный разрыв ордеров переходит в дрейф движка 1:1; около 0 — не переходит. Группы товаров мода (финансовые, PSC, металл) вынесены отдельно.</p>
       <div class="tw"><table><thead><tr><th>Рынок</th><th class="n">Стран</th><th class="n">Δleak_cum</th><th class="n">gap_cum ванили</th><th class="n">Доля</th><th class="n">Фин. товары</th><th class="n">PSC</th><th class="n">Металл</th></tr></thead><tbody>{mkt_rows_html}</tbody></table></div>
+      {mkt_more}
     </div>
     <div class="grid2">
       <div class="card">
-        <h3>«Прочее» по странам (топ-15)</h3>
+        <h3>«Прочее» по странам (топ-15 по модулю)</h3>
         <div class="tw"><table><thead><tr><th>Страна</th><th class="n">К концу</th><th class="n">Пул</th><th class="n">Казна</th><th class="n">Макс. неделя</th><th>Дата</th></tr></thead><tbody>{leak_html}</tbody></table></div>
+        {leak_more}
       </div>
       <div class="card">
         <h3>Ошибки скриптов по файлам</h3>
@@ -2489,7 +2628,8 @@ def render(D, out, base=None, title=None):
     <div class="card"><h3>Перегрев (heat) и NAV</h3><div id="ch_xch_heat" class="chart"></div></div>
     <div class="card">
       <h3>Сводная таблица бирж (последний месяц, в золоте)</h3>
-      <div class="tw"><table><thead><tr><th>Биржа</th><th class="n">Оборот прогона</th><th class="n">Капитализация</th><th class="n">Heat</th><th class="n">NAV</th><th class="n">Bid / Ask vol</th><th class="n">Фонд. арбитраж</th><th>Статус</th><th class="n">Участники (ин.)</th><th class="n">Покупка / Продажа (ЦБ/Б/Н/К)</th></tr></thead><tbody>{"".join(x_rows) or '<tr><td colspan="10" class="empty">Нет данных бирж.</td></tr>'}</tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Биржа</th><th class="n">Оборот прогона</th><th class="n">Капитализация</th><th class="n">Heat</th><th class="n">NAV</th><th class="n">Bid / Ask vol</th><th class="n">Фонд. арбитраж</th><th>Статус</th><th class="n">Участники (ин.)</th><th class="n">Покупка / Продажа (ЦБ/Б/Н/К)</th></tr></thead><tbody>{x_rows_html or '<tr><td colspan="10" class="empty">Нет данных бирж.</td></tr>'}</tbody></table></div>
+      {x_more}
     </div>
   </section>
 
@@ -2516,6 +2656,7 @@ def render(D, out, base=None, title=None):
         <button type="button" data-ctype="rev">Революции</button>
       </div>
       <div class="tw"><table><thead><tr><th>Дата</th><th>Страна</th><th>Тип</th><th>Подробности</th></tr></thead><tbody id="crisisBody"></tbody></table></div>
+      <button type="button" id="crisisMore" class="more-btn" hidden></button>
     </div>
   </section>
 
@@ -2529,10 +2670,12 @@ def render(D, out, base=None, title=None):
       <div class="card">
         <h3>Валютные союзы (последний срез)</h3>
         <div class="tw"><table><thead><tr><th>Союз</th><th>Роль</th><th>Страна</th><th>Код</th><th>Стандарт</th><th class="n">Паритет</th><th class="n">Покрытие</th><th>Дата</th></tr></thead><tbody>{mu_rows_html}</tbody></table></div>
+        {mu_more}
       </div>
       <div class="card">
         <h3>События валютных союзов</h3>
         <div class="tw"><table><thead><tr><th>Дата</th><th>Страна</th><th>Событие</th><th>Детали</th></tr></thead><tbody>{mu_ev_html}</tbody></table></div>
+        {mu_ev_more}
       </div>
     </div>
   </section>
@@ -2568,6 +2711,7 @@ def render(D, out, base=None, title=None):
 
 <script>
 const DATA={json.dumps(payload, ensure_ascii=False, separators=(',', ':'))};
+const DATA_C_Z={json.dumps(c_z)};
 {JS}
 </script>
 </body>
