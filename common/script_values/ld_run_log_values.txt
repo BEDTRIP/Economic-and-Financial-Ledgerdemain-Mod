@@ -282,6 +282,7 @@ zz_ef_log_debt = {
 	value = 0
 	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.var:zz_ef_debt }
 	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.var:zz_ef_debt }
+	if = { limit = { exists = var:zz_ef_fund_equity } add = var:zz_ef_fund_equity.var:zz_ef_debt }
 }
 
 zz_ef_log_fund_assets = {
@@ -293,12 +294,14 @@ zz_ef_log_assets = {
 	value = 0
 	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.zz_ef_log_fund_assets }
 	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.zz_ef_log_fund_assets }
+	if = { limit = { exists = var:zz_ef_fund_equity } add = var:zz_ef_fund_equity.zz_ef_log_fund_assets }
 }
 
 zz_ef_log_units = {
 	value = 0
 	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.var:zz_ef_bank_units add = var:zz_ef_fund_value.var:zz_ef_pop_units }
 	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.var:zz_ef_bank_units add = var:zz_ef_fund_spread.var:zz_ef_pop_units }
+	if = { limit = { exists = var:zz_ef_fund_equity } add = var:zz_ef_fund_equity.var:zz_ef_bank_units add = var:zz_ef_fund_equity.var:zz_ef_pop_units }
 }
 
 zz_ef_log_equity = {

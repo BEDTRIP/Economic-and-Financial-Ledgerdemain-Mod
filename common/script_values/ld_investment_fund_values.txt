@@ -68,19 +68,71 @@ zz_ef_v_f_fd_int = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_f_fd_int } value = var:zz_ef_f_fd_int }
 }
-# a fund's share at its value (the fund's country scope): its capital over the shares out, 1 before it has any
+# a fund's share at its value (the fund's country scope): its capital over the shares out, 1 before it has any.
+# ADR-0345 (4B): guard against dust units (out_f < 100) that caused FRA NAV = 47.631, and clamp to [0.05, 5.0].
 zz_ef_fd_nav_v = {
 	value = 1
 	if = {
 		limit = {
-			zz_ef_rq_out_f_v > 0
+			zz_ef_rq_out_f_v >= 100
 			has_variable = zz_ef_fd_capital
 		}
 		value = zz_ef_fd_capital_v
-		divide = zz_ef_rq_out_f_v
+		divide = {
+			value = zz_ef_rq_out_f_v
+			min = 100
+		}
+		min = 0.05
+		max = 5
+	}
+}
+
+# ADR-0345 (4B, Section 5): number of active independent fund slots (0..3), NOT based on prestige/rank:
+# - Requires live exchange (zz_ef_has_exchange) and non-Command Economy.
+# - Slot 1 (spread): stock_exchange + medium/large exchange (level >= 2 or cap >= 500K).
+# - Slot 2 (value):  mutual_funds + large financial centre (level >= 3 or cap >= 2M).
+# - Slot 3 (equity): mutual_funds + global financial centre (level >= 5 or cap >= 8M).
+zz_ef_fund_slots_target_v = {
+	value = 0
+	if = {
+		limit = {
+			zz_ef_has_exchange = yes
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			has_technology_researched = stock_exchange
+		}
+		if = {
+			limit = {
+				OR = {
+					zz_ef_xb_level_v >= 2
+					zz_ef_xlm_cap_v >= 500000
+				}
+			}
+			value = 1
+		}
+		if = {
+			limit = {
+				has_technology_researched = mutual_funds
+				OR = {
+					zz_ef_xb_level_v >= 3
+					zz_ef_xlm_cap_v >= 2000000
+				}
+			}
+			value = 2
+		}
+		if = {
+			limit = {
+				has_technology_researched = mutual_funds
+				OR = {
+					zz_ef_xb_level_v >= 5
+					zz_ef_xlm_cap_v >= 8000000
+				}
+			}
+			value = 3
+		}
 	}
 }
 
 # Maximum debt per unit of equity on entry.
 zz_ef_spread_risk = 0.5
 zz_ef_value_risk = 1
+zz_ef_equity_risk = 0.75

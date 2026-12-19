@@ -6,18 +6,33 @@ zz_ef_xch_buys_cb_m = { always = yes }
 zz_ef_xch_buys_bk_m = { always = yes }
 zz_ef_xch_buys_pp_m = { always = yes }
 zz_ef_xch_buys_bk_b = { always = yes }
+zz_ef_xch_buys_pp_b = { always = yes }
 zz_ef_xch_buys_tr_b = { always = no }
-# a CB on a metal-backed standard with its cover under the floor of redemption (25 %) sells foreign money that is not in
-# its cover for metal (ADR-0113)
+# Distress liquidation triggers (ADR-0345, 4B): elevated supply at stress/panic/liquidity crunch
 zz_ef_xch_dump_cb_m = {
 	zz_ef_cb_metal_standard = yes
 	var:zz_ef_xe_rcb > 0
 	zz_ef_cb_cover < zz_ef_value_floor_cover
 }
-zz_ef_xch_dump_bk_m = { always = no }
-zz_ef_xch_dump_pp_m = { always = no }
-zz_ef_xch_dump_bk_b = { always = no }
+zz_ef_xch_dump_bk_m = {
+	OR = {
+		zz_ef_pool_free <= 0
+		AND = { has_variable = zz_ef_bank_capital var:zz_ef_bank_capital < 0 }
+		has_variable = zz_ef_panic
+	}
+}
+zz_ef_xch_dump_pp_m = {
+	OR = {
+		has_variable = zz_ef_panic
+		zz_ef_trust_v < 0.45
+	}
+}
+zz_ef_xch_dump_bk_b = { zz_ef_xch_dump_bk_m = yes }
+zz_ef_xch_dump_pp_b = { zz_ef_xch_dump_pp_m = yes }
 zz_ef_xch_dump_tr_b = { always = no }
+# Allowed domestic trading for bonds (pp and bk trade domestic consols/rentes on their own exchange)
+zz_ef_xch_self_ok_m = { always = no }
+zz_ef_xch_self_ok_b = { always = yes }
 
 # Holder scope, scope:zz_ef_xch_d: the debtor is of our metal group (ADR-0098) -- gold, silver, bimetallic (an exchange
 # standard -- its metal's group, the external one -- its anchor's), or neither (fiat, none): its money is cheaper to
@@ -55,13 +70,35 @@ zz_ef_xwin_kind_is_money = {
 		var:zz_ef_xpl_kind = 0
 	}
 }
-# Country scope: the country puts orders in this week -- A every week, B every 4th week (its phase, as its GUI bridge,
-# ld_money_model.txt)
+# Country scope: order posting cadence (ADR-0345 CPU optimization):
+# - Exchange owners & player: every week
+# - Role A without own exchange: every 2nd week (by week_phase parity)
+# - Role B: every 4th week (its phase)
 zz_ef_xch_posts_this_week = {
 	OR = {
-		NOT = { zz_ef_role_is_b = yes }
-		NOT = { has_variable = zz_ef_week_phase }
-		var:zz_ef_week_phase = zz_ef_sched_week_mod4
+		is_player = yes
+		zz_ef_has_exchange = yes
+		AND = {
+			NOT = { zz_ef_role_is_b = yes }
+			OR = {
+				NOT = { has_variable = zz_ef_week_phase }
+				AND = {
+					OR = { var:zz_ef_week_phase = 0 var:zz_ef_week_phase = 2 }
+					OR = { zz_ef_sched_week_mod4 = 0 zz_ef_sched_week_mod4 = 2 }
+				}
+				AND = {
+					OR = { var:zz_ef_week_phase = 1 var:zz_ef_week_phase = 3 }
+					OR = { zz_ef_sched_week_mod4 = 1 zz_ef_sched_week_mod4 = 3 }
+				}
+			}
+		}
+		AND = {
+			zz_ef_role_is_b = yes
+			OR = {
+				NOT = { has_variable = zz_ef_week_phase }
+				var:zz_ef_week_phase = zz_ef_sched_week_mod4
+			}
+		}
 	}
 }
 # Country scope: its week of the 4 (its phase): the fund's capital re-valued
@@ -94,10 +131,18 @@ zz_ef_xch_banned_s = {
 		scope:zz_ef_xch_d.owner = { has_law_or_variant = law_type:law_isolationism }
 	}
 }
-# a holder's own claim of the kind: our bonds (the buyback), our money -- not held; shares -- never one's own
-zz_ef_xch_is_own_m = { scope:zz_ef_xch_d = this }
-zz_ef_xch_is_own_b = { scope:zz_ef_xch_d = this }
-zz_ef_xch_is_own_s = { always = no }
+# Own-debt buyback / primary offer: only treasury buyback (tr_b) extinguishes debt and ob_b issues from domestic loan.
+# Domestic secondary bond trading by pops (pp_b) and banks (bk_b) holds claims normally in the register.
+zz_ef_xch_is_own_cb_m = { scope:zz_ef_xch_d = this }
+zz_ef_xch_is_own_bk_m = { scope:zz_ef_xch_d = this }
+zz_ef_xch_is_own_pp_m = { scope:zz_ef_xch_d = this }
+zz_ef_xch_is_own_tr_b = { scope:zz_ef_xch_d = this }
+zz_ef_xch_is_own_ob_b = { scope:zz_ef_xch_d = this }
+zz_ef_xch_is_own_bk_b = { always = no }
+zz_ef_xch_is_own_pp_b = { always = no }
+zz_ef_xch_is_own_pp_s = { always = no }
+zz_ef_xch_is_own_bk_s = { always = no }
+zz_ef_xch_is_own_co_s = { always = no }
 
 zz_ef_venue_open = {
 	exists = $E$
@@ -120,4 +165,16 @@ zz_ef_fund_access = {
 	}
 	NOT = { has_war_with = scope:zz_ef_xch_d }
 	NOT = { has_law_or_variant = law_type:law_isolationism }
+}
+zz_ef_fund_access_b = { zz_ef_fund_access = yes }
+zz_ef_fund_access_m = { zz_ef_fund_access = yes }
+zz_ef_fund_access_s = {
+	zz_ef_has_exchange = yes
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+	scope:zz_ef_xch_d = { exists = owner }
+	NOT = { has_war_with = scope:zz_ef_xch_d.owner }
+	scope:zz_ef_fh = {
+		NOT = { has_war_with = prev }
+		NOT = { zz_ef_xch_banned_s = yes }
+	}
 }

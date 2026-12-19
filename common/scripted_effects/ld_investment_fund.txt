@@ -56,7 +56,7 @@ zz_ef_fund_shares_step = {
 		if = {
 			limit = { var:zz_ef_f_fd_pp > 0 }
 			set_variable = { name = zz_ef_dealer_sub value = var:zz_ef_f_fd_pp }
-			if = { limit = { scope:zz_ef_fd_c = this has_variable = zz_ef_fund_spread } zz_ef_fund_subscribe = yes }
+			if = { limit = { scope:zz_ef_fd_c = this has_variable_list = zz_ef_funds } zz_ef_fund_subscribe = yes }
 			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = var:zz_ef_dealer_sub }
 		}
 		scope:zz_ef_fd_c = {
@@ -137,6 +137,7 @@ zz_ef_fund_week_step = {
 				}
 			}
 			zz_ef_fd_capital_update = yes
+			zz_ef_fund_slots_sync = yes
 		}
 	}
 }
@@ -204,6 +205,18 @@ zz_ef_fd_capital_update = {
 			scope:zz_ef_dealer = {
 				zz_ef_rq_fd_b_read = yes
 				change_variable = { name = zz_ef_t_fd_gold add = { value = var:zz_ef_rq_h multiply = scope:zz_ef_rq_key.zz_ef_xq_gold_b } }
+			}
+		}
+	}
+	if = {
+		limit = { has_variable_map = zz_ef_rq_fd_s }
+		save_temporary_scope_as = zz_ef_dealer
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_fd_s
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_dealer = {
+				zz_ef_rq_fd_s_read = yes
+				change_variable = { name = zz_ef_t_fd_gold add = { value = var:zz_ef_rq_h multiply = scope:zz_ef_rq_key.zz_ef_xq_gold_s } }
 			}
 		}
 	}

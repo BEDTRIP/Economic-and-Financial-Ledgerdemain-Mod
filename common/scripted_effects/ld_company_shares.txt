@@ -121,6 +121,7 @@ zz_ef_co_div_holders = {
 	set_variable = { name = zz_ef_t_dps value = { value = var:zz_ef_co_div_last divide = { value = var:zz_ef_co_shares min = 1 } } }
 	zz_ef_co_div_pay_list = { H = pp }
 	zz_ef_co_div_pay_list = { H = bk }
+	zz_ef_co_div_pay_list = { H = fd }
 	remove_variable = zz_ef_t_dps
 }
 zz_ef_co_div_pay_list = {
@@ -155,6 +156,38 @@ zz_ef_co_div_to_bk = {
 	zz_ef_co_div_cross = yes
 	if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
 	change_variable = { name = zz_ef_bank_capital add = var:zz_ef_t_dv }
+}
+zz_ef_co_div_to_fd = {
+	if = {
+		limit = { has_variable = zz_ef_fd_dep }
+		zz_ef_co_div_cross = yes
+		zz_ef_fd_dep_add = { V = var:zz_ef_t_dv }
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_home exists = var:zz_ef_home exists = var:zz_ef_lender }
+		save_temporary_scope_as = zz_ef_co_fc
+		if = {
+			limit = { NOT = { var:zz_ef_home = scope:zz_ef_co_c.owner } }
+			scope:zz_ef_co_c.owner = {
+				set_variable = { name = zz_ef_xd_xe value = { value = scope:zz_ef_co_fc.var:zz_ef_t_dv multiply = -1 } }
+				zz_ef_co_flow_abroad = yes
+			}
+			set_variable = {
+				name = zz_ef_t_dv
+				value = {
+					value = var:zz_ef_t_dv
+					multiply = scope:zz_ef_co_c.owner.zz_ef_xch_gpm_v
+					divide = var:zz_ef_home.zz_ef_xch_gpm_v
+				}
+			}
+			var:zz_ef_home = {
+				set_variable = { name = zz_ef_xd_xe value = scope:zz_ef_co_fc.var:zz_ef_t_dv }
+				zz_ef_co_flow_abroad = yes
+			}
+		}
+		change_variable = { name = zz_ef_cash add = var:zz_ef_t_dv }
+		var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_co_fc.var:zz_ef_t_dv } }
+	}
 }
 # HOLDER country scope: a holder abroad -- var:zz_ef_t_dv into its money; the company's country pays it out of its pool
 # and abroad, the holder takes it into its pool from abroad (the flows of the exchange's deals: zz_ef_xch_ext_acc,
@@ -254,38 +287,55 @@ zz_ef_xch_sell_one_s = {
 		}
 		scope:zz_ef_xch_d = { save_temporary_scope_as = zz_ef_rq_key }
 		zz_ef_rq_$T$_s_read = yes
-		set_variable = { name = zz_ef_xo_a value = var:zz_ef_rq_h }
 		if = {
-			limit = { var:zz_ef_xo_a > 0 }
-			set_variable = { name = zz_ef_xo_s value = 0 }
-			set_variable = { name = zz_ef_xo_g value = { value = var:zz_ef_xo_a multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_s } }
+			limit = { var:zz_ef_rq_h > 0 }
+			set_variable = { name = zz_ef_xo_g value = { value = var:zz_ef_rq_h multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_s } }
 			if = {
-				limit = { var:zz_ef_xo_g < zz_ef_xo_small_lim_v }
-				set_variable = { name = zz_ef_xo_s value = 1 }
-			}
-			else = {
-				zz_ef_xch_eval_s = yes
-				zz_ef_xch_g_$T$ = yes
+				limit = { var:zz_ef_xo_g >= zz_ef_xch_min_gold }
+				set_variable = { name = zz_ef_xo_frac value = 0 }
 				if = {
-					limit = { var:zz_ef_xe_g > var:zz_ef_xe_fee }
-					# it would pay over the fair price for more: it keeps what it has
+					limit = { var:zz_ef_xo_g < zz_ef_xo_small_lim_v }
+					set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_small_sell_share }
 				}
 				else = {
-					set_variable = { name = zz_ef_xo_s value = zz_ef_xch_ask_step_v }
+					zz_ef_xch_eval_s = yes
+					zz_ef_xch_g_$T$ = yes
+					if = {
+						limit = { NOT = { var:zz_ef_xe_g > var:zz_ef_xe_fee } }
+						set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
+					}
+					if = {
+						limit = { zz_ef_xch_dump_$T$_m = yes }
+						change_variable = { name = zz_ef_xo_frac add = zz_ef_xch_distress_$T$ }
+					}
+					if = {
+						limit = { scope:zz_ef_xch_d.zz_ef_xmul_s_v > zz_ef_xch_profit_thr }
+						change_variable = {
+							name = zz_ef_xo_frac
+							add = {
+								value = scope:zz_ef_xch_d.zz_ef_xmul_s_v
+								subtract = zz_ef_xch_profit_thr
+								multiply = zz_ef_xch_profit_slope
+							}
+						}
+					}
 				}
-			}
-			if = {
-				limit = {
-					var:zz_ef_xo_s >= 1
-					var:zz_ef_xo_s <= zz_ef_xq_top
+				if = {
+					limit = { var:zz_ef_xo_frac > zz_ef_xch_sell_cap }
+					set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_sell_cap }
 				}
-				zz_ef_xch_order_put = { T = $T$ K = s SIDE = s }
+				set_variable = { name = zz_ef_xo_a value = { value = var:zz_ef_rq_h multiply = var:zz_ef_xo_frac } }
+				set_variable = { name = zz_ef_xo_s value = 1 }
+				if = {
+					limit = { zz_ef_xch_order_gold_s >= zz_ef_xch_min_gold }
+					zz_ef_xch_order_put = { T = $T$ K = s SIDE = s }
+				}
+				remove_variable = zz_ef_xo_frac
 			}
 		}
 	}
 }
-# Holder scope (a company's country), scope:zz_ef_xch_e: the shares its companies have not sold yet (the IPO) offered at
-# the fair price
+# Holder scope (a company's country), scope:zz_ef_xch_e: IPO placement -- zz_ef_xch_ipo_week_share (4%/wk) of unsold shares
 zz_ef_xch_post_sells_co = {
 	if = {
 		limit = { has_variable_map = zz_ef_rq_co_s }
@@ -301,10 +351,10 @@ zz_ef_xch_post_sells_co = {
 					}
 					scope:zz_ef_xch_d = { save_temporary_scope_as = zz_ef_rq_key }
 					zz_ef_rq_co_s_read = yes
-					set_variable = { name = zz_ef_xo_a value = var:zz_ef_rq_h }
-					set_variable = { name = zz_ef_xo_s value = zz_ef_xq_mid }
+					set_variable = { name = zz_ef_xo_a value = { value = var:zz_ef_rq_h multiply = zz_ef_xch_ipo_week_share } }
+					set_variable = { name = zz_ef_xo_s value = 1 }
 					if = {
-						limit = { var:zz_ef_xo_a > 0 }
+						limit = { zz_ef_xch_order_gold_s >= zz_ef_xch_min_gold }
 						zz_ef_xch_order_put = { T = co K = s SIDE = s }
 					}
 				}
