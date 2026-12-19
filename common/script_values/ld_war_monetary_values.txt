@@ -1,0 +1,86 @@
+﻿# FORK-18 & FORK-41: War monetary disorder -> war support and blockade/market-access metal transit.
+
+# Country scope: monthly war support penalty from severe wartime monetary disorder (FORK-41).
+# Triggers on suspended convertibility + high inflation (>8%/yr), or severe wartime inflation (>15%/yr),
+# or suspended convertibility + bank panic. Gentle monthly step (-1.5 to -4.0), split across active wars
+# in zz_ef_war_monetary_month so two simultaneous wars never double the national penalty.
+zz_ef_war_monetary_disorder_v = {
+	value = 0
+	if = {
+		limit = {
+			is_at_war = yes
+			OR = {
+				AND = {
+					has_variable = zz_ef_convertibility_suspended
+					zz_ef_inflation > zz_ef_trust_inf_thr
+				}
+				zz_ef_inflation > 0.15
+				AND = {
+					has_variable = zz_ef_convertibility_suspended
+					has_variable = zz_ef_panic
+				}
+			}
+		}
+		value = -1.5
+		if = {
+			limit = { zz_ef_inflation > zz_ef_trust_inf_thr }
+			subtract = {
+				value = zz_ef_inflation
+				subtract = zz_ef_trust_inf_thr
+				multiply = 10
+			}
+		}
+		if = {
+			limit = { has_variable = zz_ef_panic }
+			subtract = 0.5
+		}
+		min = -4.0
+		max = -0.5
+	}
+}
+
+# Country scope: share of available metal that can physically leave/enter the country in clearing (FORK-41).
+# Distinguishes naval blockade (blockade_level / blockaded_gdp_share) from general market access
+# (market_access / world_market_access). Any blocked portion settles as claims (0/0 stock conservation).
+zz_ef_clr_metal_transit_mult = {
+	value = 1
+	if = {
+		limit = { exists = capital }
+		if = {
+			limit = { capital = { blockade_level > 0 } }
+			subtract = {
+				value = capital.blockade_level
+				multiply = 0.75
+			}
+		}
+		if = {
+			limit = { capital = { market_access < 1 } }
+			multiply = {
+				value = capital.market_access
+				min = 0.1
+				max = 1
+			}
+		}
+		if = {
+			limit = { capital = { world_market_access < 1 } }
+			multiply = {
+				value = capital.world_market_access
+				min = 0.2
+				max = 1
+			}
+		}
+	}
+	if = {
+		limit = { is_at_war = yes }
+		if = {
+			limit = { any_scope_war = { blockaded_gdp_share = { target = prev value >= 0.5 } } }
+			multiply = 0.35
+		}
+		else_if = {
+			limit = { any_scope_war = { blockaded_gdp_share = { target = prev value >= 0.2 } } }
+			multiply = 0.65
+		}
+	}
+	min = 0
+	max = 1
+}

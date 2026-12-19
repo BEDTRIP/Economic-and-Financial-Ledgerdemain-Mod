@@ -1,0 +1,170 @@
+﻿# FORK-18 & FORK-41: War convertibility suspension, post-war parity/devaluation choice,
+# and wartime monetary disorder -> war support (monthly).
+
+zz_ef_suspend_convertibility_effect = {
+	set_variable = { name = zz_ef_convertibility_suspended value = yes }
+	set_variable = { name = zz_ef_conv_cooldown value = yes days = 90 }
+	if = {
+		limit = { has_variable = money_value_target_1 var:money_value_target_1 > 0 }
+		set_variable = { name = zz_ef_susp_parity value = var:money_value_target_1 }
+	}
+	if = {
+		limit = { is_at_war = yes }
+		set_variable = { name = zz_ef_susp_in_war value = yes }
+	}
+	if = {
+		limit = { has_variable = zz_ef_metal_arrears }
+		remove_variable = zz_ef_metal_arrears
+	}
+	if = {
+		limit = { NOT = { has_modifier = ld_convertibility_suspended_mod } }
+		add_modifier = { name = ld_convertibility_suspended_mod }
+	}
+	if = {
+		limit = { NOT = { has_variable = zz_ef_risk_susp } }
+		set_variable = { name = zz_ef_risk_susp value = yes }
+		zz_ef_risk_fx_add = { PEN = zz_ef_risk_fx_susp_pen }
+	}
+	# Immediately drop currency from foreign exchange-standard cover (zz_ef_rq_conv -> 0).
+	zz_ef_cur_par_update = yes
+}
+
+zz_ef_resume_parity_effect = {
+	if = {
+		limit = { has_variable = zz_ef_susp_parity var:zz_ef_susp_parity > 0 }
+		set_variable = { name = money_value_target_1 value = var:zz_ef_susp_parity }
+		remove_variable = zz_ef_susp_parity
+	}
+	if = { limit = { has_variable = zz_ef_convertibility_suspended } remove_variable = zz_ef_convertibility_suspended }
+	if = { limit = { has_variable = zz_ef_susp_in_war } remove_variable = zz_ef_susp_in_war }
+	if = { limit = { has_variable = zz_ef_postwar_asked } remove_variable = zz_ef_postwar_asked }
+	if = { limit = { has_modifier = ld_convertibility_suspended_mod } remove_modifier = ld_convertibility_suspended_mod }
+	set_variable = { name = zz_ef_conv_cooldown value = yes days = 180 }
+	# Returning to pre-war parity while cover is below 40% imposes deflationary / recessionary pressure.
+	if = {
+		limit = { zz_ef_cb_cover < zz_ef_cover_normal }
+		if = { limit = { has_modifier = ld_parity_deflation_mod } remove_modifier = ld_parity_deflation_mod }
+		add_modifier = { name = ld_parity_deflation_mod months = 24 }
+	}
+	zz_ef_cur_par_update = yes
+}
+
+zz_ef_resume_devalue_effect = {
+	if = {
+		limit = { has_variable = money_value_target_1 var:money_value_target_1 > 0 }
+		set_variable = { name = zz_ef_mp_parity_before value = var:money_value_target_1 }
+		set_variable = {
+			name = zz_ef_dev_ratio
+			value = {
+				value = zz_ef_cb_cover
+				divide = zz_ef_cover_normal
+				min = 0.25
+				max = 1
+			}
+		}
+		if = {
+			limit = { var:zz_ef_dev_ratio < 1 }
+			change_variable = { name = money_value_target_1 multiply = var:zz_ef_dev_ratio }
+			zz_ef_risk_parity_changed = yes
+			set_variable = { name = ld_devalued value = 1 days = 40 }
+			if = { limit = { has_modifier = ld_devaluation_shock_mod } remove_modifier = ld_devaluation_shock_mod }
+			add_modifier = { name = ld_devaluation_shock_mod months = 18 }
+			ig:ig_petty_bourgeoisie ?= {
+				if = { limit = { has_modifier = ld_devaluation_ig_shock } remove_modifier = ld_devaluation_ig_shock }
+				add_modifier = { name = ld_devaluation_ig_shock months = 18 }
+			}
+		}
+		remove_variable = zz_ef_dev_ratio
+	}
+	if = { limit = { has_variable = zz_ef_susp_parity } remove_variable = zz_ef_susp_parity }
+	if = { limit = { has_variable = zz_ef_convertibility_suspended } remove_variable = zz_ef_convertibility_suspended }
+	if = { limit = { has_variable = zz_ef_susp_in_war } remove_variable = zz_ef_susp_in_war }
+	if = { limit = { has_variable = zz_ef_postwar_asked } remove_variable = zz_ef_postwar_asked }
+	if = { limit = { has_modifier = ld_convertibility_suspended_mod } remove_modifier = ld_convertibility_suspended_mod }
+	set_variable = { name = zz_ef_conv_cooldown value = yes days = 180 }
+	zz_ef_cur_par_update = yes
+}
+
+# Country scope, monthly (from zz_ef_money_model_monthly_step).
+zz_ef_war_monetary_month = {
+	# 1. Fiat or non-metal standards never carry a fictitious convertibility suspension.
+	if = {
+		limit = {
+			NOT = { zz_ef_cb_metal_standard = yes }
+			OR = {
+				has_variable = zz_ef_convertibility_suspended
+				has_modifier = ld_convertibility_suspended_mod
+			}
+		}
+		if = { limit = { has_variable = zz_ef_convertibility_suspended } remove_variable = zz_ef_convertibility_suspended }
+		if = { limit = { has_variable = zz_ef_susp_parity } remove_variable = zz_ef_susp_parity }
+		if = { limit = { has_variable = zz_ef_susp_in_war } remove_variable = zz_ef_susp_in_war }
+		if = { limit = { has_variable = zz_ef_postwar_asked } remove_variable = zz_ef_postwar_asked }
+		if = { limit = { has_modifier = ld_convertibility_suspended_mod } remove_modifier = ld_convertibility_suspended_mod }
+	}
+	# 2. Track metal arrears pressure before a suspension decision is taken.
+	if = {
+		limit = {
+			zz_ef_cb_metal_standard = yes
+			NOT = { has_variable = zz_ef_convertibility_suspended }
+			zz_ef_cb_cover < zz_ef_value_floor_cover
+		}
+		if = { limit = { NOT = { has_variable = zz_ef_metal_arrears } } set_variable = { name = zz_ef_metal_arrears value = 0 } }
+		change_variable = { name = zz_ef_metal_arrears add = 1 }
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_metal_arrears }
+		remove_variable = zz_ef_metal_arrears
+	}
+	# 3. Post-war choice: once peace returns after wartime suspension, offer return to parity vs devaluation.
+	if = {
+		limit = { has_variable = zz_ef_convertibility_suspended }
+		if = {
+			limit = { is_at_war = yes }
+			set_variable = { name = zz_ef_susp_in_war value = yes }
+		}
+		else_if = {
+			limit = {
+				has_variable = zz_ef_susp_in_war
+				NOT = { has_variable = zz_ef_postwar_asked }
+				zz_ef_cb_metal_standard = yes
+			}
+			set_variable = { name = zz_ef_postwar_asked value = yes days = 180 }
+			trigger_event = { id = ld_war_conv.1 }
+		}
+	}
+	# 4. FORK-41: severe wartime monetary disorder -> war support penalty, split across active wars (no doubling).
+	if = {
+		limit = {
+			has_variable = zz_ef_model_started
+			is_at_war = yes
+			zz_ef_war_monetary_disorder_v < 0
+		}
+		set_variable = { name = zz_ef_wm_wars value = 0 }
+		save_temporary_scope_as = zz_ef_wm_c
+		every_scope_war = {
+			scope:zz_ef_wm_c = { change_variable = { name = zz_ef_wm_wars add = 1 } }
+		}
+		if = {
+			limit = { var:zz_ef_wm_wars > 0 }
+			set_variable = {
+				name = zz_ef_wm_step
+				value = {
+					value = zz_ef_war_monetary_disorder_v
+					divide = var:zz_ef_wm_wars
+				}
+			}
+			every_scope_war = {
+				limit = {
+					has_war_support = { target = scope:zz_ef_wm_c value > -95 }
+				}
+				add_war_war_support = {
+					target = scope:zz_ef_wm_c
+					value = scope:zz_ef_wm_c.var:zz_ef_wm_step
+				}
+			}
+			remove_variable = zz_ef_wm_step
+		}
+		remove_variable = zz_ef_wm_wars
+	}
+}

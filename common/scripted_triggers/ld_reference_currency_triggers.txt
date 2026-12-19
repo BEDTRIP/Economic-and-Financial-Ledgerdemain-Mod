@@ -26,7 +26,8 @@ zz_ef_reference_candidate = {
 		zz_ef_exchange_std = yes
 	}
 	NOT = { has_variable = central_bank_bankruptcy var:central_bank_bankruptcy > 0 }
-	# В.9: redemption not suspended -- cover 25%+ (M.2); lost it -> the yearly re-pick moves on
+	# В.9 & FORK-18: redemption not suspended -- cover 25%+ and not formally suspended
+	NOT = { has_variable = zz_ef_convertibility_suspended }
 	zz_ef_cb_cover >= zz_ef_value_floor_cover
 }
 

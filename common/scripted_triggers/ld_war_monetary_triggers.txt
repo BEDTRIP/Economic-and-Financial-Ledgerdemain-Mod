@@ -1,0 +1,55 @@
+﻿# FORK-18 & FORK-41: War convertibility suspension and wartime counterparty availability
+# (ADR-0344, Целевой симулякр форка §2 Война, §3.8 Война и размен).
+
+# Unified counterparty war-block predicate for coupons, exchange, and clearing.
+# Works independently of any convertibility suspension decision.
+ld_counterparty_blocked_by_war = {
+	has_war_with = $TARGET$
+}
+
+ld_can_settle_with_target = {
+	NOT = { ld_counterparty_blocked_by_war = { TARGET = $TARGET$ } }
+	NOT = { has_law_or_variant = law_type:law_isolationism }
+	$TARGET$ = { NOT = { has_law_or_variant = law_type:law_isolationism } }
+}
+
+# Explicit government suspension of convertibility (metal / metal-exchange standards only; never fiat).
+zz_ef_convertibility_is_suspended = {
+	zz_ef_cb_metal_standard = yes
+	has_variable = zz_ef_convertibility_suspended
+}
+
+# Unredeemed metal currency: either formally suspended by the government or in cover-floor arrears (<25%).
+zz_ef_metal_unredeemed = {
+	zz_ef_cb_metal_standard = yes
+	OR = {
+		has_variable = zz_ef_convertibility_suspended
+		zz_ef_cb_cover < zz_ef_value_floor_cover
+	}
+}
+
+# Total war vs local/proxy conflict assessment for AI convertibility suspension (FORK-18, §3.8).
+# Opponent rank or war support alone are insufficient; look at homeland occupation, blockade,
+# fiscal/debt strain, enemy pressure, and reserve exhaustion.
+zz_ef_is_total_war = {
+	is_at_war = yes
+	OR = {
+		enemy_occupation >= 0.15
+		in_default = yes
+		scaled_debt >= 0.5
+		any_scope_war = {
+			blockaded_gdp_share = { target = root value >= 0.2 }
+		}
+		any_scope_war = {
+			enemy_pressure = { target = root value >= 0.5 }
+		}
+		AND = {
+			zz_ef_risk_balance_now < -0.05
+			zz_ef_cb_cover < zz_ef_cover_normal
+		}
+		AND = {
+			any_scope_war = { is_warleader = root }
+			zz_ef_risk_balance_now < -0.08
+		}
+	}
+}

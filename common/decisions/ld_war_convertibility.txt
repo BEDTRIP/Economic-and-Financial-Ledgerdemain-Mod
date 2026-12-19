@@ -1,0 +1,78 @@
+﻿# FORK-18: Political decisions to suspend and resume metal convertibility (ADR-0344, §3.8).
+# Convertibility is NEVER suspended automatically at war start; the government decides.
+# AI distinguishes total war (zz_ef_is_total_war) from local/proxy conflicts.
+
+ld_suspend_convertibility = {
+	is_shown = {
+		zz_ef_cb_metal_standard = yes
+		NOT = { has_variable = zz_ef_convertibility_suspended }
+		NOT = { zz_ef_mu_follower = yes }
+	}
+
+	possible = {
+		OR = {
+			is_at_war = yes
+			zz_ef_cb_cover < zz_ef_value_floor_cover
+		}
+		NOT = { has_variable = zz_ef_conv_cooldown }
+	}
+
+	when_taken = {
+		zz_ef_suspend_convertibility_effect = yes
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { zz_ef_is_total_war = yes }
+			add = 60
+		}
+		if = {
+			limit = {
+				zz_ef_is_total_war = yes
+				zz_ef_cb_cover < 0.35
+			}
+			add = 40
+		}
+		if = {
+			limit = {
+				zz_ef_cb_cover < 0.2
+				has_variable = zz_ef_metal_arrears
+				var:zz_ef_metal_arrears >= 3
+			}
+			add = 50
+		}
+	}
+}
+
+ld_resume_convertibility = {
+	is_shown = {
+		zz_ef_cb_metal_standard = yes
+		has_variable = zz_ef_convertibility_suspended
+		NOT = { zz_ef_mu_follower = yes }
+	}
+
+	possible = {
+		OR = {
+			is_at_war = no
+			zz_ef_cb_cover >= zz_ef_cover_normal
+		}
+		NOT = { has_variable = zz_ef_conv_cooldown }
+	}
+
+	when_taken = {
+		trigger_event = { id = ld_war_conv.1 }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				is_at_war = no
+				NOT = { in_default = yes }
+				zz_ef_cb_cover >= 0.15
+			}
+			add = 60
+		}
+	}
+}

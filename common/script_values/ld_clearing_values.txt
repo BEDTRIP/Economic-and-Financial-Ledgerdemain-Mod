@@ -112,22 +112,27 @@ zz_ef_clr_over_floor = {
 zz_ef_clr_metal_av_g = {
 	value = 0
 	if = {
-		limit = { zz_ef_clr_cb_ok = yes }
-		value = zz_ef_cb_metal
+		limit = { NOT = { has_variable = zz_ef_convertibility_suspended } }
 		if = {
-			limit = { zz_ef_metal_silver = yes }
-			multiply = silver_to_gold_rate
+			limit = { zz_ef_clr_cb_ok = yes }
+			value = zz_ef_cb_metal
+			if = {
+				limit = { zz_ef_metal_silver = yes }
+				multiply = silver_to_gold_rate
+			}
+			# only the metal over the floor of the cover (ADR-0165): below it the payer pays in claims, as a CB suspending
+			# redemption would
+			multiply = zz_ef_clr_over_floor
 		}
-		# only the metal over the floor of the cover (ADR-0165): below it the payer pays in claims, as a CB suspending
-		# redemption would
-		multiply = zz_ef_clr_over_floor
-	}
-	else = {
-		value = zz_ef_bankm_gold
-		add = {
-			value = zz_ef_bankm_silver
-			multiply = silver_to_gold_rate
+		else = {
+			value = zz_ef_bankm_gold
+			add = {
+				value = zz_ef_bankm_silver
+				multiply = silver_to_gold_rate
+			}
 		}
+		# FORK-41: naval blockade and low market access limit physical metal export; remainder settles in claims
+		multiply = zz_ef_clr_metal_transit_mult
 	}
 	min = 0
 }

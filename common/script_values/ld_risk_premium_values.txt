@@ -32,20 +32,14 @@ zz_ef_risk_fx_parity_pen = {
 zz_ef_risk_fx_susp_pen = 0.015
 zz_ef_risk_fx_max = 0.03
 zz_ef_risk_fx_months = 60
-# redemption suspended now: a metal standard with a CB and the cover under 25%
+# redemption suspended now: formal government suspension (FORK-18) or cover under 25% floor
 zz_ef_risk_fx_suspended = {
 	value = 0
 	if = {
 		limit = {
-			has_modifier = has_central_bank
 			has_variable = money_value_target_1
 			var:money_value_target_1 > 0
-			OR = {
-				has_law = law_type:law_gold_standard
-				has_law = law_type:law_silver_standard
-				has_law = law_type:law_bimetallism_standard
-			}
-			zz_ef_cb_cover < zz_ef_value_floor_cover
+			zz_ef_metal_unredeemed = yes
 		}
 		value = 1
 	}

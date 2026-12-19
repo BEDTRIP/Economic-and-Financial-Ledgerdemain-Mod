@@ -538,6 +538,20 @@ zz_ef_rq_fd_b_read = {
 # names (zz_ef_xch_deal for every T and K), these branches never run
 zz_ef_rq_fd_s_read = { set_variable = { name = zz_ef_rq_h value = 0 } }
 zz_ef_rq_ob_b_read = { set_variable = { name = zz_ef_rq_h value = 0 } }
+zz_ef_bl_frz_tr_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_bl_frz_tr target = scope:zz_ef_rq_key } }
+		set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_bl_frz_tr|scope:zz_ef_rq_key)" }
+	}
+}
+zz_ef_bl_frz_bk_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_bl_frz_bk target = scope:zz_ef_rq_key } }
+		set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_bl_frz_bk|scope:zz_ef_rq_key)" }
+	}
+}
 
 # Holder scope, in zz_ef_rq_interest_step after the interest is credited (zz_ef_rq_add's change var:zz_ef_rq_dlt, units of
 # scope:zz_ef_rq_d's money; var:zz_ef_rq_h holds the new total by then):

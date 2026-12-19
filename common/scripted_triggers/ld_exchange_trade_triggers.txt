@@ -85,10 +85,11 @@ zz_ef_co_trades_on = {
 		var:zz_ef_xch = $E$
 	}
 }
-# Holder scope, scope:zz_ef_xch_d -- a company: no shares in or out under isolationism of the holder or of the company's
-# country (as zz_ef_xch_banned)
+# Holder scope, scope:zz_ef_xch_d -- a company: no shares in or out under isolationism or war with the company's
+# country (as zz_ef_xch_banned, FORK-41)
 zz_ef_xch_banned_s = {
 	OR = {
+		ld_counterparty_blocked_by_war = { TARGET = scope:zz_ef_xch_d.owner }
 		has_law_or_variant = law_type:law_isolationism
 		scope:zz_ef_xch_d.owner = { has_law_or_variant = law_type:law_isolationism }
 	}

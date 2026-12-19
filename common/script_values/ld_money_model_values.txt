@@ -829,6 +829,7 @@ zz_ef_convertible_v = {
 	if = {
 		limit = {
 			zz_ef_cb_metal_standard = yes
+			NOT = { has_variable = zz_ef_convertibility_suspended }
 			zz_ef_cb_cover >= zz_ef_value_floor_cover
 		}
 		value = 1
@@ -847,7 +848,10 @@ zz_ef_metal_value = {
 		}
 		value = var:money_value_target_1
 		if = {
-			limit = { zz_ef_cb_cover >= zz_ef_value_floor_cover }
+			limit = {
+				NOT = { has_variable = zz_ef_convertibility_suspended }
+				zz_ef_cb_cover >= zz_ef_value_floor_cover
+			}
 			multiply = {
 				value = zz_ef_cb_cover
 				subtract = zz_ef_cover_normal
@@ -864,6 +868,8 @@ zz_ef_metal_value = {
 			multiply = {
 				value = zz_ef_cb_cover
 				divide = zz_ef_cover_normal
+				min = 0.05
+				max = 1
 			}
 		}
 	}
@@ -988,6 +994,7 @@ zz_ef_cb_cover_credit_mult = {
 		limit = {
 			has_modifier = has_central_bank
 			has_variable = money_value_target_1
+			NOT = { has_variable = zz_ef_convertibility_suspended }
 			OR = {
 				zz_ef_metal_gold = yes
 				zz_ef_metal_silver = yes

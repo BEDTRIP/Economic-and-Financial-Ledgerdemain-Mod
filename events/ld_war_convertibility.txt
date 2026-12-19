@@ -1,0 +1,64 @@
+﻿namespace = ld_war_conv
+
+# FORK-18: Post-war / resume convertibility choice -- return to pre-war parity vs devalue to current rate.
+ld_war_conv.1 = {
+	type = country_event
+	placement = root
+	title = ld_war_conv.1.t
+	desc = ld_war_conv.1.d
+	duration = 30
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	# Return to pre-war parity: preserves credibility, deflationary pressure if cover < 40%.
+	option = {
+		name = ld_war_conv.1.a
+		zz_ef_resume_parity_effect = yes
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { zz_ef_cb_cover >= 0.30 }
+				factor = 2.5
+			}
+			modifier = {
+				trigger = { zz_ef_cb_cover < 0.25 }
+				factor = 0.2
+			}
+		}
+	}
+
+	# Devalue to current rate and resume convertibility: spares output, hurts credibility & savers.
+	option = {
+		name = ld_war_conv.1.b
+		zz_ef_resume_devalue_effect = yes
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { zz_ef_cb_cover < 0.30 }
+				factor = 2.5
+			}
+			modifier = {
+				trigger = { zz_ef_cb_cover >= zz_ef_cover_normal }
+				factor = 0.1
+			}
+		}
+	}
+
+	# Keep convertibility suspended for now.
+	option = {
+		name = ld_war_conv.1.c
+		set_variable = { name = zz_ef_postwar_asked value = yes days = 365 }
+		ai_chance = {
+			base = 5
+			modifier = {
+				trigger = {
+					OR = {
+						in_default = yes
+						zz_ef_cb_cover < 0.15
+					}
+				}
+				factor = 10
+			}
+		}
+	}
+}

@@ -183,28 +183,84 @@ zz_ef_clr_round = {
 		$POOL$ = { save_temporary_scope_as = zz_ef_clr_g }
 		set_variable = { name = zz_ef_clr_amt value = { value = var:zz_ef_clr_left multiply = -1 } }
 		zz_ef_clr_quota = { SIDE = m }
+		set_variable = { name = zz_ef_clr_sk_n value = 0 }
 		# Each match exhausts the payer or pops one receiver, at most P + R - 1 matches.
+		# FORK-41: warring counterparties are skipped (bounded O(1) skips) and restored to the stack.
 		while = {
-			limit = { var:zz_ef_clr_due > 0 scope:zz_ef_clr_g = { has_variable = zz_ef_clr_top } }
+			limit = { var:zz_ef_clr_due > 0 scope:zz_ef_clr_g = { has_variable = zz_ef_clr_top } var:zz_ef_clr_sk_n < 8 }
 			scope:zz_ef_clr_g.var:zz_ef_clr_top = { save_temporary_scope_as = zz_ef_clr_r }
-			set_variable = { name = zz_ef_clr_a value = { value = var:zz_ef_clr_due max = scope:zz_ef_clr_r.var:zz_ef_clr_due } }
-			change_variable = { name = zz_ef_clr_due subtract = var:zz_ef_clr_a }
-			change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_a }
-			scope:zz_ef_clr_r = {
-				change_variable = { name = zz_ef_clr_due subtract = scope:zz_ef_clr_p.var:zz_ef_clr_a }
-				if = {
-					limit = { var:zz_ef_clr_due = 0 }
+			if = {
+				limit = {
+					is_at_war = yes
+					ld_counterparty_blocked_by_war = { TARGET = scope:zz_ef_clr_r }
+				}
+				scope:zz_ef_clr_r = {
 					scope:zz_ef_clr_g = { remove_variable = zz_ef_clr_top }
 					if = {
 						limit = { has_variable = zz_ef_clr_next }
 						scope:zz_ef_clr_g = { set_variable = { name = zz_ef_clr_top value = scope:zz_ef_clr_r.var:zz_ef_clr_next } }
 						remove_variable = zz_ef_clr_next
 					}
+					if = {
+						limit = { scope:zz_ef_clr_p = { has_variable = zz_ef_clr_sk_top } }
+						set_variable = { name = zz_ef_clr_sk_next value = scope:zz_ef_clr_p.var:zz_ef_clr_sk_top }
+					}
+					scope:zz_ef_clr_p = { set_variable = { name = zz_ef_clr_sk_top value = prev } }
 				}
+				change_variable = { name = zz_ef_clr_sk_n add = 1 }
 			}
-			zz_ef_clr_bill_$MODE$ = yes
-			zz_ef_clr_pair = yes
+			else = {
+				set_variable = { name = zz_ef_clr_a value = { value = var:zz_ef_clr_due max = scope:zz_ef_clr_r.var:zz_ef_clr_due } }
+				change_variable = { name = zz_ef_clr_due subtract = var:zz_ef_clr_a }
+				change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_a }
+				scope:zz_ef_clr_r = {
+					change_variable = { name = zz_ef_clr_due subtract = scope:zz_ef_clr_p.var:zz_ef_clr_a }
+					if = {
+						limit = { var:zz_ef_clr_due = 0 }
+						scope:zz_ef_clr_g = { remove_variable = zz_ef_clr_top }
+						if = {
+							limit = { has_variable = zz_ef_clr_next }
+							scope:zz_ef_clr_g = { set_variable = { name = zz_ef_clr_top value = scope:zz_ef_clr_r.var:zz_ef_clr_next } }
+							remove_variable = zz_ef_clr_next
+						}
+					}
+				}
+				zz_ef_clr_bill_$MODE$ = yes
+				zz_ef_clr_pair = yes
+			}
 		}
+		while = {
+			limit = { has_variable = zz_ef_clr_sk_top }
+			var:zz_ef_clr_sk_top = { save_temporary_scope_as = zz_ef_clr_s }
+			remove_variable = zz_ef_clr_sk_top
+			scope:zz_ef_clr_s = {
+				if = {
+					limit = { has_variable = zz_ef_clr_sk_next }
+					scope:zz_ef_clr_p = { set_variable = { name = zz_ef_clr_sk_top value = scope:zz_ef_clr_s.var:zz_ef_clr_sk_next } }
+					remove_variable = zz_ef_clr_sk_next
+				}
+				if = {
+					limit = { scope:zz_ef_clr_g = { has_variable = zz_ef_clr_top } }
+					set_variable = { name = zz_ef_clr_next value = scope:zz_ef_clr_g.var:zz_ef_clr_top }
+				}
+				scope:zz_ef_clr_g = { set_variable = { name = zz_ef_clr_top value = scope:zz_ef_clr_s } }
+			}
+		}
+		remove_variable = zz_ef_clr_sk_n
+	}
+	# Restore any receiver quota left unmatched due to war skips and clear open stack heads.
+	every_in_global_list = {
+		variable = zz_ef_clr_list
+		if = {
+			limit = { has_variable = zz_ef_clr_due var:zz_ef_clr_due > 0 }
+			if = {
+				limit = { has_variable = zz_ef_clr_left var:zz_ef_clr_left >= 0 }
+				change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_due }
+			}
+			set_variable = { name = zz_ef_clr_due value = 0 }
+		}
+		if = { limit = { has_variable = zz_ef_clr_next } remove_variable = zz_ef_clr_next }
+		$POOL$ = { if = { limit = { has_variable = zz_ef_clr_top } remove_variable = zz_ef_clr_top } }
 	}
 }
 
@@ -353,6 +409,20 @@ zz_ef_clr_settle = {
 	}
 	save_temporary_scope_as = zz_ef_clr_world
 	zz_ef_clr_round = { POOL = var:zz_ef_clr_rep MODE = local }
+	# Re-sum actual residuals (includes any war-skipped local amounts) for exact O(N) cross-group quotas.
+	set_global_variable = { name = zz_ef_clr_rp value = 0 }
+	set_global_variable = { name = zz_ef_clr_rm value = 0 }
+	every_in_global_list = {
+		variable = zz_ef_clr_list
+		limit = { has_variable = zz_ef_clr_left NOT = { var:zz_ef_clr_left = 0 } }
+		if = {
+			limit = { var:zz_ef_clr_left > 0 }
+			change_global_variable = { name = zz_ef_clr_rp add = var:zz_ef_clr_left }
+		}
+		else = {
+			change_global_variable = { name = zz_ef_clr_rm subtract = var:zz_ef_clr_left }
+		}
+	}
 	# The scheduler's anchor can now reuse its empty pool for the residuals.
 	set_variable = { name = zz_ef_clr_gp value = global_var:zz_ef_clr_rp }
 	set_variable = { name = zz_ef_clr_gm value = global_var:zz_ef_clr_rm }
@@ -512,6 +582,7 @@ zz_ef_clr_give_metal = {
 		name = zz_ef_clr_mg
 		value = {
 			value = zz_ef_clr_metal_av_g
+			multiply = scope:zz_ef_clr_r.zz_ef_clr_metal_transit_mult
 			max = var:zz_ef_clr_rest
 			min = 0
 		}
