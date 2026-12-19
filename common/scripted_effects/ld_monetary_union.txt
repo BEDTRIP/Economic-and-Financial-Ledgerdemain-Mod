@@ -9,6 +9,14 @@
 
 # Any scope: scope:zz_ef_mu_j joins through its treaty of format $TIER$ (1 | 2 | 3) with scope:zz_ef_mu_t
 # (on_entry_into_force); neither in a union -- the two found one of format $TIER$.
+zz_ef_mu_cache_refresh = {
+	set_variable = { name = zz_ef_mu_follow_tier value = 0 }
+	if = {
+		limit = { NOT = { var:zz_ef_mu_head ?= this } }
+		set_variable = { name = zz_ef_mu_follow_tier value = var:zz_ef_mu_tier }
+	}
+}
+
 zz_ef_mu_join = {
 	if = {
 		limit = { scope:zz_ef_mu_t = { zz_ef_mu_member = yes } }
@@ -66,6 +74,7 @@ zz_ef_mu_head_pick = {
 		every_country = {
 			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
 			set_variable = { name = zz_ef_mu_head value = scope:zz_ef_mu_h }
+			zz_ef_mu_cache_refresh = yes
 			if = { limit = { has_variable = zz_ef_mu_cover } remove_variable = zz_ef_mu_cover }
 		}
 	}
@@ -88,6 +97,7 @@ zz_ef_mu_head_pick = {
 		every_country = {
 			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
 			set_variable = { name = zz_ef_mu_head value = scope:zz_ef_mu_h }
+			zz_ef_mu_cache_refresh = yes
 		}
 		scope:zz_ef_mu_h = {
 			if = { limit = { has_variable = zz_ef_mu_ch } remove_variable = zz_ef_mu_ch }
@@ -114,6 +124,7 @@ zz_ef_mu_head_pick = {
 zz_ef_mu_leave = {
 	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_leave|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }
 	remove_variable = zz_ef_mu_id
+	if = { limit = { has_variable = zz_ef_mu_follow_tier } remove_variable = zz_ef_mu_follow_tier }
 	if = { limit = { has_variable = zz_ef_mu_tier } remove_variable = zz_ef_mu_tier }
 	if = { limit = { has_variable = zz_ef_mu_head } remove_variable = zz_ef_mu_head }
 	if = { limit = { has_variable = zz_ef_mu_link } remove_variable = zz_ef_mu_link }
@@ -305,6 +316,10 @@ zz_ef_mu_head_law_changed = {
 #   - Tier II (Currency Zone): head succession/struggle and follower sync, local reserves (no pooled cover).
 #   - Tier III (Supranational Bloc): pooled union cover across all members, head succession/struggle, follower sync.
 zz_ef_mu_world_step = {
+	every_country = {
+		limit = { has_variable = zz_ef_mu_id }
+		zz_ef_mu_cache_refresh = yes
+	}
 	# a union whose head is gone (annexed, revolution): pick a new head among living members
 	every_country = {
 		limit = {
@@ -420,6 +435,7 @@ zz_ef_mu_struggle = {
 				every_country = {
 					limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
 					set_variable = { name = zz_ef_mu_head value = scope:zz_ef_mu_c }
+					zz_ef_mu_cache_refresh = yes
 				}
 				remove_variable = zz_ef_mu_ch
 				remove_variable = zz_ef_mu_ch_m

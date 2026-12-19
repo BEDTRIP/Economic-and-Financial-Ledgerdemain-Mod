@@ -24,7 +24,7 @@
 
 # ---- the weekly step --------------------------------------------------------
 
-zz_ef_money_model_step = {
+zz_ef_week_money_open = {
 	# Country only. Release before the banks update the call rate.
 	set_variable = { name = zz_ef_step_rate value = zz_ef_money_rate_live }
 	# the banks' capital: last step's change and its known lines, before this step moves them (the log only, EFJ|bank_cap)
@@ -83,18 +83,30 @@ zz_ef_money_model_step = {
 	}
 	# the monetary authority's metal is the country's account: E&F's writes into a CB state come into it (ADR-0148)
 	zz_ef_am_sweep = yes
+}
+
+zz_ef_week_clearing = {
 	# the issuer pays the week's interest to the treasuries holding its bonds
 	# bonds as parts of the engine's debt (generated, scripted_effects/ld_bond_ledger.txt); replaces
 	# Е.5's issuer-pays expense line (zz_ef_bond_interest_step)
 	zz_ef_bond_ledger_step = yes
 	# the engine's debt at home -- the banks' loan to the government (ADR-0194, ld_gov_loan.txt)
 	zz_ef_gov_loan_step = yes
+}
+
+zz_ef_week_banks_funds = {
 	# the investment fund's shares bought this week, then this country's fund: paid in from abroad, the start's deposit,
 	# interest, capital (ld_investment_fund.txt)
 	zz_ef_fund_shares_step = yes
 	zz_ef_fund_week_step = yes
+}
+
+zz_ef_week_exchange = {
 	# the exchange: last week's orders settled, this week's into the book (ld_exchange_trade.txt)
 	zz_ef_xch_step = yes
+}
+
+zz_ef_week_money = {
 	if = {
 		limit = { NOT = { has_variable = zz_ef_weeks_run } }
 		set_variable = { name = zz_ef_weeks_run value = 0 }
@@ -309,9 +321,15 @@ zz_ef_money_model_step = {
 	zz_ef_bank_inv_revalue = yes
 	# the reconciliation by stocks -- «прочее» (scripted_effects/ld_ledger.txt)
 	zz_ef_reconcile = yes
+}
+
+zz_ef_week_banks = {
 	# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
 	zz_ef_bk_subj_step = yes
 	zz_ef_bk_book_step = yes
+}
+
+zz_ef_week_money_close = {
 
 	# Sandbox log (tools/run_vic3_sandbox.ps1 reads debug.log): one line a
 	# week for the player and the big economies.

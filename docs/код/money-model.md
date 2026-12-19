@@ -479,3 +479,7 @@ paths: ["gui/ld_economy_panel.gui", "common/on_actions/ld_money_model_on_actions
 | bond | issuer→holder, holder→issuer, holder→woff по проводке изменения основного госдолга |
 | units | fund→pop (число паёв подписки) |
 | investment | reval→bank, bank→reval — повышение и снижение оценки банковских инвестиций |
+
+### Профиль планировщика
+
+Страновой недельный шаг вызывает по порядку `ld_sched_money_open`, `ld_sched_clearing` (облигации и госкредит), `ld_sched_banks_funds`, `ld_sched_exchange`, `ld_sched_money`, `ld_sched_banks`, `ld_sched_money_close` (окна и мост). Так фонды успевают провести сделки до биржи, а банковские книги обновляются после сверки. `ld_sched_world` обслуживает мировой месячный шаг. Мировой недельный расчёт клиринга проходит отдельно в `zz_ef_world_week_close` (`ld_sched_clearing_settle`, `ld_sched_exchange_close`).

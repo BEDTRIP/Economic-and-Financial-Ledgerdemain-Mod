@@ -21,7 +21,13 @@ zz_ef_sched_probe = {
 # Country scope (A or B): its weekly step, as its own on_action so that root is the country.
 zz_ef_sched_step = {
 	effect = {
-		zz_ef_money_model_step = yes
+		trigger_event = { on_action = ld_sched_money_open }
+		trigger_event = { on_action = ld_sched_clearing }
+		trigger_event = { on_action = ld_sched_banks_funds }
+		trigger_event = { on_action = ld_sched_exchange }
+		trigger_event = { on_action = ld_sched_money }
+		trigger_event = { on_action = ld_sched_banks }
+		trigger_event = { on_action = ld_sched_money_close }
 	}
 }
 
@@ -66,4 +72,44 @@ zz_ef_monthly_unscheduled = {
 			trigger_event = { on_action = ef_on_monthly_pulse_country }
 		}
 	}
+}
+
+ld_sched_money_open = {
+	effect = { zz_ef_week_money_open = yes }
+}
+
+ld_sched_clearing = {
+	effect = { zz_ef_week_clearing = yes }
+}
+
+ld_sched_banks_funds = {
+	effect = { zz_ef_week_banks_funds = yes }
+}
+
+ld_sched_exchange = {
+	effect = { zz_ef_week_exchange = yes }
+}
+
+ld_sched_money = {
+	effect = { zz_ef_week_money = yes }
+}
+
+ld_sched_banks = {
+	effect = { zz_ef_week_banks = yes }
+}
+
+ld_sched_money_close = {
+	effect = { zz_ef_week_money_close = yes }
+}
+
+ld_sched_clearing_settle = {
+	effect = { zz_ef_clr_settle = yes }
+}
+
+ld_sched_exchange_close = {
+	effect = { zz_ef_xch_week_close = yes }
+}
+
+ld_sched_world = {
+	effect = { zz_ef_world_month_ef = yes }
 }
