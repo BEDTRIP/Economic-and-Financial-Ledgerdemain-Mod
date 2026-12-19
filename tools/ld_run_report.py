@@ -134,6 +134,9 @@ PROFILE_DESC = {
     'ld_run_log_values': ('Форк', 'Расчёт метрик для логов прогона'),
     'ld_trust': ('Форк', 'Доверие к деньгам и триггеры паники'),
     'ld_holder_losses': ('Форк', 'Перенос финансовых потерь в add_pop_wealth по 3 стратам'),
+    'ld_roles_triggers': ('Форк', 'Проверки ролей стран А / Б / В (триггеры)'),
+    'ld_fc_triggers': ('Форк', 'Триггеры финансовых центров и категорий стран'),
+    '00_ef_on_action': ('Форк', 'E&F on_actions: месячный и резервный пульс стран'),
     'PSC_on_actions': ('PSC', 'Мод частного строительства (PSC): периодические обработчики'),
     'zz_PSC_construction': ('PSC', 'Мод частного строительства (PSC): расчёт стройки'),
     '00_default_strategy': ('Ваниль', 'ИИ-стратегия ванили (выбор целей, бюджета и развития)'),
@@ -295,7 +298,58 @@ def find_profile_csv(run_dir, explicit=None):
     return None
 
 
-def describe_profile_file(filename, item_name=''):
+PROFILE_LINE_DESC = {
+    ('ld_scheduler_on_actions.txt', '24'): ('ld_sched_money_open', 'Форк', 'Шаг страны [1/7]: открытие шага, касса зданий, торговля, резервы ЦБ и sweep металла'),
+    ('ld_scheduler_on_actions.txt', '25'): ('ld_sched_clearing', 'Форк', 'Шаг страны [2/7]: облигационный реестр (купоны) и внутренний госкредит банков'),
+    ('ld_scheduler_on_actions.txt', '26'): ('ld_sched_banks_funds', 'Форк', 'Шаг страны [3/7]: подписка на паи и недельный шаг инвестиционных фондов'),
+    ('ld_scheduler_on_actions.txt', '27'): ('ld_sched_exchange', 'Форк', 'Шаг страны [4/7]: биржа — расчёт заявок прошлой недели и книга текущей'),
+    ('ld_scheduler_on_actions.txt', '28'): ('ld_sched_money', 'Форк', 'Шаг страны [5/7]: ядро денежной модели, кредиты, вклады, переоценка и сверка'),
+    ('ld_scheduler_on_actions.txt', '29'): ('ld_sched_banks', 'Форк', 'Шаг страны [6/7]: субъекты-банки, их доли и балансовые книги'),
+    ('ld_scheduler_on_actions.txt', '30'): ('ld_sched_money_close', 'Форк', 'Шаг страны [7/7]: закрытие шага, логи EFW, прокатка окон и GUI-мост'),
+    ('ld_scheduler_on_actions.txt', '31'): ('zz_ef_sched_step', 'Форк', 'Недельный шаг страны (корень цепочки ld_sched_*)'),
+    ('ld_scheduler_on_actions.txt', '37'): ('zz_ef_sched_day_step', 'Форк', 'Ежедневный диспетчер планировщика (вызов day_step)'),
+    ('ld_scheduler_on_actions.txt', '38'): ('zz_ef_sched_day', 'Форк', 'Корень планировщика: ежедневный цикл всех стран и закрытие недели'),
+    ('ld_scheduler.txt', '104'): ('zz_ef_sched_day_step', 'Форк', 'Обход стран А/Б в ежедневном цикле планировщика'),
+    ('ld_scheduler.txt', '111'): ('zz_ef_sched_country_day', 'Форк', 'Дневной шаг страны (проверка слота недели и месяца)'),
+    ('ld_scheduler.txt', '113'): ('zz_ef_world_week_close', 'Форк', 'Еженедельное мировое закрытие (день 6)'),
+    ('ld_scheduler.txt', '128'): ('zz_ef_sched_country_day', 'Форк', 'Проверка назначения слота (has_variable = zz_ef_week_phase)'),
+    ('ld_scheduler.txt', '131'): ('zz_ef_sched_monthly', 'Форк', 'Месячные шаги стран (денежная модель, банки, ставки ЦБ, капитализация)'),
+    ('ld_scheduler.txt', '142'): ('zz_ef_sched_step', 'Форк', 'Запуск недельного шага страны (trigger_event zz_ef_sched_step)'),
+    ('ld_scheduler.txt', '226'): ('ld_sched_world', 'Форк', 'Мировое закрытие недели: открытие мирового окна (EFG) и мировые агрегаты'),
+    ('ld_scheduler.txt', '227'): ('ld_sched_clearing_settle', 'Форк', 'Мировое закрытие недели: клиринг и расчёт международных позиций'),
+    ('ld_scheduler.txt', '230'): ('ld_sched_clearing_settle', 'Форк', 'Мировое закрытие недели: клиринг и расчёт международных позиций'),
+    ('ld_scheduler.txt', '232'): ('ld_sched_exchange_close', 'Форк', 'Мировое закрытие недели: закрытие стаканов бирж и мировой лог'),
+    ('ld_scheduler.txt', '236'): ('ld_sched_exchange_close', 'Форк', 'Мировое закрытие недели: закрытие стаканов бирж / наследники металла'),
+}
+
+SCHED_SUBSYSTEM_SPEC = [
+    ('ld_sched_money_open', [('ld_scheduler_on_actions.txt', '24')],
+     'Шаг страны [1/7]: открытие шага, касса зданий, торговля, резервы ЦБ и sweep металла'),
+    ('ld_sched_clearing', [('ld_scheduler_on_actions.txt', '25')],
+     'Шаг страны [2/7]: облигационный реестр (купоны) и внутренний госкредит банков'),
+    ('ld_sched_banks_funds', [('ld_scheduler_on_actions.txt', '26')],
+     'Шаг страны [3/7]: подписка на паи и недельный шаг инвестиционных фондов'),
+    ('ld_sched_exchange', [('ld_scheduler_on_actions.txt', '27')],
+     'Шаг страны [4/7]: биржа — расчёт заявок прошлой недели и книга текущей'),
+    ('ld_sched_money', [('ld_scheduler_on_actions.txt', '28')],
+     'Шаг страны [5/7]: ядро денежной модели, кредиты, вклады, переоценка и сверка'),
+    ('ld_sched_banks', [('ld_scheduler_on_actions.txt', '29')],
+     'Шаг страны [6/7]: субъекты-банки, их доли и балансовые книги'),
+    ('ld_sched_money_close', [('ld_scheduler_on_actions.txt', '30')],
+     'Шаг страны [7/7]: закрытие шага, логи EFW, прокатка окон и GUI-мост'),
+    ('ld_sched_clearing_settle', [('ld_scheduler.txt', '227'), ('ld_scheduler.txt', '228'), ('ld_scheduler.txt', '230')],
+     'Мировое закрытие недели: клиринг и расчёт международных позиций'),
+    ('ld_sched_exchange_close', [('ld_scheduler.txt', '232'), ('ld_scheduler.txt', '235'), ('ld_scheduler.txt', '236'), ('ld_scheduler.txt', '237')],
+     'Мировое закрытие недели: закрытие и очистка стаканов бирж'),
+    ('ld_sched_world', [('ld_scheduler.txt', '226'), ('ld_scheduler.txt', '231')],
+     'Мировое закрытие: мировое окно EFG, валютные союзы, биржи и фонды'),
+]
+
+
+def describe_profile_file(filename, item_name='', line=''):
+    if filename and line and (filename, str(line)) in PROFILE_LINE_DESC:
+        sub_name, cat, desc = PROFILE_LINE_DESC[(filename, str(line))]
+        return cat, f'{sub_name} — {desc}'
     if item_name and item_name in PROFILE_ON_ACTION_DESC:
         return PROFILE_ON_ACTION_DESC[item_name]
     stem = os.path.splitext(os.path.basename(filename))[0]
@@ -310,15 +364,13 @@ def describe_profile_file(filename, item_name=''):
         return ('PSC', f'Мод частного строительства ({filename})')
     if stem.startswith('ycom_') or stem.startswith('00_') or stem.startswith('01_') or stem.startswith('02_') or stem.startswith('03_'):
         return ('Ваниль', f'Ванильный скрипт ({filename})')
-    return ('Ваниль/мод', f'Скрипт ({filename})')
+    return ('Ваниль', f'Ванильный скрипт ({filename})') if filename else ('Ваниль/движок', 'Встроенный триггер/эффект движка')
 
 
 def read_profile_csv(path):
     if not path or not os.path.isfile(path):
         return None
-    callees = []
-    callers = []
-    by_file = defaultdict(lambda: {'incl_ms': 0.0, 'excl_ms': 0.0, 'calls': 0, 'items': 0})
+    raw_rows = []
     meta = {'file': os.path.basename(path), 'path': path, 'capture_s': 0.0, 'ticks': 0}
     try:
         with open(path, encoding='utf-8', errors='replace', newline='') as f:
@@ -331,55 +383,166 @@ def read_profile_csv(path):
                         meta['capture_s'] = cap_s
                     if ticks > meta['ticks']:
                         meta['ticks'] = ticks
-                    incl_ms = float(row.get('incl_ms_per_tick') or 0)
-                    excl_ms = float(row.get('excl_ms_per_tick') or 0)
                     incl_s = float(row.get('incl_s') or 0)
                     excl_s = float(row.get('excl_s') or 0)
+                    raw_incl_ms = (row.get('incl_ms_per_tick') or '').strip()
+                    raw_excl_ms = (row.get('excl_ms_per_tick') or '').strip()
+                    incl_ms = float(raw_incl_ms) if raw_incl_ms else ((incl_s * 1000.0 / ticks) if ticks > 0 else 0.0)
+                    excl_ms = float(raw_excl_ms) if raw_excl_ms else ((excl_s * 1000.0 / ticks) if ticks > 0 else 0.0)
+                    if incl_ms == 0.0 and incl_s > 0.0 and ticks > 0:
+                        incl_ms = incl_s * 1000.0 / ticks
+                    if excl_ms == 0.0 and excl_s > 0.0 and ticks > 0:
+                        excl_ms = excl_s * 1000.0 / ticks
                     calls = int(float(row.get('calls') or 0))
                 except ValueError:
                     continue
                 fname = (row.get('file') or '').strip()
+                line = (row.get('line') or '').strip()
                 section = (row.get('section') or '').strip()
                 item_name = (row.get('name') or '').strip()
-                cat, desc = describe_profile_file(fname, item_name)
-                rec = {
-                    'shot': (row.get('shot') or '').strip(),
+                shot = (row.get('shot') or '').strip()
+                cat, desc = describe_profile_file(fname, item_name, line)
+                raw_rows.append({
+                    'shot': shot,
                     'section': section,
                     'kind': (row.get('kind') or '').strip(),
                     'name': item_name,
                     'file': fname,
-                    'line': (row.get('line') or '').strip(),
+                    'line': line,
                     'incl_s': round(incl_s, 3),
                     'excl_s': round(excl_s, 3),
                     'calls': calls,
-                    'incl_ms': round(incl_ms, 3),
-                    'excl_ms': round(excl_ms, 3),
+                    'incl_ms': round(incl_ms, 4),
+                    'excl_ms': round(excl_ms, 4),
                     'cat': cat,
                     'desc': desc,
-                }
-                if section == 'callees':
-                    callees.append(rec)
-                else:
-                    callers.append(rec)
-                if fname:
-                    bf = by_file[fname]
-                    if section == 'callees':
-                        bf['incl_ms'] += incl_ms
-                    bf['excl_ms'] += excl_ms
-                    bf['calls'] += calls
-                    bf['items'] += 1
+                })
     except OSError:
         return None
 
-    callees.sort(key=lambda r: -r['incl_ms'])
-    callers.sort(key=lambda r: -r['excl_ms'])
-    total_incl = sum(r['incl_ms'] for r in callees) or 1.0
-    total_excl = sum(r['excl_ms'] for r in callers) or 1.0
-    for r in callees:
-        r['pct'] = round(100.0 * r['incl_ms'] / total_incl, 1)
-    for r in callers:
-        r['pct'] = round(100.0 * r['excl_ms'] / total_excl, 1)
+    if not raw_rows:
+        return None
 
+    # Deduplicate callees and callers by (file, line, name) keeping max incl_ms/excl_ms
+    callees_map = {}
+    callers_map = {}
+    root_callees = []
+    has_root_shot = any(r['shot'].lower() in ('e_root.png', 'root.png') and r['section'] == 'callees' for r in raw_rows)
+    for r in raw_rows:
+        key = (r['file'], r['line'], r['name'])
+        if r['section'] == 'callees':
+            if has_root_shot and r['shot'].lower() in ('e_root.png', 'root.png'):
+                root_callees.append(dict(r))
+            prev = callees_map.get(key)
+            if prev is None or r['incl_ms'] > prev['incl_ms']:
+                callees_map[key] = dict(r)
+        else:
+            prev = callers_map.get(key)
+            if prev is None or r['excl_ms'] > prev['excl_ms']:
+                callers_map[key] = dict(r)
+
+    callees = sorted(callees_map.values(), key=lambda r: -r['incl_ms'])
+    callers = sorted(callers_map.values(), key=lambda r: -r['excl_ms'])
+    root_base = sorted(root_callees, key=lambda r: -r['incl_ms']) if root_callees else callees
+
+    # Clean totals based on root shot (avoids double-counting child drill-down shots)
+    total_root_ms = sum(r['incl_ms'] for r in root_base) or 1.0
+    fork_root_ms = sum(r['incl_ms'] for r in root_base if r['cat'] == 'Форк')
+    psc_root_ms = sum(r['incl_ms'] for r in root_base if r['cat'] == 'PSC')
+    vanilla_root_ms = sum(r['incl_ms'] for r in root_base if r['cat'] not in ('Форк', 'PSC'))
+    total_excl_ms = sum(r['excl_ms'] for r in callers) or 1.0
+
+    # Find scheduler root (zz_ef_sched_day) for subsystem % denominator
+    sched_root_ms = 0.0
+    for r in callees:
+        if (r['file'], r['line']) == ('ld_scheduler_on_actions.txt', '38') or r['name'] == 'zz_ef_sched_day':
+            sched_root_ms = max(sched_root_ms, r['incl_ms'])
+    if sched_root_ms <= 0:
+        sched_root_ms = fork_root_ms or total_root_ms
+
+    for r in callees:
+        r['pct'] = round(100.0 * r['incl_ms'] / total_root_ms, 1)
+    for r in callers:
+        r['pct'] = round(100.0 * r['excl_ms'] / total_excl_ms, 1)
+
+    # 10 root scheduler subsystems (ld_sched_*)
+    sched_subsystems = []
+    for sub_name, loc_list, sub_desc in SCHED_SUBSYSTEM_SPEC:
+        matched = None
+        for r in raw_rows:
+            if r['section'] != 'callees':
+                continue
+            if r['name'] == sub_name or (r['file'], r['line']) in loc_list:
+                if matched is None or r['incl_ms'] > matched['incl_ms']:
+                    matched = r
+        incl_v = matched['incl_ms'] if matched else 0.0
+        excl_v = matched['excl_ms'] if matched else 0.0
+        calls_v = matched['calls'] if matched else 0
+        loc_str = f"{matched['file']}:{matched['line']}" if (matched and matched['file']) else (f"{loc_list[0][0]}:{loc_list[0][1]}" if loc_list else sub_name)
+        sched_subsystems.append({
+            'sub': sub_name,
+            'file': matched['file'] if matched else (loc_list[0][0] if loc_list else ''),
+            'line': matched['line'] if matched else (loc_list[0][1] if loc_list else ''),
+            'loc': loc_str,
+            'desc': sub_desc,
+            'cat': 'Форк',
+            'incl_ms': round(incl_v, 4),
+            'excl_ms': round(excl_v, 4),
+            'calls': calls_v,
+            'pct_sched': round(100.0 * incl_v / sched_root_ms, 1) if sched_root_ms > 0 else 0.0,
+            'pct_root': round(100.0 * incl_v / total_root_ms, 1) if total_root_ms > 0 else 0.0,
+        })
+    sched_subsystems.sort(key=lambda r: -r['incl_ms'])
+
+    # Top-15 hottest fork lines: exclusive hotspots first, topped up by leaf/non-root fork callees
+    fork_hot = []
+    seen_fk = set()
+    for r in callers:
+        if r['cat'] == 'Форк' and r['excl_ms'] > 0:
+            k = (r['file'], r['line'])
+            if k not in seen_fk:
+                seen_fk.add(k)
+                item = dict(r)
+                item['metric'] = 'excl'
+                fork_hot.append(item)
+    for r in callees:
+        if len(fork_hot) >= 15:
+            break
+        if r['cat'] == 'Форк' and r['incl_ms'] > 0:
+            k = (r['file'], r['line'])
+            if k not in seen_fk:
+                seen_fk.add(k)
+                item = dict(r)
+                item['metric'] = 'incl'
+                fork_hot.append(item)
+    fork_hot = fork_hot[:15]
+
+    # Top-5 vanilla (exclusive hotspots + top-5 root inclusive) for comparison
+    vanilla_top5_excl = [dict(r) for r in callers if r['cat'] not in ('Форк', 'PSC') and r['excl_ms'] > 0][:5]
+    vanilla_top5_incl = []
+    for r in root_base:
+        if r['cat'] not in ('Форк', 'PSC') and r['incl_ms'] > 0:
+            item = dict(r)
+            item['pct'] = round(100.0 * r['incl_ms'] / total_root_ms, 1)
+            vanilla_top5_incl.append(item)
+            if len(vanilla_top5_incl) >= 5:
+                break
+
+    # Aggregate by file (deduplicated)
+    by_file = defaultdict(lambda: {'incl_ms': 0.0, 'excl_ms': 0.0, 'calls': 0, 'items': 0})
+    for r in root_base:
+        if r['file']:
+            bf = by_file[r['file']]
+            bf['incl_ms'] += r['incl_ms']
+            bf['calls'] += r['calls']
+            bf['items'] += 1
+    for r in callers:
+        if r['file']:
+            bf = by_file[r['file']]
+            bf['excl_ms'] += r['excl_ms']
+            if bf['items'] == 0:
+                bf['calls'] += r['calls']
+            bf['items'] += 1
     file_rows = []
     for fname, bf in by_file.items():
         cat, desc = describe_profile_file(fname)
@@ -387,19 +550,27 @@ def read_profile_csv(path):
             'file': fname,
             'cat': cat,
             'desc': desc,
-            'incl_ms': round(bf['incl_ms'], 3),
-            'excl_ms': round(bf['excl_ms'], 3),
+            'incl_ms': round(bf['incl_ms'], 4),
+            'excl_ms': round(bf['excl_ms'], 4),
             'calls': bf['calls'],
-            'pct_incl': round(100.0 * bf['incl_ms'] / total_incl, 1),
-            'pct_excl': round(100.0 * bf['excl_ms'] / total_excl, 1),
+            'pct_incl': round(100.0 * bf['incl_ms'] / total_root_ms, 1),
+            'pct_excl': round(100.0 * bf['excl_ms'] / total_excl_ms, 1),
         })
     file_rows.sort(key=lambda r: -(r['incl_ms'] + r['excl_ms']))
-    meta['total_incl_ms'] = round(total_incl, 2)
-    meta['total_excl_ms'] = round(total_excl, 2)
-    fork_incl = sum(r['incl_ms'] for r in callees if r['cat'] == 'Форк')
-    meta['fork_pct'] = round(100.0 * fork_incl / total_incl, 1)
+
+    meta['total_incl_ms'] = round(total_root_ms, 2)
+    meta['total_excl_ms'] = round(total_excl_ms, 2)
+    meta['sched_root_ms'] = round(sched_root_ms, 2)
+    meta['fork_root_ms'] = round(fork_root_ms, 2)
+    meta['vanilla_root_ms'] = round(vanilla_root_ms, 2)
+    meta['psc_root_ms'] = round(psc_root_ms, 2)
+    meta['fork_pct'] = round(100.0 * fork_root_ms / total_root_ms, 1)
     return {
         'meta': meta,
+        'sched_subsystems': sched_subsystems,
+        'fork_hotspots': fork_hot,
+        'vanilla_top5_incl': vanilla_top5_incl,
+        'vanilla_top5_excl': vanilla_top5_excl,
         'callees': callees[:30],
         'callers': callers[:30],
         'by_file': file_rows[:25],
@@ -659,7 +830,7 @@ def read_run(run_arg, until, profile_arg=None):
                 pv = int(d.get('panic', 0))
                 if pv > 0 and prev_panic.get(who, 0) == 0:
                     crises.append((day_num(dt_str), dt_str, mo, who, 'panic', 'warn',
-                                   f'Доверие {d.get("trust", 0):.2f}, радикалы {100 * d.get("radical", 0):.1f}%'))
+                                   f'Доверие {d.get("trust", 0):.2f}, радикалы {100 * d.get("radical", 0):.1f}%', None))
                 prev_panic[who] = pv
             elif pre == 'EFW' and len(p) > 4 and k3 == 'acc':
                 d, _ = parse_kv(p[4:])
@@ -683,7 +854,7 @@ def read_run(run_arg, until, profile_arg=None):
                 crv = int(d.get('crisis', 0))
                 if crv > 0 and prev_crisis.get(who, 0) == 0:
                     crises.append((day_num(dt_str), dt_str, mo, who, 'crisis_fx', 'bad',
-                                   f'Остановка размена / валютный кризис (std={int(d.get("std", 0))}, cover={d.get("cover", 0):.2f})'))
+                                   f'Остановка размена / валютный кризис (std={int(d.get("std", 0))}, cover={d.get("cover", 0):.2f})', None))
                 prev_crisis[who] = crv
             elif pre == 'EFR' and 'leak ' in ln:
                 d, _ = parse_kv(p[3:])
@@ -718,17 +889,20 @@ def read_run(run_arg, until, profile_arg=None):
                         mu_events.append((day_num(dt_str), dt_str, mo, who, k3,
                                           f'союз #{int(d.get("union", 0))}' +
                                           (f', паритет {d.get("parity_old", 0):.3f}→{d.get("parity", 0):.3f}' if 'parity' in d else '')))
-                elif k3 in ('std_switch', 'ai_parity', 'default_dip'):
+                elif k3 in ('std_switch', 'ai_parity', 'default_dip') or k3.startswith('je_') or 'fork40' in k3:
                     d, _ = parse_kv(p[4:])
                     if k3 == 'std_switch':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'std_switch', 'warn',
-                                       f'Смена стандарта: {STD_LABELS.get(int(d.get("old", 0)), "?")} → {STD_LABELS.get(int(d.get("new", d.get("std", 0))), "?")}'))
+                                       f'Смена стандарта: {STD_LABELS.get(int(d.get("old", 0)), "?")} → {STD_LABELS.get(int(d.get("new", d.get("std", 0))), "?")}', None))
                     elif k3 == 'ai_parity':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'parity', 'warn',
-                                       f'Девальвация/паритет: {d.get("parity_before", 0):.3f} → {d.get("parity", 0):.3f} (cover {d.get("cover", 0):.2f})'))
+                                       f'Девальвация/паритет: {d.get("parity_before", 0):.3f} → {d.get("parity", 0):.3f} (cover {d.get("cover", 0):.2f})', None))
                     elif k3 == 'default_dip':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'bad',
-                                       f'Дипломатический дефолт (облигации у держателей: {fmt(d.get("held", 0))})'))
+                                       f'Дипломатический дефолт (облигации у держателей: {fmt(d.get("held", 0))})', None))
+                    else:
+                        crises.append((day_num(dt_str), dt_str, mo, who, 'je', 'warn',
+                                       f'Дневник FORK-40 ({k3}): {" ".join(p[4:])[:120]}', None))
                 else:
                     d, st = parse_kv(p[3:])
                     mk = st.get('mkt', '?')
@@ -749,8 +923,10 @@ def read_run(run_arg, until, profile_arg=None):
             elif pre == 'EFK' and k3 == 'bank_fail':
                 chk['fails'].append(p[1:])
                 d, _ = parse_kv(p[4:])
+                cbl = d.get('cb_loss', 0.0)
                 crises.append((day_num(dt_str), dt_str, mo, who, 'bank_fail', 'bad',
-                               f'Банкротство банка: остаток после списания ЦБ {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}, убыток ЦБ (cb_loss) {fmt(d.get("cb_loss", 0))}'))
+                               f'Банкротство банка: остаток после списания ЦБ {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}',
+                               round(cbl, 2)))
             elif pre == 'EFK' and k3 in ('branch', 'branch_month'):
                 d, st = parse_kv(p[4:])
                 if k3 == 'branch':
@@ -799,6 +975,8 @@ def read_run(run_arg, until, profile_arg=None):
                     chk['bank_sum_bad'] += 1
                 if 'free' in d:
                     cavg[who]['bk_free'][mo].append(d['free'])
+                if 'over' in d:
+                    cavg[who]['bk_over'][mo].append(d['over'])
                 if 'cap_ratio' in d:
                     cavg[who]['bk_cap_ratio'][mo].append(d['cap_ratio'])
             elif pre == 'EFJ' and k3 == 'bank_book':
@@ -851,7 +1029,7 @@ def read_run(run_arg, until, profile_arg=None):
                 hl_mo[who][mo][3] += loss
                 hl_world[mo][3] += loss
                 crises.append((day_num(dt_str), dt_str, mo, who, 'bank_loss', 'bad',
-                               f'Отказ спасать банк: потери {fmt(loss)} (m={int(d.get("m", 0))}, u={int(d.get("u", 0))}, доверие {d.get("trust", 0):.2f})'))
+                               f'Отказ спасать банк: потери {fmt(loss)} (m={int(d.get("m", 0))}, u={int(d.get("u", 0))}, доверие {d.get("trust", 0):.2f})', None))
             elif pre == 'EFZ':
                 d, _ = parse_kv(p[3:])
                 for k in ('pts', 'total', 'csec_lv'):
@@ -868,7 +1046,7 @@ def read_run(run_arg, until, profile_arg=None):
             elif pre == 'EFV' and k3 in ('rev_start', 'sec_start'):
                 _, st = parse_kv(p[4:])
                 crises.append((day_num(dt_str), dt_str, mo, who or st.get('target', '?'), 'rev', 'warn',
-                               f'{"Революция" if k3 == "rev_start" else "Сецессия"}: {st.get("target", "")}'))
+                               f'{"Революция" if k3 == "rev_start" else "Сецессия"}: {st.get("target", "")}', None))
             elif pre == 'EFJ' and k3 == 'lvl':
                 d, _ = parse_kv(p[4:])
                 summ['l.steps'][mo] += 1
@@ -909,7 +1087,7 @@ def read_run(run_arg, until, profile_arg=None):
                 xlast[who] = dict(d, _date=dt_str)
                 if d.get('freeze', 0) > 0:
                     crises.append((day_num(dt_str), dt_str, mo, who, 'xch_freeze', 'warn',
-                                   f'Заморозка биржи (freeze={int(d["freeze"])})'))
+                                   f'Заморозка биржи (freeze={int(d["freeze"])})', None))
 
     # Choose branch_month over branch fallback
     br_mo = br_mo_m if br_mo_m else br_mo_f
@@ -1174,6 +1352,7 @@ def read_run(run_arg, until, profile_arg=None):
         # Add bank_book aggregated by kind & total
         if c in bk_mo:
             bk_kinds = {}
+            tot_rate_w, tot_lrate_w, tot_lv_w = defaultdict(float), defaultdict(float), defaultdict(float)
             for mo_k, kd in bk_mo[c].items():
                 for kind, vals in kd.items():
                     kd_d = bk_kinds.setdefault(kind, defaultdict(dict))
@@ -1183,6 +1362,9 @@ def read_run(run_arg, until, profile_arg=None):
                     if vals.get('_lv_w', 0) > 0:
                         kd_d['rate'][mo_k] = vals['_rate_w'] / vals['_lv_w']
                         kd_d['lrate'][mo_k] = vals['_lrate_w'] / vals['_lv_w']
+                        tot_rate_w[mo_k] += vals['_rate_w']
+                        tot_lrate_w[mo_k] += vals['_lrate_w']
+                        tot_lv_w[mo_k] += vals['_lv_w']
             bk_clean = {}
             for kind, fdict in bk_kinds.items():
                 kd_out = {}
@@ -1194,6 +1376,18 @@ def read_run(run_arg, until, profile_arg=None):
                     bk_clean[kind] = kd_out
             if bk_clean:
                 cc['_bk'] = bk_clean
+            if tot_lv_w:
+                arr_dr = ser_c({m: tot_rate_w[m] / w for m, w in tot_lv_w.items() if w > 0}, 4)
+                arr_lr = ser_c({m: tot_lrate_w[m] / w for m, w in tot_lv_w.items() if w > 0}, 4)
+                if arr_dr is not None:
+                    cc['dep_rate'] = arr_dr
+                if arr_lr is not None:
+                    cc['lrate'] = arr_lr
+        # Bank credit overhang / crunch proxy
+        if c in cavg and 'bk_over' in cavg[c]:
+            arr_ov = ser_c({m: sum(v) / len(v) for m, v in cavg[c]['bk_over'].items() if v})
+            if arr_ov is not None:
+                cc['bk_over'] = arr_ov
         # Add fund monthly
         if c in fd_mo:
             fd_out = {}
@@ -1216,6 +1410,84 @@ def read_run(run_arg, until, profile_arg=None):
                 if arr is not None:
                     cc['hl_' + cname] = arr
         C[c] = cc
+
+    # World weighted aggregates for Tab 5 (Rates & Inflation) and Tab 7 (Trust, Radicals & Panics)
+    w_infl, w_grate, w_real, w_lrate, w_drate = {}, {}, {}, {}, {}
+    w_trust, w_trust_min, w_rad, w_panic_cnt, w_co_dist, w_crunch_cnt = {}, {}, {}, {}, {}, {}
+    big_set = set(big[:12])
+    for m in months:
+        g_inf_num = g_inf_den = g_gr_num = g_gr_den = 0.0
+        bk_lr_num = bk_dr_num = bk_lv_den = 0.0
+        tr_num = tr_den = rad_num = rad_den = 0.0
+        t_min = None
+        p_cnt = c_dist = cr_cnt = 0
+        for c in all_countries:
+            cd = cty[c]
+            gw = max(0.0, cd.get('gdp', {}).get(m, 0.0))
+            if gw > 0:
+                iv = cd.get('infl', {}).get(m)
+                if iv is not None and math.isfinite(iv):
+                    g_inf_num += iv * gw
+                    g_inf_den += gw
+                gv = cd.get('grate', {}).get(m)
+                if gv is not None and math.isfinite(gv):
+                    g_gr_num += gv * gw
+                    g_gr_den += gw
+                tv = cd.get('trust', {}).get(m)
+                if tv is not None and math.isfinite(tv):
+                    tr_num += tv * gw
+                    tr_den += gw
+                    if c in big_set and (t_min is None or tv < t_min):
+                        t_min = tv
+                rv = cd.get('radical', {}).get(m)
+                if rv is not None and math.isfinite(rv):
+                    rad_num += rv * gw
+                    rad_den += gw
+            if cd.get('panic', {}).get(m, 0) > 0:
+                p_cnt += 1
+            cdi = co_distress_mo.get(c, {}).get(m, 0)
+            c_dist += cdi
+            ov_list = cavg.get(c, {}).get('bk_over', {}).get(m)
+            has_ov = bool(ov_list and (sum(ov_list) / len(ov_list)) > 0)
+            if cdi > 0 or has_ov or cd.get('panic', {}).get(m, 0) > 0:
+                cr_cnt += 1
+            if c in bk_mo and m in bk_mo[c]:
+                for vals in bk_mo[c][m].values():
+                    lvw = vals.get('_lv_w', 0.0)
+                    if lvw > 0:
+                        bk_dr_num += vals.get('_rate_w', 0.0)
+                        bk_lr_num += vals.get('_lrate_w', 0.0)
+                        bk_lv_den += lvw
+        if g_inf_den > 0:
+            w_infl[m] = g_inf_num / g_inf_den
+        if g_gr_den > 0:
+            w_grate[m] = g_gr_num / g_gr_den
+        if m in w_grate and m in w_infl:
+            w_real[m] = w_grate[m] - w_infl[m]
+        if bk_lv_den > 0:
+            w_drate[m] = bk_dr_num / bk_lv_den
+            w_lrate[m] = bk_lr_num / bk_lv_den
+        if tr_den > 0:
+            w_trust[m] = tr_num / tr_den
+        if t_min is not None:
+            w_trust_min[m] = t_min
+        if rad_den > 0:
+            w_rad[m] = rad_num / rad_den
+        w_panic_cnt[m] = p_cnt
+        w_co_dist[m] = c_dist
+        w_crunch_cnt[m] = cr_cnt
+
+    S['a.infl_w'] = ser(w_infl, 4)
+    S['a.grate_w'] = ser(w_grate, 4)
+    S['a.real_w'] = ser(w_real, 4)
+    S['a.lrate_w'] = ser(w_lrate, 4)
+    S['a.drate_w'] = ser(w_drate, 4)
+    S['a.trust_w'] = ser(w_trust, 4)
+    S['a.trust_min'] = ser(w_trust_min, 4)
+    S['a.rad_w'] = ser(w_rad, 4)
+    S['a.panic_cnt'] = ser(w_panic_cnt)
+    S['a.co_distress'] = ser(w_co_dist)
+    S['a.crunch_cnt'] = ser(w_crunch_cnt)
 
     # World-level EFF gross flows + per-country EFF gross flows
     EFF_W = {}
@@ -1287,7 +1559,7 @@ def read_run(run_arg, until, profile_arg=None):
 
     # Sort crises
     crises.sort(key=lambda x: x[0])
-    crises_out = [[dt_s, c, kind, sev, det] for _, dt_s, _, c, kind, sev, det in crises[:300]]
+    crises_out = [[dt_s, c, kind, sev, det, cbl] for _, dt_s, _, c, kind, sev, det, cbl in crises[:300]]
 
     # Monetary unions summary
     mu_rows = []
@@ -1537,6 +1809,10 @@ code{font:.88em var(--mono);background:var(--chip);padding:1px 4px;border-radius
 .bar-track{background:var(--grid);height:14px;border-radius:4px;overflow:hidden}
 .bar-fill{height:100%;border-radius:4px}
 .bar-fork{background:var(--s1)}.bar-psc{background:var(--s4)}.bar-van{background:var(--mut)}
+.note{margin-top:8px;padding:7px 10px;border-left:3px solid var(--rule);background:var(--bg);border-radius:0 6px 6px 0;font-size:12px;color:var(--mut);line-height:1.45}
+.note .formula{display:block;margin-top:3px;font:600 11.5px var(--mono);color:var(--fg)}
+.prof-sub-h{margin:16px 0 6px;font:700 .95rem var(--body);color:var(--fg)}
+.ref-lbl{fill:var(--bad);font:600 10px var(--mono)}
 
 /* Sub-pills */
 .subpills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
@@ -1566,7 +1842,14 @@ const ASSET_SHORT={
 const ASSET_ORDER=['gold','silver','notes','dep','bond','units','cc','bc','loan','investment'];
 let CUR_XCH=DATA.xlist.length?DATA.xlist[0]:'';
 let CUR_CRISIS_TYPE='all';
-let CUR_PROF_VIEW='callees';
+let CUR_PROF_VIEW='overview';
+let CUR_RATE_METRIC='base_rate';
+let CUR_FX_METRIC='strength';
+
+function fms(v){
+  if(v==null||!isFinite(v))return '—';
+  return Number(v).toFixed(2);
+}
 
 function fx(v){
   if(v==null||!isFinite(v))return '—';
@@ -1630,8 +1913,11 @@ function drawChart(id,cfg){
     const W=cfg.w||620,H=cfg.h||245,L=62,R=14,Top=12,B=26;
     let lo=Infinity,hi=-Infinity;
     ser.forEach(s=>s.pts.forEach(p=>{if(p[1]<lo)lo=p[1];if(p[1]>hi)hi=p[1];}));
+    (cfg.refLines||[]).forEach(rl=>{if(rl.val<lo)lo=rl.val;if(rl.val>hi)hi=rl.val;});
     if(!isFinite(lo)){lo=0;hi=1;}
     if(!cfg.freeY&&cfg.unit!=='×'&&cfg.unit!==''){if(lo>0)lo=0;if(hi<0)hi=0;}
+    if(cfg.yMin!=null&&lo>cfg.yMin)lo=cfg.yMin;
+    if(cfg.yMax!=null&&hi<cfg.yMax)hi=cfg.yMax;
     const n=nice(lo,hi);
     const spanX=(X1-X0)||1, spanY=(n.hi-n.lo)||1;
     const X=t=>L+(t-X0)/spanX*(W-L-R);
@@ -1644,6 +1930,11 @@ function drawChart(id,cfg){
     const yStep=X1-X0>14?2:1;
     for(let y=X0;y<=X1;y+=yStep)s+=`<text x="${X(y).toFixed(1)}" y="${H-6}" class="ax" text-anchor="middle">${y}</text>`;
     if(cfg.unit==='×')s+=`<line x1="${L}" x2="${W-R}" y1="${Y(1).toFixed(1)}" y2="${Y(1).toFixed(1)}" class="cut"/>`;
+    (cfg.refLines||[]).forEach(rl=>{
+      const yy=Y(rl.val).toFixed(1), rcol=`var(${rl.col||'--bad'})`;
+      s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${rcol}" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`;
+      if(rl.label)s+=`<text x="${W-R-4}" y="${(Y(rl.val)-4).toFixed(1)}" class="ref-lbl" style="fill:${rcol}" text-anchor="end">${escH(rl.label)}</text>`;
+    });
     ser.forEach(sr=>{
       const c=`var(${sr.col})`,pts=sr.pts;
       let st=1;for(let i=1;i<pts.length;i++){const d=pts[i][0]-pts[i-1][0];if(d>0&&d<st)st=d;}
@@ -2309,33 +2600,71 @@ function renderAssets(){
 
 function renderRates(){
   const lbl=getScopeLabel();
-  document.getElementById('ratesTitle').textContent='Процентные ставки, инфляция и реальная ставка — '+lbl;
+  document.getElementById('ratesTitle').textContent='Ставки, инфляция и курсы — '+lbl;
   const metaEl=document.getElementById('ratesMeta');
+  const metricPills=document.getElementById('ratesMetricPills');
+  const fxPills=document.getElementById('ratesFxPills');
+  const noteNom=document.getElementById('note_rates_nom');
+  const noteReal=document.getElementById('note_rates_real');
+  const noteBanks=document.getElementById('note_rates_banks');
+  const noteFx=document.getElementById('note_rates_fx');
   const ibCountries=DATA.countries.filter(c=>DATA.C[c]&&DATA.C[c].ib_rate&&DATA.C[c].ib_rate.some(v=>v!=null&&v>0));
-  const ibNoteEl=document.getElementById('ratesIbNote');
+  const S=DATA.S;
+
   if(CUR==='WORLD'){
+    if(metricPills)metricPills.hidden=false;
+    if(fxPills)fxPills.hidden=false;
+    const wInf=lastVal(S['a.infl_w']), wGr=lastVal(S['a.grate_w']), wReal=lastVal(S['a.real_w']);
+    const wLr=lastVal(S['a.lrate_w']), wDr=lastVal(S['a.drate_w']);
     metaEl.innerHTML=`
-      <span class="badge b-info">Мир: выберите страну сверху для ключевой/реальной ставки</span>
-      <span class="badge ${ibCountries.length?'b-ok':'b-warn'}">Стран с межбанком (ib_rate, без ЦБ): ${ibCountries.length} / ${DATA.countries.length}</span>
+      <span class="badge b-info">Мир (взв. по ВВП): Эфф. ставка ${fpct(wGr,2)} · Инфляция ${fpct(wInf,2)} · Реальная ${fpct(wReal,2)}</span>
+      <span class="badge b-info">Банки мира: Кредит ${fpct(wLr,2)} · Депозит ${fpct(wDr,2)} · Спред ${wLr!=null&&wDr!=null?fpct(wLr-wDr,2):'—'}</span>
+      <span class="badge ${ibCountries.length?'b-ok':'b-warn'}">Стран с межбанком без ЦБ (ib_rate): ${ibCountries.length} / ${DATA.countries.length}</span>
     `;
-    drawChart('ch_rates_main',{title:'Индекс цен крупнейших стран',unit:'',freeY:true,series:
-      DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).price,1)])
+    // 1. Nominal rate — ONLY 1 selected metric across top-6 countries
+    const mCfg={
+      base_rate:{title:'Ключевая ставка ЦБ (base_rate) — топ-6 стран, % годовых',list:DATA.big.slice(0,6),key:'base_rate',
+        desc:'Показан один показатель — ключевая ставка центрального банка (<code>base_rate</code>, % годовых) по 6 крупнейшим державам.'},
+      grate:{title:'Эффективная ставка (grate) — топ-6 стран, % годовых',list:DATA.big.slice(0,6),key:'grate',
+        desc:'Показан один показатель — эффективная номинальная ставка по госдолгу и рынку (<code>grate</code>, % годовых) по 6 крупнейшим державам.'},
+      ib_rate:{title:'Межбанковская ставка (ib_rate) — топ-6 стран без ЦБ, % годовых',list:ibCountries.slice(0,6),key:'ib_rate',
+        desc:`Показан один показатель — межбанковская ставка (<code>ib_rate</code>, % годовых) по топ-6 из ${ibCountries.length} стран без ЦБ (<code>law_ld_cb_none</code>).`}
+    }[CUR_RATE_METRIC]||{title:'Ключевая ставка ЦБ (base_rate), %',list:DATA.big.slice(0,6),key:'base_rate',desc:''};
+    drawChart('ch_rates_nom',{title:mCfg.title,unit:'% год.',series:
+      mCfg.list.map(c=>[c,ptsFrom((DATA.C[c]||{})[mCfg.key],100)])
     });
-    drawChart('ch_rates_banks',{title:'Эффективная ставка правительства крупнейших стран, %',unit:'%',series:
-      DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).grate,100)])
-    });
-    if(ibNoteEl){
-      ibNoteEl.innerHTML=ibCountries.length
-        ?`Межбанковская ставка <code>ib_rate</code> (<code>zz_ef_bk_call</code>) рассчитывается в странах без ЦБ (<code>law_ld_cb_none</code>). Показаны топ-8 по ВВП из ${ibCountries.length} стран.`
-        :'Нет стран с ненулевой межбанковской ставкой <code>ib_rate</code> в этом прогоне.';
+    if(noteNom)noteNom.innerHTML=`${mCfg.desc}<span class="formula">Эффективная ставка (grate) = Базовая ставка (ЦБ или межбанк) + риск-премия долга (r_load + r_yield)</span>`;
+
+    // 2. Inflation (CPI) & Real rate — world weighted averages (2 clean lines)
+    drawChart('ch_rates_real',{title:'Мировая инфляция (CPI) и реальная ставка (взв. по ВВП), % годовых',unit:'% год.',freeY:true,series:[
+      ['Годовая инфляция (CPI)',ptsFrom(S['a.infl_w'],100)],
+      ['Реальная ставка (r_real)',ptsFrom(S['a.real_w'],100)]
+    ]});
+    if(noteReal)noteReal.innerHTML=`Средневзвешенные по ВВП годовая инфляция индекса цен (CPI, % годовых) и реальная ставка (% годовых). При спокойной номинальной ставке реальная зеркально повторяет инфляцию (рост CPI снижает r_real, дефляция повышает).<span class="formula">Реальная ставка = Номинальная эффективная ставка − Годовая инфляция (CPI)</span>`;
+
+    // 3. Bank rates & spread — world level-weighted pair
+    drawChart('ch_rates_banks',{title:'Банковские ставки мира (lrate vs dep_rate) и спред, % годовых',unit:'% год.',series:[
+      ['Кредитная ставка (lrate)',ptsFrom(S['a.lrate_w'],100)],
+      ['Депозитная ставка (dep_rate)',ptsFrom(S['a.drate_w'],100)],
+      ['Банковский спред',diffPts(S['a.lrate_w'],S['a.drate_w'],100)]
+    ]});
+    if(noteBanks)noteBanks.innerHTML=`Средневзвешенные по уровням банков ставки по кредитам (<code>lrate</code>) и вкладам (<code>dep_rate</code>) в % годовых. Спред формирует процентную маржу банков и расширяется при росте риска или нехватке капитала.<span class="formula">Банковский спред = Кредитная ставка (lrate) − Депозитная ставка (dep_rate)</span>`;
+
+    // 4. FX & Parity / Reserve Cover — ONLY 1 selected metric across top-6 countries
+    if(CUR_FX_METRIC==='strength'){
+      drawChart('ch_rates_fx',{title:'Отклонение курса от паритета (strength) — топ-6 держав',unit:'× паритет',freeY:true,
+        refLines:[{val:1,label:'паритет 1.00',col:'--mut'}],
+        series:DATA.big.slice(0,6).map(c=>[c,ptsFrom((DATA.C[c]||{}).fx_strength,1)])
+      });
+    }else{
+      drawChart('ch_rates_fx',{title:'Покрытие конвертируемых обязательств резервами (cover) — топ-6 держав',unit:'доля',
+        series:DATA.big.slice(0,6).map(c=>[c,ptsFrom((DATA.C[c]||{}).cover,1)])
+      });
     }
-    drawChart('ch_rates_ib',{title:'Межбанковская ставка (ib_rate) — крупнейшие страны без ЦБ, %',unit:'%',series:
-      ibCountries.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).ib_rate,100)])
-    });
-    drawChart('ch_rates_fx',{title:'Покрытие (cover) крупнейших стран',unit:'',series:
-      DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).cover,1)])
-    });
+    if(noteFx)noteFx.innerHTML=`Курс <code>strength = 1,00</code> означает паритет; выход за золотые точки запускает отток металла по клирингу. Покрытие <code>cover</code> отражает запас резервов к конвертируемым обязательствам.<span class="formula">cover = res_conv / liab_conv · Падение cover ниже порога → риск остановки размена (crisis_fx) и девальвации</span>`;
   }else{
+    if(metricPills)metricPills.hidden=true;
+    if(fxPills)fxPills.hidden=true;
     const cc=DATA.C[CUR]||{}, e=DATA.end[CUR]||{};
     const rsrcCode=Math.round(e.rate_src||0);
     const rsrc=DATA.rate_src_labels[rsrcCode]||'Не задан';
@@ -2345,61 +2674,61 @@ function renderRates(){
     const hasIb=!!(cc.ib_rate&&cc.ib_rate.some(v=>v!=null&&v>0));
     const hasCb=(e.cb!=null&&e.cb>0)||[2,3,4,5].includes(rsrcCode);
     const ibLabel=hasIb?fpct(ib,2):(hasCb?'н/д (есть ЦБ)':'0,00%');
-    const effRate=(br!=null&&br>0)?br:(hasIb&&ib>0?ib:gr);
+    const effRate=(gr!=null&&gr>0)?gr:((br!=null&&br>0)?br:(hasIb&&ib>0?ib:null));
     const realRate=(effRate!=null&&inf!=null)?(effRate-inf):null;
+    const gpm=lastVal(cc.fx_gpm);
     metaEl.innerHTML=`
       <span class="badge b-info">Стандарт: ${escH(std)}</span>
       <span class="badge b-info">Источник ставки: ${escH(rsrc)}</span>
       <span class="badge ${crisis>0?'b-bad':'b-ok'}">${crisis>0?'Остановка размена / Кризис':'Размен в норме'}</span>
-      <span class="badge b-info">Ключевая: ${fpct(br,2)} · Межбанк: ${ibLabel} · Эфф.: ${fpct(gr,2)} · Инфляция: ${fpct(inf,2)} · Реальная: ${fpct(realRate,2)}</span>
+      <span class="badge b-info">Ключевая: ${fpct(br,2)} · Межбанк: ${ibLabel} · Эфф.: ${fpct(gr,2)} · Инфляция: ${fpct(inf,2)} · Реальная: ${fpct(realRate,2)}${gpm!=null?' · Золотой паритет (gpm): '+fx(gpm):''}</span>
     `;
+
+    // 1. Nominal rates (1-3 clean lines for this country)
+    const nomSer=[];
+    if(cc.base_rate&&cc.base_rate.some(v=>v!=null&&v>0))nomSer.push(['Ключевая ЦБ (base_rate)',ptsFrom(cc.base_rate,100)]);
+    if(cc.grate&&cc.grate.some(v=>v!=null))nomSer.push(['Эффективная ставка (grate)',ptsFrom(cc.grate,100)]);
+    if(hasIb)nomSer.push(['Межбанк без ЦБ (ib_rate)',ptsFrom(cc.ib_rate,100)]);
+    drawChart('ch_rates_nom',{title:`Номинальные ставки — ${CUR}, % годовых`,unit:'% год.',series:nomSer});
+    if(noteNom)noteNom.innerHTML=`Номинальные процентные ставки страны <b>${escH(CUR)}</b> (% годовых). ${hasIb?'У страны нет ЦБ — действует рыночная межбанковская ставка <code>ib_rate</code>.':'Базовую ставку задаёт ЦБ (<code>base_rate</code>); <code>ib_rate</code> не используется при наличии ЦБ.'}<span class="formula">Эффективная ставка (grate) = Базовая ставка (base_rate или ib_rate) + риск-премия долга (r_load + r_yield)</span>`;
+
+    // 2. Inflation (CPI) & Real rate (2 clean lines)
     const realPts=[];
-    const baseArr=(cc.base_rate&&cc.base_rate.some(v=>v>0))?cc.base_rate:(hasIb?cc.ib_rate:cc.grate);
+    const baseArr=(cc.grate&&cc.grate.some(v=>v!=null))?cc.grate:((cc.base_rate&&cc.base_rate.some(v=>v>0))?cc.base_rate:cc.ib_rate);
     if(baseArr&&cc.infl){
       for(let i=0;i<T.length;i++){
-        const r=baseArr[i]!=null?baseArr[i]:(cc.grate?cc.grate[i]:null);
+        const r=baseArr[i]!=null?baseArr[i]:(cc.base_rate?cc.base_rate[i]:null);
         if(r!=null&&cc.infl[i]!=null)realPts.push([T[i],(r-cc.infl[i])*100]);
       }
     }
-    const mainSer=[
-      ['Ключевая ЦБ (base_rate)',ptsFrom(cc.base_rate,100)],
-      ['Межбанк (ib_rate)',ptsFrom(cc.ib_rate,100)],
-      ['Эффективная ставка (grate)',ptsFrom(cc.grate,100)],
-      ['Инфляция',ptsFrom(cc.infl,100)],
-      ['Реальная ставка',realPts]
-    ];
-    drawChart('ch_rates_main',{title:`Ставки, инфляция и реальная ставка — ${CUR}, %`,unit:'%',freeY:true,series:mainSer});
-    // Bank rates by kind (deposit rate, lending rate, spread)
-    const bk=cc._bk||{};
-    const bser=[];
-    Object.keys(bk).forEach(k=>{
-      if(bk[k].rate)bser.push([`${k}: депозит`,ptsFrom(bk[k].rate,100)]);
-      if(bk[k].lrate)bser.push([`${k}: кредит`,ptsFrom(bk[k].lrate,100)]);
-      if(bk[k].rate&&bk[k].lrate)bser.push([`${k}: спред`,diffPts(bk[k].lrate,bk[k].rate,100)]);
-    });
-    drawChart('ch_rates_banks',{title:`Ставки банков по типам (депозит / кредит / спред) — ${CUR}, %`,unit:'%',series:bser});
-    if(hasIb){
-      if(ibNoteEl)ibNoteEl.innerHTML=`Страна <b>${escH(CUR)}</b> работает без ЦБ — ставка межбанка <code>ib_rate</code> (<code>zz_ef_bk_call</code>) активна.`;
-      drawChart('ch_rates_ib',{title:`Межбанковская ставка (ib_rate) vs эффективная — ${CUR}, %`,unit:'%',series:[
-        ['Межбанк (ib_rate)',ptsFrom(cc.ib_rate,100)],
-        ['Эффективная ставка (grate)',ptsFrom(cc.grate,100)],
-        ['Ключевая (base_rate)',ptsFrom(cc.base_rate,100)]
-      ]});
-    }else{
-      const jumps=ibCountries.slice(0,6).map(c=>`<button type="button" class="chip ib-jump" data-cty="${escH(c)}" style="margin-left:4px">${escH(c)}</button>`).join('');
-      if(ibNoteEl){
-        ibNoteEl.innerHTML=`У страны <b>${escH(CUR)}</b> действует ЦБ — межбанковская ставка <code>ib_rate</code> (<code>zz_ef_bk_call</code>) задаётся только в странах без ЦБ (в прогоне их <b>${ibCountries.length}</b>). Для ориентира ниже показаны крупнейшие страны без ЦБ: ${jumps}`;
-        ibNoteEl.querySelectorAll('.ib-jump').forEach(b=>b.addEventListener('click',()=>selectCountry(b.dataset.cty)));
-      }
-      drawChart('ch_rates_ib',{title:'Ориентир: межбанковская ставка (ib_rate) крупнейших стран без ЦБ, %',unit:'%',series:
-        ibCountries.slice(0,6).map(c=>[c,ptsFrom((DATA.C[c]||{}).ib_rate,100)])
-      });
-    }
-    drawChart('ch_rates_fx',{title:`Курс vs паритет, сила валюты и покрытие — ${CUR}`,unit:'',freeY:true,series:[
-      ['Отклонение курса (strength)',ptsFrom(cc.fx_strength,1)],
-      ['Покрытие (cover)',ptsFrom(cc.cover,1)],
-      ['Курс к золоту (gpm)',ptsFrom(cc.fx_gpm,1)]
+    drawChart('ch_rates_real',{title:`Инфляция (CPI) и реальная ставка (r_real) — ${CUR}, % годовых`,unit:'% год.',freeY:true,series:[
+      ['Годовая инфляция (CPI)',ptsFrom(cc.infl,100)],
+      ['Реальная ставка (r_real)',realPts]
     ]});
+    if(noteReal)noteReal.innerHTML=`Годовая инфляция потребительских цен (CPI, % годовых) и реальная ставка (% годовых). При спокойной номинальной ставке реальная ставка зеркально повторяет инфляцию (рост CPI снижает r_real, дефляция повышает).<span class="formula">Реальная ставка = Номинальная эффективная ставка − Годовая инфляция (CPI)</span>`;
+
+    // 3. Bank rates & spread (clean level-weighted pair + spread)
+    const bser=[];
+    if(cc.lrate)bser.push(['Кредитная ставка (lrate)',ptsFrom(cc.lrate,100)]);
+    if(cc.dep_rate)bser.push(['Депозитная ставка (dep_rate)',ptsFrom(cc.dep_rate,100)]);
+    if(cc.lrate&&cc.dep_rate)bser.push(['Банковский спред',diffPts(cc.lrate,cc.dep_rate,100)]);
+    drawChart('ch_rates_banks',{title:`Банковские ставки и спред (lrate vs dep_rate) — ${CUR}, % годовых`,unit:'% год.',series:bser});
+    const bk=cc._bk||{};
+    const kindSummary=Object.keys(bk).map(k=>{
+      const lr=lastVal(bk[k].lrate), dr=lastVal(bk[k].rate);
+      return `${k}: кред. ${fpct(lr,2)} / деп. ${fpct(dr,2)}`;
+    }).join(' · ');
+    if(noteBanks)noteBanks.innerHTML=`Средневзвешенные банковские ставки страны (% годовых). ${kindSummary?'По типам на конец: '+escH(kindSummary)+'.':''}<span class="formula">Банковский спред = Кредитная ставка (lrate) − Депозитная ставка (dep_rate)</span>`;
+
+    // 4. FX & parity deviation + reserve cover (compatible dimensionless scale)
+    const fxSer=[];
+    if(cc.fx_strength)fxSer.push(['Курс к паритету (strength)',ptsFrom(cc.fx_strength,1)]);
+    if(cc.cover)fxSer.push(['Покрытие резервами (cover)',ptsFrom(cc.cover,1)]);
+    drawChart('ch_rates_fx',{title:`Курс валюты (strength) и покрытие резервами (cover) — ${CUR}`,unit:'коэфф.',freeY:true,
+      refLines:cc.fx_strength?[{val:1,label:'паритет 1.00',col:'--mut'}]:[],
+      series:fxSer
+    });
+    if(noteFx)noteFx.innerHTML=`Отклонение рыночного курса от монетного паритета (<code>strength = 1,00</code> — паритет) и коэффициент покрытия резервами (<code>cover</code>). Выход курса за золотые точки запускает пересылку металла в клиринге.<span class="formula">cover = res_conv / liab_conv · Падение cover ниже порога → риск остановки размена (crisis_fx) и девальвации</span>`;
   }
 }
 
@@ -2421,32 +2750,93 @@ function renderExchanges(){
 
 function renderCrises(){
   const lbl=getScopeLabel();
-  document.getElementById('crTitle').textContent='Обратные связи в ваниль и хронология кризисов — '+lbl;
+  document.getElementById('crTitle').textContent='Доверие к деньгам, радикалы, паники и шоки — '+lbl;
+  const noteTrust=document.getElementById('note_cr_trust');
+  const noteRad=document.getElementById('note_cr_rad');
+  const noteLoss=document.getElementById('note_cr_loss');
+  const sumEl=document.getElementById('crisisSummary');
+  const S=DATA.S;
+
   if(CUR==='WORLD'){
-    const S=DATA.S;
-    drawChart('ch_cr_loss',{title:'Потери населения мира (add_pop_wealth уровни) по 3 стратам',unit:'уровней',series:[
-      ['Высший слой (u)',ptsFrom(S['hl.u'],1)],['Средний слой (m)',ptsFrom(S['hl.m'],1)],['Низший слой (l)',ptsFrom(S['hl.l'],1)]
-    ]});
-    drawChart('ch_cr_trust',{title:'Радикалы крупнейших стран, %',unit:'%',series:
-      DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).radical,100)])
+    // 1. Trust (0..1)
+    drawChart('ch_cr_trust',{title:'Доверие к деньгам мира (trust, шкала 0..1)',unit:'0..1',yMin:0,yMax:1,
+      refLines:[{val:0.75,label:'порог паники 0.75',col:'--bad'}],
+      series:[
+        ['Средневзвешенное доверие (по ВВП)',ptsFrom(S['a.trust_w'],1)],
+        ['Минимум среди ведущих держав',ptsFrom(S['a.trust_min'],1)]
+      ]
     });
+    if(noteTrust)noteTrust.innerHTML=`Шкала доверия к бумажным деньгам от <code>0</code> до <code>1</code>. Пунктирная линия <code>0,75</code> — порог паники.<span class="formula">Доверие ↓ → Цель кубышки (popm_target) ↑, риск набега на вклады ↑; при trust &lt; 0,75 включается режим паники</span>`;
+
+    // 2. Radicals (%) & countries in panic
+    drawChart('ch_cr_rad',{title:'Радикалы мира (% населения, взв. по ВВП) и число стран в панике',unit:'% / шт.',series:[
+      ['Радикалы мира (% населения)',ptsFrom(S['a.rad_w'],100)],
+      ['Стран в панике (шт.)',ptsFrom(S['a.panic_cnt'],1)]
+    ]});
+    if(noteRad)noteRad.innerHTML=`Доля радикалов в населении мира (% взв. по ВВП) и количество стран в активной денежной панике (шт.).<span class="formula">Потери богатства населения (add_pop_wealth ↓) + инфляция / банкротства → рост радикалов и падение лоялистов в ванили</span>`;
+
+    // 3. Pop losses (U/M/L) & credit crunch
+    drawChart('ch_cr_loss',{title:'Потери населения мира (add_pop_wealth: U / M / L) и кредитное сжатие',unit:'уровни / шт.',series:[
+      ['Высший слой (U)',ptsFrom(S['hl.u'],1)],
+      ['Средний слой (M)',ptsFrom(S['hl.m'],1)],
+      ['Низший слой (L)',ptsFrom(S['hl.l'],1)],
+      ['Стран в кредит. сжатии / дистрессе',ptsFrom(S['a.crunch_cnt'],1)],
+      ['Компаний в дистрессе',ptsFrom(S['a.co_distress'],1)]
+    ]});
+    if(noteLoss)noteLoss.innerHTML=`Единицы: сумма списанных уровней богатства (<code>add_pop_wealth</code>) по стратам <b>U / M / L</b> и число стран/компаний в дистрессе (<code>credit_crunch</code>).<span class="formula">Канал в ваниль: потери вкладчиков и держателей денег → add_pop_wealth(U/M/L) → падение SoL и рост радикалов; нехватка свободного кредита → модификатор zz_ef_credit_crunch</span>`;
   }else{
     const cc=DATA.C[CUR]||{};
-    drawChart('ch_cr_loss',{title:`Потери населения (${CUR}) по 3 стратам и дистресс компаний`,unit:'',series:[
-      ['Высший слой (u)',ptsFrom(cc.hl_u,1)],['Средний слой (m)',ptsFrom(cc.hl_m,1)],
-      ['Низший слой (l)',ptsFrom(cc.hl_l,1)],['Компании в дистрессе',ptsFrom(cc.co_distress,1)]
+    const pNow=lastVal(cc.panic)||0, tNow=lastVal(cc.trust), rNow=lastVal(cc.radical);
+    // 1. Trust (0..1) with 0.75 threshold
+    drawChart('ch_cr_trust',{title:`Доверие к деньгам (trust, шкала 0..1) — ${CUR}`,unit:'0..1',yMin:0,yMax:1,
+      refLines:[{val:0.75,label:'порог паники 0.75',col:'--bad'}],
+      series:[['Доверие к деньгам (trust)',ptsFrom(cc.trust,1)]]
+    });
+    if(noteTrust)noteTrust.innerHTML=`Шкала доверия к деньгам от <code>0</code> до <code>1</code> для <b>${escH(CUR)}</b> (на конец: <b>${tNow!=null?fx(tNow):'—'}</b>, статус: <b>${pNow>0?'ПАНИКА':'спокойно'}</b>).<span class="formula">Доверие ↓ → Цель кубышки (popm_target) ↑, риск набега на вклады ↑; при trust &lt; 0,75 включается паника</span>`;
+
+    // 2. Radicals & Loyalists (% of population)
+    drawChart('ch_cr_rad',{title:`Радикалы и лоялисты (% населения) — ${CUR}`,unit:'% нас.',series:[
+      ['Радикалы (% населения)',ptsFrom(cc.radical,100)],
+      ['Лоялисты (% населения)',ptsFrom(cc.loyalist,100)]
     ]});
-    drawChart('ch_cr_trust',{title:`Доверие к деньгам, радикалы, паника и свободный кредит — ${CUR}`,unit:'',series:[
-      ['Доверие (trust)',ptsFrom(cc.trust,1)],['Радикалы',ptsFrom(cc.radical,1)],
-      ['Лоялисты',ptsFrom(cc.loyalist,1)],['Паника (0/1)',ptsFrom(cc.panic,1)]
-    ]});
+    if(noteRad)noteRad.innerHTML=`Доля радикалов (на конец: <b>${fpct(rNow,1)}</b>) и лоялистов в населении страны (%). Отделено от шкалы доверия <code>0..1</code>.<span class="formula">Потери богатства (add_pop_wealth ↓) + паники и банкротства → рост радикалов в ванили</span>`;
+
+    // 3. Pop losses (U/M/L) & credit crunch
+    const lser=[
+      ['Высший слой (U)',ptsFrom(cc.hl_u,1)],
+      ['Средний слой (M)',ptsFrom(cc.hl_m,1)],
+      ['Низший слой (L)',ptsFrom(cc.hl_l,1)],
+      ['Компаний в дистрессе',ptsFrom(cc.co_distress,1)]
+    ];
+    if(cc.bk_over)lser.push(['Перегрузка кредита (bk_over)',ptsFrom(cc.bk_over,1)]);
+    drawChart('ch_cr_loss',{title:`Потери населения (add_pop_wealth: U / M / L) и кредитное сжатие — ${CUR}`,unit:'уровни / шт.',series:lser});
+    if(noteLoss)noteLoss.innerHTML=`Списания богатства населения (<code>add_pop_wealth</code>, уровни по стратам <b>U / M / L</b>) и индикаторы кредитного сжатия (<code>credit_crunch</code>, дистресс компаний).<span class="formula">Канал в ваниль: списания по вкладам/бумагам → add_pop_wealth(U/M/L) → падение SoL и радикализация; дефицит свободного кредита → zz_ef_credit_crunch</span>`;
   }
-  // Filterable timeline table (top-15 + expand)
+
+  // Summary by shock type (for current scope: WORLD or selected country)
+  const scopeRows=DATA.crises.filter(r=>CUR==='WORLD'||r[1]===CUR);
+  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Дефолт',std_switch:'Смена стандарта',parity:'Девальвация',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи',je:'Дневник FORK-40'};
+  const cnts={};
+  let totCbLoss=0;
+  scopeRows.forEach(r=>{
+    cnts[r[2]]=(cnts[r[2]]||0)+1;
+    if(r[5]!=null&&isFinite(r[5]))totCbLoss+=r[5];
+  });
+  if(sumEl){
+    const keys=['bank_fail','panic','bank_loss','default','crisis_fx','std_switch','parity','je','rev','xch_freeze'];
+    const parts=keys.filter(k=>cnts[k]).map(k=>`<span class="badge ${['bank_fail','bank_loss','default','crisis_fx'].includes(k)?'b-bad':'b-warn'}">${escH(labels[k]||k)}: ${cnts[k]}</span>`);
+    if(cnts.bank_fail)parts.push(`<span class="badge b-info">Суммарный убыток ЦБ (cb_loss): ${fm(totCbLoss)}</span>`);
+    sumEl.innerHTML=parts.length?parts.join(' '):'<span class="badge b-ok">Шоков за период не зафиксировано</span>';
+  }
+
+  // Filterable timeline table (top-15 + expand) with dedicated cb_loss column
   const tb=document.getElementById('crisisBody');
   const crBtn=document.getElementById('crisisMore');
-  const rows=DATA.crises.filter(r=>(CUR==='WORLD'||r[1]===CUR)&&(CUR_CRISIS_TYPE==='all'||r[2]===CUR_CRISIS_TYPE));
-  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Дефолт',std_switch:'Смена стандарта',parity:'Девальвация',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи'};
-  tb.innerHTML=rows.map((r,i)=>`<tr${i>=15?' class="xrow" hidden':''}><td style="white-space:nowrap">${escH(r[0])}</td><td>${escH(r[1])}</td><td><span class="badge b-${r[3]==='bad'?'bad':'warn'}">${escH(labels[r[2]]||r[2])}</span></td><td>${escH(r[4])}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Нет событий по фильтру.</td></tr>';
+  const rows=scopeRows.filter(r=>CUR_CRISIS_TYPE==='all'||r[2]===CUR_CRISIS_TYPE);
+  tb.innerHTML=rows.map((r,i)=>{
+    const cbl=(r[5]!=null&&isFinite(r[5]))?fm(r[5]):'—';
+    return `<tr${i>=15?' class="xrow" hidden':''}><td style="white-space:nowrap">${escH(r[0])}</td><td>${escH(r[1])}</td><td><span class="badge b-${r[3]==='bad'?'bad':'warn'}">${escH(labels[r[2]]||r[2])}</span></td><td class="n">${cbl}</td><td>${escH(r[4])}</td></tr>`;
+  }).join('')||'<tr><td colspan="5" class="empty">Нет событий по фильтру.</td></tr>';
   if(crBtn){
     if(rows.length>15){crBtn.hidden=false;crBtn.dataset.open='0';crBtn.dataset.tot=rows.length;crBtn.textContent=`Показать все (${rows.length})`;}
     else{crBtn.hidden=true;}
@@ -2484,26 +2874,75 @@ function renderProfile(){
     return;
   }
   const P=DATA.profile;
+  const M=P.meta||{};
+  let html=`<div class="kpis">
+    <div class="kpi"><div class="kl">Файл профиля</div><div class="kv" style="font-size:.9rem">${escH(M.file||'profile.csv')}</div><div class="ks">${M.capture_s} с · ${M.ticks} тиков</div></div>
+    <div class="kpi"><div class="kl">Планировщик (zz_ef_sched_day)</div><div class="kv">${fms(M.sched_root_ms)} мс/тик</div><div class="ks">корень цикла форка</div></div>
+    <div class="kpi"><div class="kl">Форк в корне (ld_*)</div><div class="kv">${fms(M.fork_root_ms)} мс/тик</div><div class="ks">${fx(M.fork_pct)}% от всех скриптов (${fms(M.total_incl_ms)} мс/тик)</div></div>
+    <div class="kpi"><div class="kl">Ваниль / PSC в корне</div><div class="kv">${fms(M.vanilla_root_ms)} / ${fms(M.psc_root_ms)} мс/тик</div><div class="ks">inclusive по корневым вызовам</div></div>
+  </div>`;
+
+  if(CUR_PROF_VIEW==='overview'){
+    const subs=P.sched_subsystems||[];
+    const maxS=Math.max(...subs.map(r=>r.incl_ms||0),0.01);
+    html+='<h4 class="prof-sub-h">10 корневых подсистем планировщика (<code>ld_sched_*</code>)</h4><div style="margin:6px 0 12px">';
+    subs.forEach(r=>{
+      const v=r.incl_ms||0, w=Math.max(1,100*v/maxS);
+      html+=`<div class="bar-row"><div><code>${escH(r.sub)}</code> <span style="font-size:11px;color:var(--mut)">(${escH(r.loc)})</span><div style="font-size:11.5px;color:var(--mut)">${escH(r.desc)}</div></div><div class="bar-track"><div class="bar-fill bar-fork" style="width:${w.toFixed(1)}%"></div></div><div class="n" style="font-family:var(--mono);text-align:right"><b>${fms(v)} мс/тик</b> (${fx(r.pct_sched)}%)</div></div>`;
+    });
+    html+='</div><div class="tw"><table><thead><tr><th>Подсистема</th><th>Точка входа</th><th>Расшифровка</th><th class="n">мс/тик (incl)</th><th class="n">% от планир.</th><th class="n">% от корня</th><th class="n">Вызовы</th></tr></thead><tbody>';
+    subs.forEach(r=>{
+      html+=`<tr><td><code>${escH(r.sub)}</code></td><td><code>${escH(r.loc)}</code></td><td>${escH(r.desc)}</td><td class="n"><b>${fms(r.incl_ms)}</b></td><td class="n">${fx(r.pct_sched)}%</td><td class="n">${fx(r.pct_root)}%</td><td class="n">${fm(r.calls)}</td></tr>`;
+    });
+    html+='</tbody></table></div>';
+
+    // Top-15 hottest fork lines
+    const fhot=P.fork_hotspots||[];
+    html+='<h4 class="prof-sub-h">Топ-15 самых горячих строк форка (exclusive hotspots + горячие блоки)</h4>';
+    if(fhot.length){
+      const maxF=Math.max(...fhot.map(r=>(r.metric==='excl'?r.excl_ms:r.incl_ms)||0),0.01);
+      html+='<div style="margin:6px 0 10px">';
+      fhot.slice(0,10).forEach(r=>{
+        const isE=r.metric==='excl', v=isE?r.excl_ms:r.incl_ms, w=Math.max(1,100*v/maxF);
+        const lbl=r.file+(r.line?':'+r.line:'');
+        html+=`<div class="bar-row"><div><code>${escH(lbl)}</code> <span class="badge ${isE?'b-warn':'b-info'}">${isE?'excl':'incl'}</span><div style="font-size:11.5px;color:var(--mut)">${escH(r.desc)}</div></div><div class="bar-track"><div class="bar-fill bar-fork" style="width:${w.toFixed(1)}%"></div></div><div class="n" style="font-family:var(--mono);text-align:right"><b>${fms(v)} мс/тик</b> (${fx(r.pct)}%)</div></div>`;
+      });
+      html+='</div><div class="tw"><table><thead><tr><th>Тип</th><th>Файл / строка</th><th>Расшифровка</th><th class="n">мс/тик (excl)</th><th class="n">мс/тик (incl)</th><th class="n">Доля %</th><th class="n">Вызовы</th></tr></thead><tbody>';
+      fhot.forEach(r=>{
+        const lbl=r.file+(r.line?':'+r.line:'');
+        html+=`<tr><td><span class="badge ${r.metric==='excl'?'b-warn':'b-info'}">${r.metric==='excl'?'hot excl':'block incl'}</span></td><td><code>${escH(lbl)}</code></td><td>${escH(r.desc)}</td><td class="n"><b>${fms(r.excl_ms)}</b></td><td class="n">${fms(r.incl_ms)}</td><td class="n">${fx(r.pct)}%</td><td class="n">${fm(r.calls)}</td></tr>`;
+      });
+      html+='</tbody></table></div>';
+    }
+
+    // Comparison with Top-5 Vanilla
+    const vIncl=P.vanilla_top5_incl||[], vExcl=P.vanilla_top5_excl||[];
+    html+='<h4 class="prof-sub-h">Сравнение с Топ-5 ванили</h4><div class="grid2">';
+    html+='<div><div style="font-size:12px;color:var(--mut);margin-bottom:4px"><b>Топ-5 ванили (Inclusive в корне)</b></div><div class="tw"><table><thead><tr><th>Файл / строка</th><th>Расшифровка</th><th class="n">мс/тик</th><th class="n">Доля %</th><th class="n">Вызовы</th></tr></thead><tbody>';
+    html+=vIncl.map(r=>`<tr><td><code>${escH(r.file+(r.line?':'+r.line:''))}</code></td><td>${escH(r.desc)}</td><td class="n"><b>${fms(r.incl_ms)}</b></td><td class="n">${fx(r.pct)}%</td><td class="n">${fm(r.calls)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Нет данных</td></tr>';
+    html+='</tbody></table></div></div>';
+    html+='<div><div style="font-size:12px;color:var(--mut);margin-bottom:4px"><b>Топ-5 ванили (Exclusive hotspots)</b></div><div class="tw"><table><thead><tr><th>Файл / строка</th><th>Расшифровка</th><th class="n">мс/тик</th><th class="n">Доля %</th><th class="n">Вызовы</th></tr></thead><tbody>';
+    html+=vExcl.map(r=>`<tr><td><code>${escH(r.file+(r.line?':'+r.line:''))}</code></td><td>${escH(r.desc)}</td><td class="n"><b>${fms(r.excl_ms)}</b></td><td class="n">${fx(r.pct)}%</td><td class="n">${fm(r.calls)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Нет данных</td></tr>';
+    html+='</tbody></table></div></div></div>';
+    el.innerHTML=html;
+    return;
+  }
+
   const rows=CUR_PROF_VIEW==='callees'?P.callees:(CUR_PROF_VIEW==='callers'?P.callers:P.by_file);
   const valKey=CUR_PROF_VIEW==='callers'?'excl_ms':'incl_ms';
   const pctKey=CUR_PROF_VIEW==='by_file'?'pct_incl':'pct';
   const maxV=Math.max(...rows.map(r=>r[valKey]||0),0.001);
-  let html=`<div class="kpis">
-    <div class="kpi"><div class="kl">Файл профиля</div><div class="kv" style="font-size:.9rem">${escH(P.meta.file)}</div><div class="ks">${P.meta.capture_s} с · ${P.meta.ticks} тиков</div></div>
-    <div class="kpi"><div class="kl">Сумма Inclusive</div><div class="kv">${fx(P.meta.total_incl_ms)} мс/тик</div><div class="ks">callees</div></div>
-    <div class="kpi"><div class="kl">Доля форка (ld_*)</div><div class="kv">${fx(P.meta.fork_pct)}%</div><div class="ks">в топ callees</div></div>
-  </div>`;
   html+='<div style="margin:10px 0 14px">';
   rows.slice(0,16).forEach(r=>{
     const v=r[valKey]||0, pct=r[pctKey]||0, w=Math.max(1,100*v/maxV);
     const cls=r.cat==='Форк'?'bar-fork':(r.cat==='PSC'?'bar-psc':'bar-van');
     const lbl=r.file+(r.line?':'+r.line:'');
-    html+=`<div class="bar-row"><div><code>${escH(lbl)}</code><div style="font-size:11.5px;color:var(--mut)">${escH(r.desc)}</div></div><div class="bar-track"><div class="bar-fill ${cls}" style="width:${w.toFixed(1)}%"></div></div><div class="n" style="font-family:var(--mono);text-align:right"><b>${fx(v)} мс</b> (${fx(pct)}%)</div></div>`;
+    html+=`<div class="bar-row"><div><code>${escH(lbl)}</code><div style="font-size:11.5px;color:var(--mut)">${escH(r.desc)}</div></div><div class="bar-track"><div class="bar-fill ${cls}" style="width:${w.toFixed(1)}%"></div></div><div class="n" style="font-family:var(--mono);text-align:right"><b>${fms(v)} мс/тик</b> (${fx(pct)}%)</div></div>`;
   });
-  html+='</div><div class="tw"><table><thead><tr><th>Категория</th><th>Файл / строка</th><th>Расшифровка</th><th class="n">мс/тик (incl)</th><th class="n">мс/тик (excl)</th><th class="n">%</th><th class="n">Вызовы</th></tr></thead><tbody>';
+  html+='</div><div class="tw"><table><thead><tr><th>Категория</th><th>Файл / строка</th><th>Расшифровка</th><th class="n">мс/тик (incl)</th><th class="n">мс/тик (excl)</th><th class="n">Доля %</th><th class="n">Вызовы</th></tr></thead><tbody>';
   rows.forEach(r=>{
     const bcls=r.cat==='Форк'?'b-info':(r.cat==='PSC'?'b-warn':'b-ok');
-    html+=`<tr><td><span class="badge ${bcls}">${escH(r.cat)}</span></td><td><code>${escH(r.file+(r.line?':'+r.line:''))}</code></td><td>${escH(r.desc)}</td><td class="n">${fx(r.incl_ms)}</td><td class="n">${fx(r.excl_ms)}</td><td class="n">${fx(r[pctKey])}%</td><td class="n">${fm(r.calls)}</td></tr>`;
+    html+=`<tr><td><span class="badge ${bcls}">${escH(r.cat)}</span></td><td><code>${escH(r.file+(r.line?':'+r.line:''))}</code></td><td>${escH(r.desc)}</td><td class="n">${fms(r.incl_ms)}</td><td class="n">${fms(r.excl_ms)}</td><td class="n">${fx(r[pctKey])}%</td><td class="n">${fm(r.calls)}</td></tr>`;
   });
   html+='</tbody></table></div>';
   el.innerHTML=html;
@@ -2599,6 +3038,24 @@ document.querySelectorAll('#profPills button').forEach(btn=>{
     btn.classList.add('active');
     CUR_PROF_VIEW=btn.dataset.pview;
     renderProfile();
+  });
+});
+
+// Tab 5 metric pills (World mode: 1 metric at a time)
+document.querySelectorAll('#ratesMetricPills button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#ratesMetricPills button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    CUR_RATE_METRIC=btn.dataset.rmetric;
+    renderRates();
+  });
+});
+document.querySelectorAll('#ratesFxPills button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#ratesFxPills button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    CUR_FX_METRIC=btn.dataset.fxmetric;
+    renderRates();
   });
 });
 
@@ -3010,16 +3467,41 @@ def render(D, out, base=None, title=None):
   <!-- TAB 5: Rates & Inflation -->
   <section id="tab_rates" class="panel">
     <div class="card">
-      <h2 id="ratesTitle">Процентные ставки, инфляция и реальная ставка</h2>
+      <h2 id="ratesTitle">Ставки, инфляция и курсы</h2>
       <div id="ratesMeta" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
     </div>
     <div class="grid2">
-      <div class="card"><h3>Ключевая, межбанк, эффективная, инфляция и реальная ставка</h3><div id="ch_rates_main" class="chart"></div></div>
-      <div class="card"><h3>Ставки банков по типам (депозитная, кредитная, спред)</h3><div id="ch_rates_banks" class="chart"></div></div>
+      <div class="card">
+        <h3>1. Номинальные ставки (Ключевая ЦБ <code>base_rate</code> / Эффективная / Межбанк <code>ib_rate</code>)</h3>
+        <div class="subpills" id="ratesMetricPills">
+          <button type="button" class="active" data-rmetric="base_rate">Ключевая ЦБ (base_rate)</button>
+          <button type="button" data-rmetric="grate">Эффективная (grate)</button>
+          <button type="button" data-rmetric="ib_rate">Межбанк без ЦБ (ib_rate)</button>
+        </div>
+        <div id="ch_rates_nom" class="chart"></div>
+        <div id="note_rates_nom" class="note"></div>
+      </div>
+      <div class="card">
+        <h3>2. Инфляция (<code>CPI</code>) и Реальная ставка (<code>r_real</code>)</h3>
+        <div id="ch_rates_real" class="chart"></div>
+        <div id="note_rates_real" class="note"></div>
+      </div>
     </div>
     <div class="grid2">
-      <div class="card"><h3>Межбанковская ставка (ib_rate) — страны без ЦБ</h3><p id="ratesIbNote" class="lead"></p><div id="ch_rates_ib" class="chart"></div></div>
-      <div class="card"><h3>Курс, паритет и покрытие резервами</h3><div id="ch_rates_fx" class="chart"></div></div>
+      <div class="card">
+        <h3>3. Банковские ставки и спред (<code>lrate</code> vs <code>dep_rate</code>)</h3>
+        <div id="ch_rates_banks" class="chart"></div>
+        <div id="note_rates_banks" class="note"></div>
+      </div>
+      <div class="card">
+        <h3>4. Курс валюты (<code>fx</code>) и отклонение от паритета</h3>
+        <div class="subpills" id="ratesFxPills">
+          <button type="button" class="active" data-fxmetric="strength">Курс к паритету (strength)</button>
+          <button type="button" data-fxmetric="cover">Покрытие резервами (cover)</button>
+        </div>
+        <div id="ch_rates_fx" class="chart"></div>
+        <div id="note_rates_fx" class="note"></div>
+      </div>
     </div>
   </section>
 
@@ -3044,26 +3526,41 @@ def render(D, out, base=None, title=None):
   <!-- TAB 7: Crises & Vanilla Feedback -->
   <section id="tab_crises" class="panel">
     <div class="card">
-      <h2 id="crTitle">Обратные связи в ваниль и хронология кризисов</h2>
+      <h2 id="crTitle">Доверие к деньгам, радикалы, паники и шоки</h2>
     </div>
     <div class="grid2">
-      <div class="card"><h3>Потери населения (add_pop_wealth по 3 стратам) и дистресс</h3><div id="ch_cr_loss" class="chart"></div></div>
-      <div class="card"><h3>Доверие к деньгам, радикалы и паники</h3><div id="ch_cr_trust" class="chart"></div></div>
+      <div class="card">
+        <h3>1. Доверие к деньгам (<code>trust</code>, шкала <code>0..1</code>)</h3>
+        <div id="ch_cr_trust" class="chart"></div>
+        <div id="note_cr_trust" class="note"></div>
+      </div>
+      <div class="card">
+        <h3>2. Радикалы (<code>%</code> населения) и паники</h3>
+        <div id="ch_cr_rad" class="chart"></div>
+        <div id="note_cr_rad" class="note"></div>
+      </div>
     </div>
     <div class="card">
-      <h3>Хронология шоков (паники, банкротства, дефолты, смены стандартов, заморозки)</h3>
+      <h3>3. Потери населения (<code>add_pop_wealth</code> по стратам <code>U / M / L</code>) и кредитное сжатие (<code>credit_crunch</code>)</h3>
+      <div id="ch_cr_loss" class="chart"></div>
+      <div id="note_cr_loss" class="note"></div>
+    </div>
+    <div class="card">
+      <h3>4. Хронология шоков (<code>bank_fail</code>, <code>panic</code>, <code>default</code>, <code>crisis_fx</code>, дневники <code>FORK-40</code>)</h3>
+      <div id="crisisSummary" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
       <div class="subpills" id="crisisPills">
         <button type="button" class="active" data-ctype="all">Все события</button>
-        <button type="button" data-ctype="panic">Паники</button>
         <button type="button" data-ctype="bank_fail">Банкротства банков</button>
+        <button type="button" data-ctype="panic">Паники</button>
         <button type="button" data-ctype="bank_loss">Потери вкладчиков</button>
         <button type="button" data-ctype="default">Дефолты</button>
+        <button type="button" data-ctype="crisis_fx">Валютный кризис</button>
         <button type="button" data-ctype="std_switch">Смены стандарта</button>
         <button type="button" data-ctype="parity">Девальвации</button>
-        <button type="button" data-ctype="crisis_fx">Остановка размена</button>
+        <button type="button" data-ctype="je">Дневники FORK-40</button>
         <button type="button" data-ctype="rev">Революции</button>
       </div>
-      <div class="tw"><table><thead><tr><th>Дата</th><th>Страна</th><th>Тип</th><th>Подробности</th></tr></thead><tbody id="crisisBody"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Дата</th><th>Страна</th><th>Тип</th><th class="n">Убыток ЦБ (cb_loss)</th><th>Подробности</th></tr></thead><tbody id="crisisBody"></tbody></table></div>
       <button type="button" id="crisisMore" class="more-btn" hidden></button>
     </div>
   </section>
@@ -3104,8 +3601,9 @@ def render(D, out, base=None, title=None):
     <div class="card">
       <h3>Реальный профиль CPU (<code>--profile profile.csv</code>, с расшифровкой по-русски)</h3>
       <div class="subpills" id="profPills">
-        <button type="button" class="active" data-pview="callees">Топ Inclusive (callees)</button>
-        <button type="button" data-pview="callers">Топ Exclusive / Hotspots (callers)</button>
+        <button type="button" class="active" data-pview="overview">Планировщик (10 подсистем) + Топ-15 форка vs Ваниль</button>
+        <button type="button" data-pview="callees">Все Inclusive (callees)</button>
+        <button type="button" data-pview="callers">Все Exclusive / Hotspots (callers)</button>
         <button type="button" data-pview="by_file">Суммарно по файлам</button>
       </div>
       <div id="profContainer"></div>
