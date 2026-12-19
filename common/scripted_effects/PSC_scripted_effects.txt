@@ -51,11 +51,8 @@ set_construction_point_demand = {
         zz_ef_psc_fill_update = yes
         if = {
             limit = {
-                has_modifier = country_private_construction_allocation_add
+                NOT = { has_variable = prev_construction_allocation }
             }
-            remove_modifier = country_private_construction_allocation_add
-        }
-        else = {
             set_variable = {
                 name = prev_construction_allocation
                 value = 0
@@ -98,7 +95,13 @@ set_construction_point_demand = {
             name = weighted_total
             value = 0
         }
+        if = {
+            limit = { zz_ef_logs_on = yes }
+            set_variable = { name = zz_ef_csec_profit_cache value = 0 }
+            set_variable = { name = zz_ef_csec_levels_cache value = 0 }
+        }
         every_scope_state = {
+            limit = { has_building = building_construction_sector }
             save_temporary_scope_value_as = {
                 name = temp_production
                 value = sum_construction_types_production
@@ -116,16 +119,19 @@ set_construction_point_demand = {
                     name = national_production
                     add = scope:temp_production
                 }
-            }
-            # the state's weight -- the value of its output at the base price, so every state gets the same money per
-            # unit of value (ADR-0162, ADR-0244)
-            owner = {
+                # the state's weight -- the value of its output at the base price, so every state gets the same money per
+                # unit of value (ADR-0162, ADR-0244)
                 change_variable = {
                     name = weighted_total
                     add = {
                         value = scope:temp_production
                         multiply = scope:state_base_price
                     }
+                }
+                if = {
+                    limit = { zz_ef_logs_on = yes }
+                    change_variable = { name = zz_ef_csec_profit_cache add = prev.b:building_construction_sector.weekly_profit }
+                    change_variable = { name = zz_ef_csec_levels_cache add = prev.b:building_construction_sector.level }
                 }
             }
         }
@@ -162,17 +168,45 @@ set_construction_point_demand = {
             name = current_construction_increase
             value = private_construction_increase
         }
-
-        add_modifier = {
-            name = country_private_construction_allocation_add
-            multiplier = {
-                value = local_var:current_construction_increase
+        set_local_variable = { name = psc_alloc_dirty value = 0 }
+        if = {
+            limit = { NOT = { has_modifier = country_private_construction_allocation_add } }
+            set_local_variable = { name = psc_alloc_dirty value = 1 }
+        }
+        else = {
+            set_local_variable = {
+                name = psc_alloc_diff
+                value = {
+                    value = local_var:current_construction_increase
+                    subtract = var:prev_construction_allocation
+                }
+            }
+            if = {
+                limit = {
+                    OR = {
+                        local_var:psc_alloc_diff > 0.005
+                        local_var:psc_alloc_diff < -0.005
+                    }
+                }
+                set_local_variable = { name = psc_alloc_dirty value = 1 }
             }
         }
-
-        set_variable = {
-            name = prev_construction_allocation
-            value = local_var:current_construction_increase
+        if = {
+            limit = { local_var:psc_alloc_dirty = 1 }
+            if = {
+                limit = { has_modifier = country_private_construction_allocation_add }
+                remove_modifier = country_private_construction_allocation_add
+            }
+            add_modifier = {
+                name = country_private_construction_allocation_add
+                multiplier = {
+                    value = local_var:current_construction_increase
+                }
+            }
+            set_variable = {
+                name = prev_construction_allocation
+                value = local_var:current_construction_increase
+            }
         }
 
         set_variable = {
@@ -185,79 +219,135 @@ set_construction_point_demand = {
             name = psc_remaining_construction_spending
             value = var:total_construction_spending
         }
-        set_variable = { name = zz_ef_c_alloc value = 0 }
-        set_variable = { name = zz_ef_c_pts value = 0 }
-        ordered_scope_state = {
-            order_by = construction_ordering
-            min = 0
-            max = 1000
-            check_range_bounds = no
-            set_construction_regulator_level = yes
-
-            set_local_variable = {
-                name = state_construction_base_price
-                value = calculate_state_construction_base_price
-            }
-            set_local_variable = {
-                name = state_construction_spending
-                value = state_construction_spending_allocation
-            }
-            
-            save_temporary_scope_as = psc_state
-            set_variable = { name = psc_state_spending_log value = local_var:state_construction_spending }
-            owner = {
-                change_variable = {
-                    name = psc_remaining_construction_spending
-                    subtract = scope:psc_state.var:psc_state_spending_log
-                }
-                change_variable = { name = zz_ef_c_alloc add = scope:psc_state.var:psc_state_spending_log }
-            }
-            set_state_construction_efficiency = yes
-            set_local_variable = {
-                name = state_construction
-                value = state_construction_allocation
-            }
-            # the points the market can supply: x the fill of the regulator's good (ADR-0243)
-            set_local_variable = {
-                name = psc_fill
-                value = zz_ef_psc_fill_v
-            }
-            # the week's sums for the log EFZ (ld_psc_log.txt)
-            set_variable = { name = psc_state_points value = { value = local_var:state_construction multiply = local_var:psc_fill } }
-            owner = {
-                change_variable = { name = zz_ef_c_pts add = scope:psc_state.var:psc_state_points }
-            }
-            remove_variable = psc_state_points
-            remove_variable = psc_state_spending_log
-            b:building_construction_regulator = {
-                if = {
-                    limit = {
-                        has_modifier = construction_throughput_mult
-                    }
-                    remove_modifier = construction_throughput_mult
-                }
+        if = {
+            limit = { zz_ef_logs_on = yes }
+            set_variable = { name = zz_ef_c_alloc value = 0 }
+            set_variable = { name = zz_ef_c_pts value = 0 }
+        }
+        if = {
+            limit = { var:national_production > 0 }
+            ordered_scope_state = {
+                limit = { has_building = building_construction_sector }
+                order_by = construction_ordering
+                min = 0
+                max = 1000
+                check_range_bounds = no
+                set_construction_regulator_level = yes
 
                 set_local_variable = {
-                    name = modifier_mult
-                    value = {
-                        value = local_var:state_construction
-                        multiply = local_var:psc_fill
-                        divide = {
-                            value = level
-                            min = 1
-                        }
-                        subtract = 1
-                        subtract = modifier:building_throughput_add
+                    name = state_construction_base_price
+                    value = calculate_state_construction_base_price
+                }
+                set_local_variable = {
+                    name = state_construction_spending
+                    value = state_construction_spending_allocation
+                }
+
+                save_temporary_scope_as = psc_state
+                set_variable = { name = psc_state_spending_log value = local_var:state_construction_spending }
+                owner = {
+                    change_variable = {
+                        name = psc_remaining_construction_spending
+                        subtract = scope:psc_state.var:psc_state_spending_log
+                    }
+                    if = {
+                        limit = { zz_ef_logs_on = yes }
+                        change_variable = { name = zz_ef_c_alloc add = scope:psc_state.var:psc_state_spending_log }
                     }
                 }
-                add_modifier = {
-                    name = construction_throughput_mult
-                    multiplier = local_var:modifier_mult
+                remove_variable = psc_state_spending_log
+                set_state_construction_efficiency = yes
+                set_local_variable = {
+                    name = state_construction
+                    value = state_construction_allocation
+                }
+                # the points the market can supply: x the fill of the regulator's good (ADR-0243)
+                set_local_variable = {
+                    name = psc_fill
+                    value = zz_ef_psc_fill_v
+                }
+                # the week's sums for the log EFZ (ld_psc_log.txt)
+                if = {
+                    limit = { zz_ef_logs_on = yes }
+                    set_variable = { name = psc_state_points value = { value = local_var:state_construction multiply = local_var:psc_fill } }
+                    owner = {
+                        change_variable = { name = zz_ef_c_pts add = scope:psc_state.var:psc_state_points }
+                    }
+                    remove_variable = psc_state_points
+                }
+                set_local_variable = { name = psc_reg_prev value = 0 }
+                set_local_variable = { name = psc_reg_has_prev value = 0 }
+                if = {
+                    limit = { has_variable = psc_reg_mult_applied }
+                    set_local_variable = { name = psc_reg_prev value = var:psc_reg_mult_applied }
+                    set_local_variable = { name = psc_reg_has_prev value = 1 }
+                }
+                set_local_variable = { name = psc_reg_new value = 0 }
+                set_local_variable = { name = psc_reg_dirty value = 0 }
+                b:building_construction_regulator = {
+                    set_local_variable = { name = psc_base_tp value = modifier:building_throughput_add }
+                    if = {
+                        limit = {
+                            has_modifier = construction_throughput_mult
+                            local_var:psc_reg_has_prev = 1
+                        }
+                        change_local_variable = { name = psc_base_tp subtract = local_var:psc_reg_prev }
+                    }
+                    set_local_variable = {
+                        name = psc_reg_new
+                        value = {
+                            value = local_var:state_construction
+                            multiply = local_var:psc_fill
+                            divide = {
+                                value = level
+                                min = 1
+                            }
+                            subtract = 1
+                            subtract = local_var:psc_base_tp
+                        }
+                    }
+                    if = {
+                        limit = {
+                            OR = {
+                                NOT = { has_modifier = construction_throughput_mult }
+                                local_var:psc_reg_has_prev = 0
+                            }
+                        }
+                        set_local_variable = { name = psc_reg_dirty value = 1 }
+                    }
+                    else = {
+                        set_local_variable = {
+                            name = psc_reg_diff
+                            value = { value = local_var:psc_reg_new subtract = local_var:psc_reg_prev }
+                        }
+                        if = {
+                            limit = { OR = { local_var:psc_reg_diff > 0.005 local_var:psc_reg_diff < -0.005 } }
+                            set_local_variable = { name = psc_reg_dirty value = 1 }
+                        }
+                    }
+                    if = {
+                        limit = { local_var:psc_reg_dirty = 1 }
+                        if = {
+                            limit = { has_modifier = construction_throughput_mult }
+                            remove_modifier = construction_throughput_mult
+                        }
+                        add_modifier = {
+                            name = construction_throughput_mult
+                            multiplier = local_var:psc_reg_new
+                        }
+                    }
+                }
+                if = {
+                    limit = { local_var:psc_reg_dirty = 1 }
+                    set_variable = { name = psc_reg_mult_applied value = local_var:psc_reg_new }
                 }
             }
         }
 
-        zz_ef_psc_log = yes
+        if = {
+            limit = { zz_ef_logs_on = yes }
+            zz_ef_psc_log = yes
+        }
         remove_variable = psc_remaining_construction_spending
         set_variable = {
             name = prev_estimated_investment_pool
@@ -303,19 +393,41 @@ set_state_construction_efficiency = {
         limit = {
             has_building = building_construction_sector
         }
-        if = {
-            limit = {
-                has_modifier = state_construction_efficiency_increase
-            }
-            remove_modifier = state_construction_efficiency_increase
-        }
         set_local_variable = {
             name = efficiency_val
             value = calculate_state_construction_efficiency
         }
-        add_modifier = {
-            name = state_construction_efficiency_increase
-            multiplier = local_var:efficiency_val
+        set_local_variable = { name = psc_eff_dirty value = 0 }
+        if = {
+            limit = {
+                OR = {
+                    NOT = { has_modifier = state_construction_efficiency_increase }
+                    NOT = { has_variable = psc_eff_applied }
+                }
+            }
+            set_local_variable = { name = psc_eff_dirty value = 1 }
+        }
+        else = {
+            set_local_variable = {
+                name = psc_eff_diff
+                value = { value = local_var:efficiency_val subtract = var:psc_eff_applied }
+            }
+            if = {
+                limit = { OR = { local_var:psc_eff_diff > 0.005 local_var:psc_eff_diff < -0.005 } }
+                set_local_variable = { name = psc_eff_dirty value = 1 }
+            }
+        }
+        if = {
+            limit = { local_var:psc_eff_dirty = 1 }
+            if = {
+                limit = { has_modifier = state_construction_efficiency_increase }
+                remove_modifier = state_construction_efficiency_increase
+            }
+            add_modifier = {
+                name = state_construction_efficiency_increase
+                multiplier = local_var:efficiency_val
+            }
+            set_variable = { name = psc_eff_applied value = local_var:efficiency_val }
         }
     }
 }

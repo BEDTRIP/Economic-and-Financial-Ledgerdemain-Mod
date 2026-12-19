@@ -16,7 +16,10 @@ zz_ef_trust_month_step = {
 			NOT = { has_variable = zz_ef_panic }
 			OR = {
 				var:zz_ef_trust < zz_ef_panic_trust
-				var:zz_ef_t_tr_drop > zz_ef_panic_drop
+				AND = {
+					var:zz_ef_trust < 0.75
+					var:zz_ef_t_tr_drop > zz_ef_panic_drop
+				}
 			}
 		}
 		set_variable = zz_ef_panic
@@ -27,7 +30,7 @@ zz_ef_trust_month_step = {
 			has_variable = zz_ef_panic
 			NOT = { has_variable = zz_ef_free_run }
 			var:zz_ef_trust >= zz_ef_panic_trust_end
-			var:zz_ef_t_tr_drop <= 0
+			var:zz_ef_t_tr_drop <= 0.02
 		}
 		remove_variable = zz_ef_panic
 		trigger_event = { id = ld_panic.2 }

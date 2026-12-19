@@ -439,48 +439,80 @@ zz_ef_metal_week_step = {
 	if = { limit = { NOT = { has_variable = zz_ef_mt_cb_share_s } } set_variable = { name = zz_ef_mt_cb_share_s value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_mt_tr_share_g } } set_variable = { name = zz_ef_mt_tr_share_g value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_mt_tr_share_s } } set_variable = { name = zz_ef_mt_tr_share_s value = 0 } }
+	# Single pass over states: gather state gold/silver consumption AND all bank building stats via b:building_zz_ef_bank
+	set_local_variable = { name = zz_st_g_cons value = 0 }
+	set_local_variable = { name = zz_st_s_cons value = 0 }
+	set_local_variable = { name = zz_bk_has value = 0 }
+	set_local_variable = { name = zz_bk_lv value = 0 }
+	set_local_variable = { name = zz_bk_base_g value = 0 }
+	set_local_variable = { name = zz_bk_base_s value = 0 }
+	set_local_variable = { name = zz_bk_in_g value = 0 }
+	set_local_variable = { name = zz_bk_in_s value = 0 }
+	set_local_variable = { name = zz_mt_gold value = 0 }
+	set_local_variable = { name = zz_mt_silver value = 0 }
+	every_scope_state = {
+		change_local_variable = { name = zz_st_g_cons add = sg:gold.state_goods_consumption }
+		change_local_variable = { name = zz_st_s_cons add = sg:silver.state_goods_consumption }
+		if = {
+			limit = { has_building = building_zz_ef_bank }
+			b:building_zz_ef_bank = {
+				change_local_variable = { name = zz_bk_has add = 1 }
+				change_local_variable = { name = zz_bk_lv add = level }
+				change_local_variable = { name = zz_bk_base_g add = modifier:goods_input_gold_add }
+				change_local_variable = { name = zz_bk_base_s add = modifier:goods_input_silver_add }
+				change_local_variable = {
+					name = zz_bk_in_g
+					add = {
+						value = modifier:goods_input_gold_add
+						multiply = { value = modifier:goods_input_gold_mult add = 1 min = 0 }
+					}
+				}
+				change_local_variable = {
+					name = zz_bk_in_s
+					add = {
+						value = modifier:goods_input_silver_add
+						multiply = { value = modifier:goods_input_silver_mult add = 1 min = 0 }
+					}
+				}
+				change_local_variable = { name = zz_mt_gold add = modifier:goods_output_gold_add }
+				change_local_variable = { name = zz_mt_silver add = modifier:goods_output_silver_add }
+			}
+		}
+	}
+	if = { limit = { local_var:zz_bk_in_g < 0 } set_local_variable = { name = zz_bk_in_g value = 0 } }
+	if = { limit = { local_var:zz_bk_in_s < 0 } set_local_variable = { name = zz_bk_in_s value = 0 } }
+	if = { limit = { local_var:zz_bk_base_g < 0 } set_local_variable = { name = zz_bk_base_g value = 0 } }
+	if = { limit = { local_var:zz_bk_base_s < 0 } set_local_variable = { name = zz_bk_base_s value = 0 } }
 	# what the market really sold of the buildings' orders (ADR-0188)
-	set_variable = { name = zz_ef_t_fill_g value = zz_ef_metal_fill_gold }
-	set_variable = { name = zz_ef_t_fill_s value = zz_ef_metal_fill_silver }
-	set_variable = { name = zz_ef_t_bank_in_g value = { value = zz_ef_bank_in_gold_goods multiply = var:zz_ef_t_fill_g } }
-	set_variable = { name = zz_ef_t_bank_in_s value = { value = zz_ef_bank_in_silver_goods multiply = var:zz_ef_t_fill_s } }
-	set_variable = { name = zz_ef_t_cb_in_g value = var:zz_ef_t_bank_in_g }
-	change_variable = { name = zz_ef_t_cb_in_g multiply = var:zz_ef_mt_cb_share_g }
-	set_variable = { name = zz_ef_t_cb_in_s value = var:zz_ef_t_bank_in_s }
-	change_variable = { name = zz_ef_t_cb_in_s multiply = var:zz_ef_mt_cb_share_s }
-	set_variable = { name = zz_ef_t_tr_in_g value = var:zz_ef_t_bank_in_g }
-	change_variable = { name = zz_ef_t_tr_in_g multiply = var:zz_ef_mt_tr_share_g }
-	set_variable = { name = zz_ef_t_tr_in_s value = var:zz_ef_t_bank_in_s }
-	change_variable = { name = zz_ef_t_tr_in_s multiply = var:zz_ef_mt_tr_share_s }
-	change_variable = { name = zz_ef_t_bank_in_g subtract = var:zz_ef_t_cb_in_g }
-	change_variable = { name = zz_ef_t_bank_in_s subtract = var:zz_ef_t_cb_in_s }
-	change_variable = { name = zz_ef_t_bank_in_g subtract = var:zz_ef_t_tr_in_g }
-	change_variable = { name = zz_ef_t_bank_in_s subtract = var:zz_ef_t_tr_in_s }
+	set_local_variable = { name = zz_t_fill_g value = zz_ef_metal_fill_gold }
+	set_local_variable = { name = zz_t_fill_s value = zz_ef_metal_fill_silver }
+	set_local_variable = { name = zz_t_bank_in_g value = { value = local_var:zz_bk_in_g multiply = local_var:zz_t_fill_g } }
+	set_local_variable = { name = zz_t_bank_in_s value = { value = local_var:zz_bk_in_s multiply = local_var:zz_t_fill_s } }
+	set_local_variable = { name = zz_t_cb_in_g value = { value = local_var:zz_t_bank_in_g multiply = var:zz_ef_mt_cb_share_g } }
+	set_local_variable = { name = zz_t_cb_in_s value = { value = local_var:zz_t_bank_in_s multiply = var:zz_ef_mt_cb_share_s } }
+	set_local_variable = { name = zz_t_tr_in_g value = { value = local_var:zz_t_bank_in_g multiply = var:zz_ef_mt_tr_share_g } }
+	set_local_variable = { name = zz_t_tr_in_s value = { value = local_var:zz_t_bank_in_s multiply = var:zz_ef_mt_tr_share_s } }
+	change_local_variable = { name = zz_t_bank_in_g subtract = local_var:zz_t_cb_in_g }
+	change_local_variable = { name = zz_t_bank_in_s subtract = local_var:zz_t_cb_in_s }
+	change_local_variable = { name = zz_t_bank_in_g subtract = local_var:zz_t_tr_in_g }
+	change_local_variable = { name = zz_t_bank_in_s subtract = local_var:zz_t_tr_in_s }
 	# a step after a gap -- the buildings' input of the weeks the step covers
-	change_variable = { name = zz_ef_t_cb_in_g multiply = zz_ef_step_weeks_v }
-	change_variable = { name = zz_ef_t_cb_in_s multiply = zz_ef_step_weeks_v }
-	change_variable = { name = zz_ef_t_tr_in_g multiply = zz_ef_step_weeks_v }
-	change_variable = { name = zz_ef_t_tr_in_s multiply = zz_ef_step_weeks_v }
-	change_variable = { name = zz_ef_t_bank_in_g multiply = zz_ef_step_weeks_v }
-	change_variable = { name = zz_ef_t_bank_in_s multiply = zz_ef_step_weeks_v }
-	set_variable = { name = zz_ef_f_mt_cb_in_g value = var:zz_ef_t_cb_in_g }
+	change_local_variable = { name = zz_t_cb_in_g multiply = zz_ef_step_weeks_v }
+	change_local_variable = { name = zz_t_cb_in_s multiply = zz_ef_step_weeks_v }
+	change_local_variable = { name = zz_t_tr_in_g multiply = zz_ef_step_weeks_v }
+	change_local_variable = { name = zz_t_tr_in_s multiply = zz_ef_step_weeks_v }
+	change_local_variable = { name = zz_t_bank_in_g multiply = zz_ef_step_weeks_v }
+	change_local_variable = { name = zz_t_bank_in_s multiply = zz_ef_step_weeks_v }
+	set_variable = { name = zz_ef_f_mt_cb_in_g value = local_var:zz_t_cb_in_g }
 	change_variable = { name = zz_ef_f_mt_cb_in_g multiply = zz_ef_gold_units_per_good }
-	set_variable = { name = zz_ef_f_mt_cb_in_s value = var:zz_ef_t_cb_in_s }
+	set_variable = { name = zz_ef_f_mt_cb_in_s value = local_var:zz_t_cb_in_s }
 	change_variable = { name = zz_ef_f_mt_cb_in_s multiply = zz_ef_silver_units_per_good }
 	# the Banks' metal output: the treasury's sale (last week's order, var:zz_ef_mt_tr_sell_g / _s) and the authority's
 	zz_ef_trm_init = yes
-	set_variable = { name = zz_ef_f_mt_tr_in_g value = var:zz_ef_t_tr_in_g }
+	set_variable = { name = zz_ef_f_mt_tr_in_g value = local_var:zz_t_tr_in_g }
 	change_variable = { name = zz_ef_f_mt_tr_in_g multiply = zz_ef_gold_units_per_good }
-	set_variable = { name = zz_ef_f_mt_tr_in_s value = var:zz_ef_t_tr_in_s }
+	set_variable = { name = zz_ef_f_mt_tr_in_s value = local_var:zz_t_tr_in_s }
 	change_variable = { name = zz_ef_f_mt_tr_in_s multiply = zz_ef_silver_units_per_good }
-	# Both outputs belong to the same bank buildings, before splitting treasury sales.
-	set_local_variable = { name = zz_mt_gold value = 0 }
-	set_local_variable = { name = zz_mt_silver value = 0 }
-	every_scope_building = {
-		limit = { is_building_type = building_zz_ef_bank }
-		change_local_variable = { name = zz_mt_gold add = modifier:goods_output_gold_add }
-		change_local_variable = { name = zz_mt_silver add = modifier:goods_output_silver_add }
-	}
 	set_variable = { name = zz_ef_f_mt_tr_out_g value = { value = { value = local_var:zz_mt_gold min = 0 } max = var:zz_ef_mt_tr_sell_g } }
 	set_variable = { name = zz_ef_f_mt_tr_out_s value = { value = { value = local_var:zz_mt_silver min = 0 } max = var:zz_ef_mt_tr_sell_s } }
 	set_variable = { name = zz_ef_f_mt_cb_out_g value = { value = local_var:zz_mt_gold min = 0 } }
@@ -498,19 +530,19 @@ zz_ef_metal_week_step = {
 	# a sale never more than the hoard holds
 	if = { limit = { var:zz_ef_f_mt_tr_out_g > var:zz_ef_trm_gold } set_variable = { name = zz_ef_f_mt_tr_out_g value = var:zz_ef_trm_gold } }
 	if = { limit = { var:zz_ef_f_mt_tr_out_s > var:zz_ef_trm_silver } set_variable = { name = zz_ef_f_mt_tr_out_s value = var:zz_ef_trm_silver } }
-	set_variable = { name = zz_ef_f_mt_bank_in_g value = var:zz_ef_t_bank_in_g }
+	set_variable = { name = zz_ef_f_mt_bank_in_g value = local_var:zz_t_bank_in_g }
 	change_variable = { name = zz_ef_f_mt_bank_in_g multiply = zz_ef_gold_units_per_good }
-	set_variable = { name = zz_ef_f_mt_bank_in_s value = var:zz_ef_t_bank_in_s }
+	set_variable = { name = zz_ef_f_mt_bank_in_s value = local_var:zz_t_bank_in_s }
 	change_variable = { name = zz_ef_f_mt_bank_in_s multiply = zz_ef_silver_units_per_good }
 	set_variable = {
 		name = zz_ef_f_mt_pop_in_g
 		value = {
-			value = zz_ef_state_gold_cons
-			multiply = var:zz_ef_t_fill_g
+			value = local_var:zz_st_g_cons
+			multiply = local_var:zz_t_fill_g
 			multiply = zz_ef_step_weeks_v
-			subtract = var:zz_ef_t_cb_in_g
-			subtract = var:zz_ef_t_tr_in_g
-			subtract = var:zz_ef_t_bank_in_g
+			subtract = local_var:zz_t_cb_in_g
+			subtract = local_var:zz_t_tr_in_g
+			subtract = local_var:zz_t_bank_in_g
 			min = 0
 		}
 	}
@@ -518,12 +550,12 @@ zz_ef_metal_week_step = {
 	set_variable = {
 		name = zz_ef_f_mt_pop_in_s
 		value = {
-			value = zz_ef_state_silver_cons
-			multiply = var:zz_ef_t_fill_s
+			value = local_var:zz_st_s_cons
+			multiply = local_var:zz_t_fill_s
 			multiply = zz_ef_step_weeks_v
-			subtract = var:zz_ef_t_cb_in_s
-			subtract = var:zz_ef_t_tr_in_s
-			subtract = var:zz_ef_t_bank_in_s
+			subtract = local_var:zz_t_cb_in_s
+			subtract = local_var:zz_t_tr_in_s
+			subtract = local_var:zz_t_bank_in_s
 			min = 0
 		}
 	}
@@ -646,8 +678,6 @@ zz_ef_metal_week_step = {
 		}
 	}
 	zz_ef_popm_dishoard = yes
-	remove_variable = zz_ef_t_fill_g
-	remove_variable = zz_ef_t_fill_s
 	# the CB card (UI.11): its reserves' change by purchases, sales and the buy-back
 	if = {
 		limit = { NOT = { has_variable = zz_ef_cb_stock_acc } }
@@ -692,7 +722,7 @@ zz_ef_metal_week_step = {
 			exists = capital
 			exists = market
 			market.owner = { has_variable = zz_ef_bank_seeded }
-			NOT = { any_scope_building = { is_building_type = building_zz_ef_bank } }
+			local_var:zz_bk_has = 0
 		}
 		save_scope_as = zz_ef_cbb_o
 		capital = {
@@ -707,6 +737,8 @@ zz_ef_metal_week_step = {
 				}
 			}
 		}
+		set_local_variable = { name = zz_bk_has value = 1 }
+		set_local_variable = { name = zz_bk_lv value = 1 }
 		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|cb_bank|levels 1" }
 	}
 	set_variable = { name = zz_ef_mt_cb_mult value = 0 }
@@ -735,64 +767,146 @@ zz_ef_metal_week_step = {
 	# the modifiers for the coming week; the orders' scale by the market (ADR-0202)
 	set_variable = { name = zz_ef_mt_k_g value = zz_ef_mt_k_g_next }
 	set_variable = { name = zz_ef_mt_k_s value = zz_ef_mt_k_s_next }
-	set_variable = { name = zz_ef_mt_bank_levels value = zz_ef_bank_levels }
+	set_variable = { name = zz_ef_mt_bank_levels value = local_var:zz_bk_lv }
 	set_variable = { name = zz_ef_mt_bank_g value = zz_ef_bank_buy_gold_goods }
 	set_variable = { name = zz_ef_mt_bank_s value = zz_ef_bank_buy_silver_goods }
-	set_variable = { name = zz_ef_mt_bank_mult_g value = zz_ef_bank_mult_gold }
-	set_variable = { name = zz_ef_mt_bank_mult_s value = zz_ef_bank_mult_silver }
+	if = {
+		limit = { local_var:zz_bk_base_g > 0 }
+		set_variable = {
+			name = zz_ef_mt_bank_mult_g
+			value = {
+				value = zz_ef_metal_demand_gold_goods
+				multiply = zz_ef_mt_k_g_v
+				divide = local_var:zz_bk_base_g
+				subtract = 1
+				multiply = 100
+				min = -100
+				max = 25000
+			}
+		}
+	}
+	else = { set_variable = { name = zz_ef_mt_bank_mult_g value = -100 } }
+	if = {
+		limit = { local_var:zz_bk_base_s > 0 }
+		set_variable = {
+			name = zz_ef_mt_bank_mult_s
+			value = {
+				value = zz_ef_metal_demand_silver_goods
+				multiply = zz_ef_mt_k_s_v
+				divide = local_var:zz_bk_base_s
+				subtract = 1
+				multiply = 100
+				min = -100
+				max = 25000
+			}
+		}
+	}
+	else = { set_variable = { name = zz_ef_mt_bank_mult_s value = -100 } }
 	set_variable = { name = zz_ef_mt_cb_share_g value = zz_ef_cb_share_gold }
 	set_variable = { name = zz_ef_mt_cb_share_s value = zz_ef_cb_share_silver }
 	set_variable = { name = zz_ef_mt_tr_share_g value = zz_ef_tr_share_gold }
 	set_variable = { name = zz_ef_mt_tr_share_s value = zz_ef_tr_share_silver }
-	# no bank levels -- no building of the type (a level-0 building is gone), so nothing to remove or add
+	# Dirty-check bank buy modifiers via every_scope_state -> b:building_zz_ef_bank (O(states) + skip when unchanged)
 	if = {
-		limit = { var:zz_ef_mt_bank_levels > 0 }
-		every_scope_building = {
-			limit = { is_building_type = building_zz_ef_bank }
-			if = { limit = { has_modifier = zz_ef_bank_gold_buy } remove_modifier = zz_ef_bank_gold_buy }
-			if = { limit = { has_modifier = zz_ef_bank_silver_buy } remove_modifier = zz_ef_bank_silver_buy }
-			add_modifier = {
-				name = zz_ef_bank_gold_buy
-				multiplier = root.var:zz_ef_mt_bank_mult_g
+		limit = { local_var:zz_bk_has > 0 }
+		set_local_variable = { name = zz_bm_dirty value = 0 }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = zz_ef_mt_bm_g_app }
+					NOT = { has_variable = zz_ef_mt_bm_s_app }
+					NOT = { has_variable = zz_ef_mt_bm_n_app }
+					NOT = { var:zz_ef_mt_bm_n_app = local_var:zz_bk_has }
+				}
 			}
-			add_modifier = {
-				name = zz_ef_bank_silver_buy
-				multiplier = root.var:zz_ef_mt_bank_mult_s
+			set_local_variable = { name = zz_bm_dirty value = 1 }
+		}
+		else = {
+			set_local_variable = { name = zz_bm_dg value = { value = var:zz_ef_mt_bank_mult_g subtract = var:zz_ef_mt_bm_g_app } }
+			set_local_variable = { name = zz_bm_ds value = { value = var:zz_ef_mt_bank_mult_s subtract = var:zz_ef_mt_bm_s_app } }
+			if = {
+				limit = {
+					OR = {
+						local_var:zz_bm_dg > 0.5
+						local_var:zz_bm_dg < -0.5
+						local_var:zz_bm_ds > 0.5
+						local_var:zz_bm_ds < -0.5
+					}
+				}
+				set_local_variable = { name = zz_bm_dirty value = 1 }
 			}
 		}
+		if = {
+			limit = { local_var:zz_bm_dirty = 1 }
+			every_scope_state = {
+				limit = { has_building = building_zz_ef_bank }
+				b:building_zz_ef_bank = {
+					if = { limit = { has_modifier = zz_ef_bank_gold_buy } remove_modifier = zz_ef_bank_gold_buy }
+					if = { limit = { has_modifier = zz_ef_bank_silver_buy } remove_modifier = zz_ef_bank_silver_buy }
+					add_modifier = {
+						name = zz_ef_bank_gold_buy
+						multiplier = root.var:zz_ef_mt_bank_mult_g
+					}
+					add_modifier = {
+						name = zz_ef_bank_silver_buy
+						multiplier = root.var:zz_ef_mt_bank_mult_s
+					}
+				}
+			}
+			set_variable = { name = zz_ef_mt_bm_g_app value = var:zz_ef_mt_bank_mult_g }
+			set_variable = { name = zz_ef_mt_bm_s_app value = var:zz_ef_mt_bank_mult_s }
+			set_variable = { name = zz_ef_mt_bm_n_app value = local_var:zz_bk_has }
+		}
 	}
-	# the authority's sale -- on one Banks building (an unscaled output: on every building it would count each time)
-	every_scope_building = {
-		limit = { is_building_type = building_zz_ef_bank }
-		if = { limit = { has_modifier = zz_ef_cb_gold_sell } remove_modifier = zz_ef_cb_gold_sell }
-		if = { limit = { has_modifier = zz_ef_cb_silver_sell } remove_modifier = zz_ef_cb_silver_sell }
+	# the authority's sale -- gated by zz_ef_cb_sell_active flag so non-selling countries do zero loops
+	if = {
+		limit = {
+			has_variable = zz_ef_cb_sell_active
+			local_var:zz_bk_has > 0
+		}
+		every_scope_state = {
+			limit = { has_building = building_zz_ef_bank }
+			b:building_zz_ef_bank = {
+				if = { limit = { has_modifier = zz_ef_cb_gold_sell } remove_modifier = zz_ef_cb_gold_sell }
+				if = { limit = { has_modifier = zz_ef_cb_silver_sell } remove_modifier = zz_ef_cb_silver_sell }
+			}
+		}
+		remove_variable = zz_ef_cb_sell_active
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_cb_sell_active }
+		remove_variable = zz_ef_cb_sell_active
 	}
 	# the treasury's hoard: the AI's rule, then its sale order for the coming week, at most the hoard (goods)
 	zz_ef_trm_ai_step = yes
 	zz_ef_trm_sell_set = yes
 	if = {
 		limit = {
+			local_var:zz_bk_has > 0
 			var:zz_ef_mt_cb_sell > 0
 			zz_ef_am_holder = yes
 		}
-		ordered_scope_building = {
-			limit = { is_building_type = building_zz_ef_bank }
-			order_by = level
+		ordered_scope_state = {
+			limit = { has_building = building_zz_ef_bank }
+			order_by = b:building_zz_ef_bank.level
 			max = 1
-			if = {
-				limit = { root = { zz_ef_metal_silver = yes } }
-				add_modifier = {
-					name = zz_ef_cb_silver_sell
-					multiplier = root.var:zz_ef_mt_cb_sell
+			b:building_zz_ef_bank = {
+				if = {
+					limit = { root = { zz_ef_metal_silver = yes } }
+					add_modifier = {
+						name = zz_ef_cb_silver_sell
+						multiplier = root.var:zz_ef_mt_cb_sell
+					}
 				}
-			}
-			else = {
-				add_modifier = {
-					name = zz_ef_cb_gold_sell
-					multiplier = root.var:zz_ef_mt_cb_sell
+				else = {
+					add_modifier = {
+						name = zz_ef_cb_gold_sell
+						multiplier = root.var:zz_ef_mt_cb_sell
+					}
 				}
 			}
 		}
+		set_variable = zz_ef_cb_sell_active
 	}
 	if = {
 		limit = {

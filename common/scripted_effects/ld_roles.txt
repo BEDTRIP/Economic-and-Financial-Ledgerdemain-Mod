@@ -61,33 +61,45 @@ zz_ef_roles_world_pass = {
 # Country scope: the role by the rule -- in the yearly month for every country, otherwise only with no role yet, for a
 # player and for a country turning V or back.
 zz_ef_role_update = {
-	set_local_variable = { name = zz_ef_role_new value = 2 }
-	if = {
-		limit = { is_country_type = decentralized }
-		set_local_variable = { name = zz_ef_role_new value = 3 }
-	}
-	else_if = {
-		limit = { zz_ef_role_significant = yes }
-		set_local_variable = { name = zz_ef_role_new value = 1 }
-	}
+	# Skip zz_ef_role_significant in the 11 non-yearly months unless role is unset, decentralized, V, or player.
 	if = {
 		limit = {
 			OR = {
 				global_var:zz_ef_role_yearly = 1
 				NOT = { has_variable = zz_ef_role }
-				local_var:zz_ef_role_new = 3
+				is_country_type = decentralized
 				zz_ef_role_is_v = yes
-				AND = {
-					is_player = yes
-					local_var:zz_ef_role_new = 1
-				}
-			}
-			OR = {
-				NOT = { has_variable = zz_ef_role }
-				NOT = { var:zz_ef_role = local_var:zz_ef_role_new }
+				is_player = yes
 			}
 		}
-		zz_ef_role_change = yes
+		set_local_variable = { name = zz_ef_role_new value = 2 }
+		if = {
+			limit = { is_country_type = decentralized }
+			set_local_variable = { name = zz_ef_role_new value = 3 }
+		}
+		else_if = {
+			limit = { zz_ef_role_significant = yes }
+			set_local_variable = { name = zz_ef_role_new value = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					global_var:zz_ef_role_yearly = 1
+					NOT = { has_variable = zz_ef_role }
+					local_var:zz_ef_role_new = 3
+					zz_ef_role_is_v = yes
+					AND = {
+						is_player = yes
+						local_var:zz_ef_role_new = 1
+					}
+				}
+				OR = {
+					NOT = { has_variable = zz_ef_role }
+					NOT = { var:zz_ef_role = local_var:zz_ef_role_new }
+				}
+			}
+			zz_ef_role_change = yes
+		}
 	}
 	if = {
 		limit = { var:zz_ef_role ?= 1 }

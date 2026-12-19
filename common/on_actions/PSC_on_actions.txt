@@ -47,6 +47,10 @@ set_construction_weekly_on_action = {
             value = calculate_added_days
         }
         every_country = {
+            limit = {
+                NOT = { is_country_type = decentralized }
+                has_technology_researched = urbanization
+            }
             set_local_variable = {
                 name = event_day
                 value = global_var:added_days

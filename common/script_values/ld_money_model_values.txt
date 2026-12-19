@@ -679,8 +679,8 @@ zz_ef_pop_start_deposits = {
 	subtract = zz_ef_pop_start_notes
 	min = 0
 }
-# the share of the pool the pops' start deposits may take; the rest (15%) stays the banks' own capital
-zz_ef_dep_start_pool_share = 0.85
+# the share of the pool the pops' start deposits may take; the rest (25%) stays the banks' own capital buffer
+zz_ef_dep_start_pool_share = 0.75
 zz_ef_pop_start_dep_pool = {
 	value = zz_ef_pop_start_deposits
 	max = {
@@ -1445,7 +1445,7 @@ zz_ef_price_index = {
 	}
 }
 # Change of the index over a year from O(1) EMA baseline (var:zz_ef_price_ema_q, started after week 9;
-# 0 before week 24 so early price settling does not read as inflation).
+# 0 before week 24, then ramped linearly over weeks 24..36 so early price settling does not create a week-24 cliff).
 zz_ef_price_growth_year = {
 	value = 0
 	if = {
@@ -1458,6 +1458,16 @@ zz_ef_price_growth_year = {
 		value = zz_ef_price_index
 		divide = var:zz_ef_price_ema_q
 		subtract = 1
+		if = {
+			limit = { var:zz_ef_weeks_run < 36 }
+			multiply = {
+				value = var:zz_ef_weeks_run
+				subtract = 24
+				divide = 12
+				min = 0
+				max = 1
+			}
+		}
 	}
 }
 # Inflation a year: the consumer price index's change (the user's decision;

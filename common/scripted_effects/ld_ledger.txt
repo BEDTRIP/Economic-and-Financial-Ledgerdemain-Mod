@@ -104,26 +104,29 @@ zz_ef_reconcile = {
 	set_variable = { name = zz_ef_other_prev value = var:zz_ef_other }
 	# the change of the levels the country's companies own since the last reconciliation (ADR-0198: a pool's step is a
 	# purchase of levels only if they grew)
-	set_variable = { name = zz_ef_t_complv value = zz_ef_comp_levels_v }
+	set_local_variable = { name = zz_t_complv value = zz_ef_comp_levels_v }
 	set_variable = { name = zz_ef_d_complv value = 0 }
 	if = {
 		limit = { has_variable = zz_ef_complv_prev }
-		set_variable = { name = zz_ef_d_complv value = var:zz_ef_t_complv }
+		set_variable = { name = zz_ef_d_complv value = local_var:zz_t_complv }
 		change_variable = { name = zz_ef_d_complv subtract = var:zz_ef_complv_prev }
 	}
-	set_variable = { name = zz_ef_complv_prev value = var:zz_ef_t_complv }
-	remove_variable = zz_ef_t_complv
-	# the same for the private owners' levels: the pool pays a new private level as it is built (most multiples the
-	# companies' levels do not explain come with a private level more)
-	set_variable = { name = zz_ef_t_privlv value = zz_ef_priv_levels }
+	set_variable = { name = zz_ef_complv_prev value = local_var:zz_t_complv }
+	# the same for the private owners' levels: reuse single-pass cache from zz_ef_week_money_open
+	if = {
+		limit = { has_variable = zz_ef_step_priv_lv }
+		set_local_variable = { name = zz_t_privlv value = var:zz_ef_step_priv_lv }
+	}
+	else = {
+		set_local_variable = { name = zz_t_privlv value = zz_ef_priv_levels }
+	}
 	set_variable = { name = zz_ef_d_privlv value = 0 }
 	if = {
 		limit = { has_variable = zz_ef_privlv_prev }
-		set_variable = { name = zz_ef_d_privlv value = var:zz_ef_t_privlv }
+		set_variable = { name = zz_ef_d_privlv value = local_var:zz_t_privlv }
 		change_variable = { name = zz_ef_d_privlv subtract = var:zz_ef_privlv_prev }
 	}
-	set_variable = { name = zz_ef_privlv_prev value = var:zz_ef_t_privlv }
-	remove_variable = zz_ef_t_privlv
+	set_variable = { name = zz_ef_privlv_prev value = local_var:zz_t_privlv }
 	# Probe (the logs only): the change of our GDP owned abroad and of the foreign-owned GDP here since the last
 	# reconciliation (the bridge's numbers) -- whether a pool's multiple with no levels changed at home bought abroad
 	if = {

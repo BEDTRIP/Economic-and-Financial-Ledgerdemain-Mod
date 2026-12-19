@@ -20,8 +20,45 @@
 
 zz_ef_capitalization_monthly = {
 	effect = {
-		### the literacy of the rich -- the share of the headquarters that go public (scripted_effects/ld_rich_literacy.txt)
-		zz_ef_rich_literacy_update = yes
+		### Demographics (literacy of the rich, 4 classes, marginals, dependents) in ONE pop pass:
+		### always on first init, then quarterly (every 3 months; Cat C every 6 months) staggered by zz_ef_week_phase.
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = zz_ef_rich_literacy }
+					NOT = { has_variable = zz_ef_dependents }
+					AND = {
+						NOT = { zz_ef_sched_is_c = yes }
+						OR = {
+							AND = {
+								OR = { month = 0 month = 3 month = 6 month = 9 }
+								OR = { NOT = { has_variable = zz_ef_week_phase } var:zz_ef_week_phase = 0 var:zz_ef_week_phase = 3 }
+							}
+							AND = {
+								OR = { month = 1 month = 4 month = 7 month = 10 }
+								has_variable = zz_ef_week_phase
+								var:zz_ef_week_phase = 1
+							}
+							AND = {
+								OR = { month = 2 month = 5 month = 8 month = 11 }
+								has_variable = zz_ef_week_phase
+								var:zz_ef_week_phase = 2
+							}
+						}
+					}
+					AND = {
+						zz_ef_sched_is_c = yes
+						OR = {
+							AND = { OR = { month = 0 month = 6 } OR = { NOT = { has_variable = zz_ef_week_phase } var:zz_ef_week_phase = 0 } }
+							AND = { OR = { month = 1 month = 7 } has_variable = zz_ef_week_phase var:zz_ef_week_phase = 1 }
+							AND = { OR = { month = 2 month = 8 } has_variable = zz_ef_week_phase var:zz_ef_week_phase = 2 }
+							AND = { OR = { month = 3 month = 9 } has_variable = zz_ef_week_phase var:zz_ef_week_phase = 3 }
+						}
+					}
+				}
+			}
+			zz_ef_rich_literacy_update = yes
+		}
 		### a state CB's company -- the government's HQ method; listed companies -- the "publicly traded" HQ method by
 		### script (ld_listing.txt)
 		zz_ef_cb_hq_step = yes
@@ -29,17 +66,42 @@ zz_ef_capitalization_monthly = {
 		zz_ef_cap_monthly_update = yes
 		zz_ef_listing_log = yes
 
-		### EF.25
-		if = { limit = { has_modifier = zz_ef_mass_shareholding } remove_modifier = zz_ef_mass_shareholding }
-		set_variable = {
-			name = zz_ef_msh_points
-			value = zz_ef_mass_shareholding_points
+		### EF.25 (dirty-checked)
+		set_local_variable = { name = zz_msh_new value = zz_ef_mass_shareholding_points }
+		set_local_variable = { name = zz_msh_dirty value = 0 }
+		if = {
+			limit = { NOT = { has_variable = zz_ef_msh_points } }
+			set_local_variable = { name = zz_msh_dirty value = 1 }
+		}
+		else_if = {
+			limit = { local_var:zz_msh_new <= 0 has_modifier = zz_ef_mass_shareholding }
+			set_local_variable = { name = zz_msh_dirty value = 1 }
+		}
+		else_if = {
+			limit = { local_var:zz_msh_new > 0 NOT = { has_modifier = zz_ef_mass_shareholding } }
+			set_local_variable = { name = zz_msh_dirty value = 1 }
+		}
+		else_if = {
+			limit = { local_var:zz_msh_new > 0 }
+			set_local_variable = { name = zz_msh_diff value = { value = local_var:zz_msh_new subtract = var:zz_ef_msh_points } }
+			if = {
+				limit = { OR = { local_var:zz_msh_diff > 0.05 local_var:zz_msh_diff < -0.05 } }
+				set_local_variable = { name = zz_msh_dirty value = 1 }
+			}
 		}
 		if = {
-			limit = { var:zz_ef_msh_points > 0 }
-			add_modifier = {
-				name = zz_ef_mass_shareholding
-				multiplier = var:zz_ef_msh_points
+			limit = { local_var:zz_msh_dirty = 1 }
+			if = { limit = { has_modifier = zz_ef_mass_shareholding } remove_modifier = zz_ef_mass_shareholding }
+			set_variable = {
+				name = zz_ef_msh_points
+				value = local_var:zz_msh_new
+			}
+			if = {
+				limit = { var:zz_ef_msh_points > 0 }
+				add_modifier = {
+					name = zz_ef_mass_shareholding
+					multiplier = var:zz_ef_msh_points
+				}
 			}
 		}
 	}

@@ -254,13 +254,13 @@ zz_ef_co_world_month = {
 zz_ef_xch_eval_s = {
 	scope:zz_ef_xch_d = { save_temporary_scope_as = zz_ef_xch_dco }
 	scope:zz_ef_xch_dco.owner = { save_temporary_scope_as = zz_ef_xch_d }
-	set_variable = { name = zz_ef_xe_base value = scope:zz_ef_xch_dco.zz_ef_co_yield_v }
-	change_variable = { name = zz_ef_xe_base subtract = scope:zz_ef_xch_d.zz_ef_gov_rate_premium }
-	change_variable = { name = zz_ef_xe_base subtract = zz_ef_xch_exit_v }
-	set_variable = { name = zz_ef_xe_fee value = zz_ef_xch_fee_buy_v }
-	set_variable = { name = zz_ef_xe_r value = zz_ef_deposit_rate }
-	set_variable = { name = zz_ef_xe_rtr value = zz_ef_money_rate }
-	set_variable = { name = zz_ef_xe_rcb value = zz_ef_money_rate }
+	set_local_variable = { name = zz_ef_xe_base value = scope:zz_ef_xch_dco.zz_ef_co_yield_v }
+	change_local_variable = { name = zz_ef_xe_base subtract = scope:zz_ef_xch_d.zz_ef_gov_rate_premium }
+	change_local_variable = { name = zz_ef_xe_base subtract = zz_ef_xch_exit_v }
+	set_local_variable = { name = zz_ef_xe_fee value = zz_ef_xch_fee_buy_v }
+	set_local_variable = { name = zz_ef_xe_r value = zz_ef_deposit_rate }
+	set_local_variable = { name = zz_ef_xe_rtr value = zz_ef_money_rate }
+	set_local_variable = { name = zz_ef_xe_rcb value = zz_ef_money_rate }
 	scope:zz_ef_xch_dco = { save_temporary_scope_as = zz_ef_xch_d }
 }
 
@@ -301,7 +301,7 @@ zz_ef_xch_sell_one_s = {
 					zz_ef_xch_eval_s = yes
 					zz_ef_xch_g_$T$ = yes
 					if = {
-						limit = { NOT = { var:zz_ef_xe_g > var:zz_ef_xe_fee } }
+						limit = { NOT = { local_var:zz_ef_xe_g > local_var:zz_ef_xe_fee } }
 						set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
 					}
 					if = {

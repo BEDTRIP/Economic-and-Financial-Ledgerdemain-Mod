@@ -21,92 +21,98 @@
 # method goes back to private (the listing below skips the CB's). Only where the method is not active yet: a method
 # activated again is added to the building again.
 zz_ef_cb_hq_step = {
-	every_scope_building = {
-		limit = {
-			is_building_group = bg_company_headquarter
-			level > 0
-		}
-		set_local_variable = { name = zz_lst_cb value = 0 }
-		if = {
-			limit = { owner = { has_law = law_type:law_ld_cb_state } }
-			zz_ef_listing_cb_check = yes
-		}
-		if = {
+	if = {
+		limit = { any_company = { always = yes } }
+		every_scope_building = {
 			limit = {
-				local_var:zz_lst_cb = 1
-				NOT = { has_active_production_method = pm_company_headquarter_ld_cb_state }
+				is_building_group = bg_company_headquarter
+				level > 0
 			}
-			zz_ef_listing_go_cb_state = yes
-		}
-		else_if = {
-			limit = {
-				local_var:zz_lst_cb = 0
-				has_active_production_method = pm_company_headquarter_ld_cb_state
+			set_local_variable = { name = zz_lst_cb value = 0 }
+			if = {
+				limit = { owner = { has_law = law_type:law_ld_cb_state } }
+				zz_ef_listing_cb_check = yes
 			}
-			zz_ef_listing_go_private = yes
+			if = {
+				limit = {
+					local_var:zz_lst_cb = 1
+					NOT = { has_active_production_method = pm_company_headquarter_ld_cb_state }
+				}
+				zz_ef_listing_go_cb_state = yes
+			}
+			else_if = {
+				limit = {
+					local_var:zz_lst_cb = 0
+					has_active_production_method = pm_company_headquarter_ld_cb_state
+				}
+				zz_ef_listing_go_private = yes
+			}
 		}
 	}
 }
 
 zz_ef_listing_update = {
-	set_local_variable = { name = zz_lst_tot value = zz_ef_hq_levels }
 	if = {
-		limit = {
-			zz_ef_listing_allowed = yes
-			local_var:zz_lst_tot > 0
-		}
-		set_local_variable = { name = zz_lst_lit value = 0 }
+		limit = { any_company = { always = yes } }
+		set_local_variable = { name = zz_lst_tot value = zz_ef_hq_levels }
 		if = {
-			limit = { has_variable = zz_ef_rich_literacy }
-			set_local_variable = { name = zz_lst_lit value = var:zz_ef_rich_literacy }
-		}
-		set_local_variable = {
-			name = zz_lst_target
-			value = {
-				value = local_var:zz_lst_tot
-				multiply = local_var:zz_lst_lit
-			}
-		}
-		set_local_variable = { name = zz_lst_cum value = 0 }
-		ordered_scope_building = {
 			limit = {
-				is_building_group = bg_company_headquarter
-				level > 0
-				NOT = { has_active_production_method = pm_company_headquarter_ld_cb_state }
+				zz_ef_listing_allowed = yes
+				local_var:zz_lst_tot > 0
 			}
-			order_by = level
-			max = 1000
-			check_range_bounds = no
+			set_local_variable = { name = zz_lst_lit value = 0 }
 			if = {
-				limit = { local_var:zz_lst_cum < local_var:zz_lst_target }
-				if = {
-					limit = { NOT = { has_active_production_method = pm_company_headquarter_publicly_traded } }
-					zz_ef_listing_go_public = yes
+				limit = { has_variable = zz_ef_rich_literacy }
+				set_local_variable = { name = zz_lst_lit value = var:zz_ef_rich_literacy }
+			}
+			set_local_variable = {
+				name = zz_lst_target
+				value = {
+					value = local_var:zz_lst_tot
+					multiply = local_var:zz_lst_lit
 				}
-				# the company is listed: its shares (ADR-0228, ld_company_shares.txt)
-				zz_ef_listing_mark = { S = public }
 			}
-			else = {
-				if = {
-					limit = { has_active_production_method = pm_company_headquarter_publicly_traded }
-					zz_ef_listing_go_private = yes
+			set_local_variable = { name = zz_lst_cum value = 0 }
+			ordered_scope_building = {
+				limit = {
+					is_building_group = bg_company_headquarter
+					level > 0
+					NOT = { has_active_production_method = pm_company_headquarter_ld_cb_state }
 				}
-				zz_ef_listing_mark = { S = private }
+				order_by = level
+				max = 1000
+				check_range_bounds = no
+				if = {
+					limit = { local_var:zz_lst_cum < local_var:zz_lst_target }
+					if = {
+						limit = { NOT = { has_active_production_method = pm_company_headquarter_publicly_traded } }
+						zz_ef_listing_go_public = yes
+					}
+					# the company is listed: its shares (ADR-0228, ld_company_shares.txt)
+					zz_ef_listing_mark = { S = public }
+				}
+				else = {
+					if = {
+						limit = { has_active_production_method = pm_company_headquarter_publicly_traded }
+						zz_ef_listing_go_private = yes
+					}
+					zz_ef_listing_mark = { S = private }
+				}
+				change_local_variable = { name = zz_lst_cum add = level }
 			}
-			change_local_variable = { name = zz_lst_cum add = level }
 		}
-	}
-	else = {
-		every_scope_building = {
-			limit = {
-				is_building_group = bg_company_headquarter
-				has_active_production_method = pm_company_headquarter_publicly_traded
+		else = {
+			every_scope_building = {
+				limit = {
+					is_building_group = bg_company_headquarter
+					has_active_production_method = pm_company_headquarter_publicly_traded
+				}
+				zz_ef_listing_go_private = yes
 			}
-			zz_ef_listing_go_private = yes
-		}
-		every_company = {
-			limit = { has_variable = zz_ef_co_listed }
-			zz_ef_co_go_private = yes
+			every_company = {
+				limit = { has_variable = zz_ef_co_listed }
+				zz_ef_co_go_private = yes
+			}
 		}
 	}
 }

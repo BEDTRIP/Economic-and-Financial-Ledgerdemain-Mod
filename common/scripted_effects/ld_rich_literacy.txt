@@ -15,6 +15,7 @@
 # One walk over the country's pops; sums in local variables.
 zz_ef_rich_literacy_update = {
 	set_local_variable = { name = zz_lr_all value = 0 }
+	set_local_variable = { name = zz_lr_dep value = 0 }
 	set_local_variable = { name = zz_lr_rich value = 0 }
 	set_local_variable = { name = zz_lr_rich_all value = 0 }
 	set_local_variable = { name = zz_lr_marg value = 0 }
@@ -25,6 +26,7 @@ zz_ef_rich_literacy_update = {
 	set_local_variable = { name = zz_cl_p value = 0 }
 	every_scope_pop = {
 		change_local_variable = { name = zz_lr_all add = total_size }
+		change_local_variable = { name = zz_lr_dep add = dependents }
 		if = {
 			limit = { is_pop_type = peasants }
 			change_local_variable = { name = zz_cl_p add = total_size }
@@ -56,6 +58,7 @@ zz_ef_rich_literacy_update = {
 			}
 		}
 	}
+	set_variable = { name = zz_ef_dependents value = local_var:zz_lr_dep }
 	set_variable = {
 		name = zz_ef_cl_u
 		value = {

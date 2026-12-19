@@ -17,13 +17,13 @@ zz_ef_pop_cash_step = {
 		}
 		# + -- deposits drawn into banknotes: at most the deposits and the pool; - -- banknotes brought in: at most them
 		set_local_variable = { name = zz_ef_cash_gap value = { value = zz_ef_pop_cash_target_v subtract = zz_ef_pop_cash } }
-		set_variable = { name = zz_ef_t_cm value = zz_ef_pop_cash_move_v }
+		set_local_variable = { name = zz_t_cm value = zz_ef_pop_cash_move_v }
 		if = {
-			limit = { var:zz_ef_t_cm > 0 }
-			set_variable = {
-				name = zz_ef_t_cm
+			limit = { local_var:zz_t_cm > 0 }
+			set_local_variable = {
+				name = zz_t_cm
 				value = {
-					value = var:zz_ef_t_cm
+					value = local_var:zz_t_cm
 					max = { value = var:zz_ef_pop_deposits min = 0 }
 					max = { value = investment_pool min = 0 }
 					if = {
@@ -34,19 +34,18 @@ zz_ef_pop_cash_step = {
 			}
 		}
 		else = {
-			set_variable = { name = zz_ef_t_cm value = { value = var:zz_ef_t_cm min = { value = var:zz_ef_notes min = 0 multiply = -1 } } }
+			set_local_variable = { name = zz_t_cm value = { value = local_var:zz_t_cm min = { value = var:zz_ef_notes min = 0 multiply = -1 } } }
 		}
-		set_variable = { name = zz_ef_f_cash_dep value = { value = var:zz_ef_t_cm multiply = -1 } }
-		change_variable = { name = zz_ef_notes add = var:zz_ef_t_cm }
+		set_variable = { name = zz_ef_f_cash_dep value = { value = local_var:zz_t_cm multiply = -1 } }
+		change_variable = { name = zz_ef_notes add = local_var:zz_t_cm }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_cash_dep }
 		zz_ef_eng_add_pool = { V = var:zz_ef_f_cash_dep }
 		if = {
 			limit = { zz_ef_logs_on = yes }
-			zz_ef_flow_add = { KEY = notes_issuer_pop V = var:zz_ef_t_cm }
+			zz_ef_flow_add = { KEY = notes_issuer_pop V = local_var:zz_t_cm }
 			zz_ef_flow_add = { KEY = notes_pop_issuer V = var:zz_ef_f_cash_dep }
-			zz_ef_flow_add = { KEY = dep_bank_pop V = var:zz_ef_t_cm }
+			zz_ef_flow_add = { KEY = dep_bank_pop V = local_var:zz_t_cm }
 			zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_cash_dep }
 		}
-		remove_variable = zz_ef_t_cm
 	}
 }

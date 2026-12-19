@@ -1,15 +1,28 @@
 ﻿# The PSC log (scripted_effects/ld_psc_log.txt). COUNTRY scope: the construction sectors' weekly profit and levels.
+# Reads the single-pass cache populated in PSC_scripted_effects.txt when available (zero extra every_scope_building scans).
 zz_ef_csec_profit_v = {
-	value = 0
-	every_scope_building = {
-		limit = { is_building_type = building_construction_sector }
-		add = weekly_profit
+	if = {
+		limit = { has_variable = zz_ef_csec_profit_cache }
+		value = var:zz_ef_csec_profit_cache
+	}
+	else = {
+		value = 0
+		every_scope_state = {
+			limit = { has_building = building_construction_sector }
+			add = b:building_construction_sector.weekly_profit
+		}
 	}
 }
 zz_ef_csec_levels_v = {
-	value = 0
-	every_scope_building = {
-		limit = { is_building_type = building_construction_sector }
-		add = level
+	if = {
+		limit = { has_variable = zz_ef_csec_levels_cache }
+		value = var:zz_ef_csec_levels_cache
+	}
+	else = {
+		value = 0
+		every_scope_state = {
+			limit = { has_building = building_construction_sector }
+			add = b:building_construction_sector.level
+		}
 	}
 }

@@ -40,18 +40,48 @@ zz_ef_week_money_open = {
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_cap|cap [THIS.GetCountry.MakeScope.Var('zz_ef_bank_capital').GetValue|0]|d [THIS.GetCountry.MakeScope.Var('zz_ef_bk_cap_d').GetValue|0]|dep_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_dep_int').GetValue|0]|cc_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_cc_int').GetValue|0]|bc_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_bc_int').GetValue|0]|cb_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_interest').GetValue|0]|nr_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_int').GetValue|0]|fd_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_fd_int').GetValue|0]|deposits [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pop_deposits')|0]|yield [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_loan_yield')|4]|deprate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_deposit_rate')|4]|reval [THIS.GetCountry.MakeScope.Var('zz_ef_f_bank_reval').GetValue|0]|inv [THIS.GetCountry.MakeScope.Var('zz_ef_bank_inv').GetValue|0]|cb_metal [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_metal_pay').GetValue|0]"
 		set_variable = { name = zz_ef_bk_cap_prev value = var:zz_ef_bank_capital }
 	}
-	# Same cut for total business cash and the part held by banks.
+	# Same cut for total business cash, bank cash, trade center cash, and gov/priv levels in ONE building pass.
 	set_local_variable = { name = zz_step_cash value = 0 }
 	set_local_variable = { name = zz_step_bank_cash value = 0 }
+	set_local_variable = { name = zz_step_tc_cash value = 0 }
+	set_local_variable = { name = zz_step_gov_lv value = 0 }
+	set_local_variable = { name = zz_step_priv_lv value = 0 }
 	every_scope_building = {
 		change_local_variable = { name = zz_step_cash add = cash_reserves_available }
 		if = {
 			limit = { is_building_type = building_zz_ef_bank }
 			change_local_variable = { name = zz_step_bank_cash add = cash_reserves_available }
 		}
+		else_if = {
+			limit = { is_building_type = building_trade_center }
+			change_local_variable = { name = zz_step_tc_cash add = cash_reserves_available }
+		}
+		if = {
+			limit = {
+				level > 0
+				NOT = { is_under_construction = yes }
+			}
+			if = {
+				limit = { country_ownership_fraction > 0 }
+				change_local_variable = {
+					name = zz_step_gov_lv
+					add = { value = level multiply = country_ownership_fraction }
+				}
+			}
+			if = {
+				limit = { private_ownership_fraction > 0 }
+				change_local_variable = {
+					name = zz_step_priv_lv
+					add = { value = level multiply = private_ownership_fraction }
+				}
+			}
+		}
 	}
 	set_variable = { name = zz_ef_bcash value = local_var:zz_step_cash }
 	set_variable = { name = zz_ef_bkcash value = local_var:zz_step_bank_cash }
+	set_variable = { name = zz_ef_step_tc_cash value = local_var:zz_step_tc_cash }
+	set_variable = { name = zz_ef_step_gov_lv value = local_var:zz_step_gov_lv }
+	set_variable = { name = zz_ef_step_priv_lv value = local_var:zz_step_priv_lv }
 	# Cache gov risk premium once per step (O(1) for exchange/bond/company loops; refreshed after zz_ef_reconcile)
 	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
 	# our exchange's country or our anchor may be gone (annexed, split) since the monthly choice: the variable then points
@@ -185,7 +215,10 @@ zz_ef_week_money = {
 		set_variable = zz_ef_model_started
 		zz_ef_metal_start_step = yes
 	}
-	zz_ef_cb_metal_start_step = yes
+	if = {
+		limit = { has_variable = zz_ef_cb_start_due }
+		zz_ef_cb_metal_start_step = yes
+	}
 	# the start's window: a CB not on a metal-backed standard half a year in (a CB with no monetary standard) takes no
 	# start metal later -- a standard adopted years on buys its metal
 	if = {
@@ -367,7 +400,7 @@ zz_ef_week_money = {
 	set_local_variable = { name = zz_s_circ value = { value = local_var:zz_s_agg2 min = 1 } }
 	zz_ef_money_ledger_delta = { ACC = pool VALUE = local_var:zz_s_pool }
 	zz_ef_money_ledger_delta = { ACC = buildings VALUE = local_var:zz_s_bcash }
-	zz_ef_money_ledger_delta = { ACC = tc VALUE = zz_ef_tc_cash }
+	zz_ef_money_ledger_delta = { ACC = tc VALUE = var:zz_ef_step_tc_cash }
 	zz_ef_money_ledger_delta = { ACC = treasury VALUE = local_var:zz_s_trea }
 	zz_ef_money_ledger_delta = { ACC = bonds VALUE = zz_ef_bank_bonds }
 	zz_ef_money_ledger_delta = { ACC = tbonds VALUE = zz_ef_treasury_bonds }
@@ -383,7 +416,7 @@ zz_ef_week_money = {
 	zz_ef_money_ledger_delta = { ACC = gdp VALUE = gdp }
 	zz_ef_money_ledger_delta = { ACC = price VALUE = zz_ef_price_index }
 	# building levels the government owns (privatization)
-	zz_ef_money_ledger_delta = { ACC = govlv VALUE = zz_ef_gov_levels }
+	zz_ef_money_ledger_delta = { ACC = govlv VALUE = var:zz_ef_step_gov_lv }
 	# 4.10 (the money tooltip): pops' savings and deposits, for the cash-at-hand and deposits lines
 	zz_ef_money_ledger_delta = { ACC = savings VALUE = zz_ef_pop_savings }
 	zz_ef_money_ledger_delta = { ACC = deposits VALUE = local_var:zz_s_dep }
@@ -700,7 +733,10 @@ zz_ef_bridge_apply = {
 	zz_ef_pop_cash_step = yes
 	# the user 8.10: the CB's start metal the same day as the start deposits (40% of M2 needs them) -- not a week
 	# later at the next step (it stays there too, for a CB that is not ready yet)
-	zz_ef_cb_metal_start_step = yes
+	if = {
+		limit = { has_variable = zz_ef_cb_start_due }
+		zz_ef_cb_metal_start_step = yes
+	}
 	zz_ef_cb_hume_step = yes
 	# our currency held by other CBs lies in our banks (ld_nr_deposits.txt)
 	zz_ef_nr_dep_step = yes
@@ -1239,10 +1275,35 @@ zz_ef_pop_extra_income_step = {
 			has_variable = zz_ef_dependents
 			var:zz_ef_dependents > 0
 		}
-		if = { limit = { has_modifier = zz_ef_consumer_credit } remove_modifier = zz_ef_consumer_credit }
-		add_modifier = {
-			name = zz_ef_consumer_credit
-			multiplier = zz_ef_cc_wage_add
+		set_local_variable = { name = zz_cc_new value = zz_ef_cc_wage_add }
+		set_local_variable = { name = zz_cc_dirty value = 0 }
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_modifier = zz_ef_consumer_credit }
+					NOT = { has_variable = zz_ef_cc_mod_applied }
+				}
+			}
+			set_local_variable = { name = zz_cc_dirty value = 1 }
+		}
+		else = {
+			set_local_variable = { name = zz_cc_diff value = { value = local_var:zz_cc_new subtract = var:zz_ef_cc_mod_applied } }
+			if = {
+				limit = { OR = { local_var:zz_cc_diff > 0.02 local_var:zz_cc_diff < -0.02 } }
+				set_local_variable = { name = zz_cc_dirty value = 1 }
+			}
+		}
+		if = {
+			limit = { local_var:zz_cc_dirty = 1 }
+			if = { limit = { has_modifier = zz_ef_consumer_credit } remove_modifier = zz_ef_consumer_credit }
+			if = {
+				limit = { NOT = { local_var:zz_cc_new = 0 } }
+				add_modifier = {
+					name = zz_ef_consumer_credit
+					multiplier = local_var:zz_cc_new
+				}
+			}
+			set_variable = { name = zz_ef_cc_mod_applied value = local_var:zz_cc_new }
 		}
 	}
 }
@@ -1285,11 +1346,19 @@ zz_ef_money_model_monthly_step = {
 		}
 		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFX|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]|cb [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_has_cb')|0]|mv0 [THIS.GetCountry.MakeScope.ScriptValue('money_value_0')|3]|target1 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_valuation')|3]|gpu [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gold_per_unit')|4]|subj [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_is_subject')|0]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|gold [THIS.GetCountry.MakeScope.ScriptValue('gold_state_native_for_stockpile')|0]|silver [THIS.GetCountry.MakeScope.ScriptValue('silver_state_native_for_stockpile')|0]|fxm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_fx_metal')|0]|m2 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_agg_m2')|0]|crisis [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_crisis_flag')|0]|s2g [THIS.GetCountry.MakeScope.ScriptValue('silver_to_gold_rate')|5]|median [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_money_median')|3]|gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_gdp')|0]|liab [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fx_liab_all')|0]|clr_hume [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_hume')|0]|clr_paid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_paid')|0]|clr_got [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_got')|0]|clr_debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_debt')|0]|clr_unm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_unm')|0]|clr_metal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_clr_metal_g')|0]|clr_cur_out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_w_clr_cur_out')|0]|clr_fx_in [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_w_clr_fx_in_money')|0]|clr_back [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_w_clr_own_back')|0]|share [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_metal_share')|2]|strength [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_currency_strength')|3]|extn [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_ext_net')|0]|gpm [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_clr_gold_per_money')|5]|trade [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_trade')|0]|msh_p [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_msh_p_v')|4]|msh_c [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_msh_c_v')|4]|cum [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cu_member_v')|0]|ssh [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_silver_share_v')|3]|xch [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_how_v')|0]|fd_cap [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_capital_v')|0]|fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xch_fee_v')|4]" }
 	}
-	# the yield of the capital here for the dividends abroad (ADR-0131): the buildings' profit of a year over the GDP
-	set_variable = { name = zz_ef_div_y value = zz_ef_div_yield_now }
-	# dependents for the surcharge (consumer credit; since 1.10
-	# evening also the savings spent -- every country).
-	set_variable = { name = zz_ef_dependents value = zz_ef_dependents_count }
+	# the yield of the capital here for the dividends abroad (ADR-0131): skip building scan when fown == 0
+	if = {
+		limit = { zz_ef_v_g_fown > 0 }
+		set_variable = { name = zz_ef_div_y value = zz_ef_div_yield_now }
+	}
+	else = {
+		set_variable = { name = zz_ef_div_y value = 0 }
+	}
+	# dependents are tallied in the single pop pass of zz_ef_rich_literacy_update (fallback if unset)
+	if = {
+		limit = { NOT = { has_variable = zz_ef_dependents } }
+		zz_ef_rich_literacy_update = yes
+	}
 
 	# the price of the government's rate policy.
 	zz_ef_rate_policy_costs = yes
@@ -1308,20 +1377,66 @@ zz_ef_money_model_monthly_step = {
 	# private share every week; it keeps this line only because our
 	# REPLACE of private_construction_increase adds it back from the variable
 	# (СТР.5, script_values/ld_psc_private_allocation.txt).
-	set_variable = { name = zz_ef_rate_constr_applied value = zz_ef_rate_construction_mult }
-	if = { limit = { has_modifier = zz_ef_rate_private_construction } remove_modifier = zz_ef_rate_private_construction }
-	add_modifier = {
-		name = zz_ef_rate_private_construction
-		multiplier = var:zz_ef_rate_constr_applied
+	set_local_variable = { name = zz_rc_new value = zz_ef_rate_construction_mult }
+	set_local_variable = { name = zz_rc_dirty value = 0 }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_modifier = zz_ef_rate_private_construction }
+				NOT = { has_variable = zz_ef_rate_constr_applied }
+			}
+		}
+		set_local_variable = { name = zz_rc_dirty value = 1 }
+	}
+	else = {
+		set_local_variable = { name = zz_rc_diff value = { value = local_var:zz_rc_new subtract = var:zz_ef_rate_constr_applied } }
+		if = {
+			limit = { OR = { local_var:zz_rc_diff > 0.005 local_var:zz_rc_diff < -0.005 } }
+			set_local_variable = { name = zz_rc_dirty value = 1 }
+		}
+	}
+	if = {
+		limit = { local_var:zz_rc_dirty = 1 }
+		set_variable = { name = zz_ef_rate_constr_applied value = local_var:zz_rc_new }
+		if = { limit = { has_modifier = zz_ef_rate_private_construction } remove_modifier = zz_ef_rate_private_construction }
+		add_modifier = {
+			name = zz_ef_rate_private_construction
+			multiplier = var:zz_ef_rate_constr_applied
+		}
 	}
 	# FORK-42: credit crunch -> real-sector working capital (0 under normal rate and free credit)
-	set_variable = { name = zz_ef_credit_crunch_applied value = zz_ef_credit_crunch_mult }
-	if = { limit = { has_modifier = zz_ef_credit_crunch } remove_modifier = zz_ef_credit_crunch }
+	set_local_variable = { name = zz_crunch_new value = zz_ef_credit_crunch_mult }
+	set_local_variable = { name = zz_crunch_dirty value = 0 }
 	if = {
-		limit = { var:zz_ef_credit_crunch_applied > 0 }
-		add_modifier = {
-			name = zz_ef_credit_crunch
-			multiplier = var:zz_ef_credit_crunch_applied
+		limit = { NOT = { has_variable = zz_ef_credit_crunch_applied } }
+		set_local_variable = { name = zz_crunch_dirty value = 1 }
+	}
+	else_if = {
+		limit = { local_var:zz_crunch_new <= 0 has_modifier = zz_ef_credit_crunch }
+		set_local_variable = { name = zz_crunch_dirty value = 1 }
+	}
+	else_if = {
+		limit = { local_var:zz_crunch_new > 0 NOT = { has_modifier = zz_ef_credit_crunch } }
+		set_local_variable = { name = zz_crunch_dirty value = 1 }
+	}
+	else_if = {
+		limit = { local_var:zz_crunch_new > 0 }
+		set_local_variable = { name = zz_crunch_diff value = { value = local_var:zz_crunch_new subtract = var:zz_ef_credit_crunch_applied } }
+		if = {
+			limit = { OR = { local_var:zz_crunch_diff > 0.005 local_var:zz_crunch_diff < -0.005 } }
+			set_local_variable = { name = zz_crunch_dirty value = 1 }
+		}
+	}
+	if = {
+		limit = { local_var:zz_crunch_dirty = 1 }
+		set_variable = { name = zz_ef_credit_crunch_applied value = local_var:zz_crunch_new }
+		if = { limit = { has_modifier = zz_ef_credit_crunch } remove_modifier = zz_ef_credit_crunch }
+		if = {
+			limit = { var:zz_ef_credit_crunch_applied > 0 }
+			add_modifier = {
+				name = zz_ef_credit_crunch
+				multiplier = var:zz_ef_credit_crunch_applied
+			}
 		}
 	}
 	# the companies' levels and their share of the private levels (ADR-0225, ld_company_accounts.txt)
@@ -1603,13 +1718,24 @@ zz_ef_business_credit_step = {
 		}
 		change_variable = { name = zz_ef_bc_svc subtract = 1 }
 	}
-	if = { limit = { has_modifier = zz_ef_debt_service } remove_modifier = zz_ef_debt_service }
 	if = {
-		limit = { var:zz_ef_bc_svc > 0 }
-		add_modifier = {
-			name = zz_ef_debt_service
-			multiplier = var:zz_ef_bc_svc
+		limit = {
+			OR = {
+				NOT = { has_variable = zz_ef_bc_svc_applied }
+				NOT = { var:zz_ef_bc_svc = var:zz_ef_bc_svc_applied }
+				AND = { var:zz_ef_bc_svc > 0 NOT = { has_modifier = zz_ef_debt_service } }
+				AND = { var:zz_ef_bc_svc <= 0 has_modifier = zz_ef_debt_service }
+			}
 		}
+		if = { limit = { has_modifier = zz_ef_debt_service } remove_modifier = zz_ef_debt_service }
+		if = {
+			limit = { var:zz_ef_bc_svc > 0 }
+			add_modifier = {
+				name = zz_ef_debt_service
+				multiplier = var:zz_ef_bc_svc
+			}
+		}
+		set_variable = { name = zz_ef_bc_svc_applied value = var:zz_ef_bc_svc }
 	}
 }
 
@@ -1629,21 +1755,61 @@ zz_ef_gov_rate_step = {
 	# the engine's own factor (zz_ef_gr_k, weekly: its yearly rate / the adds).
 	change_variable = { name = zz_ef_gr_add_new divide = zz_ef_gr_k_v }
 	change_variable = { name = zz_ef_gr_add_new subtract = zz_ef_gov_rate_add_other }
-	if = { limit = { has_modifier = zz_ef_gov_rate_mult } remove_modifier = zz_ef_gov_rate_mult }
-	if = { limit = { has_modifier = zz_ef_gov_rate_add } remove_modifier = zz_ef_gov_rate_add }
-	set_variable = { name = zz_ef_gr_mult value = var:zz_ef_gr_mult_new }
-	set_variable = { name = zz_ef_gr_add value = var:zz_ef_gr_add_new }
-	set_variable = { name = zz_ef_gr_mult_units value = var:zz_ef_gr_mult }
-	change_variable = { name = zz_ef_gr_mult_units multiply = 100 }
-	set_variable = { name = zz_ef_gr_add_units value = var:zz_ef_gr_add }
-	change_variable = { name = zz_ef_gr_add_units multiply = 1000 }
-	add_modifier = {
-		name = zz_ef_gov_rate_mult
-		multiplier = var:zz_ef_gr_mult_units
+	set_local_variable = { name = zz_grm_u value = { value = var:zz_ef_gr_mult_new multiply = 100 } }
+	set_local_variable = { name = zz_gra_u value = { value = var:zz_ef_gr_add_new multiply = 1000 } }
+	set_local_variable = { name = zz_grm_dirty value = 0 }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_modifier = zz_ef_gov_rate_mult }
+				NOT = { has_variable = zz_ef_gr_mult_units }
+			}
+		}
+		set_local_variable = { name = zz_grm_dirty value = 1 }
 	}
-	add_modifier = {
-		name = zz_ef_gov_rate_add
-		multiplier = var:zz_ef_gr_add_units
+	else = {
+		set_local_variable = { name = zz_grm_diff value = { value = local_var:zz_grm_u subtract = var:zz_ef_gr_mult_units } }
+		if = {
+			limit = { OR = { local_var:zz_grm_diff > 0.05 local_var:zz_grm_diff < -0.05 } }
+			set_local_variable = { name = zz_grm_dirty value = 1 }
+		}
+	}
+	if = {
+		limit = { local_var:zz_grm_dirty = 1 }
+		if = { limit = { has_modifier = zz_ef_gov_rate_mult } remove_modifier = zz_ef_gov_rate_mult }
+		set_variable = { name = zz_ef_gr_mult value = var:zz_ef_gr_mult_new }
+		set_variable = { name = zz_ef_gr_mult_units value = local_var:zz_grm_u }
+		add_modifier = {
+			name = zz_ef_gov_rate_mult
+			multiplier = var:zz_ef_gr_mult_units
+		}
+	}
+	set_local_variable = { name = zz_gra_dirty value = 0 }
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_modifier = zz_ef_gov_rate_add }
+				NOT = { has_variable = zz_ef_gr_add_units }
+			}
+		}
+		set_local_variable = { name = zz_gra_dirty value = 1 }
+	}
+	else = {
+		set_local_variable = { name = zz_gra_diff value = { value = local_var:zz_gra_u subtract = var:zz_ef_gr_add_units } }
+		if = {
+			limit = { OR = { local_var:zz_gra_diff > 0.5 local_var:zz_gra_diff < -0.5 } }
+			set_local_variable = { name = zz_gra_dirty value = 1 }
+		}
+	}
+	if = {
+		limit = { local_var:zz_gra_dirty = 1 }
+		if = { limit = { has_modifier = zz_ef_gov_rate_add } remove_modifier = zz_ef_gov_rate_add }
+		set_variable = { name = zz_ef_gr_add value = var:zz_ef_gr_add_new }
+		set_variable = { name = zz_ef_gr_add_units value = local_var:zz_gra_u }
+		add_modifier = {
+			name = zz_ef_gov_rate_add
+			multiplier = var:zz_ef_gr_add_units
+		}
 	}
 	remove_variable = zz_ef_gr_mult_new
 	remove_variable = zz_ef_gr_add_new
