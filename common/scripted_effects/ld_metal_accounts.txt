@@ -394,13 +394,21 @@ zz_ef_metal_week_step = {
 	change_variable = { name = zz_ef_f_mt_tr_in_g multiply = zz_ef_gold_units_per_good }
 	set_variable = { name = zz_ef_f_mt_tr_in_s value = var:zz_ef_t_tr_in_s }
 	change_variable = { name = zz_ef_f_mt_tr_in_s multiply = zz_ef_silver_units_per_good }
-	set_variable = { name = zz_ef_f_mt_tr_out_g value = { value = zz_ef_cb_out_gold_goods max = var:zz_ef_mt_tr_sell_g } }
-	set_variable = { name = zz_ef_f_mt_tr_out_s value = { value = zz_ef_cb_out_silver_goods max = var:zz_ef_mt_tr_sell_s } }
-	set_variable = { name = zz_ef_f_mt_cb_out_g value = zz_ef_cb_out_gold_goods }
+	# Both outputs belong to the same bank buildings, before splitting treasury sales.
+	set_local_variable = { name = zz_mt_gold value = 0 }
+	set_local_variable = { name = zz_mt_silver value = 0 }
+	every_scope_building = {
+		limit = { is_building_type = building_zz_ef_bank }
+		change_local_variable = { name = zz_mt_gold add = modifier:goods_output_gold_add }
+		change_local_variable = { name = zz_mt_silver add = modifier:goods_output_silver_add }
+	}
+	set_variable = { name = zz_ef_f_mt_tr_out_g value = { value = { value = local_var:zz_mt_gold min = 0 } max = var:zz_ef_mt_tr_sell_g } }
+	set_variable = { name = zz_ef_f_mt_tr_out_s value = { value = { value = local_var:zz_mt_silver min = 0 } max = var:zz_ef_mt_tr_sell_s } }
+	set_variable = { name = zz_ef_f_mt_cb_out_g value = { value = local_var:zz_mt_gold min = 0 } }
 	change_variable = { name = zz_ef_f_mt_cb_out_g subtract = var:zz_ef_f_mt_tr_out_g }
 	change_variable = { name = zz_ef_f_mt_cb_out_g multiply = zz_ef_gold_units_per_good }
 	change_variable = { name = zz_ef_f_mt_cb_out_g multiply = zz_ef_step_weeks_v }
-	set_variable = { name = zz_ef_f_mt_cb_out_s value = zz_ef_cb_out_silver_goods }
+	set_variable = { name = zz_ef_f_mt_cb_out_s value = { value = local_var:zz_mt_silver min = 0 } }
 	change_variable = { name = zz_ef_f_mt_cb_out_s subtract = var:zz_ef_f_mt_tr_out_s }
 	change_variable = { name = zz_ef_f_mt_cb_out_s multiply = zz_ef_silver_units_per_good }
 	change_variable = { name = zz_ef_f_mt_cb_out_s multiply = zz_ef_step_weeks_v }

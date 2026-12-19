@@ -25,6 +25,8 @@
 # ---- the weekly step --------------------------------------------------------
 
 zz_ef_money_model_step = {
+	# Country only. Release before the banks update the call rate.
+	set_variable = { name = zz_ef_step_rate value = zz_ef_money_rate_live }
 	# the banks' capital: last step's change and its known lines, before this step moves them (the log only, EFJ|bank_cap)
 	if = {
 		limit = {
@@ -300,6 +302,7 @@ zz_ef_money_model_step = {
 	# the reconciliation by stocks -- «прочее» (scripted_effects/ld_ledger.txt)
 	zz_ef_reconcile = yes
 	# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
+	remove_variable = zz_ef_step_rate
 	zz_ef_bk_subj_step = yes
 	zz_ef_bk_book_step = yes
 

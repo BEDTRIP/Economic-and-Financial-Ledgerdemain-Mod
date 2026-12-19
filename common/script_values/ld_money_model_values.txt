@@ -45,6 +45,13 @@ zz_ef_weeks_per_month = 4.333
 
 # The rate the model reads: the central bank's, else E&F's neutral 6.5%.
 zz_ef_money_rate = {
+	if = {
+		limit = { exists = this has_variable = zz_ef_step_rate }
+		value = var:zz_ef_step_rate
+	}
+	else = { value = zz_ef_money_rate_live }
+}
+zz_ef_money_rate_live = {
 	value = 0.065
 	# exists = this: history/buildings evaluates this in an empty scope (no variables there); a follower of a currency
 	# union -- its head's (ADR-0130)
@@ -104,11 +111,11 @@ zz_ef_building_cash_sum = {
 	}
 }
 zz_ef_building_cash = {
-	value = zz_ef_building_cash_estimate
 	if = {
 		limit = { has_variable = zz_ef_bcash }
 		value = var:zz_ef_bcash
 	}
+	else = { value = zz_ef_building_cash_estimate }
 	min = 0
 }
 

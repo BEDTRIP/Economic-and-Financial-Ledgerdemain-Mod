@@ -384,20 +384,24 @@ zz_ef_bk_book_step = {
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
 	}
 	zz_ef_bk_seed_cap = yes
-	zz_ef_bk_alloc = { A = dep V = zz_ef_ledger_deposits_v W = zz_ef_bk_w_dep_v BYW = no }
-	zz_ef_bk_alloc = { A = fdd V = zz_ef_fd_dep_v W = zz_ef_bk_w_dep_v BYW = no }
-	zz_ef_bk_alloc = { A = cpd V = zz_ef_comp_dep_v W = zz_ef_bk_w_dep_v BYW = no }
-	zz_ef_bk_alloc = { A = nrd V = zz_ef_nr_dep_v W = zz_ef_bk_w_dep_v BYW = no }
-	zz_ef_bk_alloc = { A = gvd V = zz_ef_bk_c_gvd_v W = zz_ef_bk_w_dep_v BYW = no }
-	zz_ef_bk_alloc = { A = cc V = zz_ef_bk_c_cc_v W = zz_ef_bk_w_dep_v BYW = no }
-	zz_ef_bk_alloc = { A = bc V = zz_ef_bk_c_bc_v W = zz_ef_bk_w_bc_v BYW = no }
-	zz_ef_bk_alloc = { A = bnd V = zz_ef_bank_bonds W = zz_ef_bk_w_lv_v BYW = no }
-	zz_ef_bk_alloc = { A = gvl V = zz_ef_bank_gov_loan_v W = zz_ef_bk_w_lv_v BYW = no }
-	zz_ef_bk_alloc = { A = inv V = zz_ef_bk_c_inv_v W = zz_ef_bk_w_lv_v BYW = no }
-	zz_ef_bk_alloc = { A = prv V = zz_ef_bk_c_prv_v W = zz_ef_bk_w_lv_v BYW = no }
-	zz_ef_bk_alloc = { A = mg V = zz_ef_bankm_gold W = zz_ef_bk_w_lv_v BYW = no }
-	zz_ef_bk_alloc = { A = ms V = zz_ef_bankm_silver W = zz_ef_bk_w_lv_v BYW = no }
-	zz_ef_bk_alloc = { A = cbd V = zz_ef_bk_c_cbd_v W = zz_ef_bk_w_cbd_v BYW = no }
+	zz_ef_bk_weights = { W = zz_ef_bk_w_dep_v }
+	zz_ef_bk_alloc = { A = dep V = zz_ef_ledger_deposits_v BYW = no }
+	zz_ef_bk_alloc = { A = fdd V = zz_ef_fd_dep_v BYW = no }
+	zz_ef_bk_alloc = { A = cpd V = zz_ef_comp_dep_v BYW = no }
+	zz_ef_bk_alloc = { A = nrd V = zz_ef_nr_dep_v BYW = no }
+	zz_ef_bk_alloc = { A = gvd V = zz_ef_bk_c_gvd_v BYW = no }
+	zz_ef_bk_alloc = { A = cc V = zz_ef_bk_c_cc_v BYW = no }
+	zz_ef_bk_weights = { W = zz_ef_bk_w_bc_v }
+	zz_ef_bk_alloc = { A = bc V = zz_ef_bk_c_bc_v BYW = no }
+	zz_ef_bk_weights = { W = zz_ef_bk_w_lv_v }
+	zz_ef_bk_alloc = { A = bnd V = zz_ef_bank_bonds BYW = no }
+	zz_ef_bk_alloc = { A = gvl V = zz_ef_bank_gov_loan_v BYW = no }
+	zz_ef_bk_alloc = { A = inv V = zz_ef_bk_c_inv_v BYW = no }
+	zz_ef_bk_alloc = { A = prv V = zz_ef_bk_c_prv_v BYW = no }
+	zz_ef_bk_alloc = { A = mg V = zz_ef_bankm_gold BYW = no }
+	zz_ef_bk_alloc = { A = ms V = zz_ef_bankm_silver BYW = no }
+	zz_ef_bk_weights = { W = zz_ef_bk_w_cbd_v }
+	zz_ef_bk_alloc = { A = cbd V = zz_ef_bk_c_cbd_v BYW = no }
 	# Book each margin before reconciling common expenses and exceptional flows.
 	every_in_list = {
 		variable = zz_ef_bk_subj
@@ -413,7 +417,8 @@ zz_ef_bk_book_step = {
 		} }
 		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
 	}
-	zz_ef_bk_alloc = { A = cap V = zz_ef_bk_c_cap_v W = zz_ef_bk_w_cap_v BYW = yes }
+	zz_ef_bk_weights = { W = zz_ef_bk_w_cap_v }
+	zz_ef_bk_alloc = { A = cap V = zz_ef_bk_c_cap_v BYW = yes }
 	zz_ef_bk_map_alloc = { K = m }
 	zz_ef_bk_map_alloc = { K = b }
 	zz_ef_bk_map_alloc = { K = f }
@@ -470,13 +475,22 @@ zz_ef_bk_book_step = {
 	}
 }
 
+# Adjacent accounts share weights. Shares and premiums are fixed throughout each group.
+zz_ef_bk_weights = {
+	set_variable = { name = zz_ef_bk_sw value = 0 }
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		set_variable = { name = zz_ef_bk_w value = $W$ }
+		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sw add = prev.var:zz_ef_bk_w } }
+	}
+}
+
 # COUNTRY scope, scope:zz_ef_bk_c: subject account zz_ef_bk_$A$ follows the country's value $V$ (a script value); the
-# residual by weight $W$ (a subject script value) when it grows, or always ($BYW$ = yes, a signed account), else by the
+# residual by the current group weights when it grows, or always ($BYW$ = yes, a signed account), else by the
 # subjects' balances; the rest -- «частные банкиры». var:zz_ef_bk_r_$A$ -- the residual shared (the log).
 zz_ef_bk_alloc = {
 	set_variable = { name = zz_ef_bk_v value = $V$ }
 	set_variable = { name = zz_ef_bk_r value = var:zz_ef_bk_v }
-	set_variable = { name = zz_ef_bk_sw value = 0 }
 	set_variable = { name = zz_ef_bk_sb value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
@@ -484,55 +498,57 @@ zz_ef_bk_alloc = {
 			limit = { NOT = { has_variable = zz_ef_bk_$A$ } }
 			set_variable = { name = zz_ef_bk_$A$ value = 0 }
 		}
-		set_variable = { name = zz_ef_bk_w value = $W$ }
 		scope:zz_ef_bk_c = {
 			change_variable = { name = zz_ef_bk_r subtract = prev.var:zz_ef_bk_$A$ }
-			change_variable = { name = zz_ef_bk_sw add = prev.var:zz_ef_bk_w }
 			change_variable = { name = zz_ef_bk_sb add = prev.var:zz_ef_bk_$A$ }
 		}
 	}
 	set_variable = { name = zz_ef_bk_r_$A$ value = var:zz_ef_bk_r }
+	# Exact zero leaves every initialized account and the primary residual unchanged.
 	if = {
-		limit = {
-			var:zz_ef_bk_sw > 0
-			OR = {
-				var:zz_ef_bk_r > 0
-				always = $BYW$
-				var:zz_ef_bk_sb <= 0
+		limit = { NOT = { var:zz_ef_bk_r = 0 } }
+		if = {
+			limit = {
+				var:zz_ef_bk_sw > 0
+				OR = {
+					var:zz_ef_bk_r > 0
+					always = $BYW$
+					var:zz_ef_bk_sb <= 0
+				}
 			}
-		}
-		every_in_list = {
-			variable = zz_ef_bk_subj
-			change_variable = {
-				name = zz_ef_bk_$A$
-				add = {
-					value = scope:zz_ef_bk_c.var:zz_ef_bk_r
-					multiply = var:zz_ef_bk_w
-					divide = scope:zz_ef_bk_c.var:zz_ef_bk_sw
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				change_variable = {
+					name = zz_ef_bk_$A$
+					add = {
+						value = scope:zz_ef_bk_c.var:zz_ef_bk_r
+						multiply = var:zz_ef_bk_w
+						divide = scope:zz_ef_bk_c.var:zz_ef_bk_sw
+					}
 				}
 			}
 		}
-	}
-	else_if = {
-		limit = { var:zz_ef_bk_sb > 0 }
-		every_in_list = {
-			variable = zz_ef_bk_subj
-			change_variable = {
-				name = zz_ef_bk_$A$
-				add = {
-					value = scope:zz_ef_bk_c.var:zz_ef_bk_r
-					multiply = var:zz_ef_bk_$A$
-					divide = scope:zz_ef_bk_c.var:zz_ef_bk_sb
+		else_if = {
+			limit = { var:zz_ef_bk_sb > 0 }
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				change_variable = {
+					name = zz_ef_bk_$A$
+					add = {
+						value = scope:zz_ef_bk_c.var:zz_ef_bk_r
+						multiply = var:zz_ef_bk_$A$
+						divide = scope:zz_ef_bk_c.var:zz_ef_bk_sb
+					}
 				}
 			}
 		}
+		set_variable = { name = zz_ef_bk_r value = var:zz_ef_bk_v }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_r subtract = prev.var:zz_ef_bk_$A$ } }
+		}
+		var:zz_ef_bk_pri_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_r } }
 	}
-	set_variable = { name = zz_ef_bk_r value = var:zz_ef_bk_v }
-	every_in_list = {
-		variable = zz_ef_bk_subj
-		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_r subtract = prev.var:zz_ef_bk_$A$ } }
-	}
-	var:zz_ef_bk_pri_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_r } }
 }
 
 # COUNTRY scope, scope:zz_ef_bk_c: the subjects' maps zz_ef_rq_bk_$K$ follow the country's key by key -- a debtor gone
@@ -602,14 +618,13 @@ zz_ef_bk_map_alloc = {
 						}
 					}
 					zz_ef_bk_map_put = { K = $K$ }
+					# map_put stores exactly positive mv and drops the rest.
+					if = {
+						limit = { var:zz_ef_bk_mv > 0 }
+						scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_kv subtract = prev.var:zz_ef_bk_mv } }
+					}
 				}
-				# the rest -- «частные банкиры»
 				set_variable = { name = zz_ef_bk_kr value = var:zz_ef_bk_kv }
-				every_in_list = {
-					variable = zz_ef_bk_subj
-					zz_ef_rq_get = { MAP = zz_ef_rq_bk_$K$ D = scope:zz_ef_bk_d }
-					scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_kr subtract = prev.var:zz_ef_rq_h } }
-				}
 				var:zz_ef_bk_pri_box = {
 					zz_ef_rq_get = { MAP = zz_ef_rq_bk_$K$ D = scope:zz_ef_bk_d }
 					set_variable = { name = zz_ef_bk_mv value = { value = var:zz_ef_rq_h add = scope:zz_ef_bk_c.var:zz_ef_bk_kr } }

@@ -17,6 +17,9 @@ paths: ["gui/ld_economy_panel.gui", "common/on_actions/ld_money_model_on_actions
 `_archive/ef_national_stockpile/`. Игрок видит результат в карточках денежной массы и ЦБ (разметка в
 `gui/ld_economy_panel.gui`, переменные читает она).
 
+На недельном шаге страна фиксирует ставку до пересчёта банковских субъектов. Вне этого окна ставка читается
+из текущих данных. Выпуск золота и серебра суммируется за один обход банков до выделения доли казны.
+
 ## Файлы
 - `common/on_actions/ld_money_model_on_actions.txt` — месячный шаг `zz_ef_money_model_monthly` (зовёт планировщик).
 - `common/scripted_effects/ld_scheduler.txt`, `common/on_actions/ld_scheduler_on_actions.txt`,
