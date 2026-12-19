@@ -154,6 +154,23 @@ PROFILE_DESC = {
     'engineers': ('Ваниль', 'Веса и доходы профессии «Инженеры» (ваниль)'),
 }
 
+PROFILE_ON_ACTION_DESC = {
+    'ld_sched_money_open': ('Форк', 'Шаг страны [1/7]: открытие шага, касса зданий, торговля, резервы ЦБ и sweep металла'),
+    'ld_sched_clearing': ('Форк', 'Шаг страны [2/7]: облигационный реестр (купоны) и внутренний госкредит банков'),
+    'ld_sched_banks_funds': ('Форк', 'Шаг страны [3/7]: подписка на паи и недельный шаг инвестиционных фондов'),
+    'ld_sched_exchange': ('Форк', 'Шаг страны [4/7]: биржа — расчёт заявок прошлой недели и книга текущей'),
+    'ld_sched_money': ('Форк', 'Шаг страны [5/7]: ядро денежной модели, кредиты, вклады, переоценка и сверка'),
+    'ld_sched_banks': ('Форк', 'Шаг страны [6/7]: субъекты-банки, их доли и балансовые книги'),
+    'ld_sched_money_close': ('Форк', 'Шаг страны [7/7]: закрытие шага, логи EFW, прокатка окон и GUI-мост'),
+    'ld_sched_clearing_settle': ('Форк', 'Мировое закрытие недели: клиринг и расчёт международных позиций'),
+    'ld_sched_exchange_close': ('Форк', 'Мировое закрытие недели: закрытие и очистка стаканов бирж'),
+    'ld_sched_world': ('Форк', 'Мировой месячный проход: валютные союзы, биржи, фонды и мировые логи'),
+    'zz_ef_sched_day': ('Форк', 'Ежедневный диспетчер планировщика (слоты стран и закрытие недели)'),
+    'zz_ef_sched_step': ('Форк', 'Недельный шаг страны (корень цепочки ld_sched_*)'),
+    'zz_ef_sched_country_day': ('Форк', 'Дневная проверка расписания страны (роли А / Б / В)'),
+    'zz_ef_monthly_unscheduled': ('Форк', 'Месячный резервный шаг для стран вне расписания'),
+}
+
 
 def day_num(s):
     m = DATE_RE.match(s)
@@ -278,7 +295,9 @@ def find_profile_csv(run_dir, explicit=None):
     return None
 
 
-def describe_profile_file(filename):
+def describe_profile_file(filename, item_name=''):
+    if item_name and item_name in PROFILE_ON_ACTION_DESC:
+        return PROFILE_ON_ACTION_DESC[item_name]
     stem = os.path.splitext(os.path.basename(filename))[0]
     if stem in PROFILE_DESC:
         return PROFILE_DESC[stem]
@@ -321,12 +340,13 @@ def read_profile_csv(path):
                     continue
                 fname = (row.get('file') or '').strip()
                 section = (row.get('section') or '').strip()
-                cat, desc = describe_profile_file(fname)
+                item_name = (row.get('name') or '').strip()
+                cat, desc = describe_profile_file(fname, item_name)
                 rec = {
                     'shot': (row.get('shot') or '').strip(),
                     'section': section,
                     'kind': (row.get('kind') or '').strip(),
-                    'name': (row.get('name') or '').strip(),
+                    'name': item_name,
                     'file': fname,
                     'line': (row.get('line') or '').strip(),
                     'incl_s': round(incl_s, 3),
@@ -461,9 +481,9 @@ def read_run(run_arg, until, profile_arg=None):
     eff_world = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: [0.0, 0.0])))
     has_eff_new = False
 
-    # Feedback & holder losses
-    hl_mo = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0, 0.0]))  # country -> mo -> [u, m, l, bank_loss]
-    hl_world = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    # Feedback & holder losses: [u, m, l, bank_loss, p (peasants 4th class)]
+    hl_mo = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0]))
+    hl_world = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
 
     # Monetary unions & clearing
     mu_state = {}  # country -> last mu dict
@@ -814,14 +834,17 @@ def read_run(run_arg, until, profile_arg=None):
             elif pre == 'EFJ' and k3 == 'hold_loss':
                 d, _ = parse_kv(p[4:])
                 u, m_v, l_v = d.get('u', 0), d.get('m', 0), d.get('l', 0)
+                p_v = d.get('p', d.get('peasants', 0))
                 hl = hl_mo[who][mo]
                 hl[0] += u
                 hl[1] += m_v
                 hl[2] += l_v
+                hl[4] += p_v
                 hw = hl_world[mo]
                 hw[0] += u
                 hw[1] += m_v
                 hw[2] += l_v
+                hw[4] += p_v
             elif pre == 'EFJ' and k3 == 'bank_loss':
                 d, _ = parse_kv(p[4:])
                 loss = d.get('loss', 0)
@@ -963,7 +986,7 @@ def read_run(run_arg, until, profile_arg=None):
         S[k] = ser(dm)
     for k, dm in efn_mo.items():
         S['n.' + k] = ser(dm)
-    for ci, cname in enumerate(('u', 'm', 'l', 'bank')):
+    for ci, cname in enumerate(('u', 'm', 'l', 'bank', 'p')):
         S['hl.' + cname] = ser({m: v[ci] for m, v in hl_world.items()})
 
     for metal, u in (('g', GOLD_U), ('s', SILVER_U)):
@@ -1094,7 +1117,7 @@ def read_run(run_arg, until, profile_arg=None):
         'gdp', 'treasury', 'debt', 'credit', 'bonds_abroad', 'deposits', 'loans', 'bkcap', 'pool',
         'cbdebt', 'cbm', 'savings', 'popm', 'comp_dep', 'bcash', 'm0', 'm1', 'm2', 'm3', 'cash_want',
         'liab_conv', 'res_conv', 'popm_share', 'popm_target', 'base_rate', 'ib_rate', 'grate', 'infl',
-        'price', 'cover', 'trust', 'radical', 'loyalist', 'panic',
+        'price', 'cover', 'trust', 'radical', 'loyalist', 'panic', 'inc', 'exp', 'govlv', 'privlv',
     )
 
     def ser_c(dm, nd=None):
@@ -1174,7 +1197,7 @@ def read_run(run_arg, until, profile_arg=None):
         # Add fund monthly
         if c in fd_mo:
             fd_out = {}
-            for fk in ('assets', 'equity', 'debt', 'dep', 'pnl', 'arb'):
+            for fk in ('assets', 'equity', 'debt', 'dep', 'pnl', 'arb', 'inc', 'exp'):
                 dm = fd_mo[c].get(fk)
                 if dm:
                     arr = ser_c(dm)
@@ -1186,9 +1209,9 @@ def read_run(run_arg, until, profile_arg=None):
             arr = ser_c(co_distress_mo[c])
             if arr is not None:
                 cc['co_distress'] = arr
-        # Add holder losses
+        # Add holder losses (u/m/l + p for 4th class peasants)
         if c in hl_mo:
-            for ci, cname in enumerate(('u', 'm', 'l')):
+            for ci, cname in ((0, 'u'), (1, 'm'), (2, 'l'), (4, 'p')):
                 arr = ser_c({m: v[ci] for m, v in hl_mo[c].items()})
                 if arr is not None:
                     cc['hl_' + cname] = arr
@@ -1529,7 +1552,18 @@ JS = r"""
 const COLS=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
 const T=DATA.t, X0=T.length?Math.floor(T[0]):1836, X1=T.length?Math.ceil(T[T.length-1]+0.08):1848;
 let CUR='WORLD';
+let CUR_SUBJ='all';
 let CUR_ASSET='gold';
+const ASSET_LABELS={
+  gold:'Золото (gold)',silver:'Серебро (silver)',notes:'Банкноты (notes)',dep:'Вклады (dep)',
+  bond:'Облигации (bond)',units:'Паи фондов (units)',cc:'Потребкредит (cc)',bc:'Деловой кредит (bc)',
+  loan:'Межбанк / ЦБ / фонды (loan)',investment:'Инвестиции / переоценка (investment)'
+};
+const ASSET_SHORT={
+  gold:'Золото',silver:'Серебро',notes:'Банкноты',dep:'Вклады',bond:'Облигации',
+  units:'Паи фондов',cc:'Потребкредит',bc:'Дел. кредит',loan:'Кредиты ЦБ/фондов',investment:'Инвестиции'
+};
+const ASSET_ORDER=['gold','silver','notes','dep','bond','units','cc','bc','loan','investment'];
 let CUR_XCH=DATA.xlist.length?DATA.xlist[0]:'';
 let CUR_CRISIS_TYPE='all';
 let CUR_PROF_VIEW='callees';
@@ -1725,90 +1759,340 @@ function renderDiagBanner(){
   }
 }
 
+function sumArr(arr){
+  if(!arr)return 0;
+  let s=0;for(let i=0;i<arr.length;i++)if(arr[i]!=null&&isFinite(arr[i]))s+=arr[i];
+  return s;
+}
+
 function renderSubjects(){
   const lbl=getScopeLabel();
-  document.getElementById('subjTitle').textContent='Экономика и субъекты — '+lbl;
+  const subjNames={all:'Обзор (все субъекты)',pops:'Население (по классам)',companies:'Компании',banks:'Банки и филиалы',funds:'Фонды',treasury:'Казна и ЦБ'};
+  document.getElementById('subjTitle').textContent=`Экономика и субъекты: ${subjNames[CUR_SUBJ]||'Обзор'} — ${lbl}`;
   const kpiEl=document.getElementById('subjKpis');
+  const chartsEl=document.getElementById('subjCharts');
   const S=DATA.S, M=1e-6;
-  if(CUR==='WORLD'){
-    const gdp=lastVal(S['a.gdp'])||lastVal(S['w.gdp']);
-    const tr=lastVal(S['w.treasury'])||lastVal(S['a.treasury']);
-    const debt=lastVal(S['a.debt']);
-    const pool=lastVal(S['w.pool'])||lastVal(S['a.pool']);
-    const bkcap=lastVal(S['w.bkcap'])||lastVal(S['a.bkcap']);
-    const dep=lastVal(S['w.deposits'])||lastVal(S['a.deposits']);
-    const loans=lastVal(S['w.loans'])||lastVal(S['a.loans']);
-    const sav=lastVal(S['a.savings']);
-    const popm=lastVal(S['a.popm']);
-    const fdeq=lastVal(S['fd.equity'])||lastVal(S['fd.capital']);
-    kpiEl.innerHTML=[
-      ['ВВП мира',fm(gdp),'последний месяц'],
-      ['Казна / Госдолг',fm(tr)+' / '+fm(debt),gdp?fpct((debt||0)/gdp)+' ВВП':''],
-      ['Пул / Капитал банков',fm(pool)+' / '+fm(bkcap),''],
-      ['Вклады / Кредиты',fm(dep)+' / '+fm(loans),''],
-      ['Сбережения / Кубышка',fm(sav)+' / '+fm(popm),'население'],
-      ['Фонды (капитал)',fm(fdeq),'биржевые фонды'],
-    ].map(k=>`<div class="kpi"><div class="kl">${k[0]}</div><div class="kv">${k[1]}</div><div class="ks">${k[2]}</div></div>`).join('');
+  const isW=(CUR==='WORLD');
+  const cc=isW?{}:(DATA.C[CUR]||{});
+  const e=isW?{}:(DATA.end[CUR]||{});
 
-    drawChart('ch_subj_macro',{title:'ВВП, доходы/расходы, казна и долг мира, млн',unit:'млн',series:[
-      ['ВВП',ptsFrom(S['a.gdp']||S['w.gdp'],M)],['Казна',ptsFrom(S['w.treasury']||S['a.treasury'],M)],
-      ['Госдолг',ptsFrom(S['a.debt'],M)],['Облигации у держ.',ptsFrom(S['a.bonds_abroad'],M)]
-    ]});
-    drawChart('ch_subj_banks',{title:'Банки и ЦБ мира, млн',unit:'млн',series:[
-      ['Вклады',ptsFrom(S['w.deposits']||S['a.deposits'],M)],['Кредиты',ptsFrom(S['w.loans']||S['a.loans'],M)],
-      ['Капитал банков',ptsFrom(S['w.bkcap']||S['a.bkcap'],M)],['Пул',ptsFrom(S['w.pool']||S['a.pool'],M)],
-      ['Долг банков ЦБ',ptsFrom(S['w.cbdebt'],M)],['Резерв ЦБ',ptsFrom(S['a.cbm'],M)]
-    ]});
-    drawChart('ch_subj_pops',{title:'Население и компании мира, млн',unit:'млн',series:[
-      ['Сбережения нас.',ptsFrom(S['a.savings'],M)],['Вклады нас.',ptsFrom(S['a.deposits'],M)],
-      ['Кубышка нас.',ptsFrom(S['a.popm'],M)],['Вклады компаний',ptsFrom(S['a.comp_dep'],M)]
-    ]});
-    drawChart('ch_subj_funds',{title:'Инвестиционные фонды мира, млн',unit:'млн',series:[
-      ['Активы (spread+value)',ptsFrom(S['fd.assets'],M)],['Капитал (equity)',ptsFrom(S['fd.equity'],M)],
-      ['Долг фондов',ptsFrom(S['fd.debt'],M)],['Вклад дилера',ptsFrom(S['fd.dep'],M)],
-      ['Капитал дилера',ptsFrom(S['fd.capital'],M)]
-    ]});
-    renderBooksTable('WORLD');
-  }else{
-    const cc=DATA.C[CUR]||{}, e=DATA.end[CUR]||{};
-    kpiEl.innerHTML=[
-      ['ВВП',fm(e.gdp),e._gdp0?`старт ${fm(e._gdp0)}`:''],
-      ['Казна / Госдолг',fm(e.treasury)+' / '+fm(e.debt),e.gdp?fpct((e.debt||0)/e.gdp)+' ВВП':''],
-      ['Доход / Расход нед.',fm(e.inc)+' / '+fm(e.exp),'бюджет'],
-      ['Пул / Капитал банков',fm(e.pool)+' / '+fm(e.bkcap),''],
-      ['Вклады / Кредиты',fm(e.deposits)+' / '+fm(e.loans),''],
-      ['Сбережения / Кубышка',fm(e.savings)+' / '+fm(e.popm),'население'],
-    ].map(k=>`<div class="kpi"><div class="kl">${k[0]}</div><div class="kv">${k[1]}</div><div class="ks">${k[2]}</div></div>`).join('');
+  function setKpis(items){
+    kpiEl.innerHTML=items.map(k=>`<div class="kpi"><div class="kl">${k[0]}</div><div class="kv">${k[1]}</div><div class="ks">${k[2]||''}</div></div>`).join('');
+  }
 
-    drawChart('ch_subj_macro',{title:`ВВП, казна и долг — ${CUR}, млн`,unit:'млн',series:[
-      ['ВВП',ptsFrom(cc.gdp,M)],['Казна',ptsFrom(cc.treasury,M)],
-      ['Госдолг',ptsFrom(cc.debt,M)],['Предел кредита',ptsFrom(cc.credit,M)],
-      ['Облигации у держ.',ptsFrom(cc.bonds_abroad,M)]
-    ]});
-    drawChart('ch_subj_banks',{title:`Банки и ЦБ — ${CUR}, млн`,unit:'млн',series:[
-      ['Вклады',ptsFrom(cc.deposits,M)],['Кредиты',ptsFrom(cc.loans,M)],
-      ['Капитал банков',ptsFrom(cc.bkcap,M)],['Пул',ptsFrom(cc.pool,M)],
-      ['Долг ЦБ',ptsFrom(cc.cbdebt,M)],['Резерв ЦБ',ptsFrom(cc.cbm,M)]
-    ]});
-    drawChart('ch_subj_pops',{title:`Население и компании — ${CUR}, млн`,unit:'млн',series:[
-      ['Сбережения нас.',ptsFrom(cc.savings,M)],['Вклады нас.',ptsFrom(cc.deposits,M)],
-      ['Кубышка нас.',ptsFrom(cc.popm,M)],['Вклады компаний',ptsFrom(cc.comp_dep,M)],
-      ['Касса бизнеса',ptsFrom(cc.bcash,M)]
-    ]});
-    const fd=cc._fd||{};
-    drawChart('ch_subj_funds',{title:`Инвестиционные фонды — ${CUR}, тыс.`,unit:'тыс.',series:[
-      ['Активы',ptsFrom(fd.assets,1e-3)],['Капитал (equity)',ptsFrom(fd.equity,1e-3)],
-      ['Долг',ptsFrom(fd.debt,1e-3)],['Вклад дилера',ptsFrom(fd.dep,1e-3)],
-      ['PnL',ptsFrom(fd.pnl,1e-3)],['Арбитраж (зол.)',ptsFrom(fd.arb,1e-3)]
-    ]});
-    renderBooksTable(CUR);
+  if(CUR_SUBJ==='all'){
+    chartsEl.innerHTML=`
+      <div class="grid2">
+        <div class="card"><h3>Казна, ВВП и госдолг</h3><div id="ch_subj_macro" class="chart"></div></div>
+        <div class="card"><h3>Коммерческие банки и ЦБ</h3><div id="ch_subj_banks" class="chart"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Население и компании</h3><div id="ch_subj_pops" class="chart"></div></div>
+        <div class="card"><h3>Инвестиционные фонды (EFU)</h3><div id="ch_subj_funds" class="chart"></div></div>
+      </div>`;
+    if(isW){
+      const gdp=lastVal(S['a.gdp'])||lastVal(S['w.gdp']);
+      const tr=lastVal(S['w.treasury'])||lastVal(S['a.treasury']);
+      const debt=lastVal(S['a.debt']);
+      const pool=lastVal(S['w.pool'])||lastVal(S['a.pool']);
+      const bkcap=lastVal(S['w.bkcap'])||lastVal(S['a.bkcap']);
+      const dep=lastVal(S['w.deposits'])||lastVal(S['a.deposits']);
+      const loans=lastVal(S['w.loans'])||lastVal(S['a.loans']);
+      const sav=lastVal(S['a.savings']);
+      const popm=lastVal(S['a.popm']);
+      const fdeq=lastVal(S['fd.equity'])||lastVal(S['fd.capital']);
+      setKpis([
+        ['ВВП мира',fm(gdp),'последний месяц'],
+        ['Казна / Госдолг',fm(tr)+' / '+fm(debt),gdp?fpct((debt||0)/gdp)+' ВВП':''],
+        ['Пул / Капитал банков',fm(pool)+' / '+fm(bkcap),''],
+        ['Вклады / Кредиты',fm(dep)+' / '+fm(loans),''],
+        ['Сбережения / Кубышка',fm(sav)+' / '+fm(popm),'население'],
+        ['Фонды (капитал)',fm(fdeq),'биржевые фонды'],
+      ]);
+      drawChart('ch_subj_macro',{title:'ВВП, казна и долг мира, млн',unit:'млн',series:[
+        ['ВВП',ptsFrom(S['a.gdp']||S['w.gdp'],M)],['Казна',ptsFrom(S['w.treasury']||S['a.treasury'],M)],
+        ['Госдолг',ptsFrom(S['a.debt'],M)],['Облигации у держ.',ptsFrom(S['a.bonds_abroad'],M)]
+      ]});
+      drawChart('ch_subj_banks',{title:'Банки и ЦБ мира, млн',unit:'млн',series:[
+        ['Вклады',ptsFrom(S['w.deposits']||S['a.deposits'],M)],['Кредиты',ptsFrom(S['w.loans']||S['a.loans'],M)],
+        ['Капитал банков',ptsFrom(S['w.bkcap']||S['a.bkcap'],M)],['Пул',ptsFrom(S['w.pool']||S['a.pool'],M)],
+        ['Долг банков ЦБ',ptsFrom(S['w.cbdebt'],M)],['Резерв ЦБ',ptsFrom(S['a.cbm'],M)]
+      ]});
+      drawChart('ch_subj_pops',{title:'Население и компании мира, млн',unit:'млн',series:[
+        ['Сбережения нас.',ptsFrom(S['a.savings'],M)],['Вклады нас.',ptsFrom(S['a.deposits'],M)],
+        ['Кубышка нас.',ptsFrom(S['a.popm'],M)],['Вклады компаний',ptsFrom(S['a.comp_dep'],M)]
+      ]});
+      drawChart('ch_subj_funds',{title:'Инвестиционные фонды мира, млн',unit:'млн',series:[
+        ['Активы (spread+value)',ptsFrom(S['fd.assets'],M)],['Капитал (equity)',ptsFrom(S['fd.equity'],M)],
+        ['Долг фондов',ptsFrom(S['fd.debt'],M)],['Вклад дилера',ptsFrom(S['fd.dep'],M)],
+        ['Капитал дилера',ptsFrom(S['fd.capital'],M)]
+      ]});
+    }else{
+      setKpis([
+        ['ВВП',fm(e.gdp),e._gdp0?`старт ${fm(e._gdp0)}`:''],
+        ['Казна / Госдолг',fm(e.treasury)+' / '+fm(e.debt),e.gdp?fpct((e.debt||0)/e.gdp)+' ВВП':''],
+        ['Доход / Расход нед.',fm(e.inc)+' / '+fm(e.exp),'бюджет'],
+        ['Пул / Капитал банков',fm(e.pool)+' / '+fm(e.bkcap),''],
+        ['Вклады / Кредиты',fm(e.deposits)+' / '+fm(e.loans),''],
+        ['Сбережения / Кубышка',fm(e.savings)+' / '+fm(e.popm),'население'],
+      ]);
+      drawChart('ch_subj_macro',{title:`ВВП, казна и долг — ${CUR}, млн`,unit:'млн',series:[
+        ['ВВП',ptsFrom(cc.gdp,M)],['Казна',ptsFrom(cc.treasury,M)],
+        ['Госдолг',ptsFrom(cc.debt,M)],['Предел кредита',ptsFrom(cc.credit,M)],
+        ['Облигации у держ.',ptsFrom(cc.bonds_abroad,M)]
+      ]});
+      drawChart('ch_subj_banks',{title:`Банки и ЦБ — ${CUR}, млн`,unit:'млн',series:[
+        ['Вклады',ptsFrom(cc.deposits,M)],['Кредиты',ptsFrom(cc.loans,M)],
+        ['Капитал банков',ptsFrom(cc.bkcap,M)],['Пул',ptsFrom(cc.pool,M)],
+        ['Долг ЦБ',ptsFrom(cc.cbdebt,M)],['Резерв ЦБ',ptsFrom(cc.cbm,M)]
+      ]});
+      drawChart('ch_subj_pops',{title:`Население и компании — ${CUR}, млн`,unit:'млн',series:[
+        ['Сбережения нас.',ptsFrom(cc.savings,M)],['Вклады нас.',ptsFrom(cc.deposits,M)],
+        ['Кубышка нас.',ptsFrom(cc.popm,M)],['Вклады компаний',ptsFrom(cc.comp_dep,M)],
+        ['Касса бизнеса',ptsFrom(cc.bcash,M)]
+      ]});
+      const fd=cc._fd||{};
+      drawChart('ch_subj_funds',{title:`Инвестиционные фонды — ${CUR}, тыс.`,unit:'тыс.',series:[
+        ['Активы',ptsFrom(fd.assets,1e-3)],['Капитал (equity)',ptsFrom(fd.equity,1e-3)],
+        ['Долг',ptsFrom(fd.debt,1e-3)],['Вклад дилера',ptsFrom(fd.dep,1e-3)],
+        ['PnL',ptsFrom(fd.pnl,1e-3)],['Арбитраж (зол.)',ptsFrom(fd.arb,1e-3)]
+      ]});
+    }
+    renderBooksTable(CUR,'all');
+  }else if(CUR_SUBJ==='pops'){
+    chartsEl.innerHTML=`
+      <div class="grid2">
+        <div class="card"><h3>Сбережения, вклады, кубышка (металл) и наличные</h3><div id="ch_sp_sav" class="chart"></div></div>
+        <div class="card"><h3>Доверие, радикалы, лоялисты и доля металла</h3><div id="ch_sp_soc" class="chart"></div></div>
+      </div>
+      <div class="card"><h3>Потери держателей по классам (EFJ|hold_loss: верхний / средний / нижний / крестьяне)</h3><div id="ch_sp_hl" class="chart"></div></div>`;
+    const hlU=isW?S['hl.u']:cc.hl_u, hlM=isW?S['hl.m']:cc.hl_m, hlL=isW?S['hl.l']:cc.hl_l, hlP=isW?S['hl.p']:cc.hl_p;
+    if(isW){
+      const sav=lastVal(S['a.savings']), dep=lastVal(S['a.deposits']), popm=lastVal(S['a.popm']), m0=lastVal(S['w.m0']);
+      setKpis([
+        ['Сбережения мира',fm(sav),'наличные + вклады'],
+        ['Вклады населения',fm(dep),sav?fpct((dep||0)/sav)+' сбер.':''],
+        ['Кубышка (металл)',fm(popm),'физический металл'],
+        ['Наличные (M0)',fm(m0),'банкноты на руках'],
+        ['Потери классов (u/m/l)',fm(sumArr(hlU)+sumArr(hlM)+sumArr(hlL)),'за весь прогон'],
+      ]);
+      drawChart('ch_sp_sav',{title:'Население мира: сбережения, вклады, кубышка, наличные, млн',unit:'млн',series:[
+        ['Сбережения',ptsFrom(S['a.savings'],M)],['Вклады',ptsFrom(S['a.deposits'],M)],
+        ['Кубышка (металл)',ptsFrom(S['a.popm'],M)],['Наличные (M0)',ptsFrom(S['w.m0'],M)]
+      ]});
+      drawChart('ch_sp_soc',{title:'Доля радикалов в крупнейших странах, %',unit:'%',series:
+        DATA.big.slice(0,6).map(c=>[c,ptsFrom((DATA.C[c]||{}).radical,100)])
+      });
+    }else{
+      const m0arr=cc.m0||cc.m0_est;
+      setKpis([
+        ['Сбережения',fm(e.savings),'население'],
+        ['Вклады',fm(e.deposits),e.savings?fpct((e.deposits||0)/e.savings)+' сбер.':''],
+        ['Кубышка (металл)',fm(e.popm),e.popm_share!=null?`доля ${fpct(e.popm_share)} (цель ${fpct(e.popm_target)})`:''],
+        ['Наличные (M0)',fm(lastVal(m0arr)),e.cash_want!=null?`цель ${fm(e.cash_want)}`:''],
+        ['Доверие / Паника',e.trust!=null?fx(e.trust):'—',e.panic>0?'ПАНИКА':'спокойно'],
+        ['Радикалы / Лоялисты',`${fpct(e.radical)} / ${fpct(e.loyalist)}`,e.sol!=null?`SoL ${fx(e.sol)} · грам. ${fpct(e.literacy)}`:''],
+      ]);
+      drawChart('ch_sp_sav',{title:`Население — ${CUR}: сбережения, вклады, кубышка, наличные, млн`,unit:'млн',series:[
+        ['Сбережения',ptsFrom(cc.savings,M)],['Вклады',ptsFrom(cc.deposits,M)],
+        ['Кубышка (металл)',ptsFrom(cc.popm,M)],['Наличные (M0)',ptsFrom(m0arr,M)],
+        ['Цель наличных',ptsFrom(cc.cash_want,M)]
+      ]});
+      drawChart('ch_sp_soc',{title:`Доверие, радикалы, лоялисты и кубышка — ${CUR}, %`,unit:'%',series:[
+        ['Доверие (×100)',ptsFrom(cc.trust,100)],['Радикалы %',ptsFrom(cc.radical,100)],
+        ['Лоялисты %',ptsFrom(cc.loyalist,100)],['Доля металла %',ptsFrom(cc.popm_share,100)],
+        ['Цель металла %',ptsFrom(cc.popm_target,100)]
+      ]});
+    }
+    const hlSer=[
+      ['Верхний класс (u)',ptsFrom(hlU,1e-3)],['Средний класс (m)',ptsFrom(hlM,1e-3)],
+      ['Нижний класс (l)',ptsFrom(hlL,1e-3)]
+    ];
+    if(hlP&&hlP.some(v=>v))hlSer.push(['Крестьяне (p)',ptsFrom(hlP,1e-3)]);
+    drawChart('ch_sp_hl',{title:`Потери держателей по классам — ${lbl}, тыс.`,unit:'тыс.',series:hlSer});
+    const el=document.getElementById('subjTables');
+    const hasP=!!(hlP&&hlP.some(v=>v));
+    el.innerHTML=`<h3>Разбивка населения по классам (задел под 4 страты)</h3>
+      <p class="lead">Сейчас <code>EFJ|hold_loss</code> логирует 3 страты (верхний <code>u</code>, средний <code>m</code>, нижний <code>l</code>); 4-я строка «Крестьяне (<code>p</code>)» автоматически подхватится после выделения крестьян в логе.</p>
+      <div class="tw"><table><thead><tr><th>Класс населения</th><th>Код в логе</th><th class="n">Суммарные потери за прогон</th><th class="n">Последний месяц</th><th>Статус</th></tr></thead><tbody>
+        <tr><td>Верхний класс (капиталисты, аристократы)</td><td><code>u</code></td><td class="n">${fm(sumArr(hlU))}</td><td class="n">${fm(lastVal(hlU))}</td><td><span class="badge b-ok">Активно</span></td></tr>
+        <tr><td>Средний класс (инженеры, лавочники, офицеры)</td><td><code>m</code></td><td class="n">${fm(sumArr(hlM))}</td><td class="n">${fm(lastVal(hlM))}</td><td><span class="badge b-ok">Активно</span></td></tr>
+        <tr><td>Нижний класс (рабочие, служащие)</td><td><code>l</code></td><td class="n">${fm(sumArr(hlL))}</td><td class="n">${fm(lastVal(hlL))}</td><td><span class="badge b-ok">Активно</span></td></tr>
+        <tr><td>Крестьяне (подсобные хозяйства)</td><td><code>p</code></td><td class="n">${hasP?fm(sumArr(hlP)):'0'}</td><td class="n">${hasP?fm(lastVal(hlP)):'—'}</td><td><span class="badge ${hasP?'b-ok':'b-info'}">${hasP?'Активно':'Задел под 4-й класс'}</span></td></tr>
+      </tbody></table></div>`;
+  }else if(CUR_SUBJ==='companies'){
+    chartsEl.innerHTML=`
+      <div class="grid2">
+        <div class="card"><h3>Касса бизнеса и вклады компаний</h3><div id="ch_sc_cash" class="chart"></div></div>
+        <div class="card"><h3>Уровни зданий (частные vs гос.) и дистресс компаний</h3><div id="ch_sc_lvl" class="chart"></div></div>
+      </div>`;
+    const cosAll=isW
+      ?Object.entries(DATA.co_top).flatMap(([ctyName,arr])=>arr.map(x=>Object.assign({_cty:ctyName},x))).sort((a,b)=>(b.acc||0)-(a.acc||0)).slice(0,40)
+      :(DATA.co_top[CUR]||[]);
+    const totAcc=cosAll.reduce((s,c)=>s+(c.acc||0),0), totDebt=cosAll.reduce((s,c)=>s+(c.debt||0),0);
+    const totDiv=cosAll.reduce((s,c)=>s+(c.div||0),0), totDist=cosAll.filter(c=>(c.distress||0)>0).length;
+    setKpis([
+      ['Вклады компаний',fm(isW?lastVal(S['a.comp_dep']):e.comp_dep),'счета компаний в пуле'],
+      ['Касса бизнеса',fm(isW?lastVal(S['w.bcash']):lastVal(cc.bcash)),'небанковские здания'],
+      ['Счета / Долг (топ EFJ|comp)',`${fm(totAcc)} / ${fm(totDebt)}`,`${cosAll.length} компаний в списке`],
+      ['Дивиденды / Дистресс',`${fm(totDiv)} / ${totDist}`,totDist>0?'есть компании в дистрессе':'без дистресса'],
+    ]);
+    if(isW){
+      drawChart('ch_sc_cash',{title:'Мир: касса бизнеса и вклады компаний, млн',unit:'млн',series:[
+        ['Касса бизнеса',ptsFrom(S['w.bcash'],M)],['Вклады компаний',ptsFrom(S['a.comp_dep'],M)]
+      ]});
+      drawChart('ch_sc_lvl',{title:'Мир: выкуп уровней из пула и казны, млн',unit:'млн',series:[
+        ['Выкуп из пула (l.pool)',ptsFrom(S['l.pool'],M)],['Выкуп казной (l.tr)',ptsFrom(S['l.tr'],M)]
+      ]});
+    }else{
+      drawChart('ch_sc_cash',{title:`${CUR}: касса бизнеса и вклады компаний, млн`,unit:'млн',series:[
+        ['Касса бизнеса (EFW|acc)',ptsFrom(cc.bcash,M)],['Вклады компаний (comp_dep)',ptsFrom(cc.comp_dep,M)]
+      ]});
+      drawChart('ch_sc_lvl',{title:`${CUR}: частные и гос. уровни, дистресс компаний`,unit:'',series:[
+        ['Частные уровни (privlv)',ptsFrom(cc.privlv,1)],['Гос. уровни (govlv)',ptsFrom(cc.govlv,1)],
+        ['Компании в дистрессе',ptsFrom(cc.co_distress,1)]
+      ]});
+    }
+    renderBooksTable(CUR,'companies');
+  }else if(CUR_SUBJ==='banks'){
+    chartsEl.innerHTML=`
+      <div class="grid2">
+        <div class="card"><h3>Баланс банков (вклады, кредиты, капитал, пул, долг ЦБ)</h3><div id="ch_sb_bal" class="chart"></div></div>
+        <div class="card"><h3>Ставки банков по типам (депозит / кредит / спред)</h3><div id="ch_sb_rates" class="chart"></div></div>
+      </div>`;
+    const brs=DATA.br_last.filter(r=>isW||r.host===CUR||r.parent===DATA.tags[CUR]);
+    setKpis([
+      ['Капитал банков',fm(isW?(lastVal(S['w.bkcap'])||lastVal(S['a.bkcap'])):e.bkcap),'собственный капитал'],
+      ['Вклады / Кредиты',`${fm(isW?(lastVal(S['w.deposits'])||lastVal(S['a.deposits'])):e.deposits)} / ${fm(isW?(lastVal(S['w.loans'])||lastVal(S['a.loans'])):e.loans)}`,''],
+      ['Инвестпул',fm(isW?(lastVal(S['w.pool'])||lastVal(S['a.pool'])):e.pool),'ликвидность'],
+      ['Долг банков ЦБ',fm(isW?lastVal(S['w.cbdebt']):lastVal(cc.cbdebt)),'рефинансирование'],
+      ['Иностр. филиалы',String(brs.length),'записей EFK|branch_month'],
+    ]);
+    if(isW){
+      drawChart('ch_sb_bal',{title:'Банки мира: вклады, кредиты, капитал, пул, долг ЦБ, млн',unit:'млн',series:[
+        ['Вклады',ptsFrom(S['w.deposits']||S['a.deposits'],M)],['Кредиты',ptsFrom(S['w.loans']||S['a.loans'],M)],
+        ['Капитал банков',ptsFrom(S['w.bkcap']||S['a.bkcap'],M)],['Пул',ptsFrom(S['w.pool']||S['a.pool'],M)],
+        ['Долг ЦБ',ptsFrom(S['w.cbdebt'],M)]
+      ]});
+      drawChart('ch_sb_rates',{title:'Эффективная ставка по крупнейшим странам, %',unit:'%',series:
+        DATA.big.slice(0,6).map(c=>[c,ptsFrom((DATA.C[c]||{}).grate,100)])
+      });
+    }else{
+      drawChart('ch_sb_bal',{title:`Банки ${CUR}: баланс, млн`,unit:'млн',series:[
+        ['Вклады',ptsFrom(cc.deposits,M)],['Кредиты',ptsFrom(cc.loans,M)],
+        ['Капитал банков',ptsFrom(cc.bkcap,M)],['Пул',ptsFrom(cc.pool,M)],
+        ['Долг ЦБ',ptsFrom(cc.cbdebt,M)]
+      ]});
+      const bk=cc._bk||{};
+      const bser=[];
+      Object.keys(bk).forEach(k=>{
+        if(bk[k].rate)bser.push([`${k}: депозит`,ptsFrom(bk[k].rate,100)]);
+        if(bk[k].lrate)bser.push([`${k}: кредит`,ptsFrom(bk[k].lrate,100)]);
+        if(bk[k].rate&&bk[k].lrate)bser.push([`${k}: спред`,diffPts(bk[k].lrate,bk[k].rate,100)]);
+      });
+      drawChart('ch_sb_rates',{title:`Ставки банков по типам — ${CUR}, %`,unit:'%',series:bser});
+    }
+    renderBooksTable(CUR,'banks');
+  }else if(CUR_SUBJ==='funds'){
+    chartsEl.innerHTML=`
+      <div class="grid2">
+        <div class="card"><h3>Активы, капитал (equity) и долг фондов</h3><div id="ch_sf_bal" class="chart"></div></div>
+        <div class="card"><h3>PnL, доходы/расходы и арбитраж фондов</h3><div id="ch_sf_pnl" class="chart"></div></div>
+      </div>`;
+    const fds=Object.entries(DATA.fd_last).filter(([c])=>isW||c===CUR);
+    const fA=fds.reduce((s,[,f])=>s+(f.assets||0),0), fD=fds.reduce((s,[,f])=>s+(f.debt||0),0);
+    const fE=fds.reduce((s,[,f])=>s+(f.equity!=null?f.equity:(f.capital||0)),0);
+    const fU=fds.reduce((s,[,f])=>s+(f.units!=null?f.units:(f.shares||0)),0);
+    const fP=fds.reduce((s,[,f])=>s+(f.pnl||0),0), fArb=fds.reduce((s,[,f])=>s+(f.arb||0),0);
+    setKpis([
+      ['Активы фондов',fm(fA),`${fds.length} фондов (EFU|dep)`],
+      ['Капитал (equity)',fm(fE),fA?fpct(fE/fA)+' активов':''],
+      ['Долг фондов',fm(fD),'заимствования'],
+      ['Паи (units)',fm(fU),'в обращении'],
+      ['PnL / Арбитраж (зол.)',`${fm(fP)} / ${fx(fArb)}`,'последний месяц'],
+    ]);
+    if(isW){
+      drawChart('ch_sf_bal',{title:'Инвестиционные фонды мира: активы, капитал, долг, млн',unit:'млн',series:[
+        ['Активы (spread+value)',ptsFrom(S['fd.assets'],M)],['Капитал (equity)',ptsFrom(S['fd.equity'],M)],
+        ['Долг фондов',ptsFrom(S['fd.debt'],M)],['Вклад дилера',ptsFrom(S['fd.dep'],M)]
+      ]});
+      drawChart('ch_sf_pnl',{title:'Инвестиционные фонды мира: капитал дилера и PnL, млн',unit:'млн',series:[
+        ['Капитал дилера',ptsFrom(S['fd.capital'],M)],['PnL',ptsFrom(S['fd.pnl'],M)],
+        ['Арбитраж (зол., ×1000)',ptsFrom(S['fd.arb'],1e-3)]
+      ]});
+    }else{
+      const fd=cc._fd||{};
+      drawChart('ch_sf_bal',{title:`Инвестиционные фонды ${CUR}: баланс, тыс.`,unit:'тыс.',series:[
+        ['Активы',ptsFrom(fd.assets,1e-3)],['Капитал (equity)',ptsFrom(fd.equity,1e-3)],
+        ['Долг',ptsFrom(fd.debt,1e-3)],['Вклад дилера',ptsFrom(fd.dep,1e-3)]
+      ]});
+      drawChart('ch_sf_pnl',{title:`Инвестиционные фонды ${CUR}: доходы, расходы, PnL, арбитраж, тыс.`,unit:'тыс.',series:[
+        ['Доход (inc)',ptsFrom(fd.inc,1e-3)],['Расход (exp)',ptsFrom(fd.exp,1e-3)],
+        ['PnL',ptsFrom(fd.pnl,1e-3)],['Арбитраж (зол.)',ptsFrom(fd.arb,1e-3)]
+      ]});
+    }
+    renderBooksTable(CUR,'funds');
+  }else if(CUR_SUBJ==='treasury'){
+    chartsEl.innerHTML=`
+      <div class="grid2">
+        <div class="card"><h3>Бюджет, казна, госдолг и облигации</h3><div id="ch_st_bud" class="chart"></div></div>
+        <div class="card"><h3>ЦБ: погашаемые обязательства (liab_conv) vs доступный резерв (res_conv)</h3><div id="ch_st_cb" class="chart"></div></div>
+      </div>`;
+    if(isW){
+      const gdp=lastVal(S['a.gdp'])||lastVal(S['w.gdp']);
+      const tr=lastVal(S['w.treasury'])||lastVal(S['a.treasury']), debt=lastVal(S['a.debt']);
+      const lc=lastVal(S['a.liab_conv']), rc=lastVal(S['a.res_conv']), cbm=lastVal(S['a.cbm']);
+      setKpis([
+        ['Казна мира',fm(tr),''],
+        ['Госдолг мира',fm(debt),gdp?fpct((debt||0)/gdp)+' ВВП':''],
+        ['Доходы / Расходы нед.',`${fm(lastVal(S['a.inc']))} / ${fm(lastVal(S['a.exp']))}`,'сумма по странам'],
+        ['Резерв ЦБ (cbm)',fm(cbm),'металл и девизы'],
+        ['liab_conv / res_conv',`${fm(lc)} / ${fm(rc)}`,lc?`покрытие ${fpct((rc||0)/lc)}`:''],
+      ]);
+      drawChart('ch_st_bud',{title:'Мир: ВВП, казна, госдолг, доходы и расходы, млн',unit:'млн',series:[
+        ['Казна',ptsFrom(S['w.treasury']||S['a.treasury'],M)],['Госдолг',ptsFrom(S['a.debt'],M)],
+        ['Облигации у держ.',ptsFrom(S['a.bonds_abroad'],M)],['Доходы нед.',ptsFrom(S['a.inc'],M)],
+        ['Расходы нед.',ptsFrom(S['a.exp'],M)]
+      ]});
+      drawChart('ch_st_cb',{title:'Мир: погашаемые обязательства (liab_conv) vs резерв (res_conv), млн',unit:'млн',series:[
+        ['Обязательства (liab_conv)',ptsFrom(S['a.liab_conv'],M)],
+        ['Доступный резерв (res_conv)',ptsFrom(S['a.res_conv'],M)],
+        ['Резерв ЦБ (cbm)',ptsFrom(S['a.cbm'],M)],['Кубышки казны (trm)',ptsFrom(S['a.trm'],M)]
+      ]});
+    }else{
+      const std=DATA.std_labels[Math.round(e.std!=null?e.std:0)]||'—';
+      const rsrc=DATA.rate_src_labels[Math.round(e.rate_src||0)]||'—';
+      setKpis([
+        ['Казна / Госдолг',`${fm(e.treasury)} / ${fm(e.debt)}`,e.gdp?fpct((e.debt||0)/e.gdp)+' ВВП':''],
+        ['Доходы / Расходы нед.',`${fm(e.inc)} / ${fm(e.exp)}`,'бюджет'],
+        ['Предел кредита / Облигации',`${fm(e.credit)} / ${fm(e.bonds_abroad)}`,''],
+        ['Резерв ЦБ / Покрытие',`${fm(e.cbm)} / ${e.cover!=null?fx(e.cover):'—'}`,std],
+        ['liab_conv / res_conv',`${fm(e.liab_conv)} / ${fm(e.res_conv)}`,rsrc],
+      ]);
+      drawChart('ch_st_bud',{title:`Казна и бюджет ${CUR}, млн`,unit:'млн',series:[
+        ['Казна',ptsFrom(cc.treasury,M)],['Госдолг',ptsFrom(cc.debt,M)],
+        ['Предел кредита',ptsFrom(cc.credit,M)],['Облигации у держ.',ptsFrom(cc.bonds_abroad,M)],
+        ['Доходы нед.',ptsFrom(cc.inc,M)],['Расходы нед.',ptsFrom(cc.exp,M)]
+      ]});
+      drawChart('ch_st_cb',{title:`ЦБ и эмиссия ${CUR}: liab_conv vs res_conv, млн`,unit:'млн',series:[
+        ['Обязательства (liab_conv)',ptsFrom(cc.liab_conv,M)],
+        ['Доступный резерв (res_conv)',ptsFrom(cc.res_conv,M)],
+        ['Резерв ЦБ (cbm)',ptsFrom(cc.cbm,M)],['Наличные (M0)',ptsFrom(cc.m0||cc.m0_est,M)]
+      ]});
+    }
+    const el=document.getElementById('subjTables');
+    el.innerHTML=`<div class="empty" style="padding:10px">Детализация ставок ЦБ, стандарта и курса — на вкладке <b>5. Ставки и инфляция</b>; валовые потоки <code>EFF|</code> (банкноты, облигации, золото) — на вкладке <b>4. Активы и потоки</b>.</div>`;
   }
 }
 
-function renderBooksTable(scope){
+function renderBooksTable(scope,mode='all'){
   const el=document.getElementById('subjTables');
   let html='';
-  if(scope!=='WORLD'){
+  const showBanks=(mode==='all'||mode==='banks');
+  const showComp=(mode==='all'||mode==='companies');
+  const showFunds=(mode==='all'||mode==='funds');
+
+  if(showBanks&&scope!=='WORLD'){
     const books=DATA.bk_last[scope]||[];
     if(books.length){
       html+='<h3>Книги банков (последний месяц, EFJ|bank_book)</h3><div class="tw"><table><thead><tr><th>Тип</th><th class="n">Уровни</th><th class="n">Капитал</th><th class="n">Вклады</th><th class="n">Потреб. кр.</th><th class="n">Дел. кр.</th><th class="n">Долг ЦБ</th><th class="n">Облигации</th><th class="n">Касса</th><th class="n">Доход мес.</th><th class="n">Расход</th><th class="n">Списания</th><th class="n">Ставка вкл./кр.</th></tr></thead><tbody>';
@@ -1817,32 +2101,42 @@ function renderBooksTable(scope){
       });
       html+='</tbody></table></div>';
     }
-    const cos=DATA.co_top[scope]||[];
+  }
+  if(showComp){
+    const cos=scope==='WORLD'
+      ?Object.entries(DATA.co_top).flatMap(([ctyName,arr])=>arr.map(x=>Object.assign({_cty:ctyName},x))).sort((a,b)=>(b.acc||0)-(a.acc||0)).slice(0,40)
+      :(DATA.co_top[scope]||[]);
     if(cos.length){
-      html+='<h3 style="margin-top:14px">Крупнейшие компании (EFJ|comp)</h3><div class="tw"><table><thead><tr><th>Компания</th><th class="n">Уровни</th><th class="n">Счёт (acc)</th><th class="n">Касса</th><th class="n">Долг</th><th class="n">Приток</th><th class="n">Отток</th><th class="n">Дивиденды</th><th class="n">Дистресс</th></tr></thead><tbody>';
-      cos.forEach(c=>{
-        html+=`<tr><td>${escH(c.name)}</td><td class="n">${fx(c.levels)}</td><td class="n">${fm(c.acc)}</td><td class="n">${fm(c.cash)}</td><td class="n">${fm(c.debt)}</td><td class="n">${fm(c.in)}</td><td class="n">${fm(c.out)}</td><td class="n">${fm(c.div)}</td><td class="n">${c.distress>0?'<span class="badge b-bad">'+fx(c.distress)+'</span>':'0'}</td></tr>`;
+      const hdrCty=scope==='WORLD'?'<th>Страна</th>':'';
+      html+=`<h3 style="margin-top:14px">Крупнейшие компании (EFJ|comp)</h3><div class="tw"><table><thead><tr>${hdrCty}<th>Компания</th><th class="n">Уровни</th><th class="n">Счёт (acc)</th><th class="n">Касса</th><th class="n">Долг</th><th class="n">Приток</th><th class="n">Отток</th><th class="n">Дивиденды</th><th class="n">Дистресс</th></tr></thead><tbody>`;
+      cos.forEach((c,i)=>{
+        const tdCty=scope==='WORLD'?`<td>${escH(c._cty)}</td>`:'';
+        html+=`<tr${i>=15?' class="xrow" hidden':''}>${tdCty}<td>${escH(c.name)}</td><td class="n">${fx(c.levels)}</td><td class="n">${fm(c.acc)}</td><td class="n">${fm(c.cash)}</td><td class="n">${fm(c.debt)}</td><td class="n">${fm(c.in)}</td><td class="n">${fm(c.out)}</td><td class="n">${fm(c.div)}</td><td class="n">${c.distress>0?'<span class="badge b-bad">'+fx(c.distress)+'</span>':'0'}</td></tr>`;
       });
-      html+='</tbody></table></div>';
+      html+='</tbody></table></div>'+(cos.length>15?`<button type="button" class="more-btn" data-tot="${cos.length}">Показать все (${cos.length})</button>`:'');
     }
   }
-  const brs=DATA.br_last.filter(r=>scope==='WORLD'||r.host===scope||r.parent===DATA.tags[scope]);
-  if(brs.length){
-    html+='<h3 style="margin-top:14px">Иностранные филиалы банков (EFK|branch_month)</h3><div class="tw"><table><thead><tr><th>Страна пребывания</th><th>Головной (тег)</th><th>Тип</th><th>Компания</th><th class="n">Вклады</th><th class="n">Потреб. кр.</th><th class="n">Дел. кр.</th><th class="n">Капитал</th><th class="n">Приход (зол.)</th><th class="n">Выплата (зол.)</th></tr></thead><tbody>';
-    brs.forEach((r,i)=>{
-      html+=`<tr${i>=15?' class="xrow" hidden':''}><td>${escH(r.host)}</td><td><code>${escH(r.parent)}</code></td><td>${escH(r.parent_kind)}</td><td>${escH(r.company)}</td><td class="n">${fm(r.dep)}</td><td class="n">${fm(r.cc)}</td><td class="n">${fm(r.bc)}</td><td class="n">${fm(r.cap)}</td><td class="n">${fx(r.inc)}</td><td class="n">${fx(r.exp)}</td></tr>`;
-    });
-    html+='</tbody></table></div>'+(brs.length>15?`<button type="button" class="more-btn" data-tot="${brs.length}">Показать все (${brs.length})</button>`:'');
+  if(showBanks){
+    const brs=DATA.br_last.filter(r=>scope==='WORLD'||r.host===scope||r.parent===DATA.tags[scope]);
+    if(brs.length){
+      html+='<h3 style="margin-top:14px">Иностранные филиалы банков (EFK|branch_month)</h3><div class="tw"><table><thead><tr><th>Страна пребывания</th><th>Головной (тег)</th><th>Тип</th><th>Компания</th><th class="n">Вклады</th><th class="n">Потреб. кр.</th><th class="n">Дел. кр.</th><th class="n">Капитал</th><th class="n">Приход (зол.)</th><th class="n">Выплата (зол.)</th></tr></thead><tbody>';
+      brs.forEach((r,i)=>{
+        html+=`<tr${i>=15?' class="xrow" hidden':''}><td>${escH(r.host)}</td><td><code>${escH(r.parent)}</code></td><td>${escH(r.parent_kind)}</td><td>${escH(r.company)}</td><td class="n">${fm(r.dep)}</td><td class="n">${fm(r.cc)}</td><td class="n">${fm(r.bc)}</td><td class="n">${fm(r.cap)}</td><td class="n">${fx(r.inc)}</td><td class="n">${fx(r.exp)}</td></tr>`;
+      });
+      html+='</tbody></table></div>'+(brs.length>15?`<button type="button" class="more-btn" data-tot="${brs.length}">Показать все (${brs.length})</button>`:'');
+    }
   }
-  const fds=Object.entries(DATA.fd_last).filter(([c])=>scope==='WORLD'||c===scope);
-  if(fds.length){
-    html+='<h3 style="margin-top:14px">Инвестиционные фонды (EFU|dep)</h3><div class="tw"><table><thead><tr><th>Страна</th><th class="n">Активы</th><th class="n">Долг</th><th class="n">Капитал (equity)</th><th class="n">Паи (units)</th><th class="n">Доход</th><th class="n">Расход</th><th class="n">PnL</th><th class="n">Арбитраж (зол.)</th><th class="n">Вклад дилера</th></tr></thead><tbody>';
-    fds.forEach(([c,f],i)=>{
-      html+=`<tr${i>=15?' class="xrow" hidden':''}><td>${escH(c)}</td><td class="n">${fm(f.assets)}</td><td class="n">${fm(f.debt)}</td><td class="n">${fm(f.equity!=null?f.equity:f.capital)}</td><td class="n">${fm(f.units!=null?f.units:f.shares)}</td><td class="n">${fm(f.inc)}</td><td class="n">${fm(f.exp)}</td><td class="n">${fm(f.pnl)}</td><td class="n">${fx(f.arb)}</td><td class="n">${fm(f.dep)}</td></tr>`;
-    });
-    html+='</tbody></table></div>'+(fds.length>15?`<button type="button" class="more-btn" data-tot="${fds.length}">Показать все (${fds.length})</button>`:'');
+  if(showFunds){
+    const fds=Object.entries(DATA.fd_last).filter(([c])=>scope==='WORLD'||c===scope);
+    if(fds.length){
+      html+='<h3 style="margin-top:14px">Инвестиционные фонды (EFU|dep)</h3><div class="tw"><table><thead><tr><th>Страна</th><th class="n">Активы</th><th class="n">Долг</th><th class="n">Капитал (equity)</th><th class="n">Паи (units)</th><th class="n">Доход</th><th class="n">Расход</th><th class="n">PnL</th><th class="n">Арбитраж (зол.)</th><th class="n">Вклад дилера</th></tr></thead><tbody>';
+      fds.forEach(([c,f],i)=>{
+        html+=`<tr${i>=15?' class="xrow" hidden':''}><td>${escH(c)}</td><td class="n">${fm(f.assets)}</td><td class="n">${fm(f.debt)}</td><td class="n">${fm(f.equity!=null?f.equity:f.capital)}</td><td class="n">${fm(f.units!=null?f.units:f.shares)}</td><td class="n">${fm(f.inc)}</td><td class="n">${fm(f.exp)}</td><td class="n">${fm(f.pnl)}</td><td class="n">${fx(f.arb)}</td><td class="n">${fm(f.dep)}</td></tr>`;
+      });
+      html+='</tbody></table></div>'+(fds.length>15?`<button type="button" class="more-btn" data-tot="${fds.length}">Показать все (${fds.length})</button>`:'');
+    }
   }
-  el.innerHTML=html||'<div class="empty">Для выбранного субъекта нет детализированных книг банков/филиалов/фондов.</div>';
+  el.innerHTML=html||'<div class="empty">Для выбранного субъекта нет детализированных таблиц в этом прогоне.</div>';
   wireExpandables(el);
 }
 
@@ -1889,8 +2183,90 @@ function renderMoney(){
 
 function renderAssets(){
   const lbl=getScopeLabel(), M=1e-6, S=DATA.S;
-  document.getElementById('assetTitle').textContent='Активы, валовые потоки EFF| и резервирование — '+lbl;
-  // 1. Issuer fractional reserve: liab_conv vs res_conv (SEPARATE from population hoard!)
+  const assetLbl=ASSET_LABELS[CUR_ASSET]||CUR_ASSET;
+  document.getElementById('assetTitle').textContent=`Активы, валовые потоки EFF| и резервирование — ${lbl}`;
+
+  // 1. Gross flows EFF| for selected asset (immediately under #assetPills!)
+  const src=CUR==='WORLD'?DATA.eff_w:(DATA.eff_c[CUR]||{});
+  // Update pill labels with direction counts for current scope
+  document.querySelectorAll('#assetPills button').forEach(btn=>{
+    const ak=btn.dataset.asset;
+    const cnt=Object.keys(src[ak]||{}).length;
+    btn.textContent=`${ASSET_SHORT[ak]||ak} (${cnt})`;
+    btn.style.opacity=cnt>0?'1':'0.55';
+    btn.classList.toggle('active',ak===CUR_ASSET);
+  });
+
+  const amap=src[CUR_ASSET]||{};
+  const effNote=document.getElementById('effNote');
+  const dkeys=Object.keys(amap);
+  const isMetal=(CUR_ASSET==='gold'||CUR_ASSET==='silver');
+  const h1=document.getElementById('effFlowsTitle');
+  const h2=document.getElementById('effSecondTitle');
+  if(h1)h1.textContent=`Валовые месячные потоки EFF|: ${assetLbl} — ${lbl}`;
+  if(h2)h2.textContent=isMetal
+    ?`Денежная оценка потоков EFF|: ${assetLbl} — ${lbl}`
+    :`Накопленный итог потоков EFF|: ${assetLbl} — ${lbl}`;
+
+  if(dkeys.length){
+    const totVal=dkeys.reduce((acc,dk)=>acc+sumArr(amap[dk].v),0);
+    effNote.innerHTML=`<span class="badge b-ok">EFF| валовые потоки</span> Актив <b>${escH(assetLbl)}</b> (${escH(lbl)}): направлений <b>${dkeys.length}</b>, суммарный валовый оборот <b>${fm(totVal)}</b> (без взаимогашения знаков).`;
+    const ser=dkeys.map(dk=>[dk,ptsFrom(amap[dk].v,1)]);
+    drawChart('ch_eff_flows',{title:`Валовые месячные потоки EFF|: ${assetLbl} (${lbl})`,unit:isMetal?'физ. ед.':'ден./паи',series:ser});
+    if(isMetal){
+      const mser=dkeys.filter(dk=>amap[dk].m).map(dk=>[dk+' (деньги)',ptsFrom(amap[dk].m,1e-3)]);
+      drawChart('ch_eff_money',{title:`Денежная оценка потоков EFF|: ${assetLbl}, тыс.`,unit:'тыс.',series:mser.length?mser:dkeys.map(dk=>[dk+' (накопл.)',cumPts(amap[dk].v,1)])});
+    }else{
+      const cser=dkeys.map(dk=>[dk+' (накопл.)',cumPts(amap[dk].v,1)]);
+      drawChart('ch_eff_money',{title:`Накопленный итог EFF|: ${assetLbl} (${lbl})`,unit:'ден./паи',series:cser});
+    }
+  }else{
+    effNote.innerHTML=DATA.has_eff
+      ?`<span class="badge b-info">EFF|</span> Нет ненулевых потоков по активу <b>${escH(assetLbl)}</b> для ${escH(lbl)}. Выберите актив со значением (&gt;0) на кнопках выше.`
+      :`<span class="badge b-warn">Старый лог (до коммита 95791243)</span> Строки валовых потоков <code>EFF|</code> отсутствуют; показаны запасы и физический баланс металла.`;
+    drawChart('ch_eff_flows',{title:`Валовые месячные потоки EFF|: ${assetLbl} (${lbl})`,unit:'',series:[]});
+    drawChart('ch_eff_money',{title:`Накопленный итог / Денежная оценка EFF|: ${assetLbl} (${lbl})`,unit:'',series:[]});
+  }
+
+  // Interactive EFF| summary tables: selected asset directions + all-assets overview
+  const tblEl=document.getElementById('effTableCard');
+  if(tblEl){
+    let html='';
+    if(dkeys.length){
+      html+=`<h3>Направления потоков EFF| — ${escH(assetLbl)} (${escH(lbl)})</h3><div class="tw"><table><thead><tr><th>Направление (откуда → куда)</th><th class="n">Сумма за прогон</th><th class="n">Среднее / мес.</th><th class="n">Последний мес.</th><th class="n">Пик</th>${isMetal?'<th class="n">Сумма (деньги)</th>':''}</tr></thead><tbody>`;
+      dkeys.forEach(dk=>{
+        const arr=(amap[dk].v||[]).filter(v=>v!=null&&isFinite(v));
+        const tot=arr.reduce((a,b)=>a+b,0);
+        const avg=arr.length?tot/arr.length:0;
+        const lv=lastVal(amap[dk].v);
+        const pk=arr.length?Math.max(...arr):0;
+        const mtot=amap[dk].m?sumArr(amap[dk].m):null;
+        html+=`<tr><td><code>${escH(dk)}</code></td><td class="n">${fm(tot)}</td><td class="n">${fm(avg)}</td><td class="n">${fm(lv)}</td><td class="n">${fm(pk)}</td>${isMetal?`<td class="n">${fm(mtot)}</td>`:''}</tr>`;
+      });
+      html+='</tbody></table></div>';
+    }
+    // All-assets overview table for current scope (clickable rows switch CUR_ASSET)
+    html+=`<h3 style="margin-top:${dkeys.length?14:0}px">Сводка всех активов EFF| (${escH(lbl)}) — клик по строке переключает актив</h3><div class="tw"><table><thead><tr><th>Актив</th><th>Код</th><th class="n">Направлений</th><th class="n">Суммарный оборот</th><th class="n">Последний мес.</th><th class="n">Денежная оценка</th></tr></thead><tbody>`;
+    ASSET_ORDER.forEach(ak=>{
+      const m=src[ak]||{};
+      const ks=Object.keys(m);
+      const tot=ks.reduce((s,dk)=>s+sumArr(m[dk].v),0);
+      const lv=ks.reduce((s,dk)=>s+(lastVal(m[dk].v)||0),0);
+      const mt=ks.reduce((s,dk)=>s+(m[dk].m?sumArr(m[dk].m):0),0);
+      const activeStyle=ak===CUR_ASSET?' style="background:rgba(59,130,246,0.12);font-weight:600;cursor:pointer"':' style="cursor:pointer"';
+      html+=`<tr class="eff-row" data-asset="${escH(ak)}"${activeStyle}><td>${escH(ASSET_SHORT[ak]||ak)}</td><td><code>${escH(ak)}</code></td><td class="n">${ks.length}</td><td class="n">${ks.length?fm(tot):'—'}</td><td class="n">${ks.length?fm(lv):'—'}</td><td class="n">${mt?fm(mt):'—'}</td></tr>`;
+    });
+    html+='</tbody></table></div>';
+    tblEl.innerHTML=html;
+    tblEl.querySelectorAll('tr.eff-row').forEach(tr=>{
+      tr.addEventListener('click',()=>{
+        CUR_ASSET=tr.dataset.asset;
+        renderAssets();
+      });
+    });
+  }
+
+  // 2. Issuer fractional reserve: liab_conv vs res_conv (SEPARATE from population hoard!)
   if(CUR==='WORLD'){
     drawChart('ch_reserve_conv',{title:'Мир: погашаемые обязательства эмитентов (liab_conv) vs доступный резерв (res_conv), млн',unit:'млн',series:[
       ['Погашаемые обязательства (liab_conv)',ptsFrom(S['a.liab_conv'],M)],
@@ -1915,40 +2291,18 @@ function renderAssets(){
     ]});
   }
 
-  // 2. Gross flows EFF| for selected asset
-  const src=CUR==='WORLD'?DATA.eff_w:(DATA.eff_c[CUR]||{});
-  const amap=src[CUR_ASSET]||{};
-  const effNote=document.getElementById('effNote');
-  const dkeys=Object.keys(amap);
-  if(dkeys.length){
-    effNote.innerHTML=`<span class="badge b-ok">EFF| валовые потоки</span> Раздельные направления без взаимогашения знаков для актива <code>${escH(CUR_ASSET)}</code> (${escH(lbl)}).`;
-    const isMetal=(CUR_ASSET==='gold'||CUR_ASSET==='silver');
-    const ser=dkeys.map(dk=>[dk,ptsFrom(amap[dk].v,1)]);
-    drawChart('ch_eff_flows',{title:`Валовые месячные потоки EFF|: ${CUR_ASSET} (${lbl})`,unit:isMetal?'физ. ед.':'деньги/паи',series:ser});
-    if(isMetal){
-      const mser=dkeys.filter(dk=>amap[dk].m).map(dk=>[dk+' (деньги)',ptsFrom(amap[dk].m,1e-3)]);
-      drawChart('ch_eff_money',{title:`Денежная оценка потоков EFF|: ${CUR_ASSET}, тыс.`,unit:'тыс.',series:mser});
-    }else{
-      drawChart('ch_eff_money',{title:'Физическое золото мира: добыча, заказы и приход на счета',unit:'тов/нед',series:[
-        ['Добыто (золото)',ptsFrom(S['m.prod_g'],1)],['Заказы рынков',ptsFrom(S['m.buyo_g'],1)],['Приход на счета',ptsFrom(S['m.buyw_g'],1)]
-      ]});
-    }
-  }else{
-    effNote.innerHTML=DATA.has_eff
-      ?`<span class="badge b-info">EFF|</span> Нет ненулевых потоков по активу <code>${escH(CUR_ASSET)}</code> для ${escH(lbl)}.`
-      :`<span class="badge b-warn">Старый лог (до коммита 95791243)</span> Строки валовых потоков <code>EFF|</code> отсутствуют; показаны запасы и физический баланс металла (без грубой оценки ×4,3).`;
-    drawChart('ch_eff_flows',{title:'Мировой физический баланс золота, тов/нед',unit:'тов/нед',series:[
-      ['Добыто',ptsFrom(S['m.prod_g'],1)],['Приход на счета',ptsFrom(S['m.buyw_g'],1)],
-      ['Заказы рынков',ptsFrom(S['m.buyo_g'],1)],['Продажи рынков',ptsFrom(S['m.sello_g'],1)],
-      ['Уход со счетов',ptsFrom(S['m.sellw_g'],1)]
-    ]});
-    drawChart('ch_eff_money',{title:'Мировой физический баланс серебра, тов/нед',unit:'тов/нед',series:[
-      ['Добыто',ptsFrom(S['m.prod_s'],1)],['Приход на счета',ptsFrom(S['m.buyw_s'],1)],
-      ['Заказы рынков',ptsFrom(S['m.buyo_s'],1)],['Продажи рынков',ptsFrom(S['m.sello_s'],1)],
-      ['Уход со счетов',ptsFrom(S['m.sellw_s'],1)]
-    ]});
-  }
-  drawChart('ch_metal_fill',{title:'Доля исполнения заказов металла на рынках (fill) и держатели золота, тыс. товара',unit:'',series:[
+  // 3. Dedicated world physical metal balance & market fill
+  drawChart('ch_phys_gold',{title:'Мировой физический баланс золота, тов/нед',unit:'тов/нед',series:[
+    ['Добыто',ptsFrom(S['m.prod_g'],1)],['Приход на счета',ptsFrom(S['m.buyw_g'],1)],
+    ['Заказы рынков',ptsFrom(S['m.buyo_g'],1)],['Продажи рынков',ptsFrom(S['m.sello_g'],1)],
+    ['Уход со счетов',ptsFrom(S['m.sellw_g'],1)]
+  ]});
+  drawChart('ch_phys_silver',{title:'Мировой физический баланс серебра, тов/нед',unit:'тов/нед',series:[
+    ['Добыто',ptsFrom(S['m.prod_s'],1)],['Приход на счета',ptsFrom(S['m.buyw_s'],1)],
+    ['Заказы рынков',ptsFrom(S['m.buyo_s'],1)],['Продажи рынков',ptsFrom(S['m.sello_s'],1)],
+    ['Уход со счетов',ptsFrom(S['m.sellw_s'],1)]
+  ]});
+  drawChart('ch_metal_fill',{title:'Доля исполнения заказов металла на рынках (fill)',unit:'',series:[
     ['Исполнение золота',ptsFrom(S['k.fill_g'],1)],['Исполнение серебра',ptsFrom(S['k.fill_s'],1)]
   ]});
 }
@@ -1957,46 +2311,64 @@ function renderRates(){
   const lbl=getScopeLabel();
   document.getElementById('ratesTitle').textContent='Процентные ставки, инфляция и реальная ставка — '+lbl;
   const metaEl=document.getElementById('ratesMeta');
+  const ibCountries=DATA.countries.filter(c=>DATA.C[c]&&DATA.C[c].ib_rate&&DATA.C[c].ib_rate.some(v=>v!=null&&v>0));
+  const ibNoteEl=document.getElementById('ratesIbNote');
   if(CUR==='WORLD'){
-    metaEl.innerHTML='<span class="badge b-info">Выберите страну</span> Для ставок ЦБ, межбанка, инфляции и реальной ставки выберите конкретную страну сверху (например, GBR, FRA, RUS, USA). Ниже показаны индексы цен крупнейших стран.';
+    metaEl.innerHTML=`
+      <span class="badge b-info">Мир: выберите страну сверху для ключевой/реальной ставки</span>
+      <span class="badge ${ibCountries.length?'b-ok':'b-warn'}">Стран с межбанком (ib_rate, без ЦБ): ${ibCountries.length} / ${DATA.countries.length}</span>
+    `;
     drawChart('ch_rates_main',{title:'Индекс цен крупнейших стран',unit:'',freeY:true,series:
       DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).price,1)])
     });
     drawChart('ch_rates_banks',{title:'Эффективная ставка правительства крупнейших стран, %',unit:'%',series:
       DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).grate,100)])
     });
+    if(ibNoteEl){
+      ibNoteEl.innerHTML=ibCountries.length
+        ?`Межбанковская ставка <code>ib_rate</code> (<code>zz_ef_bk_call</code>) рассчитывается в странах без ЦБ (<code>law_ld_cb_none</code>). Показаны топ-8 по ВВП из ${ibCountries.length} стран.`
+        :'Нет стран с ненулевой межбанковской ставкой <code>ib_rate</code> в этом прогоне.';
+    }
+    drawChart('ch_rates_ib',{title:'Межбанковская ставка (ib_rate) — крупнейшие страны без ЦБ, %',unit:'%',series:
+      ibCountries.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).ib_rate,100)])
+    });
     drawChart('ch_rates_fx',{title:'Покрытие (cover) крупнейших стран',unit:'',series:
       DATA.big.slice(0,8).map(c=>[c,ptsFrom((DATA.C[c]||{}).cover,1)])
     });
   }else{
     const cc=DATA.C[CUR]||{}, e=DATA.end[CUR]||{};
-    const rsrc=DATA.rate_src_labels[Math.round(e.rate_src||0)]||'Не задан';
+    const rsrcCode=Math.round(e.rate_src||0);
+    const rsrc=DATA.rate_src_labels[rsrcCode]||'Не задан';
     const std=DATA.std_labels[Math.round(e.std!=null?e.std:(lastVal(cc.fx_std)||0))]||'—';
     const crisis=lastVal(cc.fx_crisis)||0;
     const br=e.base_rate, ib=e.ib_rate, gr=e.grate, inf=lastVal(cc.infl);
-    const effRate=(br!=null&&br>0)?br:(gr!=null?gr:ib);
+    const hasIb=!!(cc.ib_rate&&cc.ib_rate.some(v=>v!=null&&v>0));
+    const hasCb=(e.cb!=null&&e.cb>0)||[2,3,4,5].includes(rsrcCode);
+    const ibLabel=hasIb?fpct(ib,2):(hasCb?'н/д (есть ЦБ)':'0,00%');
+    const effRate=(br!=null&&br>0)?br:(hasIb&&ib>0?ib:gr);
     const realRate=(effRate!=null&&inf!=null)?(effRate-inf):null;
     metaEl.innerHTML=`
       <span class="badge b-info">Стандарт: ${escH(std)}</span>
       <span class="badge b-info">Источник ставки: ${escH(rsrc)}</span>
       <span class="badge ${crisis>0?'b-bad':'b-ok'}">${crisis>0?'Остановка размена / Кризис':'Размен в норме'}</span>
-      <span class="badge b-info">Ключевая: ${fpct(br,2)} · Межбанк: ${fpct(ib,2)} · Эфф.: ${fpct(gr,2)} · Инфляция: ${fpct(inf,2)} · Реальная: ${fpct(realRate,2)}</span>
+      <span class="badge b-info">Ключевая: ${fpct(br,2)} · Межбанк: ${ibLabel} · Эфф.: ${fpct(gr,2)} · Инфляция: ${fpct(inf,2)} · Реальная: ${fpct(realRate,2)}</span>
     `;
     const realPts=[];
-    const baseArr=cc.base_rate||cc.grate;
+    const baseArr=(cc.base_rate&&cc.base_rate.some(v=>v>0))?cc.base_rate:(hasIb?cc.ib_rate:cc.grate);
     if(baseArr&&cc.infl){
       for(let i=0;i<T.length;i++){
         const r=baseArr[i]!=null?baseArr[i]:(cc.grate?cc.grate[i]:null);
         if(r!=null&&cc.infl[i]!=null)realPts.push([T[i],(r-cc.infl[i])*100]);
       }
     }
-    drawChart('ch_rates_main',{title:`Ставки, инфляция и реальная ставка — ${CUR}, %`,unit:'%',freeY:true,series:[
+    const mainSer=[
       ['Ключевая ЦБ (base_rate)',ptsFrom(cc.base_rate,100)],
       ['Межбанк (ib_rate)',ptsFrom(cc.ib_rate,100)],
       ['Эффективная ставка (grate)',ptsFrom(cc.grate,100)],
       ['Инфляция',ptsFrom(cc.infl,100)],
       ['Реальная ставка',realPts]
-    ]});
+    ];
+    drawChart('ch_rates_main',{title:`Ставки, инфляция и реальная ставка — ${CUR}, %`,unit:'%',freeY:true,series:mainSer});
     // Bank rates by kind (deposit rate, lending rate, spread)
     const bk=cc._bk||{};
     const bser=[];
@@ -2006,6 +2378,23 @@ function renderRates(){
       if(bk[k].rate&&bk[k].lrate)bser.push([`${k}: спред`,diffPts(bk[k].lrate,bk[k].rate,100)]);
     });
     drawChart('ch_rates_banks',{title:`Ставки банков по типам (депозит / кредит / спред) — ${CUR}, %`,unit:'%',series:bser});
+    if(hasIb){
+      if(ibNoteEl)ibNoteEl.innerHTML=`Страна <b>${escH(CUR)}</b> работает без ЦБ — ставка межбанка <code>ib_rate</code> (<code>zz_ef_bk_call</code>) активна.`;
+      drawChart('ch_rates_ib',{title:`Межбанковская ставка (ib_rate) vs эффективная — ${CUR}, %`,unit:'%',series:[
+        ['Межбанк (ib_rate)',ptsFrom(cc.ib_rate,100)],
+        ['Эффективная ставка (grate)',ptsFrom(cc.grate,100)],
+        ['Ключевая (base_rate)',ptsFrom(cc.base_rate,100)]
+      ]});
+    }else{
+      const jumps=ibCountries.slice(0,6).map(c=>`<button type="button" class="chip ib-jump" data-cty="${escH(c)}" style="margin-left:4px">${escH(c)}</button>`).join('');
+      if(ibNoteEl){
+        ibNoteEl.innerHTML=`У страны <b>${escH(CUR)}</b> действует ЦБ — межбанковская ставка <code>ib_rate</code> (<code>zz_ef_bk_call</code>) задаётся только в странах без ЦБ (в прогоне их <b>${ibCountries.length}</b>). Для ориентира ниже показаны крупнейшие страны без ЦБ: ${jumps}`;
+        ibNoteEl.querySelectorAll('.ib-jump').forEach(b=>b.addEventListener('click',()=>selectCountry(b.dataset.cty)));
+      }
+      drawChart('ch_rates_ib',{title:'Ориентир: межбанковская ставка (ib_rate) крупнейших стран без ЦБ, %',unit:'%',series:
+        ibCountries.slice(0,6).map(c=>[c,ptsFrom((DATA.C[c]||{}).ib_rate,100)])
+      });
+    }
     drawChart('ch_rates_fx',{title:`Курс vs паритет, сила валюты и покрытие — ${CUR}`,unit:'',freeY:true,series:[
       ['Отклонение курса (strength)',ptsFrom(cc.fx_strength,1)],
       ['Покрытие (cover)',ptsFrom(cc.cover,1)],
@@ -2160,6 +2549,16 @@ document.querySelectorAll('nav.tabs button').forEach(btn=>{
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('tab_'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Subject sub-pills
+document.querySelectorAll('#subjPills button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#subjPills button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    CUR_SUBJ=btn.dataset.subj;
+    renderSubjects();
   });
 });
 
@@ -2547,16 +2946,17 @@ def render(D, out, base=None, title=None):
   <section id="tab_subjects" class="panel">
     <div class="card">
       <h2 id="subjTitle">Экономика и субъекты</h2>
+      <div class="subpills" id="subjPills" style="margin-top:8px">
+        <button type="button" class="active" data-subj="all">Обзор (все)</button>
+        <button type="button" data-subj="pops">Население (по классам)</button>
+        <button type="button" data-subj="companies">Компании</button>
+        <button type="button" data-subj="banks">Банки и филиалы</button>
+        <button type="button" data-subj="funds">Фонды</button>
+        <button type="button" data-subj="treasury">Казна и ЦБ</button>
+      </div>
       <div id="subjKpis" class="kpis"></div>
     </div>
-    <div class="grid2">
-      <div class="card"><h3>Казна, ВВП и госдолг</h3><div id="ch_subj_macro" class="chart"></div></div>
-      <div class="card"><h3>Коммерческие банки и ЦБ</h3><div id="ch_subj_banks" class="chart"></div></div>
-    </div>
-    <div class="grid2">
-      <div class="card"><h3>Население и компании</h3><div id="ch_subj_pops" class="chart"></div></div>
-      <div class="card"><h3>Инвестиционные фонды (EFU)</h3><div id="ch_subj_funds" class="chart"></div></div>
-    </div>
+    <div id="subjCharts"></div>
     <div class="card" id="subjTables"></div>
   </section>
 
@@ -2580,24 +2980,29 @@ def render(D, out, base=None, title=None):
       <div class="subpills" id="assetPills">
         <button type="button" class="active" data-asset="gold">Золото</button>
         <button type="button" data-asset="silver">Серебро</button>
-        <button type="button" data-asset="notes">Банкноты (notes)</button>
-        <button type="button" data-asset="dep">Вклады (dep)</button>
-        <button type="button" data-asset="bond">Облигации (bond)</button>
-        <button type="button" data-asset="units">Паи фондов (units)</button>
-        <button type="button" data-asset="cc">Потребкредит (cc)</button>
-        <button type="button" data-asset="bc">Дел. кредит (bc)</button>
-        <button type="button" data-asset="loan">Межбанк/ЦБ/фонды (loan)</button>
-        <button type="button" data-asset="investment">Инвестиции (reval)</button>
+        <button type="button" data-asset="notes">Банкноты</button>
+        <button type="button" data-asset="dep">Вклады</button>
+        <button type="button" data-asset="bond">Облигации</button>
+        <button type="button" data-asset="units">Паи фондов</button>
+        <button type="button" data-asset="cc">Потребкредит</button>
+        <button type="button" data-asset="bc">Дел. кредит</button>
+        <button type="button" data-asset="loan">Кредиты ЦБ/фондов</button>
+        <button type="button" data-asset="investment">Инвестиции</button>
       </div>
       <p id="effNote" class="lead"></p>
     </div>
+    <div class="grid2">
+      <div class="card"><h3 id="effFlowsTitle">Валовые месячные потоки EFF| (без взаимогашения знаков)</h3><div id="ch_eff_flows" class="chart"></div></div>
+      <div class="card"><h3 id="effSecondTitle">Денежная оценка / Накопленный итог потоков EFF|</h3><div id="ch_eff_money" class="chart"></div></div>
+    </div>
+    <div class="card" id="effTableCard"></div>
     <div class="grid2">
       <div class="card"><h3>Погашаемые обязательства эмитента (liab_conv) vs Доступный резерв (res_conv)</h3><div id="ch_reserve_conv" class="chart"></div></div>
       <div class="card"><h3>Кубышка населения vs Цель (отдельно от резерва ЦБ)</h3><div id="ch_hoard_sep" class="chart"></div></div>
     </div>
     <div class="grid2">
-      <div class="card"><h3>Валовые месячные потоки EFF| (без взаимогашения знаков)</h3><div id="ch_eff_flows" class="chart"></div></div>
-      <div class="card"><h3>Денежная оценка потоков / Физический баланс</h3><div id="ch_eff_money" class="chart"></div></div>
+      <div class="card"><h3>Мировой физический баланс золота (тов/нед)</h3><div id="ch_phys_gold" class="chart"></div></div>
+      <div class="card"><h3>Мировой физический баланс серебра (тов/нед)</h3><div id="ch_phys_silver" class="chart"></div></div>
     </div>
     <div class="card"><h3>Исполнение рыночных заказов металла (fill)</h3><div id="ch_metal_fill" class="chart"></div></div>
   </section>
@@ -2612,7 +3017,10 @@ def render(D, out, base=None, title=None):
       <div class="card"><h3>Ключевая, межбанк, эффективная, инфляция и реальная ставка</h3><div id="ch_rates_main" class="chart"></div></div>
       <div class="card"><h3>Ставки банков по типам (депозитная, кредитная, спред)</h3><div id="ch_rates_banks" class="chart"></div></div>
     </div>
-    <div class="card"><h3>Курс, паритет и покрытие резервами</h3><div id="ch_rates_fx" class="chart"></div></div>
+    <div class="grid2">
+      <div class="card"><h3>Межбанковская ставка (ib_rate) — страны без ЦБ</h3><p id="ratesIbNote" class="lead"></p><div id="ch_rates_ib" class="chart"></div></div>
+      <div class="card"><h3>Курс, паритет и покрытие резервами</h3><div id="ch_rates_fx" class="chart"></div></div>
+    </div>
   </section>
 
   <!-- TAB 6: Exchanges -->
