@@ -4210,10 +4210,6 @@ ratio_with_national_capacity_reference_currency = {
 	divide = national_capacity_reference_currency
 }
 
-navy_size_var = {
-	value = 0
-	add = navy_size
-}
 
 bg_financial_centre_lvl = {
 	value = 0
@@ -4230,9 +4226,6 @@ value_for_has_financial_center = {
 	add = zz_ef_slots_cap
 }
 
-num_states_var = {
-	add = root.num_states
-}
 
 enemy_capital_is_occuped = {
 	value = 0
@@ -5273,10 +5266,6 @@ national_capacity = {
 	min = 0.01
 }
 
-national_capacity_ratio = {
-	add = national_capacity
-	divide = money_supply
-}
 gold_loaned_to_central_bank_ratio = {
 	add = gold_loaned_to_central_bank_in_national_metal
 	divide = national_capacity
@@ -5837,10 +5826,6 @@ central_bank_metal_reserves_state_to_ensure_the_conversion_pourcent = {
 gold_reserves_var = {
 	value = gold_reserves
 }
-gold_reserves_15 = {
-	value = gold_reserves_limit
-	multiply = 0.15
-}
 
 ############################################################################################################################################################
 #national_debt & central_bank_debt
@@ -5880,128 +5865,8 @@ central_bank_debt_compared_gdp = {
 	value = central_bank_debt
 	divide = gdp_var
 }
-national_debt_allowed = {
-	value = gdp_var
-	multiply = national_debt_allowed_relative_gdp
-}
-national_debt_unauthorized = {
-	value = var:credit_at_central_bank
-	subtract = national_debt_allowed
-}
-national_debt_allowed_in_gold = {
-	value = var:credit_at_central_bank
-	subtract = national_debt_allowed
-	multiply = -1
-}
-national_debt_allowed_in_currency = {
-	value = national_debt_allowed_in_gold
-	divide = money_value_rapported_inflation
-}
-bond_producted = {
-	value = national_debt_allowed_in_gold
-	divide = bond_price
-}
 #debt at war
-national_debt_allowed_in_gold_war = { #maximum 60% de dette en pib et minimum 16%
-	value = gold_reserves_15 #15% en plus
-	add = { #difference à 15%
-		add = gold_reserves_15
-		subtract = gold_reserves_var
-	}
-}
-national_debt_allowed_in_currency_war = {
-	value = national_debt_allowed_in_gold_war
-	divide = money_value_rapported_inflation
-}
 
-credit_at_central_bank_interest_per_week_by_inflation = {
-	value = credit_at_central_bank_interest_per_month_by_inflation
-	multiply = 0.25
-}
-income_150 = {
-	value = income
-	multiply = 1.5
-}
-income_175 = {
-	value = income
-	multiply = 1.75
-}
-income_200 = {
-	value = income
-	multiply = 2
-}
-income_225 = {
-	value = income
-	multiply = 2.25
-}
-income_250 = {
-	value = income
-	multiply = 2.5
-}
-authorized_debt_interest = {
- 	value = 0
-	if = {
-		limit = {
-			total_expenses < income_150
-		}
-		add = 0.25
-	}
-	if = {
-		limit = {
-			total_expenses > income_150
-			total_expenses < income_175
-		}
-		add = 0.20
-	}
-	if = {
-		limit = {
-			total_expenses > income_175
-			total_expenses < income_200
-		}
-		add = 0.15
-	}
-	if = {
-		limit = {
-			total_expenses > income_200
-			total_expenses < income_225
-		}
-		add = 0.10
-	}
-	if = {
-		limit = {
-			total_expenses > income_225
-			total_expenses < income_250
-		}
-		add = 0.05
-	}
-	if = {
-		limit = {
-			total_expenses > income_250
-		}
-		add = 0
-	}
-	if = {
-		limit = {
-			country_credit > 0
-		}
-		add = -1
-	}
-	min = 0
-}
-part_budget_authorized_debt_interest = {
-	value = income
-	multiply = authorized_debt_interest  #par du budget à l'equilibre que la dette doit attendre pour etre suportable
-}
-national_debt_refund_more_25 = {
-	value = part_budget_authorized_debt_interest
-	multiply = 4
-	multiply = 12
-	divide = country_interest
-}
-national_debt_refund_more_25_at_refund = {
-	value = var:credit_at_central_bank
-	subtract = national_debt_refund_more_25
-}
 national_debt = {
 	value = 0
 	#add = credit
@@ -6432,10 +6297,6 @@ exchange_rate_for_international_trade_buy_for_target_market_panel = {
 	divide = player.money_value_in_gold
 }
 
-exchange_rate_for_international_trade_buy_for_target_market_panel_gui = {
-	value = money_value_in_gold
-	divide = scope:buyer.money_value_in_gold
-}
 
 #######
 ############################################################################################################################################################

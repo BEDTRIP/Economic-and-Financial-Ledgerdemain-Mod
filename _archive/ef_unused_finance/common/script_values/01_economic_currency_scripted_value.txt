@@ -1,0 +1,1668 @@
+# common/script_values/01_economic_currency_scripted_value.txt
+currency_market_goods_sell_orders_per_state = { #consomation nationale de currency dans un pays non égale à la consomation issu du marché pour les marché constitueer de pls pays
+	value = 0
+	every_scope_state = {
+		add = sg:liquidity_currency.state_goods_consumption
+	}
+}
+
+currency_market_goods_sell_orders = { #réussir à ajuster la demande uniquement pour la demande de currency dans les etat que je possede
+	value = currency_market_goods_sell_orders_per_state
+}
+
+target_demand_currency = {
+    value = currency_market_goods_sell_orders
+    multiply = 1 #ajuster cette vvaleur pour augmenter prix du bien au dessus de neutralité
+}
+
+target_demand_currency_ajusted = {
+    value = target_demand_currency
+	# if = {
+	# 	limit = {
+	# 		or = {
+	# 			is_subject = yes
+	# 			not = {
+	# 				market.owner = root
+	# 			}
+	# 		}
+	# 	}
+	# 	multiply = 0.05
+	# }
+	if = { limit = { has_modifier = devaluation_currency_25  } multiply = 1.25 }
+	if = { limit = { has_modifier = devaluation_currency_50  } multiply = 1.50 }
+	if = { limit = { has_modifier = devaluation_currency_75  } multiply = 1.75 }
+
+	if = { limit = { has_modifier = revaluation_currency_25 } multiply = 0.75 }
+	if = { limit = { has_modifier = revaluation_currency_50 } multiply = 0.50 }
+	if = { limit = { has_modifier = revaluation_currency_75 } multiply = 0.25 }
+
+	min = 0
+}
+
+target_demand_currency_for_modifier = {
+	value = target_demand_currency_ajusted
+	subtract = base_demande_currency_fix
+	divide = { value = base_demande_currency_fix min = 1 }
+	multiply = 100
+}
+
+enough_foreign_currrency = {
+	value = 0
+	market.owner = {
+		#dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_state_1
+						add = var:stockpiling_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_algerian_dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_algerian_dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_algerian_dinar_state_1
+						add = var:stockpiling_dinar_algerian_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_iraqi_dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_iraqi_dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_iraqi_dinar_state_1
+						add = var:stockpiling_dinar_iraqi_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_libyan_dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_libyan_dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_libyan_dinar_state_1
+						add = var:stockpiling_dinar_libyan_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_moroccan_dirham
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_moroccan_dirham
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_moroccan_dirham_state_1
+						add = var:stockpiling_dinar_moroccan_dirham_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_omanian_rial
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_omanian_rial
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_omanian_rial_state_1
+						add = var:stockpiling_dinar_omanian_rial_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_qiran
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_qiran
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_qiran_state_1
+						add = var:stockpiling_dinar_qiran_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_saudi_riyal
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_saudi_riyal
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_saudi_riyal_state_1
+						add = var:stockpiling_dinar_saudi_riyal_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_serbian_dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_serbian_dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_serbian_dinar_state_1
+						add = var:stockpiling_dinar_serbian_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_tunisian_dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_tunisian_dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_tunisian_dinar_state_1
+						add = var:stockpiling_dinar_tunisian_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dinar_yugoslav_dinar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dinar_yugoslav_dinar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dinar_yugoslav_dinar_state_1
+						add = var:stockpiling_dinar_yugoslav_dinar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_australian_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_australian_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_australian_dollar_state_1
+						add = var:stockpiling_dollar_australian_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_canadian_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_canadian_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_canadian_dollar_state_1
+						add = var:stockpiling_dollar_canadian_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_caribbean_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_caribbean_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_caribbean_dollar_state_1
+						add = var:stockpiling_dollar_caribbean_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_confederate_states_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_confederate_states_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_confederate_states_dollar_state_1
+						add = var:stockpiling_dollar_confederate_states_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_liberian_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_liberian_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_liberian_dollar_state_1
+						add = var:stockpiling_dollar_liberian_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_new_zealand_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_new_zealand_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_new_zealand_dollar_state_1
+						add = var:stockpiling_dollar_new_zealand_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_sierra_leonean_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_sierra_leonean_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_sierra_leonean_dollar_state_1
+						add = var:stockpiling_dollar_sierra_leonean_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#dollar_united_states_dollar
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:dollar_united_states_dollar
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_dollar_united_states_dollar_state_1
+						add = var:stockpiling_dollar_united_states_dollar_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_ariary
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_ariary
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_ariary_state_1
+						add = var:stockpiling_eco_ariary_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_central_african_eco
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_central_african_eco
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_central_african_eco_state_1
+						add = var:stockpiling_eco_central_african_eco_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_east_african_eco
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_east_african_eco
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_east_african_eco_state_1
+						add = var:stockpiling_eco_east_african_eco_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_ethiopian_birr
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_ethiopian_birr
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_ethiopian_birr_state_1
+						add = var:stockpiling_eco_ethiopian_birr_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_ghanaian_pound
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_ghanaian_pound
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_ghanaian_pound_state_1
+						add = var:stockpiling_eco_ghanaian_pound_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_nigerian_naira
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_nigerian_naira
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_nigerian_naira_state_1
+						add = var:stockpiling_eco_nigerian_naira_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_south_african_rand
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_south_african_rand
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_south_african_rand_state_1
+						add = var:stockpiling_eco_south_african_rand_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_tuareg_ouguiya
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_tuareg_ouguiya
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_tuareg_ouguiya_state_1
+						add = var:stockpiling_eco_tuareg_ouguiya_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#eco_west_african_eco
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:eco_west_african_eco
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_eco_west_african_eco_state_1
+						add = var:stockpiling_eco_west_african_eco_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#franc_belgian_franc
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:franc_belgian_franc
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_franc_belgian_franc_state_1
+						add = var:stockpiling_franc_belgian_franc_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#franc_french_franc
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:franc_french_franc
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_franc_french_franc_state_1
+						add = var:stockpiling_franc_french_franc_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#franc_luxembourgish_franc
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:franc_luxembourgish_franc
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_franc_luxembourgish_franc_state_1
+						add = var:stockpiling_franc_luxembourgish_franc_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#franc_swiss_franc
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:franc_swiss_franc
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_franc_swiss_franc_state_1
+						add = var:stockpiling_franc_swiss_franc_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#gulden
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:gulden
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_gulden_state_1
+						add = var:stockpiling_gulden_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#gulden_bavarian_gulden
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:gulden_bavarian_gulden
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_gulden_bavarian_gulden_state_1
+						add = var:stockpiling_gulden_bavarian_gulden_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#gulden_florin
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:gulden_florin
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_gulden_florin_state_1
+						add = var:stockpiling_gulden_florin_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#gulden_hungarian_forint
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:gulden_hungarian_forint
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_gulden_hungarian_forint_state_1
+						add = var:stockpiling_gulden_hungarian_forint_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#gulden_indies_guilder
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:gulden_indies_guilder
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_gulden_indies_guilder_state_1
+						add = var:stockpiling_gulden_indies_guilder_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#gulden_south_german_gulden
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:gulden_south_german_gulden
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_gulden_south_german_gulden_state_1
+						add = var:stockpiling_gulden_south_german_gulden_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_czech_koruna
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_czech_koruna
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_czech_koruna_state_1
+						add = var:stockpiling_krone_czech_koruna_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_danish_krone
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_danish_krone
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_danish_krone_state_1
+						add = var:stockpiling_krone_danish_krone_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_estonian_kroon
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_estonian_kroon
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_estonian_kroon_state_1
+						add = var:stockpiling_krone_estonian_kroon_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_icelandic_krona
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_icelandic_krona
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_icelandic_krona_state_1
+						add = var:stockpiling_krone_icelandic_krona_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_norwegian_krone
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_norwegian_krone
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_norwegian_krone_state_1
+						add = var:stockpiling_krone_norwegian_krone_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_slovak_koruna
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_slovak_koruna
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_slovak_koruna_state_1
+						add = var:stockpiling_krone_slovak_koruna_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#krone_swedish_krona
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:krone_swedish_krona
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_krone_swedish_krona_state_1
+						add = var:stockpiling_krone_swedish_krona_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#leon_leu
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:leon_leu
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_leon_leu_state_1
+						add = var:stockpiling_leon_leu_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#leon_lev
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:leon_lev
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_leon_lev_state_1
+						add = var:stockpiling_leon_lev_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#lira
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:lira
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_lira_state_1
+						add = var:stockpiling_lira_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#lira_ducato
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:lira_ducato
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_lira_ducato_state_1
+						add = var:stockpiling_lira_ducato_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#lira_ottoman_lira
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:lira_ottoman_lira
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_lira_ottoman_lira_state_1
+						add = var:stockpiling_lira_ottoman_lira_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#lira_scudo_pontificio
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:lira_scudo_pontificio
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_lira_scudo_pontificio_state_1
+						add = var:stockpiling_lira_scudo_pontificio_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#lira_scudo_sardo
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:lira_scudo_sardo
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_lira_scudo_sardo_state_1
+						add = var:stockpiling_lira_scudo_sardo_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#lira_toscane_lira
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:lira_toscane_lira
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_lira_toscane_lira_state_1
+						add = var:stockpiling_lira_toscane_lira_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#mark
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:mark
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_mark_state_1
+						add = var:stockpiling_mark_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#mark_finnish_markka
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:mark_finnish_markka
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_mark_finnish_markka_state_1
+						add = var:stockpiling_mark_finnish_markka_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_state_1
+						add = var:stockpiling_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_argentine_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_argentine_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_argentine_peso_state_1
+						add = var:stockpiling_peso_argentine_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_bolivien_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_bolivien_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_bolivien_peso_state_1
+						add = var:stockpiling_peso_bolivien_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_chilean_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_chilean_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_chilean_peso_state_1
+						add = var:stockpiling_peso_chilean_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_colombian_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_colombian_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_colombian_peso_state_1
+						add = var:stockpiling_peso_colombian_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_costa_rican_colon
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_costa_rican_colon
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_costa_rican_colon_state_1
+						add = var:stockpiling_peso_costa_rican_colon_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_cuban_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_cuban_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_cuban_peso_state_1
+						add = var:stockpiling_peso_cuban_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_ecuadorian_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_ecuadorian_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_ecuadorian_peso_state_1
+						add = var:stockpiling_peso_ecuadorian_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_el_salvador_colon
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_el_salvador_colon
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_el_salvador_colon_state_1
+						add = var:stockpiling_peso_el_salvador_colon_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_guatemalan_quetzal
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_guatemalan_quetzal
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_guatemalan_quetzal_state_1
+						add = var:stockpiling_peso_guatemalan_quetzal_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_honduran_lempira
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_honduran_lempira
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_honduran_lempira_state_1
+						add = var:stockpiling_peso_honduran_lempira_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_mexican_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_mexican_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_mexican_peso_state_1
+						add = var:stockpiling_peso_mexican_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_nicaraguan_cordoba
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_nicaraguan_cordoba
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_nicaraguan_cordoba_state_1
+						add = var:stockpiling_peso_nicaraguan_cordoba_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_paraguayan_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_paraguayan_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_paraguayan_peso_state_1
+						add = var:stockpiling_peso_paraguayan_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_philippine_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_philippine_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_philippine_peso_state_1
+						add = var:stockpiling_peso_philippine_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_sol_de_oro
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_sol_de_oro
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_sol_de_oro_state_1
+						add = var:stockpiling_peso_sol_de_oro_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_uruguayan_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_uruguayan_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_uruguayan_peso_state_1
+						add = var:stockpiling_peso_uruguayan_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#peso_venezuelan_peso
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:peso_venezuelan_peso
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_peso_venezuelan_peso_state_1
+						add = var:stockpiling_peso_venezuelan_peso_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#pound_egyptian_pound
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:pound_egyptian_pound
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_pound_egyptian_pound_state_1
+						add = var:stockpiling_pound_egyptian_pound_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#pound_irish_pound
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:pound_irish_pound
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_pound_irish_pound_state_1
+						add = var:stockpiling_pound_irish_pound_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#pound_sterling
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:pound_sterling
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_pound_sterling_state_1
+						add = var:stockpiling_pound_sterling_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#real
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:real
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_real_state_1
+						add = var:stockpiling_real_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#real_brazilian_real
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:real_brazilian_real
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_real_brazilian_real_state_1
+						add = var:stockpiling_real_brazilian_real_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#rupee_indian_rupee
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:rupee_indian_rupee
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_rupee_indian_rupee_state_1
+						add = var:stockpiling_rupee_indian_rupee_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#rupee_indonesian_rupiah
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:rupee_indonesian_rupiah
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_rupee_indonesian_rupiah_state_1
+						add = var:stockpiling_rupee_indonesian_rupiah_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_baht
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_baht
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_baht_state_1
+						add = var:stockpiling_spe_baht_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_dong
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_dong
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_dong_state_1
+						add = var:stockpiling_spe_dong_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_drachma
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_drachma
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_drachma_state_1
+						add = var:stockpiling_spe_drachma_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_korean_won
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_korean_won
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_korean_won_state_1
+						add = var:stockpiling_spe_korean_won_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_latvian_lats
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_latvian_lats
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_latvian_lats_state_1
+						add = var:stockpiling_spe_latvian_lats_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_lithuanian_litas
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_lithuanian_litas
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_lithuanian_litas_state_1
+						add = var:stockpiling_spe_lithuanian_litas_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_peseta
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_peseta
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_peseta_state_1
+						add = var:stockpiling_spe_peseta_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_ruble
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_ruble
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_ruble_state_1
+						add = var:stockpiling_spe_ruble_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_uni
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_uni
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_uni_state_1
+						add = var:stockpiling_spe_uni_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_yen
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_yen
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_yen_state_1
+						add = var:stockpiling_spe_yen_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_yuan
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_yuan
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_yuan_state_1
+						add = var:stockpiling_spe_yuan_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#spe_zloti
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:spe_zloti
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_spe_zloti_state_1
+						add = var:stockpiling_spe_zloti_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#thaler_hannoveraner_thaler
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:thaler_hannoveraner_thaler
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_thaler_hannoveraner_thaler_state_1
+						add = var:stockpiling_thaler_hannoveraner_thaler_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#thaler_prussian_thaler
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:thaler_prussian_thaler
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_thaler_prussian_thaler_state_1
+						add = var:stockpiling_thaler_prussian_thaler_reserve_currency_state_1
+					}
+				}
+			}
+		}
+		#thaler_saxon_thaler
+		if = {
+			limit = {
+				var:zz_ef_cur ?= flag:thaler_saxon_thaler
+			}
+			player = {
+				every_scope_state = {
+					if = {
+						limit = {
+							has_modifier = central_bank_historic_place
+						}
+						add = var:stockpiling_thaler_saxon_thaler_state_1
+						add = var:stockpiling_thaler_saxon_thaler_reserve_currency_state_1
+					}
+				}
+			}
+		}
+	}
+}

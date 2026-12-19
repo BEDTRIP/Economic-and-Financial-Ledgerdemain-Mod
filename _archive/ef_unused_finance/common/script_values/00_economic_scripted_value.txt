@@ -1,0 +1,161 @@
+# common/script_values/00_economic_scripted_value.txt
+navy_size_var = {
+	value = 0
+	add = navy_size
+}
+
+num_states_var = {
+	add = root.num_states
+}
+
+national_capacity_ratio = {
+	add = national_capacity
+	divide = money_supply
+}
+
+gold_reserves_15 = {
+	value = gold_reserves_limit
+	multiply = 0.15
+}
+
+national_debt_allowed = {
+	value = gdp_var
+	multiply = national_debt_allowed_relative_gdp
+}
+
+national_debt_unauthorized = {
+	value = var:credit_at_central_bank
+	subtract = national_debt_allowed
+}
+
+national_debt_allowed_in_gold = {
+	value = var:credit_at_central_bank
+	subtract = national_debt_allowed
+	multiply = -1
+}
+
+national_debt_allowed_in_currency = {
+	value = national_debt_allowed_in_gold
+	divide = money_value_rapported_inflation
+}
+
+bond_producted = {
+	value = national_debt_allowed_in_gold
+	divide = bond_price
+}
+
+national_debt_allowed_in_gold_war = { #maximum 60% de dette en pib et minimum 16%
+	value = gold_reserves_15 #15% en plus
+	add = { #difference à 15%
+		add = gold_reserves_15
+		subtract = gold_reserves_var
+	}
+}
+
+national_debt_allowed_in_currency_war = {
+	value = national_debt_allowed_in_gold_war
+	divide = money_value_rapported_inflation
+}
+
+credit_at_central_bank_interest_per_week_by_inflation = {
+	value = credit_at_central_bank_interest_per_month_by_inflation
+	multiply = 0.25
+}
+
+income_150 = {
+	value = income
+	multiply = 1.5
+}
+
+income_175 = {
+	value = income
+	multiply = 1.75
+}
+
+income_200 = {
+	value = income
+	multiply = 2
+}
+
+income_225 = {
+	value = income
+	multiply = 2.25
+}
+
+income_250 = {
+	value = income
+	multiply = 2.5
+}
+
+authorized_debt_interest = {
+	value = 0
+	if = {
+		limit = {
+			total_expenses < income_150
+		}
+		add = 0.25
+	}
+	if = {
+		limit = {
+			total_expenses > income_150
+			total_expenses < income_175
+		}
+		add = 0.20
+	}
+	if = {
+		limit = {
+			total_expenses > income_175
+			total_expenses < income_200
+		}
+		add = 0.15
+	}
+	if = {
+		limit = {
+			total_expenses > income_200
+			total_expenses < income_225
+		}
+		add = 0.10
+	}
+	if = {
+		limit = {
+			total_expenses > income_225
+			total_expenses < income_250
+		}
+		add = 0.05
+	}
+	if = {
+		limit = {
+			total_expenses > income_250
+		}
+		add = 0
+	}
+	if = {
+		limit = {
+			country_credit > 0
+		}
+		add = -1
+	}
+	min = 0
+}
+
+part_budget_authorized_debt_interest = {
+	value = income
+	multiply = authorized_debt_interest  #par du budget à l'equilibre que la dette doit attendre pour etre suportable
+}
+
+national_debt_refund_more_25 = {
+	value = part_budget_authorized_debt_interest
+	multiply = 4
+	multiply = 12
+	divide = country_interest
+}
+
+national_debt_refund_more_25_at_refund = {
+	value = var:credit_at_central_bank
+	subtract = national_debt_refund_more_25
+}
+
+exchange_rate_for_international_trade_buy_for_target_market_panel_gui = {
+	value = money_value_in_gold
+	divide = scope:buyer.money_value_in_gold
+}

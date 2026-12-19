@@ -1,0 +1,139 @@
+# common/script_values/00_financial_scripted_value.txt
+price_bond_in_gold = {
+	value = player.var:bond_quantity
+	multiply = bond_price_in_gold #bond_price
+}
+
+total_at_term_5Y = {
+	value = bond_final_interest_5Y
+	add = price_bond
+}
+
+total_at_term_10Y = {
+	value = bond_final_interest_10Y
+	add = price_bond
+}
+
+price_bond_gui = {
+	value = 0
+	if = {
+		limit = {
+			scope:buyer.var:bond_in_on = 0
+		}
+		value = scope:buyer.var:bond_quantity
+		multiply = price_bond_in_buyer_currency_gui
+	}
+	if = {
+		limit = {
+			scope:buyer.var:bond_in_on = 1
+		}
+		value = price_bond_in_currency_converti_gui
+	}
+}
+
+price_bond_in_gold_gui = {
+	value = scope:buyer.var:bond_quantity
+	multiply = bond_price_in_gold
+}
+
+gold_to_currency_rate_gui = { #for gold
+    value = 1
+    divide = scope:buyer.money_value_in_gold
+}
+
+price_bond_in_buyer_currency_gui = { #for gold
+	value = bond_price_in_gold
+	multiply = gold_to_currency_rate_gui
+}
+
+price_bond_in_currency_gui = { #for market owner currency
+	value = scope:buyer.var:bond_quantity
+	multiply = bond_price
+}
+
+price_bond_in_currency_converti_gui = { #for market owner currency
+	value = price_bond_in_currency_gui
+	multiply = exchange_rate_for_international_trade_buy_for_target_market_panel_gui
+}
+
+price_bond_in_currency_for_gui = { #for seller currency, read as scope:seller.price_bond_in_currency_for_gui
+	value = price_bond_in_currency_gui
+}
+
+bond_final_interest_in_currency_gui = {
+	value = price_bond_gui
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 1
+		}
+		multiply = interest_value_5Y
+		multiply = 5
+	}
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 0
+		}
+		multiply = interest_value_10Y
+		multiply = 10
+	}
+}
+
+interest_purchasing_gui = {
+	value = 0
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 1
+		}
+		add = interest_value_5Y
+	}
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 0
+		}
+		add = interest_value_10Y
+	}
+}
+
+bond_monthly_interest_gui = {
+	value = bond_final_interest_in_currency_gui
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 1
+		}
+		divide = 60
+	}
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 0
+		}
+		divide = 120
+	}
+}
+
+maturity_time_gui = {
+	value = 0
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 1
+		}
+		add = 5
+	}
+	if = {
+		limit = {
+			scope:buyer.var:trade_bond_var = 0
+		}
+		add = 10
+	}
+}
+
+economic_instability_var_sc = {
+	value = 0
+	#add = var:economic_instability_var
+
+	if = {
+		limit  = {
+			has_modifier = economic_instability
+		}
+		add = -1
+	}
+}

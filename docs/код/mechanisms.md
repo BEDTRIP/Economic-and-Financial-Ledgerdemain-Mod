@@ -21,6 +21,7 @@ paths: ["common/named_colors/00_ef_goods_colors.txt", "common/company_types/00_e
 
 | механизм | статус | где | доказательство | интерфейс |
 | --- | --- | --- | --- | --- |
+| Старые расчёты валюты и долга E&F | архив | `_archive/ef_unused_finance/` | нет входящих вызовов | — |
 | [[Планировщик]] модели денег (одна глобальная цепочка: зонд тика → день → шаги стран А / Б, месячные шаги, мировой проход) | живой | common/scripted_effects/ld_scheduler.txt; common/on_actions/ld_scheduler_on_actions.txt | on_game_started_after_lobby / on_monthly_pulse → zz_ef_sched_ensure; zz_ef_sched_day перезапускает себя days = 1 | карточки денежной массы (через переменные zz_ef_*) |
 | [[Роли стран]] А / Б / В (`var:zz_ef_role`, месячный проход по миру) | живой | common/scripted_effects/ld_roles.txt; common/on_actions/ld_roles_on_actions.txt; common/scripted_triggers/ld_roles_triggers.txt | on_monthly_pulse → zz_ef_roles_world_pass; роль В снимает месячный шаг и цепочку модели | — |
 | Реестр счетов, проводка, сверка по запасам («прочее» `zz_ef_other` = пул + казна) | живой | common/scripted_effects/ld_ledger.txt; common/script_values/ld_ledger_values.txt | zz_ef_registry_init и zz_ef_reconcile в недельном шаге; zz_ef_post* — проводки (проценты ЦБ); zz_ef_tr_mark / _unmark — пометка наших add_treasury для сверки казны | — |
