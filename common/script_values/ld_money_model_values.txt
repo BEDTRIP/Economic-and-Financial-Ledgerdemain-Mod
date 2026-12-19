@@ -651,29 +651,36 @@ zz_ef_pop_start_savings = {
 	value = zz_ef_sav_norm
 	min = 0
 }
-# The pops' start (ADR-0234, ADR-0238): the savings' norm = banknotes + deposits + metal. The banknotes -- what the pops
-# want to hold (zz_ef_pop_cash_want_v, ADR-0233), at most the savings less the metal (zz_ef_popm_start_money,
-# ld_metal_accounts_values.txt); the rest -- deposits. Against the deposits in the banks' book: the pool as it is (at
-# most zz_ef_dep_start_pool_share of it -- the rest is the banks' own capital), then the government's debt at home (the
-# banks' asset from the first step, ld_gov_loan.txt), then the start credit to the companies (zz_ef_bc_debt, by their
-# levels, ADR-0227).
+# The pops' start (ADR-0234, ADR-0238, ADR-0345): financial savings = banknotes + deposits.
+# Start deposits are bounded by dep_share_start (from fin_depth & CB) and banked population share,
+# giving historical 1836 M2/M0 differentiation (Qing/Russia 1.2-1.9 vs Britain/Netherlands/Switzerland 2.5-3.5).
+zz_ef_pop_start_fin_sav = {
+	value = zz_ef_pop_start_savings
+	subtract = zz_ef_popm_start_money
+	min = 0
+}
+zz_ef_pop_start_dep_cap = {
+	value = zz_ef_pop_start_fin_sav
+	multiply = zz_ef_dep_share_start_v
+	min = 0
+}
 zz_ef_pop_start_notes = {
 	value = zz_ef_pop_cash_want_v
-	max = {
-		value = zz_ef_pop_start_savings
-		subtract = zz_ef_popm_start_money
+	min = {
+		value = zz_ef_pop_start_fin_sav
+		subtract = zz_ef_pop_start_dep_cap
 		min = 0
 	}
+	max = zz_ef_pop_start_fin_sav
 	min = 0
 }
 zz_ef_pop_start_deposits = {
-	value = zz_ef_pop_start_savings
-	subtract = zz_ef_popm_start_money
+	value = zz_ef_pop_start_fin_sav
 	subtract = zz_ef_pop_start_notes
 	min = 0
 }
-# the share of the pool the pops' start deposits may take; the rest stays the banks' capital
-zz_ef_dep_start_pool_share = 0.9
+# the share of the pool the pops' start deposits may take; the rest (15%) stays the banks' own capital
+zz_ef_dep_start_pool_share = 0.85
 zz_ef_pop_start_dep_pool = {
 	value = zz_ef_pop_start_deposits
 	max = {
@@ -695,19 +702,26 @@ zz_ef_pop_start_dep_co = {
 	min = 0
 }
 # ---- pops' deposits (the receiver) -------
-# Deposit rate: the key rate - 1.5 pp, at least 0.5% (the banks' margin).
-# The banks' margin (the user: cash and deposits move with the rates): 1.5 pp, + 1 pp per need of idle money in the pool -- banks with
-# money they cannot lend pay less for more of it.
+# ADR-0345: bounded idle-pool penalty (max +1.0 pp, total margin <= 2.0 pp) and non-zero deposit floor
+# >= max(1.0%, 0.35 * r_cb) so banks keep a 1.5-2.5 pp spread and depositors never get 0.00%.
 zz_ef_deposit_margin = {
 	value = zz_ef_pool_idle
-	multiply = 0.01
-	add = 0.015
+	multiply = 0.004
+	min = 0
+	max = 0.010
+	add = 0.008
+	max = 0.020
+}
+zz_ef_deposit_rate_floor = {
+	value = zz_ef_money_rate
+	multiply = 0.35
+	min = 0.010
 }
 # Funding reprices immediately. Outstanding loans reset gradually.
 zz_ef_deposit_rate = {
 	value = zz_ef_money_rate
 	subtract = zz_ef_deposit_margin
-	min = 0
+	min = zz_ef_deposit_rate_floor
 }
 
 # the banks' interest income a year per unit of deposits (0 without deposits -- nothing to pay then)
@@ -822,15 +836,15 @@ zz_ef_reserves_in_gold = {
 # !! MAINTENANCE !! Key-level REPLACE_OR_CREATE of E&F's money_value_0
 # (script_values/00_economic_scripted_value.txt:5408).
 zz_ef_value_floor_cover = 0.25
-# 1 if the CB redeems its notes in metal: a standard with metal and the cover 25%+ (ADR-0075) -- its currency then
-# counts in an exchange standard's cover (var:zz_ef_rq_conv of the issuer, zz_ef_cur_par_update)
+# 1 if the CB redeems its notes in metal (ADR-0075, ADR-0344, ADR-0345): metal standard, convertibility not
+# politically suspended, and CB physically holds metal (cbm > 0). Decoupled from cover >= 25% so golden points hold.
 zz_ef_convertible_v = {
 	value = 0
 	if = {
 		limit = {
 			zz_ef_cb_metal_standard = yes
 			NOT = { has_variable = zz_ef_convertibility_suspended }
-			zz_ef_cb_cover >= zz_ef_value_floor_cover
+			zz_ef_cb_metal > 0
 		}
 		value = 1
 	}
@@ -1064,8 +1078,13 @@ zz_ef_cc_rate = {
 	value = zz_ef_money_rate
 	add = zz_ef_cc_credit_premium
 }
-# the credit's premium over the key rate
-zz_ef_cc_credit_premium = 0.03
+# ADR-0345: consumer credit premium 1.8 pp (was 3.0 pp), business credit base premium 1.2 pp
+zz_ef_cc_credit_premium = 0.018
+zz_ef_bc_credit_premium = 0.012
+zz_ef_bc_base_rate = {
+	value = zz_ef_money_rate
+	add = zz_ef_bc_credit_premium
+}
 zz_ef_cc_share = {
 	value = 0.12
 	subtract = zz_ef_money_rate
@@ -1235,7 +1254,7 @@ zz_ef_bc_interest = {
 # the business credit's rate: the banks' loan rates weighted by their business loans (ADR-0240, var:zz_ef_bk_bc_rate of
 # the book step, ld_bank_subjects.txt); before it -- the credit rate
 zz_ef_bc_rate_v = {
-	value = zz_ef_cc_rate
+	value = zz_ef_bc_base_rate
 	if = {
 		limit = { has_variable = zz_ef_bk_bc_rate }
 		value = var:zz_ef_bk_bc_rate
@@ -1645,6 +1664,8 @@ zz_ef_cpi_weight = {
 		mg:fine_art = { add = { value = market_goods_buy_orders multiply = g:fine_art.base_price } }
 	}
 }
+# ADR-0345 (1A): market basket price index adjusted by smoothed pure vanilla market-gap pressure
+# (mkt_gap < 0 shortage -> inflation, mkt_gap > 0 surplus -> deflation), without cutting M0/M1/M2 or pouring into pool.
 zz_ef_price_index = {
 	value = 100
 	if = {
@@ -1652,6 +1673,18 @@ zz_ef_price_index = {
 		value = zz_ef_cpi_value
 		divide = zz_ef_cpi_weight
 		multiply = 100
+	}
+	if = {
+		limit = {
+			exists = market
+			market.owner = { has_variable = zz_ef_cpi_gap_pressure }
+		}
+		multiply = {
+			value = 1
+			add = market.owner.var:zz_ef_cpi_gap_pressure
+			min = 0.5
+			max = 1.5
+		}
 	}
 }
 # Change of the index over a year (13 four-week blocks); before the year is

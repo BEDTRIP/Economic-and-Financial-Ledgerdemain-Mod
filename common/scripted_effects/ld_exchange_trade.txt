@@ -2047,16 +2047,41 @@ zz_ef_xch_mul_depth_m = {
 zz_ef_xch_mul_depth_b = { set_variable = { name = zz_ef_t_md value = zz_ef_bl_principal } }
 # (shares: all of the company's shares)
 zz_ef_xch_mul_depth_s = { set_variable = { name = zz_ef_t_md value = zz_ef_co_shares_v } }
-# Debtor scope, var:zz_ef_t_md -- the new multiplier: a convertible money within its currency points
+# Debtor scope, var:zz_ef_t_md -- the new multiplier (ADR-0345):
+# - Active convertibility with physical metal (cbm > 0): held within golden/silver points +-1.5-3.0%.
+# - Fiat or suspended convertibility: order-book move capped at +-0.25%/wk + 5%/wk mean-reversion to fx_fund.
 zz_ef_xch_mul_points_m = {
 	if = {
-		limit = { zz_ef_rq_conv_v > 0 }
+		limit = {
+			zz_ef_rq_conv_v > 0
+			zz_ef_cb_metal > 0
+		}
 		set_variable = {
 			name = zz_ef_t_md
 			value = {
 				value = var:zz_ef_t_md
 				max = { value = 1 add = zz_ef_xch_point_v }
 				min = { value = 1 subtract = zz_ef_xch_point_v }
+			}
+		}
+	}
+	else = {
+		set_variable = {
+			name = zz_ef_t_md
+			value = {
+				value = var:zz_ef_t_md
+				max = { value = zz_ef_xmul_m_v multiply = { value = 1 add = zz_ef_xmul_step_m } }
+				min = { value = zz_ef_xmul_m_v multiply = { value = 1 subtract = zz_ef_xmul_step_m } }
+			}
+		}
+		set_variable = {
+			name = zz_ef_t_md
+			value = {
+				value = var:zz_ef_t_md
+				multiply = 0.95
+				add = { value = zz_ef_fx_fund_v multiply = 0.05 }
+				max = zz_ef_xmul_hi
+				min = zz_ef_xmul_lo
 			}
 		}
 	}

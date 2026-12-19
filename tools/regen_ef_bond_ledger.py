@@ -348,10 +348,11 @@ def values():
                   for k in ("buy", "refund", "back", "int_in"))
     return HEAD + f"""# R8б.2: values of the bond ledger (scripted_effects/ld_bond_ledger.txt) -- see the generator's docstring.
 
-# the engine's debt
+# the engine's debt + ADR-0345 (2A) historical 1836 tradable consols/rentes (without touching vanilla treasury)
 zz_ef_bl_principal = {{
 	value = principal
 	min = 0
+	if = {{ limit = {{ has_variable = zz_ef_bl_hist_cons }} add = var:zz_ef_bl_hist_cons }}
 }}
 zz_ef_bl_half_prev = {{
 	value = 0
@@ -369,15 +370,26 @@ zz_ef_bl_room = {{
 	subtract = zz_ef_bl_held_v
 	min = 0
 }}
-# the week's interest per unit of principal (the bridge's GetInterestPayment / principal)
+# the week's interest per unit of principal (the bridge's GetInterestPayment / principal;
+# ADR-0345: fallback to target sovereign yield / 52 when only historical consols exist without vanilla deficit)
 zz_ef_bl_int_per_part = {{
 	value = 0
 	if = {{
 		limit = {{ zz_ef_bl_principal > 0 }}
-		value = zz_ef_v_g_ipay
-		divide = zz_ef_bl_principal
-		min = 0
-		max = 0.01
+		if = {{
+			limit = {{ zz_ef_v_g_ipay > 0 }}
+			value = zz_ef_v_g_ipay
+			divide = zz_ef_bl_principal
+			min = 0
+			max = 0.01
+		}}
+		else_if = {{
+			limit = {{ has_variable = zz_ef_bl_hist_cons var:zz_ef_bl_hist_cons > 0 }}
+			value = zz_ef_gov_rate_target
+			divide = 52
+			min = 0.0004
+			max = 0.002
+		}}
 	}}
 }}
 # a part is repaid evenly over this many weeks (E&F's slots were 5 or 10 years -- 7.5 on average)

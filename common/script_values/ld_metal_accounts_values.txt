@@ -144,16 +144,20 @@ zz_ef_credit_room = {
 	min = 0
 }
 
-# ---- the norm of pops' savings --------------------------------------
-# 0.6 of a year's GDP at a 0% deposit rate, 0.3 at 6%, linear, within 0.3..0.6. Only the start reads it (the start
-# deposits, zz_ef_pop_start_savings) and the pops' card; nothing is written off
-# over it (the write-off "into wealth" -- _archive/ld_pop_savings_guesses/).
+# ---- the norm of pops' savings (ADR-0345) ----------------------------
+# Direct elasticity to fin_depth and deposit rate: 0.18 + 0.28 * fin_depth + 1.5 * r_dep, clamped [0.18, 0.55].
 zz_ef_sav_norm_gdp = {
-	value = zz_ef_deposit_rate
-	multiply = -5
-	add = 0.6
-	min = 0.3
-	max = 0.6
+	value = 0.18
+	add = {
+		value = zz_ef_fin_depth
+		multiply = 0.28
+	}
+	add = {
+		value = zz_ef_deposit_rate
+		multiply = 1.5
+	}
+	min = 0.18
+	max = 0.55
 }
 zz_ef_sav_norm = {
 	value = gdp
@@ -460,7 +464,7 @@ zz_ef_bank_mult_silver = {
 # the engine charges a building for its whole input order, so an order over the market's sell orders burns money. The
 # scale k (var:zz_ef_mt_k_g / _s, 1 at the start) follows the market: k x its sell orders / buy orders each week (the
 # buy orders less our over-order converge to the sell orders without swinging), within [zz_ef_mt_k_min, 1].
-zz_ef_mt_k_min = 0.02
+zz_ef_mt_k_min = 0
 zz_ef_mt_k_g_v = {
 	value = 1
 	if = { limit = { has_variable = zz_ef_mt_k_g } value = var:zz_ef_mt_k_g }
@@ -474,6 +478,13 @@ zz_ef_mt_k_g_next = {
 	if = {
 		limit = {
 			exists = market
+			market.mg:gold.market_goods_sell_orders <= 0
+		}
+		value = 0
+	}
+	else_if = {
+		limit = {
+			exists = market
 			market.mg:gold.market_goods_buy_orders > 0
 		}
 		multiply = market.mg:gold.market_goods_sell_orders
@@ -485,6 +496,13 @@ zz_ef_mt_k_g_next = {
 zz_ef_mt_k_s_next = {
 	value = zz_ef_mt_k_s_v
 	if = {
+		limit = {
+			exists = market
+			market.mg:silver.market_goods_sell_orders <= 0
+		}
+		value = 0
+	}
+	else_if = {
 		limit = {
 			exists = market
 			market.mg:silver.market_goods_buy_orders > 0
@@ -522,22 +540,21 @@ zz_ef_cb_found_take_silver = {
 	min = 0
 }
 
-# ---- step 7: the CB as an account (ADR-0012 а) ----------------------------------------
-# Its building's purchase, percent on the method's input: (40% - cover) x 5000 -- +500% at 30% cover, +1000% (the cap) at
-# 20%, the method's own at 40%, none from 42% (the method buys ~44 gold a week for Britain); a weaker push (x 1500, at
-# most +300%) let Britain's cover fall 0.39 -> 0.27 in two years at the cap (~0.9M a year against the outflow abroad and
-# M2 +10% a year). Metal standards with a CB.
+# ---- step 7: the CB as an account (ADR-0012 a, ADR-0345) -------------------------------
+# When cover >= 40%, CB stops buying (-100%) to prevent vacuuming world gold at shortage prices.
+# Below 40%, moderate slope (2000, cap +300%).
 zz_ef_cb_buy_mult = {
-	value = zz_ef_cover_normal
-	subtract = zz_ef_cb_cover
-	multiply = 5000
-	min = -100
-	max = 1000
-	# until the CB's start metal (ADR-0040, var:zz_ef_cb_start_due): the method's own -- the start's cover reads 0.33 for
-	# its first weeks, and buying by it sends gold in London to 161
+	value = -100
 	if = {
-		limit = { has_variable = zz_ef_cb_start_due }
-		value = 0
+		limit = {
+			NOT = { has_variable = zz_ef_cb_start_due }
+			zz_ef_cb_cover < zz_ef_cover_normal
+		}
+		value = zz_ef_cover_normal
+		subtract = zz_ef_cb_cover
+		multiply = 2000
+		min = -100
+		max = 300
 	}
 }
 # The sale of a surplus: 2% a week of the metal over 60% cover, in goods (bimetallism sells gold).
@@ -623,18 +640,25 @@ zz_ef_cb_buyback_premium = 1.02
 # world's shares, radicals 6 %, loyalists 1 %, 13 % as with the former coefficients). Over the target they bring a share of the excess a week to the
 # CB (a metal standard with a CB: new notes at parity) or to the banks (a deposit; the metal is the banks'). Under the
 # target nothing is forced: they buy through their need on the market.
-zz_ef_popm_share_base = 0.1
-zz_ef_popm_share_distrust_k = 0.5
-zz_ef_popm_share_panic_add = 0.15
-zz_ef_popm_share_fragile_add = 0.05
+# ADR-0345: tied to fin_depth and capped at 0.30 (down from 0.60) so calm economies dishoard surplus metal into CB/banks.
+zz_ef_popm_share_base = 0.04
+zz_ef_popm_share_depth_k = 0.14
+zz_ef_popm_share_distrust_k = 0.22
+zz_ef_popm_share_panic_add = 0.08
+zz_ef_popm_share_fragile_add = 0.04
 zz_ef_popm_share_min = 0.02
-zz_ef_popm_share_max = 0.6
+zz_ef_popm_share_max = 0.30
 zz_ef_popm_dishoard_speed = 0.01
 zz_ef_popm_share_v = {
 	value = 1
 	subtract = zz_ef_trust_v
 	multiply = zz_ef_popm_share_distrust_k
 	add = zz_ef_popm_share_base
+	add = {
+		value = 1
+		subtract = zz_ef_fin_depth
+		multiply = zz_ef_popm_share_depth_k
+	}
 	if = {
 		limit = { has_variable = zz_ef_panic }
 		add = zz_ef_popm_share_panic_add

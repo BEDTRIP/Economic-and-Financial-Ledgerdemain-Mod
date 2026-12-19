@@ -10,6 +10,7 @@ zz_ef_mu_member = {
 }
 # format checks (ADR-0344)
 zz_ef_mu_is_coinage = {
+	has_variable = zz_ef_mu_id
 	var:zz_ef_mu_tier ?= 1
 }
 zz_ef_mu_is_zone = {
@@ -26,7 +27,9 @@ zz_ef_mu_is_head = {
 	var:zz_ef_mu_head ?= this
 }
 # a member that follows its head's standard, monetary policy, and key rate (Tier II Currency Zone or Tier III Supranational Bloc only)
+# ADR-0345 (CPU): 1-line has_variable = zz_ef_mu_id gate skips 4 var:?= checks on 99% non-union countries.
 zz_ef_mu_follower = {
+	has_variable = zz_ef_mu_id
 	OR = {
 		var:zz_ef_mu_follow_tier ?= 2
 		var:zz_ef_mu_follow_tier ?= 3
@@ -39,6 +42,7 @@ zz_ef_mu_follower = {
 }
 # a follower of a Tier II Currency Zone (for leader leverage, separate from CB charter and Tier I)
 zz_ef_mu_zone_follower = {
+	has_variable = zz_ef_mu_id
 	OR = {
 		var:zz_ef_mu_follow_tier ?= 2
 		# Existing union in a save before its first monthly refresh.

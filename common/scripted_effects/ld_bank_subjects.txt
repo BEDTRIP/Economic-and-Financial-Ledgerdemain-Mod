@@ -43,10 +43,30 @@ zz_ef_bk_subj_step = {
 	set_variable = { name = zz_ef_bk_g value = local_var:zz_step_gov }
 	set_variable = { name = zz_ef_bk_cl value = 0 }
 	clear_variable_list = zz_ef_bk_subj
-	set_variable = { name = zz_ef_bk_slots value = 2 }
+	# ADR-0345: bank slot ceiling (0-4) from technologies + financial sector size (NOT prestige):
+	# 0 if no Bank levels; 1 base; Banking -> 2; Central Banking (+ >=5 levels) -> 3; Investment Banks (+ >=15 levels) -> 4.
+	set_variable = { name = zz_ef_bk_slots value = 0 }
 	if = {
-		limit = { OR = { country_rank = rank_value:great_power country_rank = rank_value:major_power country_rank = rank_value:unrecognized_major_power } }
-		set_variable = { name = zz_ef_bk_slots value = 4 }
+		limit = { var:zz_ef_bk_t > 0 }
+		set_variable = { name = zz_ef_bk_slots value = 1 }
+		if = {
+			limit = { has_technology_researched = banking }
+			set_variable = { name = zz_ef_bk_slots value = 2 }
+		}
+		if = {
+			limit = {
+				has_technology_researched = central_banking
+				var:zz_ef_bk_t >= 5
+			}
+			set_variable = { name = zz_ef_bk_slots value = 3 }
+		}
+		if = {
+			limit = {
+				has_technology_researched = investment_banks
+				var:zz_ef_bk_t >= 15
+			}
+			set_variable = { name = zz_ef_bk_slots value = 4 }
+		}
 	}
 	add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
 	zz_ef_bk_presence_step = yes
@@ -93,13 +113,23 @@ zz_ef_bk_subj_step = {
 	}
 	# the local books of the companies of other countries present here (ADR-0259)
 
-	# the companies' levels within the private ones (the window lags a step)
+	# ADR-0345: gov_box only opens when it actually owns Bank levels (zz_ef_bk_g > 0) and a slot is free;
+	# otherwise migrate its accounts to pri_box and mark dormant (0 zombie books).
 	if = {
-		limit = { zz_ef_bk_subj_n_v < var:zz_ef_bk_slots }
+		limit = {
+			var:zz_ef_bk_g > 0
+			zz_ef_bk_subj_n_v < var:zz_ef_bk_slots
+		}
 		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
+		var:zz_ef_bk_gov_box = {
+			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+		}
 	}
 	else = {
-		var:zz_ef_bk_gov_box = { zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box } }
+		var:zz_ef_bk_gov_box = {
+			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+			set_variable = { name = zz_ef_bk_dormant value = yes }
+		}
 		set_variable = { name = zz_ef_bk_g value = 0 }
 	}
 	set_variable = { name = zz_ef_bk_free value = { value = var:zz_ef_bk_t subtract = var:zz_ef_bk_g min = 0 } }
@@ -111,6 +141,43 @@ zz_ef_bk_subj_step = {
 	var:zz_ef_bk_gov_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_g } }
 	set_variable = { name = zz_ef_bk_p value = zz_ef_bk_pri_levels_v }
 	var:zz_ef_bk_pri_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_p } }
+	# ADR-0345: if pri_box has levels = 0 and a live bank exists, migrate pri_box accounts to a live bank
+	# and mark pri_box dormant; dust_box tracks the active rounding recipient so 0/0 sum_check holds.
+	set_variable = { name = zz_ef_bk_dust_box value = var:zz_ef_bk_pri_box }
+	if = {
+		limit = {
+			var:zz_ef_bk_p <= 0
+			var:zz_ef_bk_t > 0
+			any_in_list = {
+				variable = zz_ef_bk_subj
+				NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+				var:zz_ef_bk_lv > 0
+			}
+		}
+		random_in_list = {
+			variable = zz_ef_bk_subj
+			limit = {
+				NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+				var:zz_ef_bk_lv > 0
+			}
+			save_temporary_scope_as = zz_ef_bk_live
+			scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_dust_box value = scope:zz_ef_bk_live } }
+		}
+		var:zz_ef_bk_pri_box = {
+			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_dust_box }
+			set_variable = { name = zz_ef_bk_dormant value = yes }
+		}
+		remove_list_variable = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
+	}
+	else_if = {
+		limit = { var:zz_ef_bk_t <= 0 }
+		var:zz_ef_bk_pri_box = { set_variable = { name = zz_ef_bk_dormant value = yes } }
+	}
+	else = {
+		var:zz_ef_bk_pri_box = {
+			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+		}
+	}
 	set_variable = { name = zz_ef_bk_shsum value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
@@ -127,8 +194,17 @@ zz_ef_bk_subj_step = {
 			set_variable = zz_ef_bk_control_seen
 			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|house_control|[THIS.Var('zz_ef_controller').GetCompany.GetNameNoFormatting]"
 		}
-		set_variable = { name = zz_ef_bk_sh value = { value = zz_ef_bk_share_v min = zz_ef_bk_cap_norm } }
+		# ADR-0345: no artificial 0.10 floor on empty slots; normalize live shares strictly to 1.000
+		set_variable = { name = zz_ef_bk_sh value = zz_ef_bk_share_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_shsum add = prev.var:zz_ef_bk_sh } }
+	}
+	if = {
+		limit = { var:zz_ef_bk_shsum > 0 }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			change_variable = { name = zz_ef_bk_sh divide = scope:zz_ef_bk_c.var:zz_ef_bk_shsum }
+		}
+		set_variable = { name = zz_ef_bk_shsum value = 1 }
 	}
 	# the "Bank" buildings' profit of the week by the subjects' shares (ADR-0185): the engine pays it to the buildings'
 	# owners as dividends -- a line of the subject's accounts, its capital does not move (no money a second time)
@@ -389,8 +465,8 @@ zz_ef_bk_book_step = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_prem value = { value = zz_ef_bk_prem_v add = { value = zz_ef_bk_risk subtract = 1 multiply = zz_ef_bk_prem_max } } }
 		set_variable = { name = zz_ef_bk_rate value = { value = scope:zz_ef_bk_c.zz_ef_deposit_rate add = var:zz_ef_bk_prem min = 0 } }
-		# its loan rate (ADR-0240): the credit rate + the same premium
-		set_variable = { name = zz_ef_bk_quote value = { value = scope:zz_ef_bk_c.zz_ef_cc_rate add = var:zz_ef_bk_prem } }
+		# its loan rate (ADR-0240, ADR-0345): the business credit base rate + the same premium
+		set_variable = { name = zz_ef_bk_quote value = { value = scope:zz_ef_bk_c.zz_ef_bc_base_rate add = var:zz_ef_bk_prem } }
 		if = {
 			limit = { has_variable = zz_ef_bk_lrate }
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_reset } }
@@ -561,7 +637,7 @@ zz_ef_bk_alloc = {
 			}
 		}
 		else = { set_variable = { name = zz_ef_bk_v value = var:zz_ef_bk_r } }
-		var:zz_ef_bk_pri_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_v } }
+		var:zz_ef_bk_dust_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_v } }
 	}
 }
 
@@ -639,7 +715,7 @@ zz_ef_bk_map_alloc = {
 					}
 				}
 				set_variable = { name = zz_ef_bk_kr value = var:zz_ef_bk_kv }
-				var:zz_ef_bk_pri_box = {
+				var:zz_ef_bk_dust_box = {
 					zz_ef_rq_get = { MAP = zz_ef_rq_bk_$K$ D = scope:zz_ef_bk_d }
 					set_variable = { name = zz_ef_bk_mv value = { value = var:zz_ef_rq_h add = scope:zz_ef_bk_c.var:zz_ef_bk_kr } }
 					zz_ef_bk_map_put = { K = $K$ }
@@ -793,15 +869,80 @@ zz_ef_bk_map_move = {
 # Logs EFK|bank_fail (a book), EFK|bank_group (a company with books abroad). COUNTRY scope, its monthly pulse
 # (zz_ef_bank_monthly).
 zz_ef_bk_fail_step = {
+	save_temporary_scope_as = zz_ef_bk_c
+	# ADR-0345: realistic monthly baseline bad-debt write-offs (0.6%/yr calm, up to 0.96%/yr under high rates/deflation),
+	# strictly 0/0 between zz_ef_bc_debt and zz_ef_bank_capital.
+	if = {
+		limit = {
+			has_variable_list = zz_ef_bk_subj
+			has_variable = zz_ef_bc_debt
+			var:zz_ef_bc_debt > 100
+		}
+		set_local_variable = { name = zz_woff_r value = 0.0005 }
+		if = {
+			limit = {
+				OR = {
+					zz_ef_bc_rate_v > 0.08
+					zz_ef_inflation < -0.02
+				}
+			}
+			change_local_variable = { name = zz_woff_r add = 0.0003 }
+		}
+		set_local_variable = { name = zz_woff_tot value = 0 }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = {
+				NOT = { has_variable = zz_ef_bk_dormant }
+				has_variable = zz_ef_bk_lv
+				var:zz_ef_bk_lv > 0
+				has_variable = zz_ef_bk_bc
+				var:zz_ef_bk_bc > 100
+			}
+			set_local_variable = {
+				name = zz_woff_one
+				value = {
+					value = var:zz_ef_bk_bc
+					multiply = local_var:zz_woff_r
+					max = var:zz_ef_bk_bc
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:zz_woff_one >= 1 }
+				change_variable = { name = zz_ef_bk_bc subtract = local_var:zz_woff_one }
+				if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+				change_variable = { name = zz_ef_bk_cap subtract = local_var:zz_woff_one }
+				change_local_variable = { name = zz_woff_tot add = local_var:zz_woff_one }
+				if = {
+					limit = { zz_ef_logs_on = yes }
+					zz_ef_flow_add = { KEY = woff V = local_var:zz_woff_one }
+					scope:zz_ef_bk_c = { zz_ef_flow_add = { KEY = bc_woff V = local_var:zz_woff_one } }
+				}
+			}
+		}
+		if = {
+			limit = { local_var:zz_woff_tot > 0 }
+			change_variable = { name = zz_ef_bc_debt subtract = local_var:zz_woff_tot }
+			if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
+			change_variable = { name = zz_ef_bank_capital subtract = local_var:zz_woff_tot }
+		}
+	}
+	# ADR-0345: exclude dormant slots, levels = 0 zombie slots, and rounding dust (hole < 1) from bank_fail
 	if = {
 		limit = { has_variable_list = zz_ef_bk_subj }
 		every_in_list = {
 			variable = zz_ef_bk_subj
-			limit = { NOT = { has_variable = zz_ef_bk_co } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap < 0 }
+			limit = {
+				NOT = { has_variable = zz_ef_bk_co }
+				NOT = { has_variable = zz_ef_bk_dormant }
+				has_variable = zz_ef_bk_lv
+				var:zz_ef_bk_lv > 0
+				has_variable = zz_ef_bk_cap
+				var:zz_ef_bk_cap < -1
+			}
 			zz_ef_bk_box_fail = yes
 		}
 	}
-	save_temporary_scope_as = zz_ef_bk_c
 	every_company = {
 		limit = {
 			OR = {
@@ -830,7 +971,7 @@ zz_ef_bk_fail_step = {
 		}
 		if = {
 			limit = {
-				var:zz_ef_bk_gcap < 0
+				var:zz_ef_bk_gcap < -1
 				OR = { var:zz_ef_bk_gcbd > 0 var:zz_ef_bk_gyoung = 0 }
 			}
 			if = {

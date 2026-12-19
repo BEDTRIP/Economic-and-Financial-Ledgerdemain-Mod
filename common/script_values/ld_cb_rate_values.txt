@@ -124,15 +124,13 @@ zz_ef_cb_rule_inflation = {
 		max = 0.3
 	}
 }
-# +0.5 pp per pp the money in circulation (M2) grows faster than GDP in a
-# year (zz_ef_circ_growth_year - zz_ef_gdp_growth_year), -2..+3 pp; every
-# standard since the inflation comes from prices.
+# ADR-0345: moderated M2-GDP response (+0.20 pp per pp excess growth, corridor -1.0..+1.5 pp).
 zz_ef_cb_rule_money = {
 	value = zz_ef_circ_growth_year
 	subtract = zz_ef_gdp_growth_year
-	multiply = 0.5
-	min = -0.02
-	max = 0.03
+	multiply = 0.20
+	min = -0.01
+	max = 0.015
 }
 zz_ef_cb_rule_rating = {
 	value = 0.06
@@ -192,30 +190,31 @@ zz_ef_cb_rule_risk = {
 	min = 0
 	max = 0.08
 }
-# Metal standards: our cover (the metal at parity against M2, normal 40%):
-# +1 pp per 5 pp under the norm, -0.5 pp per 10 pp over it
-# (down to -2).
-# Up to +8 pp at no cover (the corridor's ceiling 12% holds): a weaker term kept Britain's rate at 6.5-7% while its
-# cover went 0.39 -> 0.006.
+# ADR-0345: metal cover rule with deadband [0.35, 0.45] (0 adjustment inside), gentle slope 0.12 below 0.35
+# (cap +5 pp) and 0.05 above 0.45 (floor -2 pp). Calm 1836 CB rate stays in 3-5%.
 zz_ef_cb_rule_cover = {
 	value = 0
 	if = {
 		limit = { zz_ef_cb_rate_is_fiat = 0 }
-		value = zz_ef_cover_normal
-		subtract = zz_ef_cb_cover
-		multiply = 0.2
 		if = {
-			limit = { zz_ef_cb_cover > zz_ef_cover_normal }
-			multiply = 0.25
+			limit = { zz_ef_cb_cover < 0.35 }
+			value = 0.35
+			subtract = zz_ef_cb_cover
+			multiply = 0.12
+			max = 0.05
 		}
-		min = -0.02
-		max = 0.08
+		else_if = {
+			limit = { zz_ef_cb_cover > 0.45 }
+			value = 0.45
+			subtract = zz_ef_cb_cover
+			multiply = 0.05
+			min = -0.02
+		}
 	}
 }
 
-# ADR-0151: the kind of the CB weighs the rule -- a private one holds the money's value (the cover, the prices) harder,
-# a state one softer (growth and the treasury first)
-zz_ef_cb_kind_w_private = 1.5
+# ADR-0151, ADR-0345: private CB weight reduced from 1.5 to 1.2 for calm 1836 rates
+zz_ef_cb_kind_w_private = 1.2
 zz_ef_cb_kind_w_state = 0.75
 zz_ef_cb_kind_w_value = {
 	value = 1

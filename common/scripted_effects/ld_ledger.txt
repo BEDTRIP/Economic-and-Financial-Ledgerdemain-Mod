@@ -640,11 +640,10 @@ zz_ef_other_world_log = {
 	set_global_variable = { name = zz_ef_wld_other_tr value = 0 }
 }
 
-# Country scope, the end of the reconciliation (ADR-0219): the pool's price of levels bought from private owners this step
-# (var:zz_ef_f_lvl_buy_pool < 0: the companies' or private owners' levels grew, or a multiple with no seller abroad) is
-# the sellers' -- the engine pays nobody: their deposits get it, the pool gets it back (our money for the engine's gone
-# payment), the banks hold the levels (zz_ef_bank_priv); the line «выкуп уровней» does not keep it. The pool and the book
-# move together. The pool's card shows it a step later (var:zz_ef_w_lvl_post).
+# Country scope, the end of the reconciliation (ADR-0345, replacing ADR-0219): the pool's price of levels bought from
+# private owners this step (var:zz_ef_f_lvl_buy_pool < 0) is recorded as the banks' real asset (zz_ef_bank_priv) without
+# returning money to investment_pool or emitting phantom zz_ef_pop_deposits. Both investment_pool (-V) and
+# zz_ef_bank_book_v (-V via +zz_ef_bank_priv) move together, keeping zz_ef_other_pool at 0/0.
 zz_ef_lvl_buy_post = {
 	set_variable = { name = zz_ef_f_lvl_post value = 0 }
 	if = {
@@ -656,11 +655,6 @@ zz_ef_lvl_buy_post = {
 		change_variable = { name = zz_ef_lvl_buy_pool add = var:zz_ef_f_lvl_post }
 		if = { limit = { NOT = { has_variable = zz_ef_bank_priv } } set_variable = { name = zz_ef_bank_priv value = 0 } }
 		change_variable = { name = zz_ef_bank_priv add = var:zz_ef_f_lvl_post }
-		if = { limit = { NOT = { has_variable = zz_ef_pop_deposits } } set_variable = { name = zz_ef_pop_deposits value = 0 } }
-		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_lvl_post }
-		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_lvl_post } }
-		if = { limit = { has_variable = zz_ef_pop_savings } change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_lvl_post } }
-		zz_ef_eng_add_pool = { V = var:zz_ef_f_lvl_post }
 		set_variable = {
 			name = zz_ef_other_pool
 			value = {

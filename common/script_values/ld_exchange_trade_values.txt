@@ -31,11 +31,13 @@ zz_ef_xch_exit_depth_cut = 0.5
 # by the unfilled demand or supply of its books against the depth of its market (zz_ef_xch_mul_move); money's -- inside
 # the money's rate (zz_ef_value_to_parity_own), a convertible one between its currency points (ADR-0121)
 zz_ef_xmul_step = 0.01
+zz_ef_xmul_step_m = 0.0025
 zz_ef_xmul_lo = 0.5
 zz_ef_xmul_hi = 2
 # the depth of a money's market for its multiplier: its money held abroad, at least this share of its money supply (M2)
 zz_ef_xmul_depth_m2 = 0.01
-# Debtor scope: the distance of its currency points from the parity -- its exchange's fee (the base without one)
+# Debtor scope: the distance of its currency points from the parity -- exchange fee + stress widening up to +1.5 pp
+# when cover < 25% (ADR-0345: golden/silver points stay within +-1.5-3.0% while convertibility is active).
 zz_ef_xch_point_v = {
 	value = zz_ef_xch_fee_base
 	if = {
@@ -47,6 +49,38 @@ zz_ef_xch_point_v = {
 		}
 		value = var:zz_ef_xch.var:zz_ef_xch_fee_m
 	}
+	if = {
+		limit = { zz_ef_cb_cover < 0.25 }
+		add = {
+			value = 0.25
+			subtract = zz_ef_cb_cover
+			divide = 0.25
+			multiply = 0.015
+			min = 0
+			max = 0.015
+		}
+	}
+	min = 0.015
+	max = 0.030
+}
+# ADR-0345: fundamental FX anchor for fiat or suspended convertibility:
+# fx_fund = (100 / max(CPI, 25)) * (0.75 + 0.25 * clamp(cover / 0.40, 0, 1.2)), clamped [0.5, 2.0].
+zz_ef_fx_fund_v = {
+	value = 100
+	divide = {
+		value = zz_ef_price_index
+		min = 25
+	}
+	multiply = {
+		value = zz_ef_cb_cover
+		divide = 0.40
+		min = 0
+		max = 1.2
+		multiply = 0.25
+		add = 0.75
+	}
+	min = zz_ef_xmul_lo
+	max = zz_ef_xmul_hi
 }
 # Debtor scope: its currency points in steps of the book from the fair price (ADR-0121) -- a convertible money of a
 # country with a CB; 0 -- none

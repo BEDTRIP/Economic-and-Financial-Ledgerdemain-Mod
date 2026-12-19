@@ -73,6 +73,14 @@ zz_ef_cb_bond_target_v = {
 			divide = 100
 		}
 	}
+	# ADR-0345: cover pop/market bond demand on markets with a CB to close gap_fin shortage burn
+	if = {
+		limit = {
+			exists = market
+			market.mg:bond.market_goods_buy_orders > 0
+		}
+		min = market.mg:bond.market_goods_buy_orders
+	}
 }
 # the Banks' own output of bonds (their method's goods_output_bond_add x their workforce)
 zz_ef_cb_bond_banks_v = {
