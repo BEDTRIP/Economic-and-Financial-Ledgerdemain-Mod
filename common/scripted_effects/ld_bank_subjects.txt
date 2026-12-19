@@ -461,15 +461,26 @@ zz_ef_bk_book_step = {
 	set_variable = { name = zz_ef_bk_capr value = zz_ef_bk_cty_capr_v }
 	# the leverage at the key rate (ADR-0241)
 	set_variable = { name = zz_ef_bk_lev value = zz_ef_bk_lev_v }
+	# Cache country-level rates once before iterating bank subjects
+	set_local_variable = { name = zz_bk_dep_r value = zz_ef_deposit_rate }
+	set_local_variable = { name = zz_bk_bc_r value = zz_ef_bc_base_rate }
+	set_local_variable = { name = zz_bk_cc_r value = zz_ef_cc_rate }
+	set_local_variable = { name = zz_bk_mon_r value = zz_ef_money_rate }
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_prem value = { value = zz_ef_bk_prem_v add = { value = zz_ef_bk_risk subtract = 1 multiply = zz_ef_bk_prem_max } } }
-		set_variable = { name = zz_ef_bk_rate value = { value = scope:zz_ef_bk_c.zz_ef_deposit_rate add = var:zz_ef_bk_prem min = 0 } }
-		# its loan rate (ADR-0240, ADR-0345): the business credit base rate + the same premium
-		set_variable = { name = zz_ef_bk_quote value = { value = scope:zz_ef_bk_c.zz_ef_bc_base_rate add = var:zz_ef_bk_prem } }
+		# Sticky deposit rate (ADR-0345): gov banks adjust slower, pri/company banks faster
+		set_local_variable = { name = zz_bk_dep_tgt value = { value = local_var:zz_bk_dep_r add = var:zz_ef_bk_prem min = 0 } }
+		if = {
+			limit = { has_variable = zz_ef_bk_rate }
+			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
+		}
+		else = { set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_tgt } }
+		# its loan rate (ADR-0240, ADR-0345): the business credit base rate + the same premium, sticky by bank type
+		set_variable = { name = zz_ef_bk_quote value = { value = local_var:zz_bk_bc_r add = var:zz_ef_bk_prem } }
 		if = {
 			limit = { has_variable = zz_ef_bk_lrate }
-			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_reset } }
+			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
 	}
@@ -499,18 +510,18 @@ zz_ef_bk_book_step = {
 		set_variable = { name = zz_ef_bk_margin value = {
 			value = var:zz_ef_bk_bc
 			multiply = var:zz_ef_bk_lrate
-			add = { value = var:zz_ef_bk_cc multiply = scope:zz_ef_bk_c.zz_ef_cc_rate }
+			add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
 			subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
-			subtract = { value = var:zz_ef_bk_cbd multiply = scope:zz_ef_bk_c.zz_ef_money_rate }
+			subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
 			divide = 52
 			multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 		} }
 		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
 		if = {
 			limit = { zz_ef_logs_on = yes }
-			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate add = { value = var:zz_ef_bk_cc multiply = scope:zz_ef_bk_c.zz_ef_cc_rate } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
 			zz_ef_flow_add = { KEY = inc V = local_var:zz_ef_log_input }
-			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = scope:zz_ef_bk_c.zz_ef_money_rate } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
 			zz_ef_flow_add = { KEY = exp V = local_var:zz_ef_log_input }
 		}
 	}
@@ -532,8 +543,9 @@ zz_ef_bk_book_step = {
 		set_variable = { name = zz_ef_bk_free value = zz_ef_bk_free_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
-	remove_variable = zz_ef_step_rate
 	zz_ef_bk_issue_close = yes
+	# Refresh cached money rate after call-rate update so cross-country reads stay O(1)
+	set_variable = { name = zz_ef_step_rate value = zz_ef_money_rate_live }
 	set_variable = { name = zz_ef_bk_over value = { value = var:zz_ef_bk_r_bc subtract = var:zz_ef_bk_free_cr min = 0 } }
 	# the business credit's rate of the country (ADR-0240): the subjects' loan rates weighted by their business loans --
 	# its interest (zz_ef_bc_rate_v, ld_money_model_values.txt) is the sum over the banks

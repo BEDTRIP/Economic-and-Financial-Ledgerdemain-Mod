@@ -52,6 +52,8 @@ zz_ef_week_money_open = {
 	}
 	set_variable = { name = zz_ef_bcash value = local_var:zz_step_cash }
 	set_variable = { name = zz_ef_bkcash value = local_var:zz_step_bank_cash }
+	# Cache gov risk premium once per step (O(1) for exchange/bond/company loops; refreshed after zz_ef_reconcile)
+	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
 	# our exchange's country or our anchor may be gone (annexed, split) since the monthly choice: the variable then points
 	# at nothing -- chosen again now, before the trade, the fund and the exchange read them
 	if = {
@@ -86,12 +88,60 @@ zz_ef_week_money_open = {
 }
 
 zz_ef_week_clearing = {
-	# the issuer pays the week's interest to the treasuries holding its bonds
-	# bonds as parts of the engine's debt (generated, scripted_effects/ld_bond_ledger.txt); replaces
-	# Е.5's issuer-pays expense line (zz_ef_bond_interest_step)
-	zz_ef_bond_ledger_step = yes
-	# the engine's debt at home -- the banks' loan to the government (ADR-0194, ld_gov_loan.txt)
-	zz_ef_gov_loan_step = yes
+	# Biweekly on odd weeks (mod 2 == 1) for A/B with exact dt = 2 (and on every 4-week step for Category C, or first step).
+	# Even off-weeks zero the step flows so zz_ef_reconcile never double-counts.
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = zz_ef_clr_last_week }
+				zz_ef_sched_week_mod2 = 1
+				zz_ef_sched_is_c = yes
+			}
+		}
+		set_local_variable = { name = zz_clr_saved_sw value = zz_ef_step_weeks_v }
+		set_local_variable = { name = zz_clr_dt value = 1 }
+		if = {
+			limit = { has_variable = zz_ef_clr_last_week }
+			set_local_variable = {
+				name = zz_clr_dt
+				value = {
+					value = global_var:zz_ef_sched_week
+					subtract = var:zz_ef_clr_last_week
+					min = 1
+					max = 8
+				}
+			}
+		}
+		set_variable = { name = zz_ef_clr_last_week value = global_var:zz_ef_sched_week }
+		set_variable = { name = zz_ef_step_weeks value = local_var:zz_clr_dt }
+		# the issuer pays the period's interest to the treasuries holding its bonds
+		# bonds as parts of the engine's debt (generated, scripted_effects/ld_bond_ledger.txt); replaces
+		# Е.5's issuer-pays expense line (zz_ef_bond_interest_step)
+		zz_ef_bond_ledger_step = yes
+		# the engine's debt at home -- the banks' loan to the government (ADR-0194, ld_gov_loan.txt)
+		zz_ef_gov_loan_step = yes
+		set_variable = { name = zz_ef_step_weeks value = local_var:zz_clr_saved_sw }
+	}
+	else = {
+		set_variable = { name = zz_ef_f_bl_sold value = 0 }
+		set_variable = { name = zz_ef_f_bl_int_out value = 0 }
+		set_variable = { name = zz_ef_f_bl_redeem value = 0 }
+		set_variable = { name = zz_ef_f_bl_woff value = 0 }
+		set_variable = { name = zz_ef_f_bl_buy value = 0 }
+		set_variable = { name = zz_ef_f_bl_refund value = 0 }
+		set_variable = { name = zz_ef_f_bl_int_in value = 0 }
+		set_variable = { name = zz_ef_f_bl_back value = 0 }
+		set_variable = { name = zz_ef_f_bl_lost value = 0 }
+		set_variable = { name = zz_ef_f_bl_int_short value = 0 }
+		set_variable = { name = zz_ef_f_pb_buy value = 0 }
+		set_variable = { name = zz_ef_f_pb_refund value = 0 }
+		set_variable = { name = zz_ef_f_pb_back value = 0 }
+		set_variable = { name = zz_ef_f_pb_int_in value = 0 }
+		set_variable = { name = zz_ef_f_gl_pool value = 0 }
+		set_variable = { name = zz_ef_f_gl_int value = 0 }
+		set_variable = { name = zz_ef_f_gl_short value = 0 }
+		set_variable = { name = zz_ef_f_gl_heir value = 0 }
+	}
 }
 
 zz_ef_week_banks_funds = {
@@ -102,8 +152,19 @@ zz_ef_week_banks_funds = {
 }
 
 zz_ef_week_exchange = {
-	# the exchange: last week's orders settled, this week's into the book (ld_exchange_trade.txt)
-	zz_ef_xch_step = yes
+	# Biweekly on even weeks (mod 2 == 0, 26 sessions/yr): last session's orders settled, new orders into the book.
+	# Odd off-weeks zero exchange step flows so zz_ef_week_money / zz_ef_reconcile see 0.
+	if = {
+		limit = { zz_ef_sched_week_mod2 = 0 }
+		zz_ef_xch_step = yes
+	}
+	else = {
+		set_variable = { name = zz_ef_f_xch_net value = 0 }
+		set_variable = { name = zz_ef_f_xch_pool value = 0 }
+		set_variable = { name = zz_ef_f_xch_pp value = 0 }
+		set_variable = { name = zz_ef_f_xch_tr value = 0 }
+		set_variable = { name = zz_ef_f_xch_fee value = 0 }
+	}
 }
 
 zz_ef_week_money = {
@@ -293,38 +354,94 @@ zz_ef_week_money = {
 		remove_variable = zz_ef_cb_stock_acc
 	}
 	# Week-on-week change of each account (0 in the first week).
-	zz_ef_money_ledger_delta = { ACC = pool VALUE = investment_pool }
-	zz_ef_money_ledger_delta = { ACC = buildings VALUE = zz_ef_building_cash }
+	# Cache shared hot script_values in local_vars once so m2/agg0..3/circ/deposits do not re-evaluate them.
+	set_local_variable = { name = zz_s_pool value = investment_pool }
+	set_local_variable = { name = zz_s_bcash value = zz_ef_building_cash }
+	set_local_variable = { name = zz_s_trea value = zz_ef_treasury }
+	set_local_variable = { name = zz_s_m2 value = { value = local_var:zz_s_trea add = local_var:zz_s_bcash add = local_var:zz_s_pool } }
+	set_local_variable = { name = zz_s_agg0 value = zz_ef_agg_m0 }
+	set_local_variable = { name = zz_s_agg1 value = { value = local_var:zz_s_agg0 add = { value = local_var:zz_s_bcash subtract = zz_ef_bank_cash min = 0 } } }
+	set_local_variable = { name = zz_s_dep value = zz_ef_pop_deposits }
+	set_local_variable = { name = zz_s_agg2 value = { value = local_var:zz_s_agg1 add = { value = local_var:zz_s_dep min = 0 } add = zz_ef_fd_dep_v add = { value = zz_ef_comp_dep_v min = 0 } } }
+	set_local_variable = { name = zz_s_agg3 value = { value = local_var:zz_s_agg2 add = zz_ef_m3_pp_bonds add = zz_ef_m3_fd_bonds } }
+	set_local_variable = { name = zz_s_circ value = { value = local_var:zz_s_agg2 min = 1 } }
+	zz_ef_money_ledger_delta = { ACC = pool VALUE = local_var:zz_s_pool }
+	zz_ef_money_ledger_delta = { ACC = buildings VALUE = local_var:zz_s_bcash }
 	zz_ef_money_ledger_delta = { ACC = tc VALUE = zz_ef_tc_cash }
-	zz_ef_money_ledger_delta = { ACC = treasury VALUE = zz_ef_treasury }
+	zz_ef_money_ledger_delta = { ACC = treasury VALUE = local_var:zz_s_trea }
 	zz_ef_money_ledger_delta = { ACC = bonds VALUE = zz_ef_bank_bonds }
 	zz_ef_money_ledger_delta = { ACC = tbonds VALUE = zz_ef_treasury_bonds }
-	zz_ef_money_ledger_delta = { ACC = m2 VALUE = zz_ef_m2 }
+	zz_ef_money_ledger_delta = { ACC = m2 VALUE = local_var:zz_s_m2 }
 	zz_ef_money_ledger_delta = { ACC = cbm VALUE = zz_ef_cb_money }
 	# abroad = the net foreign position (bonds + the CB's foreign currency - our currency abroad)
 	zz_ef_money_ledger_delta = { ACC = abroad VALUE = zz_ef_abroad_net }
-	zz_ef_money_ledger_delta = { ACC = agg0 VALUE = zz_ef_agg_m0 }
-	zz_ef_money_ledger_delta = { ACC = agg1 VALUE = zz_ef_agg_m1 }
-	zz_ef_money_ledger_delta = { ACC = agg2 VALUE = zz_ef_agg_m2 }
-	zz_ef_money_ledger_delta = { ACC = agg3 VALUE = zz_ef_agg_m3 }
-	zz_ef_money_ledger_delta = { ACC = circ VALUE = zz_ef_circulation }
+	zz_ef_money_ledger_delta = { ACC = agg0 VALUE = local_var:zz_s_agg0 }
+	zz_ef_money_ledger_delta = { ACC = agg1 VALUE = local_var:zz_s_agg1 }
+	zz_ef_money_ledger_delta = { ACC = agg2 VALUE = local_var:zz_s_agg2 }
+	zz_ef_money_ledger_delta = { ACC = agg3 VALUE = local_var:zz_s_agg3 }
+	zz_ef_money_ledger_delta = { ACC = circ VALUE = local_var:zz_s_circ }
 	zz_ef_money_ledger_delta = { ACC = gdp VALUE = gdp }
 	zz_ef_money_ledger_delta = { ACC = price VALUE = zz_ef_price_index }
 	# building levels the government owns (privatization)
 	zz_ef_money_ledger_delta = { ACC = govlv VALUE = zz_ef_gov_levels }
 	# 4.10 (the money tooltip): pops' savings and deposits, for the cash-at-hand and deposits lines
 	zz_ef_money_ledger_delta = { ACC = savings VALUE = zz_ef_pop_savings }
-	zz_ef_money_ledger_delta = { ACC = deposits VALUE = zz_ef_pop_deposits }
+	zz_ef_money_ledger_delta = { ACC = deposits VALUE = local_var:zz_s_dep }
 	# the banks' asset at its value (ADR-0170, ld_investment_fund.txt)
 	zz_ef_bank_inv_revalue = yes
 	# the reconciliation by stocks -- «прочее» (scripted_effects/ld_ledger.txt)
 	zz_ef_reconcile = yes
+	# Refresh cached gov risk premium with post-step debts and deposits
+	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
 }
 
 zz_ef_week_banks = {
-	# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
-	zz_ef_bk_subj_step = yes
-	zz_ef_bk_book_step = yes
+	# Differentiated bank book frequency (ADR-0345):
+	# - Category A (player, GP/major, own exchange, role A): weekly (dt = 1) for instant panic/run response
+	# - Category B (medium countries): biweekly staggered by week_phase parity (dt = 2)
+	# - Category C (small minors): every 4 weeks along with their 4-week zz_ef_sched_step (dt = 4)
+	# First step always runs so zz_ef_bk_t and zz_ef_bk_subj are initialized immediately.
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = zz_ef_bk_last_week }
+				zz_ef_role_is_a = yes
+				is_player = yes
+				zz_ef_has_exchange = yes
+				country_rank >= rank_value:major_power
+				zz_ef_sched_is_c = yes
+				NOT = { has_variable = zz_ef_week_phase }
+				AND = {
+					OR = { var:zz_ef_week_phase = 0 var:zz_ef_week_phase = 2 }
+					zz_ef_sched_week_mod2 = 0
+				}
+				AND = {
+					OR = { var:zz_ef_week_phase = 1 var:zz_ef_week_phase = 3 }
+					zz_ef_sched_week_mod2 = 1
+				}
+			}
+		}
+		set_local_variable = { name = zz_bk_saved_sw value = zz_ef_step_weeks_v }
+		set_local_variable = { name = zz_bk_dt value = 1 }
+		if = {
+			limit = { has_variable = zz_ef_bk_last_week }
+			set_local_variable = {
+				name = zz_bk_dt
+				value = {
+					value = global_var:zz_ef_sched_week
+					subtract = var:zz_ef_bk_last_week
+					min = 1
+					max = 8
+				}
+			}
+		}
+		set_variable = { name = zz_ef_bk_last_week value = global_var:zz_ef_sched_week }
+		set_variable = { name = zz_ef_step_weeks value = local_var:zz_bk_dt }
+		# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
+		zz_ef_bk_subj_step = yes
+		zz_ef_bk_book_step = yes
+		set_variable = { name = zz_ef_step_weeks value = local_var:zz_bk_saved_sw }
+	}
 }
 
 zz_ef_week_money_close = {
@@ -1265,16 +1382,15 @@ zz_ef_ema_r_push = {
 # keeps this step's value. VALUE is evaluated once (var:zz_ef_t_led): some are loops over
 # buildings or countries.
 zz_ef_money_ledger_delta = {
-	set_variable = { name = zz_ef_t_led value = $VALUE$ }
+	set_local_variable = { name = zz_ef_t_led value = $VALUE$ }
 	if = {
 		limit = { has_variable = zz_ef_prev_$ACC$ }
-		set_variable = { name = zz_ef_d_$ACC$ value = { value = var:zz_ef_t_led subtract = var:zz_ef_prev_$ACC$ } }
+		set_variable = { name = zz_ef_d_$ACC$ value = { value = local_var:zz_ef_t_led subtract = var:zz_ef_prev_$ACC$ } }
 	}
 	else = {
 		set_variable = { name = zz_ef_d_$ACC$ value = 0 }
 	}
-	set_variable = { name = zz_ef_prev_$ACC$ value = var:zz_ef_t_led }
-	remove_variable = zz_ef_t_led
+	set_variable = { name = zz_ef_prev_$ACC$ value = local_var:zz_ef_t_led }
 }
 
 # Foreign money in the CB's reserves that counts in the cover, kept weekly (the national capacity reads it hundreds of

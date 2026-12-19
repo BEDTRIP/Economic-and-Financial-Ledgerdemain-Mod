@@ -249,6 +249,27 @@ zz_ef_bk_limit_v = {
 zz_ef_bk_cautious = 0.75
 zz_ef_bk_enterprising = 1.25
 zz_ef_bk_reset = 0.125
+# Sticky bank rates by type (ADR-0345, 19th-century inertia):
+# State banks (gov) adjust slowly; commercial/private banks (pri, company) adjust faster.
+# Scaled by country step weeks (dt) and capped at 1 so weekly/biweekly/4-weekly cadences match.
+zz_ef_bk_dep_reset = {
+	value = 0.25
+	if = {
+		limit = { var:zz_ef_bk_kind ?= flag:gov }
+		value = 0.06
+	}
+	multiply = scope:zz_ef_bk_c.zz_ef_step_weeks_v
+	max = 1
+}
+zz_ef_bk_lrate_reset = {
+	value = 0.15
+	if = {
+		limit = { var:zz_ef_bk_kind ?= flag:gov }
+		value = 0.05
+	}
+	multiply = scope:zz_ef_bk_c.zz_ef_step_weeks_v
+	max = 1
+}
 zz_ef_bk_risk = {
 	value = 1
 	if = { limit = { var:zz_ef_bk_kind ?= flag:gov } value = zz_ef_bk_cautious }

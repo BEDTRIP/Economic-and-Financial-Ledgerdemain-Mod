@@ -27,3 +27,16 @@ zz_ef_role_significant = {
 		zz_ef_role_trade_share >= zz_ef_role_a_trade_share
 	}
 }
+
+# Category C (ADR-0345): small minors (role B, non-player, below major power, no exchange, GDP < 1M, no built banks).
+# Uses cached var:zz_ef_bk_t (set by zz_ef_bk_subj_step) to avoid iterating every_scope_building in the daily scheduler.
+# Steps once every 4 weeks (dt = 4) on its var:zz_ef_week_phase.
+zz_ef_sched_is_c = {
+	zz_ef_role_is_b = yes
+	is_player = no
+	country_rank < rank_value:major_power
+	NOT = { zz_ef_has_exchange = yes }
+	gdp < zz_ef_xch_minor_gdp
+	has_variable = zz_ef_bk_t
+	var:zz_ef_bk_t <= 0
+}

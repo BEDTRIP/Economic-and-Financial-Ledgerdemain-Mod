@@ -109,17 +109,23 @@ zz_ef_cb_rule_neutral = {
 		value = 0.03
 	}
 }
-# the inflation from the money accounting (a year,
-# zz_ef_inflation in ld_money_model_values.txt) replaces E&F's consumer
-# goods inflation x2.
+# Lagged smoothed inflation perceived by the CB (adaptive expectations, var:zz_ef_infl_ema updated monthly).
+zz_ef_infl_perceived = {
+	if = {
+		limit = { exists = this has_variable = zz_ef_infl_ema }
+		value = var:zz_ef_infl_ema
+	}
+	else = { value = zz_ef_inflation }
+}
+# the inflation from the money accounting (smoothed via zz_ef_infl_perceived) replaces E&F's consumer goods inflation x2.
 zz_ef_cb_rule_inflation = {
 	value = 0
 	if = {
 		limit = { zz_ef_cb_rate_is_fiat = 1 }
-		value = zz_ef_inflation
+		value = zz_ef_infl_perceived
 		subtract = 0.02
 		multiply = 0.5
-		add = zz_ef_inflation
+		add = zz_ef_infl_perceived
 		min = -0.2
 		max = 0.3
 	}
@@ -292,16 +298,27 @@ zz_ef_cb_rate_gap = {
 	}
 }
 
+# Monthly CB rate step cap (sticky inertia: 0.25 pp/month normal, 0.5 pp/month on large gap > 5 pp,
+# 1.0 pp emergency step during acute bank panic or metal drain).
 zz_ef_cb_rate_step_max = {
-	value = 0.005
+	value = 0.0025
 	if = {
+		limit = {
+			OR = {
+				has_variable = zz_ef_panic
+				has_variable = zz_ef_drain
+			}
+		}
+		value = 0.01
+	}
+	else_if = {
 		limit = {
 			OR = {
 				zz_ef_cb_rate_gap > 0.05
 				zz_ef_cb_rate_gap < -0.05
 			}
 		}
-		value = 0.01
+		value = 0.005
 	}
 }
 zz_ef_cb_rate_step_min = {
@@ -309,20 +326,16 @@ zz_ef_cb_rate_step_min = {
 	multiply = -1
 }
 
-# What the next quarterly step will do to the rate.
+# What the next monthly step will do to the rate.
 zz_ef_cb_rate_next_step = {
 	value = zz_ef_cb_rate_gap
 	min = zz_ef_cb_rate_step_min
 	max = zz_ef_cb_rate_step_max
 }
 
-# Months until the next step (the counter runs 0, 1, 2).
+# Months until the next CB rate review (monthly cadence).
 zz_ef_cb_rate_months_to_step = {
-	value = 3
-	if = {
-		limit = { has_variable = zz_ef_cb_rate_month }
-		subtract = var:zz_ef_cb_rate_month
-	}
+	value = 1
 }
 
 # The player's policy for display (0 when never used).

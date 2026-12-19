@@ -2425,8 +2425,16 @@ zz_ef_gov_rate_yield = {
 	if = { limit = { has_variable = zz_ef_gr_yield } value = var:zz_ef_gr_yield }
 }
 # the premium (ADR-0195): the rating's risk + the debt's load + the game's adds + the market's word, scaled by the game's
-# multipliers
+# multipliers. Cached in var:zz_ef_step_gov_prem once per step (updated in zz_ef_week_money_open and after zz_ef_reconcile)
+# so cross-country exchange loops read it in O(1) instead of re-evaluating zz_ef_real_credit_limit per asset pair.
 zz_ef_gov_rate_premium = {
+	if = {
+		limit = { exists = this has_variable = zz_ef_step_gov_prem }
+		value = var:zz_ef_step_gov_prem
+	}
+	else = { value = zz_ef_gov_rate_premium_live }
+}
+zz_ef_gov_rate_premium_live = {
 	value = zz_ef_cb_rule_risk
 	add = zz_ef_risk_debt
 	add = zz_ef_gov_rate_game

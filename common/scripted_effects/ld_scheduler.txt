@@ -142,6 +142,13 @@ zz_ef_sched_country_day = {
 	if = {
 		limit = {
 			var:zz_ef_week_slot = global_var:zz_ef_sched_d
+			# Category C minors (no exchange, no banks, GDP < 1M) step once every 4 weeks (dt = 4) on their phase;
+			# first step always runs immediately (before zz_ef_last_step_week / zz_ef_bk_t are set).
+			OR = {
+				NOT = { has_variable = zz_ef_last_step_week }
+				NOT = { zz_ef_sched_is_c = yes }
+				var:zz_ef_week_phase = zz_ef_sched_week_mod4
+			}
 		}
 		# the weeks since this country's last step (1; a gap -- a role change, a restarted chain: what it is, 1..8)
 		set_variable = { name = zz_ef_step_weeks value = 1 }
@@ -217,12 +224,18 @@ zz_ef_sched_monthly = {
 zz_ef_world_week_close = {
 	if = { limit = { has_global_variable = zz_ef_wld_window } remove_global_variable = zz_ef_wld_window }
 	zz_ef_world_window_open = yes
-	# the clearing: the week's positions settled (ld_clearing.txt)
-	trigger_event = { on_action = ld_sched_clearing_settle }
+	# the clearing: biweekly on odd weeks (mod 2 == 1), balancing load against exchange close on even weeks (ld_clearing.txt)
+	if = {
+		limit = { zz_ef_sched_week_mod2 = 1 }
+		trigger_event = { on_action = ld_sched_clearing_settle }
+	}
 	# the world's «прочее» of the week (EFJ|WORLD)
 	zz_ef_other_world_log = yes
-	# the exchanges' books cleared (ld_exchange_trade.txt)
-	trigger_event = { on_action = ld_sched_exchange_close }
+	# the exchanges' books cleared: biweekly on even weeks (mod 2 == 0, 26 sessions/yr; ld_exchange_trade.txt)
+	if = {
+		limit = { zz_ef_sched_week_mod2 = 0 }
+		trigger_event = { on_action = ld_sched_exchange_close }
+	}
 	# the pops' and banks' metal of gone countries to their capitals' owners (ld_subject_metal.txt)
 	zz_ef_metal_heir_world = yes
 }
