@@ -924,6 +924,14 @@ zz_ef_bk_box_fail = {
 		if = { limit = { NOT = { has_variable = zz_ef_bk_pend_res } } set_variable = { name = zz_ef_bk_pend_res value = 0 } }
 		change_variable = { name = zz_ef_bk_pend_xd add = var:zz_ef_bk_fxd }
 		change_variable = { name = zz_ef_bk_pend_res add = var:zz_ef_bk_fres }
+		# Further failures can arrive after the event's immediate block and before the choice.
+		if = {
+			limit = { has_variable = zz_ef_bk_ev_total }
+			set_variable = {
+				name = zz_ef_bk_ev_total
+				value = { value = var:zz_ef_bk_pend_xd add = var:zz_ef_bk_pend_res min = 0 }
+			}
+		}
 		if = {
 			limit = {
 				NOT = { has_variable = zz_ef_bk_ev_open }

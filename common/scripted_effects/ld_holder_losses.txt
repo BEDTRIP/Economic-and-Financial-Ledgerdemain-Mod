@@ -1,6 +1,6 @@
 ﻿# The holders' losses (ADR-0239, ADR-0342; понятия «Благосостояние в форке», «Доверие к деньгам»):
 # Stratified transfer of financial shocks into add_pop_wealth (update_loyalties = yes, no duplicate add_radicals).
-# Peasants stay outside banks, funds and domestic debt; only high inflation / sharp devaluation reaches all 3 strata.
+# Peasants are excluded from all direct wealth losses; only high inflation / sharp devaluation reaches all 3 strata.
 # Channels:
 #   1. Exchange claims revaluation (zz_ef_rq_pp_m/b/s/f) -> upper (100 %), middle (50 %, excl. peasants).
 #   2. Fund NAV drop / failure (var:zz_ef_hl_fund_acc from ld_fund_books.txt) -> upper (100 %), middle (50 %, excl. peasants).
@@ -191,6 +191,7 @@ zz_ef_hl_country = {
 			else_if = {
 				limit = {
 					strata = lower
+					NOT = { is_pop_type = peasants }
 					scope:zz_ef_hl_h.var:zz_ef_hl_l >= 1
 				}
 				add_pop_wealth = {
