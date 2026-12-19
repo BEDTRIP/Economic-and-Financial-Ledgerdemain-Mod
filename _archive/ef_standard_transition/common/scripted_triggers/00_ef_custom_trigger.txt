@@ -1,0 +1,769 @@
+﻿# common\scripted_triggers\00_ef_custom_trigger.txt L1200-1967, e5e63b69
+is_monetary_systeme_transition_valid_country_to_bimetalisme = {
+	has_law = law_type:law_silver_standard
+	OR = {
+		AND = {
+			money_value_silver_standard_in_gold <= money_value_bimetallism_standard_in_gold #shunt la  -> non en fait
+			NOT = {
+				OR = {
+					c:SER ?= this
+					c:CAN ?= this
+					c:USA ?= this
+					c:BEL ?= this
+					c:FRA ?= this
+					c:SWI ?= this
+					c:AUS ?= this
+					c:BAV ?= this
+					c:NET ?= this
+					c:DEN ?= this
+					c:NOR ?= this
+					c:SWE ?= this
+					c:ROM ?= this
+					c:BUL ?= this
+					c:ITA ?= this
+					c:TUR ?= this
+					c:GER ?= this
+					c:ARG ?= this
+					c:BOL ?= this
+					c:CHL ?= this
+					c:CLM ?= this
+					c:COS ?= this
+					c:CUB ?= this
+					c:ECU ?= this
+					c:ELS ?= this
+					c:GUA ?= this
+					c:HON ?= this
+					c:MEX ?= this
+					c:NIC ?= this
+					c:PRG ?= this
+					c:PHI ?= this
+					c:PER ?= this
+					c:URU ?= this
+					c:VNZ ?= this
+					c:GBR ?= this
+					c:POR ?= this
+					c:BRZ ?= this
+					c:SPA ?= this
+					c:RUS ?= this
+					c:JAP ?= this
+
+					var:zz_ef_cur ?= flag:peso_bolivien_peso
+					var:zz_ef_cur ?= flag:peso_sol_de_oro
+				}
+			}
+		}
+		is_valid_country_bimetalisme = yes
+	}
+	not = { #ne passeron jamais au dessus du silver
+		OR = {
+			c:SIC ?= this
+			c:PAP ?= this
+			c:SAR ?= this
+			c:PAR ?= this
+			c:MOD ?= this
+			c:TUS ?= this
+			c:CHI ?= this
+			c:MEX ?= this
+			c:PRU ?= this
+			c:HAN ?= this
+			c:SAX ?= this
+
+			# this = c:GER ?= this
+			# this = c:ITA ?= this
+
+			var:zz_ef_cur ?= flag:lira_toscane_lira
+		}
+	}
+}
+
+is_monetary_systeme_transition_valid_country_to_gold = {
+	OR = {
+		has_law = law_type:law_bimetallism_standard
+		AND = {
+			has_law = law_type:law_silver_standard #money_value_bimetallism_standard_in_gold <= money_value_gold_standard -> donc il sont obligé de dépssé la datte
+			OR = { #il invalid directement
+				c:GBR ?= this
+				c:AUS ?= this
+				c:DEN ?= this
+				c:SWE ?= this
+				c:NOR ?= this
+				c:RUS ?= this
+				c:GER ?= this
+				c:ITA ?= this
+			}
+		}
+	}
+	OR = {
+		AND = {
+			money_value_bimetallism_standard_in_gold <= money_value_gold_standard
+			NOT = {
+				OR = {
+					c:SER ?= this
+					c:CAN ?= this
+					c:USA ?= this
+					c:BEL ?= this
+					c:FRA ?= this
+					c:SWI ?= this
+					c:AUS ?= this
+					c:BAV ?= this
+					c:NET ?= this
+					c:DEN ?= this
+					c:NOR ?= this
+					c:SWE ?= this
+					c:ROM ?= this
+					c:BUL ?= this
+					c:ITA ?= this
+					c:TUR ?= this
+					c:GER ?= this
+					c:ARG ?= this
+					c:BOL ?= this
+					c:CHL ?= this
+					c:CLM ?= this
+					c:COS ?= this
+					c:CUB ?= this
+					c:ECU ?= this
+					c:ELS ?= this
+					c:GUA ?= this
+					c:HON ?= this
+					c:MEX ?= this
+					c:NIC ?= this
+					c:PRG ?= this
+					c:PHI ?= this
+					c:PER ?= this
+					c:URU ?= this
+					c:VNZ ?= this
+					c:GBR ?= this
+					c:POR ?= this
+					c:BRZ ?= this
+					c:SPA ?= this
+					c:RUS ?= this
+					c:JAP ?= this
+					c:GRE ?= this
+				}
+			}
+		}
+		is_valid_country_gold = yes
+	}
+}
+
+is_monetary_systeme_transition_valid_country_to_gold_exchange_standard = {
+	or = {
+		has_law = law_type:law_gold_standard
+		has_law = law_type:law_bimetallism_standard
+		has_law = law_type:law_silver_standard
+	}
+
+	or = {
+		AND = {
+			has_law = law_type:law_silver_standard
+			money_value_silver_standard_in_gold <= money_value_by_reference_currency
+		}
+		AND = {
+			has_law = law_type:law_bimetallism_standard
+			money_value_bimetallism_standard_in_gold <= money_value_by_reference_currency
+		}
+		AND = {
+			has_law = law_type:law_gold_standard
+			money_value_gold_standard <= money_value_by_reference_currency
+		}
+	}
+	has_technology_researched = gold_exchange_standard
+	global_country_ranking > 15
+}
+
+###################
+###################
+###################
+
+is_valid_country_bimetalisme = {
+	# Mettre ici une valeur ou le money_value_bimetallism_standard_in_gold est au moin superieur à 66% de la valeur en argent
+	money_value_bimetallism_standard_in_gold >= money_value_silver_standard_in_gold_33
+	OR = {
+		is_valid_country_SER_bimetalisme = yes
+		is_valid_country_CAN_bimetalisme = yes
+		is_valid_country_USA_bimetalisme = yes
+		is_valid_country_BEL_bimetalisme = yes
+		is_valid_country_FRA_bimetalisme = yes
+		is_valid_country_SWI_bimetalisme = yes
+		is_valid_country_AUS_bimetalisme = yes
+		is_valid_country_BAV_bimetalisme = yes
+		is_valid_country_NET_bimetalisme = yes
+		is_valid_country_DEN_bimetalisme = yes
+		is_valid_country_NOR_bimetalisme = yes
+		is_valid_country_SWE_bimetalisme = yes
+		is_valid_country_ROU_bimetalisme = yes
+		is_valid_country_BUL_bimetalisme = yes
+		is_valid_country_ITA_bimetalisme = yes
+		is_valid_country_TUR_bimetalisme = yes
+		is_valid_country_GER_bimetalisme = yes
+		is_valid_country_ARG_bimetalisme = yes
+		is_valid_country_BOL_bimetalisme = yes
+		is_valid_country_CHL_bimetalisme = yes
+		is_valid_country_CLM_bimetalisme = yes
+		is_valid_country_COS_bimetalisme = yes
+		is_valid_country_CUB_bimetalisme = yes
+		is_valid_country_ECU_bimetalisme = yes
+		is_valid_country_ELS_bimetalisme = yes
+		is_valid_country_GUA_bimetalisme = yes
+		is_valid_country_HON_bimetalisme = yes
+		is_valid_country_MEX_bimetalisme = yes
+		is_valid_country_NIC_bimetalisme = yes
+		is_valid_country_PRG_bimetalisme = yes
+		is_valid_country_PHI_bimetalisme = yes
+		is_valid_country_PER_bimetalisme = yes
+		is_valid_country_URU_bimetalisme = yes
+		is_valid_country_VNZ_bimetalisme = yes
+		is_valid_country_GBR_bimetalisme = yes
+		is_valid_country_POR_bimetalisme = yes
+		is_valid_country_BRZ_bimetalisme = yes
+		is_valid_country_SPA_bimetalisme = yes
+		is_valid_country_RUS_bimetalisme = yes
+		is_valid_country_JAP_bimetalisme = yes
+
+
+		is_valid_country_BOL_bimetalisme = yes
+		is_valid_country_PEU_bimetalisme = yes
+	}
+}
+is_valid_country_BOL_bimetalisme = {
+	root = {
+		var:zz_ef_cur ?= flag:peso_bolivien_peso
+		game_date > 1900.1.1
+	}
+}
+is_valid_country_PEU_bimetalisme = {
+	root = {
+		var:zz_ef_cur ?= flag:peso_sol_de_oro
+		game_date > 1898.1.1
+	}
+}
+is_valid_country_USA_bimetalisme = {
+	root = {
+		c:USA ?= this  #1792  environ
+		game_date > 1792.1.1
+	}
+}
+is_valid_country_FRA_bimetalisme = {
+	root = {
+		c:FRA ?= this  #1803
+		game_date > 1803.1.1
+	}
+}
+is_valid_country_NET_bimetalisme = {
+	root = {
+		c:NET ?= this  #1816
+		game_date > 1816.1.1
+	}
+}
+is_valid_country_TUR_bimetalisme = {
+	root = {
+		c:TUR ?= this  #1844
+		game_date > 1844.1.1
+	}
+}
+is_valid_country_SWI_bimetalisme = {
+	root = {
+		c:SWI ?= this  #1850
+		game_date > 1850.1.1
+	}
+}
+is_valid_country_PHI_bimetalisme = {
+	root = {
+		c:PHI ?= this  #1851
+		game_date > 1851.1.1
+	}
+}
+is_valid_country_POR_bimetalisme = {
+	root = {
+		c:POR ?= this  #1855
+		game_date > 1855.1.1
+	}
+}
+is_valid_country_CAN_bimetalisme = {
+	root = {
+		c:CAN ?= this  #1858
+		game_date > 1858.1.1
+	}
+}
+is_valid_country_MEX_bimetalisme = {
+	root = {
+		c:MEX ?= this  #1863
+		game_date > 1863.1.1
+	}
+}
+is_valid_country_PER_bimetalisme = {
+	root = {
+		c:PER ?= this  #1863
+		game_date > 1863.1.1
+	}
+}
+is_valid_country_BEL_bimetalisme = {
+	root = {
+		c:BEL ?= this  #1865
+		game_date > 1865.1.1
+	}
+}
+is_valid_country_ITA_bimetalisme = {
+	root = {
+		c:ITA ?= this  #1865
+		game_date > 1865.1.1
+	}
+}
+is_valid_country_ROU_bimetalisme = {
+	root = {
+		c:ROM ?= this  #1867
+		game_date > 1867.1.1
+	}
+}
+is_valid_country_URU_bimetalisme = {
+	root = {
+		c:URU ?= this  #1867
+		game_date > 1867.1.1
+	}
+}
+is_valid_country_CHL_bimetalisme = {
+	root = {
+		c:CHL ?= this  #1868
+		game_date > 1868.1.1
+	}
+}
+is_valid_country_SPA_bimetalisme = {
+	root = {
+		c:SPA ?= this  #1868
+		game_date > 1868.1.1
+	}
+}
+is_valid_country_CUB_bimetalisme = {
+	root = {
+		c:CUB ?= this  #1869
+		game_date > 1869.1.1
+	}
+}
+is_valid_country_CLM_bimetalisme = {
+	root = {
+		c:CLM ?= this  #1870
+		game_date > 1870.1.1
+	}
+}
+is_valid_country_VNZ_bimetalisme = {
+	root = {
+		c:VNZ ?= this  #1870
+		game_date > 1870.1.1
+	}
+}
+is_valid_country_BAV_bimetalisme = {
+	root = {
+		c:BAV ?= this  #1871
+		always = no
+	}
+}
+is_valid_country_DEN_bimetalisme = {
+	root = {
+		c:DEN ?= this  #1871
+		always = no
+	}
+}
+is_valid_country_NOR_bimetalisme = {
+	root = {
+		c:NOR ?= this  #1871
+		always = no
+	}
+}
+is_valid_country_SWE_bimetalisme = {
+	root = {
+		c:SWE ?= this  #1871
+		always = no
+	}
+}
+is_valid_country_GER_bimetalisme = {
+	root = {
+		c:GER ?= this  #1871
+		always = no
+		#game_date > 1800.1.1
+	}
+}
+is_valid_country_GBR_bimetalisme = {
+	root = {
+		c:GBR ?= this  #1871
+		always = no
+	}
+}
+is_valid_country_JAP_bimetalisme = {
+	root = {
+		c:JAP ?= this  #1871
+		game_date > 1871.1.1
+	}
+}
+is_valid_country_AUS_bimetalisme = {
+	root = {
+		c:AUS ?= this  #1872
+		always = no
+	}
+}
+is_valid_country_SER_bimetalisme = {
+	root = {
+		c:SER ?= this  #1873
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_PRG_bimetalisme = {
+	root = {
+		c:PRG ?= this  #1875
+		game_date > 1875.1.1
+	}
+}
+is_valid_country_GUA_bimetalisme = {
+	root = {
+		c:GUA ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_NIC_bimetalisme = {
+	root = {
+		c:NIC ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_BUL_bimetalisme = {
+	root = {
+		c:BUL ?= this  #1881
+		game_date > 1881.1.1
+	}
+}
+is_valid_country_ARG_bimetalisme = {
+	root = {
+		c:ARG ?= this  #1881
+		game_date > 1881.1.1
+	}
+}
+is_valid_country_COS_bimetalisme = {
+	root = {
+		c:COS ?= this  #1881
+		game_date > 1881.1.1
+	}
+}
+is_valid_country_HON_bimetalisme = {
+	root = {
+		c:HON ?= this  #1882
+		game_date > 1882.1.1
+	}
+}
+is_valid_country_ELS_bimetalisme = {
+	root = {
+		c:ELS ?= this  #1883
+		game_date > 1883.1.1
+	}
+}
+is_valid_country_BRZ_bimetalisme = {
+	root = {
+		c:BRZ ?= this  #1883
+		game_date > 1883.1.1
+	}
+}
+is_valid_country_ECU_bimetalisme = {
+	root = {
+		c:ECU ?= this  #1884
+		game_date > 1884.1.1
+	}
+}
+is_valid_country_RUS_bimetalisme = {
+	root = {
+		c:RUS ?= this  #1897
+		game_date > 1897.1.1
+	}
+}
+
+is_valid_country_gold = {
+	# Mettre ici une valeur ou le money_value_bimetallism_standard_in_gold est au moin superieur à 66% de la valeur en argent
+	money_value_gold_standard >= money_value_bimetallism_standard_in_gold_50 #money_value_bimetallism_standard_in_gold_33
+	OR = {
+		is_valid_country_SER_gold_standard = yes
+		is_valid_country_CAN_gold_standard = yes
+		is_valid_country_USA_gold_standard = yes
+		is_valid_country_BEL_gold_standard = yes
+		is_valid_country_FRA_gold_standard = yes
+		is_valid_country_SWI_gold_standard = yes
+		is_valid_country_AUS_gold_standard = yes
+		is_valid_country_BAV_gold_standard = yes
+		is_valid_country_NET_gold_standard = yes
+		is_valid_country_DEN_gold_standard = yes
+		is_valid_country_NOR_gold_standard = yes
+		is_valid_country_SWE_gold_standard = yes
+		is_valid_country_ROU_gold_standard = yes
+		is_valid_country_BGR_gold_standard = yes
+		is_valid_country_ITA_gold_standard = yes
+		is_valid_country_TUR_gold_standard = yes
+		is_valid_country_GER_gold_standard = yes
+		is_valid_country_ARG_gold_standard = yes
+		is_valid_country_BOL_gold_standard = yes
+		is_valid_country_CHL_gold_standard = yes
+		is_valid_country_CLM_gold_standard = yes
+		is_valid_country_COS_gold_standard = yes
+		is_valid_country_CUB_gold_standard = yes
+		is_valid_country_ECU_gold_standard = yes
+		is_valid_country_ELS_gold_standard = yes
+		is_valid_country_GUA_gold_standard = yes
+		is_valid_country_HON_gold_standard = yes
+		is_valid_country_MEX_gold_standard = yes
+		is_valid_country_NIC_gold_standard = yes
+		is_valid_country_PRG_gold_standard = yes
+		is_valid_country_PHI_gold_standard = yes
+		is_valid_country_PER_gold_standard = yes
+		is_valid_country_URU_gold_standard = yes
+		is_valid_country_VNZ_gold_standard = yes
+		is_valid_country_GBR_gold_standard = yes
+		is_valid_country_POR_gold_standard = yes
+		is_valid_country_BRZ_gold_standard = yes
+		is_valid_country_SPA_gold_standard = yes
+		is_valid_country_RUS_gold_standard = yes
+		is_valid_country_JAP_gold_standard = yes
+		is_valid_country_GRE_gold_standard = yes
+	}
+}
+is_valid_country_GRE_gold_standard = {
+	root = {
+		c:GRE ?= this  #1910
+		game_date > 1910.1.1
+	}
+}
+is_valid_country_SER_gold_standard = {
+	root = {
+		c:SER ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_CAN_gold_standard = {
+	root = {
+		c:CAN ?= this  #1871
+		game_date > 1871.1.1
+	}
+}
+is_valid_country_USA_gold_standard = {
+	root = {
+		c:USA ?= this  #1900 environ
+		game_date > 1900.1.1
+	}
+}
+is_valid_country_BEL_gold_standard = {
+	root = {
+		c:BEL ?= this  #1873
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_FRA_gold_standard = {
+	root = {
+		c:FRA ?= this  #1873
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_SWI_gold_standard = {
+	root = {
+		c:SWI ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_AUS_gold_standard = {
+	root = {
+		c:AUS ?= this  #1872
+		game_date > 1872.1.1
+	}
+}
+is_valid_country_BAV_gold_standard = {
+	root = {
+		c:BAV ?= this  #1871
+		game_date > 1871.1.1
+	}
+}
+is_valid_country_NET_gold_standard = {
+	root = {
+		c:NET ?= this  #1873
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_DEN_gold_standard = {
+	root = {
+		c:DEN ?= this  #1875
+		game_date > 1875.1.1
+	}
+}
+is_valid_country_NOR_gold_standard = {
+	root = {
+		c:NOR ?= this  #1875
+		game_date > 1875.1.1
+	}
+}
+is_valid_country_SWE_gold_standard = {
+	root = {
+		c:SWE ?= this  #1873
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_ROU_gold_standard = {
+	root = {
+		c:ROM ?= this  #1890
+		game_date > 1890.1.1
+	}
+}
+is_valid_country_BGR_gold_standard = {
+	root = {
+		c:BUL ?= this  #1890
+		game_date > 1890.1.1
+	}
+}
+is_valid_country_ITA_gold_standard = {
+	root = {
+		c:ITA ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_TUR_gold_standard = {
+	root = {
+		c:TUR ?= this  #1900
+		game_date > 1900.1.1
+	}
+}
+is_valid_country_GER_gold_standard = {
+	root = {
+		c:GER ?= this  #1873
+		#game_date > 1873.1.1
+		always = yes
+	}
+}
+is_valid_country_ARG_gold_standard = {
+	root = {
+		c:ARG ?= this  #1899
+		game_date > 1899.1.1
+	}
+}
+is_valid_country_BOL_gold_standard = {
+	root = {
+		c:BOL ?= this  #1898
+		game_date > 1898.1.1
+	}
+}
+is_valid_country_CHL_gold_standard = {
+	root = {
+		c:CHL ?= this  #1885
+		game_date > 1885.1.1
+	}
+}
+is_valid_country_CLM_gold_standard = {
+	root = {
+		c:CLM ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_COS_gold_standard = {
+	root = {
+		c:COS ?= this  #1896
+		game_date > 1896.1.1
+	}
+}
+is_valid_country_CUB_gold_standard = {
+	root = {
+		c:CUB ?= this  #1880
+		game_date > 1880.1.1
+	}
+}
+is_valid_country_ECU_gold_standard = {
+	root = {
+		c:ECU ?= this  #1895
+		game_date > 1895.1.1
+	}
+}
+is_valid_country_ELS_gold_standard = {
+	root = {
+		c:ELS ?= this  #1873 # Vérifier cette date (anomalie)
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_GUA_gold_standard = {
+	root = {
+		c:GUA ?= this  #1896
+		game_date > 1896.1.1
+	}
+}
+is_valid_country_HON_gold_standard = {
+	root = {
+		c:HON ?= this  #1896
+		game_date > 1896.1.1
+	}
+}
+is_valid_country_MEX_gold_standard = {
+	root = {
+		c:MEX ?= this  #1881
+		game_date > 1881.1.1
+	}
+}
+is_valid_country_NIC_gold_standard = {
+	root = {
+		c:NIC ?= this  #1896
+		game_date > 1896.1.1
+	}
+}
+is_valid_country_PRG_gold_standard = {
+	root = {
+		c:PRG ?= this  #1897
+		game_date > 1897.1.1
+	}
+}
+is_valid_country_PHI_gold_standard = {
+	root = {
+		c:PHI ?= this  #1900
+		game_date > 1900.1.1
+	}
+}
+is_valid_country_PER_gold_standard = {
+	root = {
+		c:PER ?= this  #1899
+		game_date > 1899.1.1
+	}
+}
+is_valid_country_URU_gold_standard = {
+	root = {
+		c:URU ?= this  #1897
+		game_date > 1897.1.1
+	}
+}
+is_valid_country_VNZ_gold_standard = {
+	root = {
+		c:VNZ ?= this  #1899
+		game_date > 1899.1.1
+	}
+}
+is_valid_country_GBR_gold_standard = {
+	root = {
+		c:GBR ?= this  #1820
+		game_date > 1820.1.1
+	}
+}
+is_valid_country_POR_gold_standard = {
+	root = {
+		c:POR ?= this  #1868
+		game_date > 1868.1.1
+	}
+}
+is_valid_country_BRZ_gold_standard = {
+	root = {
+		c:BRZ ?= this  #1900
+		game_date > 1900.1.1
+	}
+}
+is_valid_country_SPA_gold_standard = {
+	root = {
+		c:SPA ?= this  #1873
+		game_date > 1873.1.1
+	}
+}
+is_valid_country_RUS_gold_standard = {
+	root = {
+		c:RUS ?= this  #1897
+		game_date > 1897.1.1
+	}
+}
+is_valid_country_JAP_gold_standard = {
+	root = {
+		c:JAP ?= this  #1897
+		game_date > 1897.1.1
+	}
+}

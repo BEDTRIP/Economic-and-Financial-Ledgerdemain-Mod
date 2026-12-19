@@ -323,6 +323,52 @@ zz_ef_popm_dishoard = {
 		remove_variable = zz_ef_t_pf
 		remove_variable = zz_ef_t_pm
 	}
+	# Reverse the bank leg of dishoarding. Deliver only existing metal, against funded deposits.
+	else_if = {
+		limit = {
+			OR = { has_variable = zz_ef_panic zz_ef_trust_v < zz_ef_panic_trust }
+			has_variable = zz_ef_pop_savings
+			has_variable = zz_ef_pop_deposits
+			var:zz_ef_pop_deposits > 0
+			zz_ef_bankm_money > 0
+			zz_ef_popm_target_v > zz_ef_popm_money
+			investment_pool > 0
+		}
+		set_variable = {
+			name = zz_ef_t_pf
+			value = {
+				value = zz_ef_popm_target_v
+				subtract = zz_ef_popm_money
+				multiply = zz_ef_popm_dishoard_speed
+				max = var:zz_ef_pop_deposits
+				max = var:zz_ef_pop_savings
+				max = investment_pool
+				min = 0
+				divide = zz_ef_bankm_money
+				max = 1
+			}
+		}
+		zz_ef_bankm_init = yes
+		set_variable = { name = zz_ef_f_popm_g value = { value = zz_ef_bankm_gold multiply = var:zz_ef_t_pf multiply = -1 } }
+		set_variable = { name = zz_ef_f_popm_s value = { value = zz_ef_bankm_silver multiply = var:zz_ef_t_pf multiply = -1 } }
+		set_variable = {
+			name = zz_ef_f_popm_bank
+			value = {
+				value = var:zz_ef_f_popm_s
+				multiply = silver_to_gold_rate
+				add = var:zz_ef_f_popm_g
+				divide = zz_ef_gold_per_money_par
+			}
+		}
+		change_variable = { name = zz_ef_bankm_gold add = var:zz_ef_f_popm_g }
+		change_variable = { name = zz_ef_bankm_silver add = var:zz_ef_f_popm_s }
+		change_variable = { name = zz_ef_popm_gold subtract = var:zz_ef_f_popm_g }
+		change_variable = { name = zz_ef_popm_silver subtract = var:zz_ef_f_popm_s }
+		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_popm_bank }
+		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_popm_bank }
+		zz_ef_eng_add_pool = { V = var:zz_ef_f_popm_bank }
+		remove_variable = zz_ef_t_pf
+	}
 }
 
 # ---- step 8: the world line of metal ------------------------------------------

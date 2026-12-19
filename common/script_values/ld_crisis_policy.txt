@@ -1,0 +1,19 @@
+﻿# Monthly signals, ADR-0145, ADR-0342
+zz_ef_crisis_days = 730
+zz_ef_run_days = 90
+zz_ef_run_share = 0.1
+zz_ef_drain_pp = 0.02
+zz_ef_spiral_share = 0.5
+zz_ef_infl_alarm = 0.5
+zz_ef_trade_floor = { value = gdp multiply = 0.005 }
+zz_ef_trade_volume = { value = zz_ef_bop_exp add = zz_ef_v_f_imp min = 0 }
+zz_ef_law_metal_weight = 150
+zz_ef_law_exchange_weight = 250
+zz_ef_law_fiat_weight = 500
+zz_ef_reserve_mark = {
+	value = zz_ef_convertible_v
+	if = {
+		limit = { has_variable = zz_ef_par_peak var:zz_ef_par_peak > 0 has_variable = money_value_target_1 }
+		multiply = { value = var:money_value_target_1 divide = var:zz_ef_par_peak min = 0 max = 1 }
+	}
+}

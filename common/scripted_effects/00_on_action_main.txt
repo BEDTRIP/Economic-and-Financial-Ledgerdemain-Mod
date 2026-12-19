@@ -647,15 +647,6 @@ central_bank_ef_on_yearly_pulse_country = {
 		fluctuations_money_value_10_year = yes
 	}
 
-	if = {
-		limit = {
-			is_ai = yes
-			market_owner_is_root = yes
-			has_central_bank_SS_BS_GS_NISO = yes #No GES
-		}
-		monetary_systeme_transition = yes
-	}
-
 	#credit_at_central
 	if = {
 		limit = {
@@ -2371,27 +2362,5 @@ silver_crisis_progress = {
 				multiply = 0.15
 			}
 		}
-	}
-}
-
-law_no_monetary_system_with_tech_currency_standards = {
-	if = {
-		#- mesure de régulation pour etre sure que tout les pays ayant la tech currency_standards,
-		#et pas encore de bc soit dans la loi fiat standart qui permet l'introduction
-		#- quleque soit le pb quand une nouvelle currency doit apparaitre le pays doit toujours etre revenue en fiat standart
-		limit = {
-			has_law = law_type:law_no_monetary_system
-			has_technology_researched = currency_standards
-			#has_technology_researched = central_banking
-
-			or = {
-				has_law = law_type:law_isolationism
-				not = {
-					has_modifier = has_central_bank
-				}
-			}
- 		}
-		activate_law = law_type:law_fiat_standard
-		#central_bank_production_methods = yes #logiqument pas de bank
 	}
 }

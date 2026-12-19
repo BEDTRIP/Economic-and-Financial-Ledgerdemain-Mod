@@ -146,7 +146,7 @@ def var_text(curs):
           "\tif = {",
           "\t\tlimit = { zz_ef_nr_issuer = yes }",
           "\t\tset_variable = { name = zz_ef_rq_gpm value = zz_ef_value_to_parity }",
-          "\t\tset_variable = { name = zz_ef_rq_conv value = zz_ef_convertible_v }",
+          "\t\tset_variable = { name = zz_ef_rq_conv value = zz_ef_reserve_mark }",
           "\t}",
           "}"]
     return "\n".join(L) + "\n"

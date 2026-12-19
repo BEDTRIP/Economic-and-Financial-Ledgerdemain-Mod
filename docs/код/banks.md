@@ -136,6 +136,14 @@ paths: ["gui/ld_bank_hook.gui", "common/scripted_effects/ld_bank_subjects.txt", 
 капиталу фонда на пай (`zz_ef_fd_nav_v`), чужие деньги — по золоту единицы; разница — в капитал (`zz_ef_f_bank_reval`,
 лог `EFJ|bank_cap`: `reval`, `inv`, `cb_metal` — возмещение банкам металла ЦБ, [[ADR-0167 — ЦБ без «Банков»|ADR-0167]]).
 
+## Динамика кризиса
+
+При отрицательном капитале `zz_ef_bk_box_fail` вызывает `zz_ef_crash_contagion` в стране книги.
+Без ЦБ включается `zz_ef_free_run` на 90 дней. При крахе частного эмитента `zz_ef_charter_crash` на этот
+срок переносит чартер и остаток рефинансирования на государственную книгу, затем применяется действующий
+закон. Решение о покрытии потерь остаётся у страны. ИИ исключает санацию в дефолте или при нехватке
+золотого запаса казны, добавляет 150 к весу спасения при набеге и временном управлении.
+
 ## Файлы
 - `common/scripted_effects/ld_bank_subjects.txt`, `common/script_values/ld_bank_subjects_values.txt`,
   `common/scripted_triggers/ld_bank_subjects_triggers.txt` — субъекты-банки (выше); мост уровней компаний —

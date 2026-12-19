@@ -30,6 +30,10 @@ zz_ef_pop_cash_sav_v = {
 # the target -- at most the savings
 zz_ef_pop_cash_target_v = {
 	value = zz_ef_pop_cash_want_v
+	if = {
+		limit = { has_variable = zz_ef_free_run }
+		min = { value = zz_ef_pop_cash add = { value = zz_ef_pop_savings subtract = zz_ef_pop_cash multiply = zz_ef_run_share } }
+	}
 	max = { value = zz_ef_pop_savings min = 0 }
 }
 zz_ef_pop_cash_want_v = {

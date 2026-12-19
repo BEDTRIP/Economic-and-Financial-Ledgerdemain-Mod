@@ -57,6 +57,14 @@ ld_bank_crash.1 = {
 		ai_chance = {
 			base = 30
 			modifier = {
+				trigger = { OR = { has_variable = zz_ef_free_run has_variable = zz_ef_charter_crash } }
+				add = 150 # systemic rescue, ai_chance requires a literal
+			}
+			modifier = {
+				trigger = { OR = { in_default = yes gold_reserves < var:zz_ef_bk_ev_total } }
+				factor = 0
+			}
+			modifier = {
 				trigger = {
 					in_default = no
 					gold_reserves > 0

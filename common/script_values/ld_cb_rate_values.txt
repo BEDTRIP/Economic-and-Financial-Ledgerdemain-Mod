@@ -254,6 +254,14 @@ zz_ef_cb_rate_rating_target = {
 				multiply = zz_ef_cb_kind_w_value
 			}
 		}
+		if = {
+			limit = { has_modifier = has_central_bank zz_ef_cb_metal_standard = yes has_variable = zz_ef_drain }
+			add = zz_ef_drain_pp
+		}
+		if = {
+			limit = { has_modifier = has_central_bank OR = { has_variable = zz_ef_spiral zz_ef_inflation >= zz_ef_infl_alarm } }
+			value = zz_ef_cb_rate_ceiling
+		}
 		min = zz_ef_cb_rate_floor
 		max = zz_ef_cb_rate_ceiling
 	}

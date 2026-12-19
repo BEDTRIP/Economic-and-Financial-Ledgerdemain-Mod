@@ -1,4 +1,8 @@
 ﻿law_no_monetary_system = {
+	ai_will_do = {
+		always = no
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_metal_weight }
 	group = lawgroup_monetary_system
 	
 	icon = "gfx/interface/icons/law_icons/no_monetary_system.dds"
@@ -15,6 +19,10 @@
 
 }
 law_fiat_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_crisis_memory
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_fiat_weight }
 	group = lawgroup_monetary_system
 
 	icon = "gfx/interface/icons/law_icons/fiat_standard.dds"
@@ -41,6 +49,12 @@ law_fiat_standard = {
 	 
 }
 law_silver_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
+		has_law = law_type:law_no_monetary_system
+		zz_ef_mkt_prod_s > 0 zz_ef_mkt_prod_s >= zz_ef_mkt_prod_g
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_metal_weight }
 	group = lawgroup_monetary_system
 
 	icon = "gfx/interface/icons/law_icons/silver_standard.dds"
@@ -64,6 +78,12 @@ law_silver_standard = {
 	 
 }
 law_bimetallism_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
+		has_law = law_type:law_no_monetary_system
+		zz_ef_mkt_prod_s > 0 zz_ef_mkt_prod_g > 0
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_metal_weight }
 	group = lawgroup_monetary_system
 
 	icon = "gfx/interface/icons/law_icons/bimetallism_standard.dds"
@@ -71,14 +91,7 @@ law_bimetallism_standard = {
 	unlocking_technologies = {
 		metalique_standard
 	}
-	# also from an exchange standard (ADR-0076)
-	unlocking_laws = {
-		law_silver_standard
-		law_gold_standard
-		law_gold_exchange_standard
-		law_silver_exchange_standard
-		law_bimetallism_exchange_standard
-	}
+
 	
 	can_enact = {
 		# a follower of a currency union keeps its head's (ADR-0144)
@@ -133,6 +146,12 @@ law_bimetallism_standard = {
 	 
 }
 law_gold_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
+		has_law = law_type:law_no_monetary_system
+		zz_ef_mkt_prod_g > zz_ef_mkt_prod_s
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_metal_weight }
 	group = lawgroup_monetary_system
 	
 	icon = "gfx/interface/icons/law_icons/gold_standard.dds"
@@ -140,13 +159,7 @@ law_gold_standard = {
 	unlocking_technologies = {
 		metalique_standard
 	}
-	# also from an exchange standard (ADR-0076)
-	unlocking_laws = {
-		law_bimetallism_standard
-		law_gold_exchange_standard
-		law_silver_exchange_standard
-		law_bimetallism_exchange_standard
-	}
+
 	
 	can_enact = {
 		# a follower of a currency union keeps its head's (ADR-0144)
@@ -197,6 +210,12 @@ law_gold_standard = {
 	
 }
 law_gold_exchange_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
+		has_variable = zz_ef_trade_growth has_variable = zz_ef_fx_res_gold var:zz_ef_fx_res_gold > 0
+		has_law = law_type:law_gold_standard
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_exchange_weight }
 	group = lawgroup_monetary_system 
 	# a follower of a currency union keeps its head's (ADR-0144)
 	can_enact = {
@@ -224,6 +243,12 @@ law_gold_exchange_standard = {
 	progressiveness = 10
 } 
 law_silver_exchange_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
+		has_variable = zz_ef_trade_growth has_variable = zz_ef_fx_res_gold var:zz_ef_fx_res_gold > 0
+		has_law = law_type:law_silver_standard
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_exchange_weight }
 	group = lawgroup_monetary_system 
 	# a follower of a currency union keeps its head's (ADR-0144)
 	can_enact = {
@@ -251,6 +276,12 @@ law_silver_exchange_standard = {
 	progressiveness = 10
 } 
 law_bimetallism_exchange_standard = {
+	ai_will_do = {
+		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
+		has_variable = zz_ef_trade_growth has_variable = zz_ef_fx_res_gold var:zz_ef_fx_res_gold > 0
+		has_law = law_type:law_bimetallism_standard
+	}
+	ai_enact_weight_modifier = { value = zz_ef_law_exchange_weight }
 	group = lawgroup_monetary_system 
 	# a follower of a currency union keeps its head's (ADR-0144)
 	can_enact = {

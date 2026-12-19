@@ -71,7 +71,7 @@ paths: ["common/scripted_effects/ld_clearing.txt", "common/script_values/ld_clea
   расчётов у банков), далее методы военных заказов (`pm_government_aid_*`).
 - E&F, форекс:
   - ИИ-форекс E&F (`ai_buy_sell_currency` → `buy_/sell_<cur>_currency`) — в `_archive/ef_ai_forex/` (R2, [[ADR-0042 — ИИ-форекс E&F — в архив|ADR-0042]]; форекс
-    ЦБ сделками — R8); в `central_bank_ef_on_yearly_pulse_country` остался `monetary_systeme_transition`; арбитражи —
+    ЦБ сделками — R8); выбор закона — [[currencies]]; арбитражи —
     см. поток.
   - `common/scripted_effects/01_economic_scripted_effects.txt`: `trade_balance` (:11204).
   - Окно обмена валют игрока (вкладка рынка «global», кнопки `<cur>_buy_in_gold` / `<cur>_sell_in_gold`, проводка
@@ -104,8 +104,7 @@ paths: ["common/scripted_effects/ld_clearing.txt", "common/script_values/ld_clea
   следующем шаге выставляет заявку на покупку валюты получателя (по верхнему шагу стакана своей биржи). Ненужные
   требования получатель продаёт на бирже (R8б).
 - Месяц (`zz_ef_money_model_monthly_step`, `ld_money_model.txt:1002`): `zz_ef_currency_trade_step` (:1011).
-- Год (`central_bank_ef_on_yearly_pulse_country`, `on_actions/00_ef_on_action.txt:155`): для ИИ-владельца рынка с ЦБ
-  `SS/BS/GS/NISO` — `monetary_systeme_transition`. Арбитраж биметаллизма (до 1873; перекос `misalignment_rate_*_drain` =
+- Арбитраж биметаллизма (до 1873; перекос `misalignment_rate_*_drain` =
   0, не срабатывал) — в `_archive/ef_bimetallic_arbitrage/` (R2, шаг 3).
 - Метал-сверка: `zz_ef_metal_reconcile` (`ld_metal_accounts.txt:149`) относит движение металла ЦБ, не покрытое нашими
   парами (смена стандарта), в «oth» (лог `EFQ`).

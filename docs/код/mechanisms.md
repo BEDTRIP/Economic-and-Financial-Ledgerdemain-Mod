@@ -52,7 +52,8 @@ paths: ["common/named_colors/00_ef_goods_colors.txt", "common/company_types/00_e
 
 | механизм | статус | где | доказательство | интерфейс |
 | --- | --- | --- | --- | --- |
-| Флаг-модификатор monetary_systeme_transition (блокирует переход E&F на другой стандарт) | живой | 01_economic_scripted_effects.txt:10024, 27863; 0_ef_economic_event.23 | ставится на 12 мес. после смены закона стандарта, на 120 мес. событием союза; читается условиями законов стандарта (01_ef_monetary_system.txt:64,98,163) и эффектами перехода E&F | модификатор страны |
+| Модификатор `monetary_systeme_transition` | живой | `01_economic_scripted_effects.txt` | переходный период после смены закона | модификатор страны |
+| Годовая смена стандарта по тегам | архив | `_archive/ef_standard_transition/` | заменена весами законов | [[currencies]] |
 | Средняя валюта E&F: money_value_median = weighted_average_currency_value (среднее по лидерам валют `zz_ef_cur_leader`, [[ADR-0156 — Лидер валюты — свойство страны\|ADR-0156]]), is_reference_type | живой | common/script_values/ld_reference_currency_values.txt; common/scripted_triggers/ld_reference_currency_triggers.txt | «эталон» и «сила» — по zz_ef_currency_strength; медиана — цели девальвации/ревальвации E&F и is_reference_currency | — |
 | Законы денежной системы (серебро/би/золото/золотодевиз/фиат/внешний) | живой | common/laws/01_ef_monetary_system.txt:1-251 | on_activate зовёт on_activate_monetary_system_law (01_economic_scripted_effects.txt:27577) | окно законов |
 | Валюта-товар money_value_<cur>, money_value_in_gold_<cur>, currency_of_player_is_<cur> (93 шт., script_values) | живой | common/script_values/01_economic_currency_scripted_value.txt:2800-4900 | refs 238 для money_value_<cur>; currency_of_player_is_<cur> — script_value поверх global_var, не триггер; переменные заданы в 00_ef_economic_global_variable.txt:31568 | — |

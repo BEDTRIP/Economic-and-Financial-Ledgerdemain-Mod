@@ -33,8 +33,7 @@ global_monetary_reference_global_var_fixe = {
 		value = money_supply_stockpile_by_other_country_reference_currency_flux
 	}
 }
-# the reference currency the country holds (the AI's move to the gold exchange standard,
-# is_monetary_systeme_transition_valid_country_to_gold_exchange_standard): its CB's claims on the reference's issuer --
+# Reference currency held by the CB for the panel:
 # money of the issuer, map zz_ef_rq_cb_m (ADR-0277), not E&F's currency stockpile in the states (R9б.5)
 reference_currency_in_gold_fixe = {
 	set_variable = { name = reference_currency_owned_by_the_country_fixe value = 0 }
@@ -5843,110 +5842,6 @@ global_monetary_reference_reset = {
 		# 		value = revaluation_money_value_target
 		# 	}
 		# }
-	}
-
-	monetary_systeme_transition = {
-		#Silver -> Bimetalisme
-		if = {
-			limit = {
-				not = {
-					has_modifier = monetary_systeme_transition
-				}
-				is_monetary_systeme_transition_valid_country_to_bimetalisme = yes
-				is_monetary_systeme_transition_valid_country_to_gold_exchange_standard = no
-			}
-			#money_value_target_pre_set = yes
-			activate_law = law_type:law_bimetallism_standard
-			# central_bank_production_methods = yes
-			# remove_modifier = foreign_exchange_controls
-			# add_modifier = {
-			# 	name = foreign_exchange_controls
-			# 	months = 12
-			# }
-			# reset_debt_in_currency_for_monetary_systeme_transition = yes
-			# set_variable = {
-			# 	name = money_value_ta rget_1
-			# 	value = money_value_target_bimetlic
-			# }
-			# trade_balance = yes
-			# add_modifier = {
-			# 	name = monetary_systeme_transition
-			# 	months = 120
-			# }
-		}
-
-		#Silver -> gold/Bimealisme -> Gold
-		if = {
-			limit = {
-				not = {
-					has_modifier = monetary_systeme_transition
-				}
-				is_monetary_systeme_transition_valid_country_to_gold = yes
-				is_monetary_systeme_transition_valid_country_to_gold_exchange_standard = no
-			}
-			#money_value_target_pre_set = yes
-			activate_law = law_type:law_gold_standard
-			# central_bank_production_methods = yes
-			# remove_modifier = foreign_exchange_controls
-			# add_modifier = {
-			# 	name = foreign_exchange_controls
-			# 	months = 12
-			# }
-			# reset_debt_in_currency_for_monetary_systeme_transition = yes
-			# set_variable = {
-			# 	name = money_value_target_1
-			# 	value = global_var:money_value_median
-			# }
-			# trade_balance = yes
-			# add_modifier = {
-			# 	name = monetary_systeme_transition
-			# 	months = 120
-			# }
-		}
-
-		#Gold -> gold_exchange_standard
-		if = {
-			limit = {
-				not = {
-					has_modifier = monetary_systeme_transition
-				}
-				is_monetary_systeme_transition_valid_country_to_gold_exchange_standard = yes
-			}
-			money_value_target_pre_set = yes
-			# the exchange standard of its metal (ADR-0076)
-			if = {
-				limit = { has_law = law_type:law_silver_standard }
-				activate_law = law_type:law_silver_exchange_standard
-			}
-			else_if = {
-				limit = { has_law = law_type:law_bimetallism_standard }
-				activate_law = law_type:law_bimetallism_exchange_standard
-			}
-			else = {
-				activate_law = law_type:law_gold_exchange_standard
-			}
-			# central_bank_production_methods = yes
-			# central_bank_production_methods_3 = yes
-			# remove_modifier = foreign_exchange_controls
-			# add_modifier = {
-			# 	name = foreign_exchange_controls
-			# 	months = 12
-			# }
-			# #money_value_target_modification = yes
-			# # set_variable = {
-			# # 	name = money_value_target_1
-			# # 	value = money_value
-			# # }
-			# set_variable = {
-			# 	name = money_value_target_1
-			# 	value = money_value_target_pre_set
-			# }
-			# trade_balance = yes
-			# add_modifier = {
-			# 	name = monetary_systeme_transition
-			# 	months = 120
-			# }
-		}
 	}
 
 	###########################

@@ -1,0 +1,82 @@
+﻿# Called inside the host, prev is the failed book. Preserve the loan book during receivership.
+zz_ef_crash_contagion = {
+	set_variable = { name = zz_ef_crisis_memory value = 1 days = zz_ef_crisis_days }
+	if = {
+		limit = { has_law = law_type:law_ld_cb_none }
+		set_variable = { name = zz_ef_free_run value = 1 days = zz_ef_run_days }
+		if = {
+			limit = { NOT = { has_variable = zz_ef_panic } }
+			set_variable = zz_ef_panic
+			trigger_event = { id = ld_panic.1 }
+		}
+	}
+	else_if = {
+		limit = { has_law = law_type:law_ld_cb_private var:zz_ef_issuer ?= prev }
+		set_variable = { name = zz_ef_charter_crash value = 1 days = zz_ef_run_days }
+		zz_ef_bk_move_charter = yes
+	}
+}
+
+# Two successive quarters with accelerating inflation and excess money growth.
+zz_ef_infl_watch = {
+	if = {
+		limit = { has_variable = zz_ef_q_infl }
+		if = {
+			limit = { zz_ef_inflation > 0 zz_ef_inflation > var:zz_ef_q_infl zz_ef_cb_rule_money > 0 }
+			if = { limit = { has_variable = zz_ef_q_hot } set_variable = zz_ef_spiral }
+			set_variable = zz_ef_q_hot
+		}
+		else_if = { limit = { has_variable = zz_ef_q_hot } remove_variable = zz_ef_q_hot }
+		if = {
+			limit = { zz_ef_inflation < var:zz_ef_q_infl }
+			if = { limit = { has_variable = zz_ef_spiral has_variable = zz_ef_q_cool } remove_variable = zz_ef_spiral }
+			set_variable = zz_ef_q_cool
+		}
+		else_if = { limit = { has_variable = zz_ef_q_cool } remove_variable = zz_ef_q_cool }
+	}
+	set_variable = { name = zz_ef_q_infl value = zz_ef_inflation }
+}
+
+zz_ef_crisis_watch = {
+	if = {
+		limit = { OR = { has_variable = zz_ef_panic has_modifier = currency_crisis_country } }
+		set_variable = { name = zz_ef_crisis_memory value = 1 days = zz_ef_crisis_days }
+	}
+	if = {
+		limit = { zz_ef_cb_metal_standard = yes has_variable = zz_ef_model_started NOT = { has_variable = zz_ef_cb_start_due } }
+		if = {
+			limit = { zz_ef_cb_cover < zz_ef_mp_ai_dev_cover }
+			if = { limit = { NOT = { has_variable = zz_ef_thin } } set_variable = { name = zz_ef_thin value = 0 } }
+			change_variable = { name = zz_ef_thin add = 1 }
+			if = {
+				limit = { var:zz_ef_thin >= zz_ef_mp_ai_months }
+				set_variable = { name = zz_ef_crisis_memory value = 1 days = zz_ef_crisis_days }
+			}
+		}
+		else = { set_variable = { name = zz_ef_thin value = 0 } }
+		if = {
+			limit = { has_variable = zz_ef_last_cover zz_ef_cb_cover < var:zz_ef_last_cover zz_ef_cb_cover < zz_ef_cover_normal }
+			set_variable = { name = zz_ef_drain value = 1 days = zz_ef_run_days }
+		}
+		set_variable = { name = zz_ef_last_cover value = zz_ef_cb_cover }
+		if = {
+			limit = { has_variable = money_value_target_1 }
+			if = {
+				limit = { OR = { NOT = { has_variable = zz_ef_par_peak } NOT = { var:zz_ef_peak_std ?= zz_ef_std_code } } }
+				set_variable = { name = zz_ef_peak_std value = zz_ef_std_code }
+				set_variable = { name = zz_ef_par_peak value = var:money_value_target_1 }
+			}
+			else = { change_variable = { name = zz_ef_par_peak min = var:money_value_target_1 } }
+		}
+	}
+	else = {
+		if = { limit = { has_variable = zz_ef_thin } remove_variable = zz_ef_thin }
+		if = { limit = { has_variable = zz_ef_last_cover } remove_variable = zz_ef_last_cover }
+		if = { limit = { has_variable = zz_ef_par_peak } remove_variable = zz_ef_par_peak }
+	}
+	if = {
+		limit = { zz_ef_trade_volume > zz_ef_trade_floor has_variable = zz_ef_last_trade zz_ef_trade_volume > var:zz_ef_last_trade }
+		set_variable = { name = zz_ef_trade_growth value = 1 days = zz_ef_run_days }
+	}
+	set_variable = { name = zz_ef_last_trade value = zz_ef_trade_volume }
+}

@@ -3,7 +3,7 @@ type: code
 description: "Валюты, законы, стандарты, эталон, союзы: Валюта — данные страны (var:zz_ef_cur; законы валют E&F — в архиве, R8в), стандарт — закон «чем обеспечены деньги»."
 project: vic3
 tags: [форк, код]
-paths: ["common/law_groups/01_ef_laws.txt", "common/laws/01_ef_monetary_system.txt", "common/laws/01_ef_monetary_policy.txt", "common/script_values/01_economic_currency_scripted_value.txt", "common/script_values/ld_reference_currency_values.txt", "common/scripted_triggers/ld_reference_currency_triggers.txt", "common/scripted_effects/ld_reference_strength.txt", "common/scripted_effects/ld_standard_switch.txt", "common/scripted_triggers/ld_customs_union_triggers.txt", "common/history/global/ld_start_currency_standards.txt", "common/scripted_triggers/00_ef_custom_trigger.txt", "common/scripted_effects/08_list_effect.txt", "common/history/global/00_ef_economic_global_variable.txt", "localization/*/ld_currency_national_l_*.yml", "gui/ld_cb_rate_panel.gui", "common/treaty_articles/ld_monetary_integration.txt", "common/scripted_effects/ld_monetary_union.txt", "common/scripted_triggers/ld_monetary_union_triggers.txt", "common/script_values/ld_monetary_union_values.txt", "common/journal_entries/ld_monetary_union_je.txt", "common/static_modifiers/ld_monetary_union.txt", "gui/ld_economy_panel.gui"]
+paths: ["common/script_values/ld_crisis_policy.txt", "common/scripted_effects/ld_crisis_policy.txt", "common/law_groups/01_ef_laws.txt", "common/laws/01_ef_monetary_system.txt", "common/laws/01_ef_monetary_policy.txt", "common/script_values/01_economic_currency_scripted_value.txt", "common/script_values/ld_reference_currency_values.txt", "common/scripted_triggers/ld_reference_currency_triggers.txt", "common/scripted_effects/ld_reference_strength.txt", "common/scripted_effects/ld_standard_switch.txt", "common/scripted_triggers/ld_customs_union_triggers.txt", "common/history/global/ld_start_currency_standards.txt", "common/scripted_triggers/00_ef_custom_trigger.txt", "common/scripted_effects/08_list_effect.txt", "common/history/global/00_ef_economic_global_variable.txt", "localization/*/ld_currency_national_l_*.yml", "gui/ld_cb_rate_panel.gui", "common/treaty_articles/ld_monetary_integration.txt", "common/scripted_effects/ld_monetary_union.txt", "common/scripted_triggers/ld_monetary_union_triggers.txt", "common/script_values/ld_monetary_union_values.txt", "common/journal_entries/ld_monetary_union_je.txt", "common/static_modifiers/ld_monetary_union.txt", "gui/ld_economy_panel.gui"]
 ---
 # Валюты, законы, стандарты, эталон, союзы
 **Смысл.** Валюта — данные страны (`var:zz_ef_cur`; законы валют E&F — в архиве, R8в), стандарт — закон «чем обеспечены
@@ -12,13 +12,25 @@ paths: ["common/law_groups/01_ef_laws.txt", "common/laws/01_ef_monetary_system.t
 паритету, сила — к эталону. **Понятия:** [[Денежный стандарт]] (таблица свойств), [[Валюта страны]], [[Паритет]],
 [[Курс к паритету]], [[Покрытие]], [[Размен]], [[Обменный стандарт]], [[Внешневалютный стандарт]], [[Якорь]],
 [[Биметаллизм]], [[Смена стандарта]], [[Эталонная валюта]], [[Сила валюты]]. **Решения:** [[ADR-0071 — Стандарт × закон ЦБ — таблица 5 × 3|ADR-0071]], [[ADR-0072 — Без денежной системы — своей валюты нет|ADR-0072]], [[ADR-0073 — Валюта у каждого тега своя, кроме валютных союзов|ADR-0073]], [[ADR-0074 — Курс по стандарту|ADR-0074]], [[ADR-0075 — Покрытие — одно число|ADR-0075]], [[ADR-0076 — Обменные стандарты — апгрейд металлического, три закона по металлу|ADR-0076]], [[ADR-0077 — Формирование валют E&F|ADR-0077]], [[ADR-0078 — Символ валюты — две буквы страны + знак слова|ADR-0078]], [[ADR-0079 — Частный ЦБ — компания|ADR-0079]], [[ADR-0080 — Металлы симметричны|ADR-0080]], [[ADR-0081 — Соотношение биметаллизма — параметр стандарта, рычаг денежной власти|ADR-0081]], [[ADR-0082 — Денежная власть — один субъект|ADR-0082]], [[ADR-0088 — Веса ИИ для выбора стандарта и соотношения биметаллизма — схемой в R11|ADR-0088]], [[ADR-0085 — Металл внешневалютного подданного — в его ЦБ и в его покрытии|ADR-0085]], [[ADR-0039 — Деньги движка — одна единица учёта для всех стран|ADR-0039]],
-ADR-0049–3.5 (`docs/решения/`). **От E&F, не решалось:** ценность фиата 0,01; автопереход ИИ между стандартами (теги,
-`monetary_systeme_transition`) — R11.
+ADR-0049–3.5 (`docs/решения/`). **От E&F, не решалось:** ценность фиата 0,01.
 
 Деньги движка — одна единица для всех стран ([[ADR-0039 — Деньги движка — одна единица учёта для всех стран|ADR-0039]]): паритет `var:money_value_target_1` (металл на национальную
 единицу; исторический из E&F — фунт 7,32, франк 0,75) задаёт курс между валютами и подписи; металл в деньгах — по
 постоянной `zz_ef_metal_per_money` (серебро — по рыночному курсу). Таможенный союз даёт члену свою валюту на чужом
 рынке.
+
+## Динамика кризиса
+
+В `01_ef_monetary_system.txt` работают `ai_will_do` и `ai_enact_weight_modifier`. Из отсутствия стандарта
+при положительных уровнях банков ИИ выбирает ведущий металл по выпуску рынка, при наличии обоих допускает
+биметаллизм (вес 150). Для обменного того же металла (250) нужны технология, разменные требования и рост
+месячного оборота выше 0,5% ВВП за последние 90 дней. [[Фиат]] (500) доступен ИИ при памяти кризиса.
+Технология открывает закон. Право участника союза проверяет `zz_ef_mu_own_laws`.
+
+`zz_ef_crisis_watch` в месячном шаге до девальвации фиксирует падение покрытия ниже нормы, длительность
+покрытия ниже 25% и максимум паритета в пределах стандарта. При 24 месяцах дефицита, панике, крахе банка
+или валютном кризисе `zz_ef_crisis_memory` сохраняется 730 дней. Параметры — в `ld_crisis_policy.txt`.
+Переоценка — [[claims]].
 
 ## Файлы
 - `common/law_groups/01_ef_laws.txt` — группы законов: `lawgroup_monetary_policy`, `lawgroup_monetary_system`.
@@ -115,8 +127,7 @@ ADR-0049–3.5 (`docs/решения/`). **От E&F, не решалось:** ц
   металлический стандарт с бонусом: покрытие — свой металл **и** валюты обменоспособных эмитентов (ниже); ценность
   валюты (`money_value_0` = `zz_ef_metal_value`) и ставка ЦБ — свои, как у металлического. [[Металл]] — закон, сменить
   металл — сменить закон; соотношение биметаллизма (`zz_ef_bimet_ratio`, рычаг `zz_ef_can_bimet_ratio`) — и у
-  биметаллического обменного. Автопереход ИИ E&F
-  (`is_monetary_systeme_transition_valid_country_to_gold_exchange_standard`) ставит обменный своего металла; эталон в
+  биметаллического обменного. ИИ рассматривает обменный своего металла. Эталон в
   руках страны (`var:reference_currency_owned_by_the_country_fixe`, `reference_currency_in_gold_fixe`) — требования её
   ЦБ к эмитенту-эталону (`zz_ef_rq_cb_m`, [[ADR-0277 — Переход ИИ на золотодевизный стандарт без запасов валют E&F|ADR-0277]]), а не запас валюты E&F в штатах. Триггеры
   металла (`ld_metal_triggers.txt`): `zz_ef_metal_gold/_silver/_bimet` (закон или якорь), `zz_ef_metal_*_law` (свой

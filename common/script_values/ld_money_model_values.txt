@@ -232,6 +232,10 @@ zz_ef_cb_borrow = {
 	value = zz_ef_cb_credit_target
 	subtract = zz_ef_bank_cb_debt
 	multiply = zz_ef_borrow_speed
+	if = {
+		limit = { has_variable = zz_ef_spiral NOT = { has_variable = zz_ef_panic } }
+		multiply = zz_ef_spiral_share
+	}
 	max = {
 		value = zz_ef_pool_need
 		subtract = investment_pool

@@ -937,6 +937,7 @@ zz_ef_bk_box_fail = {
 	if = { limit = { has_variable = zz_ef_bk_cap } change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_hole } }
 	var:zz_ef_bk_cty = {
 		set_variable = { name = zz_ef_bk_fxd value = prev.var:zz_ef_bk_xd }
+		zz_ef_crash_contagion = yes
 		set_variable = { name = zz_ef_bk_fxf value = prev.var:zz_ef_bk_xf }
 		set_variable = { name = zz_ef_bk_fres value = prev.var:zz_ef_bk_rescue }
 		set_variable = { name = zz_ef_bk_fhole value = prev.var:zz_ef_bk_hole }
@@ -1192,7 +1193,8 @@ zz_ef_bk_charter = {
 			NOR = {
 				AND = { has_law = law_type:law_ld_cb_none NOT = { exists = var:zz_ef_issuer } }
 				AND = { has_law = law_type:law_ld_cb_state var:zz_ef_issuer ?= var:zz_ef_bk_gov_box }
-				AND = { has_law = law_type:law_ld_cb_private var:zz_ef_issuer ?= var:zz_ef_bk_pri_box }
+				AND = { has_law = law_type:law_ld_cb_private NOT = { has_variable = zz_ef_charter_crash } var:zz_ef_issuer ?= var:zz_ef_bk_pri_box }
+				AND = { has_law = law_type:law_ld_cb_private has_variable = zz_ef_charter_crash var:zz_ef_issuer ?= var:zz_ef_bk_gov_box }
 				AND = { has_law = law_type:law_ld_cb_foreign exists = var:zz_ef_cb_fbook var:zz_ef_issuer ?= var:zz_ef_cb_fbook }
 			}
 		}
@@ -1215,6 +1217,10 @@ zz_ef_bk_move_charter = {
 		remove_variable = zz_ef_issuer
 	}
 	if = {
+		limit = { has_law = law_type:law_ld_cb_private has_variable = zz_ef_charter_crash exists = var:zz_ef_bk_gov_box }
+		set_variable = { name = zz_ef_issuer value = var:zz_ef_bk_gov_box }
+	}
+	else_if = {
 		limit = { has_law = law_type:law_ld_cb_private exists = var:zz_ef_bk_pri_box }
 		set_variable = { name = zz_ef_issuer value = var:zz_ef_bk_pri_box }
 	}

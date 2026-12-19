@@ -1,8 +1,8 @@
 ﻿# A currency of its own (ADR-0132; понятие «Валюта страны»): the technology currency_standards and the central bank's
 # building call introduction_new_currency (09_introduction_building_lvl.txt), which calls zz_ef_cur_intro.
 # A country with money and a parity of its own keeps them (Hanover leaving a union stays at its 3.32). A country on E&F's
-# placeholder (no money system -> fiat at 0.01, law_no_monetary_system_with_tech_currency_standards) takes a metallic
-# standard -- silver before 1873, gold after (E&F's dates) -- and a parity: from the money that went on its land -- its
+# legacy placeholder (fiat at 0.01) takes a metallic
+# standard -- by the local supply of metal -- and a parity: from the money that went on its land -- its
 # market owner's parity x the owner's money against its parity (in the new standard's metal); no such money --
 # zz_ef_cur_intro_par_silver / _gold. An isolationist market owner stays on fiat (E&F: its market closed to exchange).
 # Its name -- the country's own (zz_ef_cur_set, ADR-0073). No metal comes with it: the new central bank buys it on the
@@ -25,7 +25,7 @@ zz_ef_cur_intro = {
 			}
 		}
 		if = {
-			limit = { game_date < 1873.1.1 }
+			limit = { zz_ef_mkt_prod_s >= zz_ef_mkt_prod_g }
 			activate_law = law_type:law_silver_standard
 			set_variable = { name = money_value_target_1 value = zz_ef_cur_intro_par_silver }
 		}
