@@ -53,6 +53,7 @@ zz_ef_gov_loan_step = {
 				}
 			}
 			set_variable = { name = zz_ef_f_gl_pool value = { value = var:zz_ef_f_gl_short subtract = var:zz_ef_t_gl_d } }
+			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = bond_issuer_holder V = var:zz_ef_t_gl_d } }
 			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_t_gl_d }
 			if = {
 				limit = { var:zz_ef_f_gl_short > 0 }
@@ -70,12 +71,18 @@ zz_ef_gov_loan_step = {
 				var:zz_ef_t_gl_d < 0
 				in_default = yes
 			}
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_t_gl_d multiply = -1 } }
+				zz_ef_flow_add = { KEY = bond_holder_woff V = local_var:zz_ef_log_input }
+			}
 			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_t_gl_d }
 			change_variable = { name = zz_ef_bank_capital add = var:zz_ef_t_gl_d }
 		}
 		else_if = {
 			limit = { var:zz_ef_t_gl_d < 0 }
 			set_variable = { name = zz_ef_f_gl_pool value = { value = var:zz_ef_t_gl_d multiply = -1 } }
+			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = bond_holder_issuer V = var:zz_ef_f_gl_pool } }
 			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_t_gl_d }
 		}
 		# the interest on the banks' part of the debt, the week(s) since the last step

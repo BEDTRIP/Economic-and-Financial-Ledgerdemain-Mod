@@ -39,6 +39,13 @@ zz_ef_pop_cash_step = {
 		change_variable = { name = zz_ef_notes add = var:zz_ef_t_cm }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_cash_dep }
 		zz_ef_eng_add_pool = { V = var:zz_ef_f_cash_dep }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = notes_issuer_pop V = var:zz_ef_t_cm }
+			zz_ef_flow_add = { KEY = notes_pop_issuer V = var:zz_ef_f_cash_dep }
+			zz_ef_flow_add = { KEY = dep_bank_pop V = var:zz_ef_t_cm }
+			zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_cash_dep }
+		}
 		remove_variable = zz_ef_t_cm
 	}
 }

@@ -63,6 +63,13 @@ zz_ef_fund_subscribe = {
 		change_variable = { name = zz_ef_pop_units add = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
 		change_variable = { name = zz_ef_cash add = scope:zz_ef_fh.var:zz_ef_sub }
 		change_variable = { name = zz_ef_equity add = scope:zz_ef_fh.var:zz_ef_sub }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			set_local_variable = { name = zz_ef_flog_qty value = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
+			scope:zz_ef_fh = {
+				zz_ef_flow_add = { KEY = units_fund_pop V = local_var:zz_ef_flog_qty }
+			}
+		}
 		var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_fh.var:zz_ef_sub } }
 		scope:zz_ef_fh = { change_variable = { name = zz_ef_dealer_sub subtract = var:zz_ef_sub } }
 	}
@@ -76,6 +83,14 @@ zz_ef_fund_profit = {
 zz_ef_fund_draw = {
 	change_variable = { name = zz_ef_cash add = var:zz_ef_draw }
 	change_variable = { name = zz_ef_debt add = var:zz_ef_draw }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		scope:zz_ef_fh = {
+			zz_ef_flow_add = { KEY = loan_bank_fund V = scope:zz_ef_ff.var:zz_ef_draw }
+			set_local_variable = { name = zz_ef_log_input value = { value = scope:zz_ef_ff.var:zz_ef_draw multiply = -1 } }
+			zz_ef_flow_add = { KEY = loan_fund_bank V = local_var:zz_ef_log_input }
+		}
+	}
 	var:zz_ef_lender = {
 		change_variable = { name = zz_ef_floans add = scope:zz_ef_ff.var:zz_ef_draw }
 		change_variable = { name = zz_ef_fcash add = scope:zz_ef_ff.var:zz_ef_draw }
@@ -108,6 +123,7 @@ zz_ef_fund_mark = {
 			set_variable = { name = zz_ef_controller value = var:zz_ef_lender }
 			set_variable = { name = zz_ef_owner_country value = scope:zz_ef_fh }
 			set_variable = { name = zz_ef_writeoff value = { value = var:zz_ef_equity multiply = -1 } }
+			if = { limit = { zz_ef_logs_on = yes } var:zz_ef_lender = { zz_ef_flow_add = { KEY = woff V = scope:zz_ef_ff.var:zz_ef_writeoff } } scope:zz_ef_fh = { zz_ef_flow_add = { KEY = loan_woff V = scope:zz_ef_ff.var:zz_ef_writeoff } } }
 			set_variable = { name = zz_ef_pnl value = var:zz_ef_equity }
 			zz_ef_fund_profit = yes
 			var:zz_ef_lender = { change_variable = { name = zz_ef_floans subtract = scope:zz_ef_ff.var:zz_ef_debt } }
@@ -198,6 +214,14 @@ zz_ef_fund_fill = {
 	set_variable = { name = zz_ef_payment value = { value = var:zz_ef_q multiply = var:zz_ef_$NET$ } }
 	set_variable = { name = zz_ef_delta value = { value = var:zz_ef_payment multiply = -1 divide = scope:zz_ef_fh.zz_ef_xch_gpm_v } }
 	change_variable = { name = zz_ef_cash add = var:zz_ef_delta }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		scope:zz_ef_fh = {
+			zz_ef_flow_add = { KEY = fin V = scope:zz_ef_ff.var:zz_ef_delta }
+			set_local_variable = { name = zz_ef_log_payment value = { value = scope:zz_ef_ff.var:zz_ef_delta multiply = -1 } }
+			zz_ef_flow_add = { KEY = fout V = local_var:zz_ef_log_payment }
+		}
+	}
 	var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_ff.var:zz_ef_delta } }
 	scope:zz_ef_fh = {
 		set_variable = { name = zz_ef_xd_xe value = scope:zz_ef_ff.var:zz_ef_delta }
@@ -218,6 +242,11 @@ zz_ef_fund_fill = {
 		set_variable = { name = zz_ef_turn value = scope:zz_ef_ff.var:zz_ef_principal }
 		if = { limit = { var:zz_ef_turn < 0 } change_variable = { name = zz_ef_turn multiply = -1 } }
 		zz_ef_xmo_add = { N = to V = var:zz_ef_turn }
+		if = {
+			limit = { zz_ef_logs_on = yes scope:zz_ef_ff.var:zz_ef_style = flag:spread }
+			zz_ef_flow_add = { KEY = arb V = var:zz_ef_turn }
+			scope:zz_ef_fh = { zz_ef_flow_add = { KEY = fundarb V = scope:zz_ef_xch_e.var:zz_ef_turn } }
+		}
 		zz_ef_xmo_add = { N = to_b V = var:zz_ef_turn }
 		if = { limit = { NOT = { this = scope:zz_ef_fh } } zz_ef_xmo_add = { N = fo V = var:zz_ef_turn } }
 		zz_ef_xmo_add = { N = n V = 1 }
@@ -340,7 +369,16 @@ zz_ef_fund_close = {
 				}
 			}
 			set_variable = { name = zz_ef_before value = var:zz_ef_nav }
+			if = { limit = { zz_ef_logs_on = yes NOT = { has_variable = zz_ef_seized } } set_variable = { name = zz_ef_log_before value = var:zz_ef_equity } }
 			zz_ef_fund_mark = yes
+			if = {
+				limit = { zz_ef_logs_on = yes has_variable = zz_ef_log_before }
+				scope:zz_ef_fh = {
+					if = { limit = { NOT = { has_variable = zz_ef_l_pnl } } set_variable = { name = zz_ef_l_pnl value = 0 } }
+					change_variable = { name = zz_ef_l_pnl add = { value = scope:zz_ef_ff.var:zz_ef_equity subtract = scope:zz_ef_ff.var:zz_ef_log_before } }
+				}
+				remove_variable = zz_ef_log_before
+			}
 			if = {
 				limit = { scope:zz_ef_fh = { zz_ef_logs_on = yes } OR = { var:zz_ef_bought > 0 var:zz_ef_sold > 0 var:zz_ef_before > var:zz_ef_nav } }
 				debug_log = "EFU|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_home').GetCountry.GetNameNoFormatting]|[THIS.Var('zz_ef_style').GetFlagName]|buy [THIS.Var('zz_ef_bought').GetValue|3]|sell [THIS.Var('zz_ef_sold').GetValue|3]|qty [THIS.Var('zz_ef_qty').GetValue|3]|debt [THIS.Var('zz_ef_debt').GetValue|3]|nav [THIS.Var('zz_ef_nav').GetValue|4]|loss [THIS.Var('zz_ef_pop_loss').GetValue|3]|units_lost [THIS.Var('zz_ef_unit_loss').GetValue|3]|writeoff [THIS.Var('zz_ef_writeoff').GetValue|3]"

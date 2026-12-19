@@ -430,6 +430,13 @@ zz_ef_bk_book_step = {
 			multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 		} }
 		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate add = { value = var:zz_ef_bk_cc multiply = scope:zz_ef_bk_c.zz_ef_cc_rate } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+			zz_ef_flow_add = { KEY = inc V = local_var:zz_ef_log_input }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = scope:zz_ef_bk_c.zz_ef_money_rate } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+			zz_ef_flow_add = { KEY = exp V = local_var:zz_ef_log_input }
+		}
 	}
 	zz_ef_bk_weights = { W = zz_ef_bk_w_cap_v }
 	zz_ef_bk_alloc = { A = cap V = zz_ef_bk_c_cap_v BYW = yes }
@@ -480,13 +487,7 @@ zz_ef_bk_book_step = {
 		limit = { zz_ef_logs_on = yes }
 		zz_ef_bk_sum_check = yes
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_sum|diff [THIS.GetCountry.MakeScope.Var('zz_ef_bk_diff').GetValue|2]|map_diff [THIS.GetCountry.MakeScope.Var('zz_ef_bk_mdiff').GetValue|2]|n [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bk_subj_n_v')|0]|r_cap [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_cap').GetValue|0]|r_dep [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_dep').GetValue|0]|r_cc [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_cc').GetValue|0]|r_bc [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_bc').GetValue|0]|r_cbd [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_cbd').GetValue|0]|r_inv [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_inv').GetValue|0]|r_mg [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r_mg').GetValue|0]|capital [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bk_c_cap_v')|0]|cap_ratio [THIS.GetCountry.MakeScope.Var('zz_ef_bk_capr').GetValue|3]|lev [THIS.GetCountry.MakeScope.Var('zz_ef_bk_lev').GetValue|1]|free [THIS.GetCountry.MakeScope.Var('zz_ef_bk_free_cr').GetValue|0]|pfree [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pool_free')|0]|over [THIS.GetCountry.MakeScope.Var('zz_ef_bk_over').GetValue|0]|bc_rate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bc_rate_v')|4]"
-		if = {
-			limit = { zz_ef_log_country = yes }
-			every_in_list = {
-				variable = zz_ef_bk_subj
-				zz_ef_bk_subj_log = yes
-			}
-		}
+
 	}
 }
 
@@ -726,13 +727,14 @@ zz_ef_bk_mdiff_add = {
 	change_variable = { name = zz_ef_bk_mdiff add = var:zz_ef_bk_t1 }
 }
 
+# Monthly interest is gross on both sides; woff is separate. Legacy inc is building income.
 # SUBJECT scope (the log countries): one line of its book; a company's -- with its name.
 zz_ef_bk_subj_log = {
 	if = {
 		limit = { var:zz_ef_bk_kind ?= flag:company }
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book_co|[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]"
 	}
-	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|levels [THIS.Var('zz_ef_bk_lv').GetValue|0]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]"
+	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|levels [THIS.Var('zz_ef_bk_lv').GetValue|0]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]|bonds=[THIS.Var('zz_ef_bk_bnd').GetValue|3]|inc_month=[THIS.ScriptValue('zz_ef_log_inc')|3]|exp=[THIS.ScriptValue('zz_ef_log_exp')|3]|woff=[THIS.ScriptValue('zz_ef_log_woff')|3]"
 	set_variable = { name = zz_ef_bk_issue_bc value = 0 }
 }
 
@@ -1051,6 +1053,7 @@ zz_ef_bk_div_step = {
 		if = { limit = { NOT = { has_variable = zz_ef_pop_deposits } } set_variable = { name = zz_ef_pop_deposits value = 0 } }
 		if = { limit = { NOT = { has_variable = zz_ef_pop_savings } } set_variable = { name = zz_ef_pop_savings value = 0 } }
 		zz_ef_post = { FROM = zz_ef_bank_capital TO = zz_ef_pop_deposits V = var:zz_ef_bk_dv_pop }
+		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_bk_dv_pop } }
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_bk_dv_pop }
 		if = {
 			limit = { var:zz_ef_bk_dv_tr > 0 }
@@ -1178,7 +1181,10 @@ zz_ef_bk_branch_settle = {
 			}
 			if = {
 				limit = { zz_ef_logs_on = yes }
-				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|branch|host [THIS.Var('zz_ef_bk_gold_post').GetValue|5]|home [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_gold_post').GetValue|5]|host_diff [THIS.Var('zz_ef_bk_post_diff').GetValue|5]|home_diff [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_post_diff').GetValue|5]"
+				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_gold_post multiply = -1 } }
+				zz_ef_flow_add = { KEY = bin V = local_var:zz_ef_log_input }
+				zz_ef_flow_add = { KEY = bout V = var:zz_ef_bk_gold_post }
+				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|branch|host [THIS.Var('zz_ef_bk_gold_post').GetValue|5]|home [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_gold_post').GetValue|5]|host_diff [THIS.Var('zz_ef_bk_post_diff').GetValue|5]|home_diff [THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_post_diff').GetValue|5]|parent=[THIS.Var('zz_ef_owner_country').GetCountry.GetTagName]|dep=[THIS.Var('zz_ef_bk_dep').GetValue|3]|cc=[THIS.Var('zz_ef_bk_cc').GetValue|3]|bc=[THIS.Var('zz_ef_bk_bc').GetValue|3]|cap=[THIS.Var('zz_ef_bk_cap').GetValue|3]|parent_kind=[THIS.Var('zz_ef_parent_bank').Var('zz_ef_bk_kind').GetFlagName]|inc=[THIS.ScriptValue('zz_ef_log_bin')|3]|exp=[THIS.ScriptValue('zz_ef_log_bout')|3]|company=[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]"
 			}
 		}
 	}
@@ -1245,6 +1251,7 @@ zz_ef_bk_refinance = {
 		var:zz_ef_issuer = { change_variable = { name = zz_ef_refi $OP$ = prev.var:$FLOW$ } }
 	}
 	change_variable = { name = zz_ef_bank_cb_debt $OP$ = var:$FLOW$ }
+	if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = refi_$OP$ V = var:$FLOW$ } }
 }
 
 zz_ef_bk_issue_close = {

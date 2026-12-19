@@ -87,6 +87,7 @@ zz_ef_co_month_step = {
 		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cdv }
 		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cdh }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_cdv }
+		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_t_cdv } }
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_t_cdv }
 		change_variable = { name = zz_ef_f_co_div add = var:zz_ef_t_cdv }
 		remove_variable = zz_ef_t_cdv
@@ -209,6 +210,7 @@ zz_ef_co_debt_writeoff = {
 					change_variable = { name = zz_ef_bk_bc subtract = var:zz_ef_t_wbk }
 					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
 					change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_t_wbk }
+					if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = woff V = var:zz_ef_t_wbk } scope:zz_ef_co_cty = { zz_ef_flow_add = { KEY = bc_woff V = prev.var:zz_ef_t_wbk } } }
 					scope:zz_ef_co_cty = { change_variable = { name = zz_ef_t_wact add = prev.var:zz_ef_t_wbk } }
 					if = {
 						limit = {

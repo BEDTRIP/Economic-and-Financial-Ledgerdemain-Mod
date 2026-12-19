@@ -310,6 +310,16 @@ zz_ef_popm_dishoard = {
 			change_variable = { name = zz_ef_pop_savings add = var:zz_ef_t_pm }
 			change_variable = { name = zz_ef_notes add = var:zz_ef_t_pm }
 			set_variable = { name = zz_ef_f_popm_cb value = var:zz_ef_t_pm }
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				zz_ef_flow_add = { KEY = gold_pop_cb V = var:zz_ef_f_popm_g }
+				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_g divide = zz_ef_gold_per_money_par } }
+				zz_ef_flow_add = { KEY = gold_pop_cb_money V = local_var:zz_ef_log_input }
+				zz_ef_flow_add = { KEY = silver_pop_cb V = var:zz_ef_f_popm_s }
+				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_s multiply = silver_to_gold_rate divide = zz_ef_gold_per_money_par } }
+				zz_ef_flow_add = { KEY = silver_pop_cb_money V = local_var:zz_ef_log_input }
+				zz_ef_flow_add = { KEY = notes_cb_pop V = var:zz_ef_t_pm }
+			}
 		}
 		else = {
 			zz_ef_bankm_init = yes
@@ -319,6 +329,16 @@ zz_ef_popm_dishoard = {
 			change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_pm }
 			zz_ef_eng_add_pool = { V = var:zz_ef_t_pm }
 			set_variable = { name = zz_ef_f_popm_bank value = var:zz_ef_t_pm }
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				zz_ef_flow_add = { KEY = gold_pop_bank V = var:zz_ef_f_popm_g }
+				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_g divide = zz_ef_gold_per_money_par } }
+				zz_ef_flow_add = { KEY = gold_pop_bank_money V = local_var:zz_ef_log_input }
+				zz_ef_flow_add = { KEY = silver_pop_bank V = var:zz_ef_f_popm_s }
+				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_s multiply = silver_to_gold_rate divide = zz_ef_gold_per_money_par } }
+				zz_ef_flow_add = { KEY = silver_pop_bank_money V = local_var:zz_ef_log_input }
+				zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_t_pm }
+			}
 		}
 		remove_variable = zz_ef_t_pf
 		remove_variable = zz_ef_t_pm
@@ -367,6 +387,19 @@ zz_ef_popm_dishoard = {
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_popm_bank }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_popm_bank }
 		zz_ef_eng_add_pool = { V = var:zz_ef_f_popm_bank }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_g multiply = -1 } }
+			zz_ef_flow_add = { KEY = gold_bank_pop V = local_var:zz_ef_log_input }
+			set_local_variable = { name = zz_ef_log_input value = { value = { value = var:zz_ef_f_popm_g multiply = -1 } divide = zz_ef_gold_per_money_par } }
+			zz_ef_flow_add = { KEY = gold_bank_pop_money V = local_var:zz_ef_log_input }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_s multiply = -1 } }
+			zz_ef_flow_add = { KEY = silver_bank_pop V = local_var:zz_ef_log_input }
+			set_local_variable = { name = zz_ef_log_input value = { value = { value = var:zz_ef_f_popm_s multiply = -1 } multiply = silver_to_gold_rate divide = zz_ef_gold_per_money_par } }
+			zz_ef_flow_add = { KEY = silver_bank_pop_money V = local_var:zz_ef_log_input }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_bank multiply = -1 } }
+			zz_ef_flow_add = { KEY = dep_bank_pop V = local_var:zz_ef_log_input }
+		}
 		remove_variable = zz_ef_t_pf
 	}
 }
@@ -531,6 +564,15 @@ zz_ef_metal_week_step = {
 	change_variable = { name = zz_ef_bankm_silver add = var:zz_ef_f_mt_bank_in_s }
 	change_variable = { name = zz_ef_popm_gold add = var:zz_ef_f_mt_pop_in_g }
 	change_variable = { name = zz_ef_popm_silver add = var:zz_ef_f_mt_pop_in_s }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		zz_ef_flow_add = { KEY = gold_mkt_pop V = var:zz_ef_f_mt_pop_in_g }
+		set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_mt_pop_in_g divide = zz_ef_gold_units_per_good multiply = zz_ef_gold_price } }
+		zz_ef_flow_add = { KEY = gold_mkt_pop_money V = local_var:zz_ef_log_input }
+		zz_ef_flow_add = { KEY = silver_mkt_pop V = var:zz_ef_f_mt_pop_in_s }
+		set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_mt_pop_in_s divide = zz_ef_silver_units_per_good multiply = zz_ef_silver_price } }
+		zz_ef_flow_add = { KEY = silver_mkt_pop_money V = local_var:zz_ef_log_input }
+	}
 	# the world line: bought on / sold to the market
 	zz_ef_wm_add = { KEY = buy_gold VALUE = var:zz_ef_f_mt_cb_in_g }
 	zz_ef_wm_add = { KEY = buy_gold VALUE = var:zz_ef_f_mt_bank_in_g }
@@ -581,13 +623,27 @@ zz_ef_metal_week_step = {
 		if = {
 			limit = { zz_ef_metal_silver = yes }
 			change_variable = { name = zz_ef_popm_silver subtract = var:zz_ef_f_mt_buyback }
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				zz_ef_flow_add = { KEY = silver_pop_cb V = var:zz_ef_f_mt_buyback }
+				zz_ef_flow_add = { KEY = silver_pop_cb_money V = var:zz_ef_f_mt_buyback_money }
+			}
 		}
 		else = {
 			change_variable = { name = zz_ef_popm_gold subtract = var:zz_ef_f_mt_buyback }
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				zz_ef_flow_add = { KEY = gold_pop_cb V = var:zz_ef_f_mt_buyback }
+				zz_ef_flow_add = { KEY = gold_pop_cb_money V = var:zz_ef_f_mt_buyback_money }
+			}
 		}
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_mt_buyback_money }
 		# paid in new banknotes -- the CB's debt to the pops
 		change_variable = { name = zz_ef_notes add = var:zz_ef_f_mt_buyback_money }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = notes_cb_pop V = var:zz_ef_f_mt_buyback_money }
+		}
 	}
 	zz_ef_popm_dishoard = yes
 	remove_variable = zz_ef_t_fill_g

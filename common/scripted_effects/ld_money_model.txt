@@ -161,6 +161,7 @@ zz_ef_money_model_step = {
 		var:zz_ef_issuer = {
 			if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
 			change_variable = { name = zz_ef_bk_cap add = prev.var:zz_ef_f_cb_interest }
+			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = inc V = prev.var:zz_ef_f_cb_interest } }
 		}
 	}
 	else = {
@@ -659,6 +660,7 @@ zz_ef_pop_savings_step = {
 	zz_ef_sw = { F = dep_int }
 	# credited to the deposits, paid by the banks' capital (no cash leaves the pool)
 	zz_ef_post = { FROM = zz_ef_bank_capital TO = zz_ef_pop_deposits V = var:zz_ef_f_dep_int }
+	if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_dep_int } }
 	change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_dep_int }
 }
 
@@ -696,6 +698,12 @@ zz_ef_pop_deposits_step = {
 			change_variable = { name = zz_ef_f_dep_contrib add = var:zz_ef_f_co_paid }
 		}
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_dep_contrib }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_dep_contrib }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_dep_contrib multiply = -1 } }
+			zz_ef_flow_add = { KEY = dep_bank_pop V = local_var:zz_ef_log_input }
+		}
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_dep_contrib }
 		# the engine's construction out of the pool beyond the new business credit (the pool's other money: the
 		# deposits, non-residents' deposits, the CB's credit) -- the banks' credit to the builders too
@@ -708,6 +716,10 @@ zz_ef_pop_deposits_step = {
 			}
 		}
 		change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_short }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = bc_bank_business V = var:zz_ef_f_bc_short }
+		}
 		change_variable = { name = zz_ef_f_bc_new add = var:zz_ef_f_bc_short }
 		remove_variable = zz_ef_f_bc_short
 	}
@@ -993,6 +1005,10 @@ zz_ef_consumer_credit_step = {
 				set_variable = { name = zz_ef_f_cc_repay value = 0 }
 				change_variable = { name = zz_ef_f_cc_int subtract = var:zz_ef_cc_short }
 				change_variable = { name = zz_ef_cc_debt add = var:zz_ef_cc_short }
+				if = {
+					limit = { zz_ef_logs_on = yes }
+					zz_ef_flow_add = { KEY = cc_bank_pop V = var:zz_ef_cc_short }
+				}
 			}
 			else = {
 				change_variable = { name = zz_ef_f_cc_repay subtract = var:zz_ef_cc_short }
@@ -1001,7 +1017,15 @@ zz_ef_consumer_credit_step = {
 		}
 		remove_variable = zz_ef_cc_short
 		change_variable = { name = zz_ef_cc_debt add = var:zz_ef_f_cc_issue }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = cc_bank_pop V = var:zz_ef_f_cc_issue }
+		}
 		change_variable = { name = zz_ef_cc_debt subtract = var:zz_ef_f_cc_repay }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = cc_pop_bank V = var:zz_ef_f_cc_repay }
+		}
 		# pool side
 		add_investment_pool = {
 			value = var:zz_ef_f_cc_net
@@ -1367,10 +1391,18 @@ zz_ef_business_credit_step = {
 		set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	}
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_new }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		zz_ef_flow_add = { KEY = bc_bank_business V = var:zz_ef_f_bc_new }
+	}
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_int }
 	# the interest accrues -- the banks' claim grows, so does their capital (ld_ledger.txt, the banks' book)
 	change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_bc_int }
 	change_variable = { name = zz_ef_bc_debt subtract = var:zz_ef_f_bc_paid }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		zz_ef_flow_add = { KEY = bc_business_bank V = var:zz_ef_f_bc_paid }
+	}
 	if = {
 		limit = { var:zz_ef_bc_debt < 0 }
 		set_variable = { name = zz_ef_bc_debt value = 0 }

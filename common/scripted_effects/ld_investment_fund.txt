@@ -51,6 +51,7 @@ zz_ef_fund_shares_step = {
 			zz_ef_eng_sub_pool = { V = var:zz_ef_f_fd_out }
 		}
 		change_variable = { name = zz_ef_pop_deposits subtract = var:zz_ef_f_fd_pp }
+		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_bank_pop V = var:zz_ef_f_fd_pp } }
 		change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_f_fd_pp }
 		if = {
 			limit = { var:zz_ef_f_fd_pp > 0 }
@@ -217,7 +218,11 @@ zz_ef_fd_capital_update = {
 zz_ef_fund_log = {
 	every_country = {
 		limit = { has_variable = zz_ef_fd_dep }
-		debug_log = "EFU|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|dep [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_dep_v')|0]|capital [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_capital_v')|0]|shares [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_out_f_v')|0]|in_abroad [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_fd_in')|0]|start [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_fd_start')|0]|interest [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_fd_int')|0]|room [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_capacity')|0]|xch_fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_xch_fee')|0]|xch_tr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_xch_tr')|0]"
+		debug_log = "EFU|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|dep [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_dep_v')|0]|capital [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_capital_v')|0]|shares [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_out_f_v')|0]|in_abroad [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_fd_in')|0]|start [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_fd_start')|0]|interest [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_fd_int')|0]|room [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_capacity')|0]|xch_fee [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_xch_fee')|0]|xch_tr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_xch_tr')|0]|assets=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_assets')|3]|debt=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_debt')|3]|units=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_units')|3]|equity=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_equity')|3]|pnl=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_pnl')|3]|inc=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_fin')|3]|exp=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_fout')|3]|arb=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_fundarb')|3]"
+		if = { limit = { has_variable = zz_ef_l_fin } remove_variable = zz_ef_l_fin }
+		if = { limit = { has_variable = zz_ef_l_fout } remove_variable = zz_ef_l_fout }
+		if = { limit = { has_variable = zz_ef_l_pnl } remove_variable = zz_ef_l_pnl }
+		if = { limit = { has_variable = zz_ef_l_fundarb } remove_variable = zz_ef_l_fundarb }
 	}
 }
 
@@ -282,6 +287,12 @@ zz_ef_bank_inv_revalue = {
 		set_variable = { name = zz_ef_f_bank_reval value = var:zz_ef_t_bi }
 		change_variable = { name = zz_ef_f_bank_reval subtract = var:zz_ef_bank_inv }
 		change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_bank_reval }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			zz_ef_flow_add = { KEY = reval_gain V = var:zz_ef_f_bank_reval }
+			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_bank_reval multiply = -1 } }
+			zz_ef_flow_add = { KEY = reval_loss V = local_var:zz_ef_log_input }
+		}
 		set_variable = { name = zz_ef_bank_inv value = var:zz_ef_t_bi }
 		remove_variable = zz_ef_t_bi
 	}

@@ -202,3 +202,140 @@ zz_ef_cash_per_level_v = {
 	}
 }
 zz_ef_comp_own_levels_v = { value = company_owned_levels }
+
+zz_ef_log_base = {
+	value = 0
+	if = { limit = { has_variable = base_rate_percentage } value = var:base_rate_percentage }
+}
+
+zz_ef_log_call = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_bk_call } value = var:zz_ef_bk_call }
+}
+
+zz_ef_log_src = {
+	value = 0
+	if = { limit = { zz_ef_mu_follower = yes exists = var:zz_ef_mu_head var:zz_ef_mu_head = { has_variable = base_rate_percentage } } value = 5 }
+	else_if = { limit = { has_law = law_type:law_ld_cb_none has_variable = zz_ef_bk_call } value = 1 }
+	else_if = { limit = { has_law = law_type:law_ld_cb_private } value = 2 }
+	else_if = { limit = { has_law = law_type:law_ld_cb_foreign } value = 3 }
+	else_if = { limit = { has_law = law_type:law_ld_cb_state } value = 4 }
+}
+
+zz_ef_log_reserve = {
+	value = zz_ef_reserves_in_gold
+	divide = zz_ef_gold_per_money_par
+	if = { limit = { zz_ef_auth_banks = yes } value = zz_ef_bankm_money }
+}
+
+zz_ef_log_inc = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_inc } value = var:zz_ef_l_inc }
+}
+
+zz_ef_log_exp = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_exp } value = var:zz_ef_l_exp }
+}
+
+zz_ef_log_woff = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_woff } value = var:zz_ef_l_woff }
+}
+
+zz_ef_log_bin = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_bin } value = var:zz_ef_l_bin }
+}
+
+zz_ef_log_bout = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_bout } value = var:zz_ef_l_bout }
+}
+
+zz_ef_log_arb = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_arb } value = var:zz_ef_l_arb }
+}
+
+zz_ef_log_fundarb = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_fundarb } value = var:zz_ef_l_fundarb }
+}
+
+zz_ef_log_fin = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_fin } value = var:zz_ef_l_fin }
+}
+
+zz_ef_log_fout = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_fout } value = var:zz_ef_l_fout }
+}
+
+zz_ef_log_pnl = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_pnl } value = var:zz_ef_l_pnl }
+}
+
+zz_ef_log_debt = {
+	value = 0
+	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.var:zz_ef_debt }
+	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.var:zz_ef_debt }
+}
+
+zz_ef_log_fund_assets = {
+	value = var:zz_ef_equity
+	add = var:zz_ef_debt
+	if = { limit = { has_variable = zz_ef_seized } value = var:zz_ef_bank_mark }
+}
+zz_ef_log_assets = {
+	value = 0
+	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.zz_ef_log_fund_assets }
+	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.zz_ef_log_fund_assets }
+}
+
+zz_ef_log_units = {
+	value = 0
+	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.var:zz_ef_bank_units add = var:zz_ef_fund_value.var:zz_ef_pop_units }
+	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.var:zz_ef_bank_units add = var:zz_ef_fund_spread.var:zz_ef_pop_units }
+}
+
+zz_ef_log_equity = {
+	value = zz_ef_log_assets
+	subtract = zz_ef_log_debt
+}
+
+zz_ef_log_orders_b = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_orders_b } value = var:zz_ef_l_orders_b }
+}
+
+zz_ef_log_orders_s = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_l_orders_s } value = var:zz_ef_l_orders_s }
+}
+
+zz_ef_log_freeze = {
+	value = var:zz_ef_log_has_xch
+	subtract = 1
+}
+
+# Face value outstanding under a redemption standard. Suspension delays payment and does not extinguish debt.
+zz_ef_log_liab_conv = {
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_gold_standard
+				has_law = law_type:law_silver_standard
+				has_law = law_type:law_bimetallism_standard
+				has_law = law_type:law_gold_exchange_standard
+				has_law = law_type:law_silver_exchange_standard
+				has_law = law_type:law_bimetallism_exchange_standard
+				has_law = law_type:law_external_exchange_standard
+			}
+		}
+		value = zz_ef_pop_cash
+	}
+}
