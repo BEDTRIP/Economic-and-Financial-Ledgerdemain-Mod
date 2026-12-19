@@ -251,10 +251,11 @@ zz_ef_clr_round = {
 	# Restore any receiver quota left unmatched due to war skips and clear open stack heads.
 	every_in_global_list = {
 		variable = zz_ef_clr_list
+		limit = { has_variable = zz_ef_clr_left }
 		if = {
 			limit = { has_variable = zz_ef_clr_due var:zz_ef_clr_due > 0 }
 			if = {
-				limit = { has_variable = zz_ef_clr_left var:zz_ef_clr_left >= 0 }
+				limit = { var:zz_ef_clr_left >= 0 }
 				change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_due }
 			}
 			set_variable = { name = zz_ef_clr_due value = 0 }

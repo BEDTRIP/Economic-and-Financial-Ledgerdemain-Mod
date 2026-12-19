@@ -46,6 +46,7 @@ ld_default_dip_check = {
 			}
 		}
 		save_temporary_scope_as = ld_def_debtor
+		if = { limit = { has_local_variable = ld_def_main_creditor } remove_local_variable = ld_def_main_creditor }
 		set_variable = { name = ld_default_dip_cd value = 1 days = ld_def_cd_days }
 		set_variable = { name = ld_def_held_tot value = zz_ef_bl_held_v }
 		set_variable = { name = ld_def_top_share value = 0 }
@@ -93,7 +94,7 @@ ld_default_dip_check = {
 						scope:ld_def_debtor = {
 							set_variable = { name = ld_def_top_share value = prev.var:ld_dip_share }
 						}
-						save_temporary_scope_as = ld_def_main_creditor
+						set_local_variable = { name = ld_def_main_creditor value = this }
 					}
 				}
 				remove_variable = ld_dip_share
@@ -101,11 +102,12 @@ ld_default_dip_check = {
 			remove_variable = ld_dip_bond_sum
 		}
 		if = {
-			limit = { exists = scope:ld_def_main_creditor }
-			scope:ld_def_main_creditor = {
+			limit = { exists = local_var:ld_def_main_creditor }
+			local_var:ld_def_main_creditor = {
 				set_variable = { name = ld_debt_claim_debtor value = scope:ld_def_debtor days = 35 }
 				trigger_event = { id = ld_debt_dip.1 days = 1 }
 			}
+			remove_local_variable = ld_def_main_creditor
 		}
 		if = {
 			limit = { zz_ef_logs_on = yes }
@@ -123,6 +125,7 @@ ld_default_dip_check = {
 # applies dependence modifier and subject liberty-desire modifier instead of add_leverage.
 ld_cb_charter_leverage_step = {
 	save_temporary_scope_as = ld_dip_c
+	if = { limit = { has_local_variable = ld_cb_new_owner } remove_local_variable = ld_cb_new_owner }
 	# Identify current active foreign CB charter owner, if any.
 	if = {
 		limit = {
@@ -137,7 +140,7 @@ ld_cb_charter_leverage_step = {
 				NOT = { this = scope:ld_dip_c }
 			}
 		}
-		var:zz_ef_issuer.var:zz_ef_owner_country = { save_temporary_scope_as = ld_cb_new_owner }
+		set_local_variable = { name = ld_cb_new_owner value = var:zz_ef_issuer.var:zz_ef_owner_country }
 	}
 	else_if = {
 		limit = {
@@ -149,15 +152,15 @@ ld_cb_charter_leverage_step = {
 				NOT = { this = scope:ld_dip_c }
 			}
 		}
-		var:zz_ef_cb_fbook.var:zz_ef_bk_home = { save_temporary_scope_as = ld_cb_new_owner }
+		set_local_variable = { name = ld_cb_new_owner value = var:zz_ef_cb_fbook.var:zz_ef_bk_home }
 	}
 	# Revoke previous charter leverage if charter ended, owner changed, or owner's bloc-leader status changed.
 	if = {
 		limit = {
 			has_variable = ld_cb_lev_owner
 			OR = {
-				NOT = { exists = scope:ld_cb_new_owner }
-				NOT = { var:ld_cb_lev_owner ?= scope:ld_cb_new_owner }
+				NOT = { exists = local_var:ld_cb_new_owner }
+				NOT = { var:ld_cb_lev_owner ?= local_var:ld_cb_new_owner }
 				AND = {
 					var:ld_cb_lev_bloc ?= 1
 					OR = {
@@ -206,13 +209,13 @@ ld_cb_charter_leverage_step = {
 	# Apply once for the current charter owner.
 	if = {
 		limit = {
-			exists = scope:ld_cb_new_owner
+			exists = local_var:ld_cb_new_owner
 			NOT = { has_variable = ld_cb_lev_owner }
 		}
-		set_variable = { name = ld_cb_lev_owner value = scope:ld_cb_new_owner }
+		set_variable = { name = ld_cb_lev_owner value = local_var:ld_cb_new_owner }
 		if = {
-			limit = { scope:ld_cb_new_owner = { is_power_bloc_leader = yes } }
-			scope:ld_cb_new_owner = {
+			limit = { local_var:ld_cb_new_owner = { is_power_bloc_leader = yes } }
+			local_var:ld_cb_new_owner = {
 				power_bloc ?= {
 					add_leverage = {
 						target = scope:ld_dip_c
@@ -227,9 +230,9 @@ ld_cb_charter_leverage_step = {
 			set_variable = { name = ld_cb_lev_bloc value = 0 }
 			add_modifier = { name = ld_foreign_cb_dependence }
 			if = {
-				limit = { NOT = { has_war_with = scope:ld_cb_new_owner } }
+				limit = { NOT = { has_war_with = local_var:ld_cb_new_owner } }
 				change_relations = {
-					country = scope:ld_cb_new_owner
+					country = local_var:ld_cb_new_owner
 					value = 5
 				}
 			}
@@ -239,6 +242,7 @@ ld_cb_charter_leverage_step = {
 			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|cb_charter_lev|bloc [THIS.GetCountry.MakeScope.Var('ld_cb_lev_bloc').GetValue|0]"
 		}
 	}
+	if = { limit = { has_local_variable = ld_cb_new_owner } remove_local_variable = ld_cb_new_owner }
 	# Subject liberty desire modifier while overlord holds the foreign CB charter.
 	if = {
 		limit = {
@@ -260,6 +264,7 @@ ld_cb_charter_leverage_step = {
 # Coinage Union (Tier I) grants no leader leverage; Currency Zone and external anchor do not stack.
 ld_currency_leverage_step = {
 	save_temporary_scope_as = ld_dip_c
+	if = { limit = { has_local_variable = ld_cur_new_patron } remove_local_variable = ld_cur_new_patron }
 	if = {
 		limit = {
 			zz_ef_mu_zone_follower = yes
@@ -269,7 +274,7 @@ ld_currency_leverage_step = {
 				NOT = { this = scope:ld_dip_c }
 			}
 		}
-		var:zz_ef_mu_head = { save_temporary_scope_as = ld_cur_new_patron }
+		set_local_variable = { name = ld_cur_new_patron value = var:zz_ef_mu_head }
 	}
 	else_if = {
 		limit = {
@@ -280,14 +285,14 @@ ld_currency_leverage_step = {
 				NOT = { this = scope:ld_dip_c }
 			}
 		}
-		var:zz_ef_anchor = { save_temporary_scope_as = ld_cur_new_patron }
+		set_local_variable = { name = ld_cur_new_patron value = var:zz_ef_anchor }
 	}
 	if = {
 		limit = {
 			has_variable = ld_cur_lev_patron
 			OR = {
-				NOT = { exists = scope:ld_cur_new_patron }
-				NOT = { var:ld_cur_lev_patron ?= scope:ld_cur_new_patron }
+				NOT = { exists = local_var:ld_cur_new_patron }
+				NOT = { var:ld_cur_lev_patron ?= local_var:ld_cur_new_patron }
 				AND = {
 					var:ld_cur_lev_bloc ?= 1
 					OR = {
@@ -333,13 +338,13 @@ ld_currency_leverage_step = {
 	}
 	if = {
 		limit = {
-			exists = scope:ld_cur_new_patron
+			exists = local_var:ld_cur_new_patron
 			NOT = { has_variable = ld_cur_lev_patron }
 		}
-		set_variable = { name = ld_cur_lev_patron value = scope:ld_cur_new_patron }
+		set_variable = { name = ld_cur_lev_patron value = local_var:ld_cur_new_patron }
 		if = {
-			limit = { scope:ld_cur_new_patron = { is_power_bloc_leader = yes } }
-			scope:ld_cur_new_patron = {
+			limit = { local_var:ld_cur_new_patron = { is_power_bloc_leader = yes } }
+			local_var:ld_cur_new_patron = {
 				power_bloc ?= {
 					add_leverage = {
 						target = scope:ld_dip_c
@@ -353,6 +358,7 @@ ld_currency_leverage_step = {
 			set_variable = { name = ld_cur_lev_bloc value = 0 }
 		}
 	}
+	if = { limit = { has_local_variable = ld_cur_new_patron } remove_local_variable = ld_cur_new_patron }
 	if = {
 		limit = {
 			exists = var:ld_cur_lev_patron
@@ -373,6 +379,7 @@ ld_currency_leverage_step = {
 # Enter at >= 25% of principal held by one foreign country; keep while >= 20% to avoid oscillation.
 ld_debt_leverage_step = {
 	save_temporary_scope_as = ld_dip_c
+	if = { limit = { has_local_variable = ld_debt_new_patron } remove_local_variable = ld_debt_new_patron }
 	set_variable = { name = ld_dip_prin value = zz_ef_bl_principal }
 	# Check if existing debt patron still qualifies (>= 20% of principal).
 	if = {
@@ -395,7 +402,7 @@ ld_debt_leverage_step = {
 			}
 			if = {
 				limit = { var:ld_dip_p_sh >= ld_debt_lev_keep_share }
-				save_temporary_scope_as = ld_debt_new_patron
+				set_local_variable = { name = ld_debt_new_patron value = this }
 			}
 			remove_variable = ld_dip_p_sh
 			remove_variable = ld_dip_bond_sum
@@ -404,7 +411,7 @@ ld_debt_leverage_step = {
 	# Otherwise, if total foreign debt is >= 25% of principal, scan for a dominant foreign creditor (>= 25%).
 	if = {
 		limit = {
-			NOT = { exists = scope:ld_debt_new_patron }
+			NOT = { exists = local_var:ld_debt_new_patron }
 			var:ld_dip_prin > 0
 			ld_dip_foreign_debt_share >= ld_debt_lev_enter_share
 		}
@@ -437,7 +444,7 @@ ld_debt_leverage_step = {
 					var:ld_dip_p_sh > scope:ld_dip_c.var:ld_dip_best_sh
 				}
 				scope:ld_dip_c = { set_variable = { name = ld_dip_best_sh value = prev.var:ld_dip_p_sh } }
-				save_temporary_scope_as = ld_debt_new_patron
+				set_local_variable = { name = ld_debt_new_patron value = this }
 			}
 			remove_variable = ld_dip_p_sh
 			remove_variable = ld_dip_bond_sum
@@ -449,8 +456,8 @@ ld_debt_leverage_step = {
 		limit = {
 			has_variable = ld_debt_lev_patron
 			OR = {
-				NOT = { exists = scope:ld_debt_new_patron }
-				NOT = { var:ld_debt_lev_patron ?= scope:ld_debt_new_patron }
+				NOT = { exists = local_var:ld_debt_new_patron }
+				NOT = { var:ld_debt_lev_patron ?= local_var:ld_debt_new_patron }
 				AND = {
 					var:ld_debt_lev_bloc ?= 1
 					OR = {
@@ -496,13 +503,13 @@ ld_debt_leverage_step = {
 	}
 	if = {
 		limit = {
-			exists = scope:ld_debt_new_patron
+			exists = local_var:ld_debt_new_patron
 			NOT = { has_variable = ld_debt_lev_patron }
 		}
-		set_variable = { name = ld_debt_lev_patron value = scope:ld_debt_new_patron }
+		set_variable = { name = ld_debt_lev_patron value = local_var:ld_debt_new_patron }
 		if = {
-			limit = { scope:ld_debt_new_patron = { is_power_bloc_leader = yes } }
-			scope:ld_debt_new_patron = {
+			limit = { local_var:ld_debt_new_patron = { is_power_bloc_leader = yes } }
+			local_var:ld_debt_new_patron = {
 				power_bloc ?= {
 					add_leverage = {
 						target = scope:ld_dip_c
@@ -516,6 +523,7 @@ ld_debt_leverage_step = {
 			set_variable = { name = ld_debt_lev_bloc value = 0 }
 		}
 	}
+	if = { limit = { has_local_variable = ld_debt_new_patron } remove_local_variable = ld_debt_new_patron }
 	if = {
 		limit = {
 			exists = var:ld_debt_lev_patron
