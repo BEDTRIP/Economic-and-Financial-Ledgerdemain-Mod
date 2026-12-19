@@ -1,26 +1,20 @@
-﻿# Currency unions (R8в, шаг 4; понятие «Валютные союзы»; ADR-0130, ADR-0138, ADR-0140, ADR-0144). A union is linked
-# treaties «Monetary integration» (common/treaty_articles/ld_monetary_integration.txt): each member keeps its treaty with
-# the one it joined through (var:zz_ef_mu_link; the first of the union has none). On every member:
-#   var:zz_ef_mu_id   -- the union's number (global_var:zz_ef_mu_n counts them);
-#   var:zz_ef_mu_head -- the head: the member with a CB and the most prestige; in a union of a power bloc -- its leader;
-#                        a challenger takes over as in a bloc's power struggle (1.2 x the head's prestige for 12 months,
-#                        falls under 1.15 -- fails; NPowerBlocs);
-# the head's currency is the union's: every follower takes its standard and monetary policy (laws), its currency
-# (var:zz_ef_cur, the noun), its parity and key rate (zz_ef_mu_sync); the cover is the union's (var:zz_ef_mu_cover --
-# the metal of all the CBs over the money of all, zz_ef_cb_cover); payments between members -- in the one money, no
-# metal, no exchange (the clearing: one group, ld_clearing.txt). A treaty broken -- the members who held to the union
-# through the leaver go with it: two or more -- a union of their own, one -- its own currency at the union's parity.
+﻿# Currency unions (понятие «Валютные союзы»; ADR-0130, ADR-0138, ADR-0140, ADR-0144, ADR-0344).
+# Three independent treaty formats (common/treaty_articles/ld_monetary_integration.txt), no automatic transition:
+#   var:zz_ef_mu_tier = 1 -- Coinage Union (II era): compatible metal coins, simplified clearing; own CB, rates, laws, reserves; no leader leverage.
+#   var:zz_ef_mu_tier = 2 -- Currency Zone (III era): leader sets standard, monetary policy, and key rate; member keeps own currency name and local reserves; leader leverage applies.
+#   var:zz_ef_mu_tier = 3 -- Supranational Monetary Bloc (V era): single shared currency, unified CB policy/rate, pooled reserves and cover (var:zz_ef_mu_cover).
 # Monthly -- zz_ef_mu_world_step (the world's monthly pass, ld_world_month.txt). Log EFM|...|mu_*.
 
 # ---- joining and leaving ---------------------------------------------------------------------------------------------
 
-# Any scope: scope:zz_ef_mu_j joins through its treaty with scope:zz_ef_mu_t (on_entry_into_force); neither in a union
-# -- the two found one.
+# Any scope: scope:zz_ef_mu_j joins through its treaty of format $TIER$ (1 | 2 | 3) with scope:zz_ef_mu_t
+# (on_entry_into_force); neither in a union -- the two found one of format $TIER$.
 zz_ef_mu_join = {
 	if = {
 		limit = { scope:zz_ef_mu_t = { zz_ef_mu_member = yes } }
 		scope:zz_ef_mu_j = {
 			set_variable = { name = zz_ef_mu_id value = scope:zz_ef_mu_t.var:zz_ef_mu_id }
+			set_variable = { name = zz_ef_mu_tier value = scope:zz_ef_mu_t.var:zz_ef_mu_tier }
 			set_variable = { name = zz_ef_mu_head value = scope:zz_ef_mu_t.var:zz_ef_mu_head }
 		}
 	}
@@ -30,8 +24,14 @@ zz_ef_mu_join = {
 			set_global_variable = { name = zz_ef_mu_n value = 0 }
 		}
 		change_global_variable = { name = zz_ef_mu_n add = 1 }
-		scope:zz_ef_mu_t = { set_variable = { name = zz_ef_mu_id value = global_var:zz_ef_mu_n } }
-		scope:zz_ef_mu_j = { set_variable = { name = zz_ef_mu_id value = global_var:zz_ef_mu_n } }
+		scope:zz_ef_mu_t = {
+			set_variable = { name = zz_ef_mu_id value = global_var:zz_ef_mu_n }
+			set_variable = { name = zz_ef_mu_tier value = $TIER$ }
+		}
+		scope:zz_ef_mu_j = {
+			set_variable = { name = zz_ef_mu_id value = global_var:zz_ef_mu_n }
+			set_variable = { name = zz_ef_mu_tier value = $TIER$ }
+		}
 	}
 	scope:zz_ef_mu_j = { set_variable = { name = zz_ef_mu_link value = scope:zz_ef_mu_t } }
 	scope:zz_ef_mu_t = {
@@ -39,17 +39,37 @@ zz_ef_mu_join = {
 	}
 	zz_ef_mu_head_pick = yes
 	scope:zz_ef_mu_j = {
-		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_join|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|head [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_is_head_v')|0]" }
+		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_join|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]|head [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_is_head_v')|0]" }
 	}
 	scope:zz_ef_mu_t = {
-		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_join_through|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|head [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_is_head_v')|0]" }
+		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_join_through|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]|head [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_is_head_v')|0]" }
 	}
 }
 
-# Any scope, global_var:zz_ef_mu_t_id: the union's head (ADR-0140) -- in a union with a power bloc's leader and another
-# member of its bloc, the leader; else the member with a CB and the most prestige; then every follower syncs to it.
+# Any scope, global_var:zz_ef_mu_t_id: picks the union's head (ADR-0140, ADR-0344).
+# Tier I (Coinage Union): no CB required, nominal anchor for clearing only, no policy/rate sync.
+# Tier II (Currency Zone) and Tier III (Supranational Bloc): head must have a CB; followers sync to it.
 zz_ef_mu_head_pick = {
 	if = {
+		limit = {
+			any_country = {
+				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
+				var:zz_ef_mu_tier ?= 1
+			}
+		}
+		ordered_country = {
+			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
+			order_by = prestige
+			max = 1
+			save_temporary_scope_as = zz_ef_mu_h
+		}
+		every_country = {
+			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
+			set_variable = { name = zz_ef_mu_head value = scope:zz_ef_mu_h }
+			if = { limit = { has_variable = zz_ef_mu_cover } remove_variable = zz_ef_mu_cover }
+		}
+	}
+	else_if = {
 		limit = {
 			any_country = {
 				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
@@ -81,7 +101,7 @@ zz_ef_mu_head_pick = {
 			zz_ef_mu_sync = yes
 		}
 	}
-	# no member with a CB -- no union (the treaty needs one; a split part without one falls apart)
+	# Tier II / III with no member holding a CB -- the union dissolves
 	else = {
 		every_country = {
 			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
@@ -90,17 +110,17 @@ zz_ef_mu_head_pick = {
 	}
 }
 
-# A country leaves its union: its own currency (var:zz_ef_mu_cur_own) at the union's parity (its standard and policy stay as
-# they are).
+# A country leaves its union: restores its own currency (if Tier III replaced it) at the union's parity.
 zz_ef_mu_leave = {
-	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_leave|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }
+	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_leave|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }
 	remove_variable = zz_ef_mu_id
+	if = { limit = { has_variable = zz_ef_mu_tier } remove_variable = zz_ef_mu_tier }
 	if = { limit = { has_variable = zz_ef_mu_head } remove_variable = zz_ef_mu_head }
 	if = { limit = { has_variable = zz_ef_mu_link } remove_variable = zz_ef_mu_link }
 	if = { limit = { has_variable = zz_ef_mu_cover } remove_variable = zz_ef_mu_cover }
 	if = { limit = { has_variable = zz_ef_mu_ch } remove_variable = zz_ef_mu_ch }
 	if = { limit = { has_variable = zz_ef_mu_ch_m } remove_variable = zz_ef_mu_ch_m }
-	# its own currency back (kept at its first sync); the parity is the union's
+	# restore own currency name (saved on first Tier III sync); parity stays as the union's
 	if = {
 		limit = { has_variable = zz_ef_mu_cur_own }
 		if = {
@@ -116,8 +136,8 @@ zz_ef_mu_leave = {
 }
 
 # Any scope: the treaty of scope:zz_ef_mu_j with scope:zz_ef_mu_t is gone (on_withdrawal / on_break / its requirement):
-# scope:zz_ef_mu_j and every member that held to the union through it (its links lead to it) leave together -- two or
-# more found a union of their own (its head by the same rule), one is alone; the rest keep theirs (its head again).
+# scope:zz_ef_mu_j and every member that held to the union through it leave together -- two or more found a union of
+# their own (same tier), one is alone; the rest keep theirs.
 zz_ef_mu_split = {
 	if = {
 		limit = {
@@ -127,7 +147,6 @@ zz_ef_mu_split = {
 			}
 		}
 		set_global_variable = { name = zz_ef_mu_t_id value = scope:zz_ef_mu_j.var:zz_ef_mu_id }
-		# the branch: the leaver and everyone whose link leads to it (a union is no deeper than its members)
 		scope:zz_ef_mu_j = { set_variable = zz_ef_mu_br }
 		while = {
 			limit = {
@@ -155,7 +174,6 @@ zz_ef_mu_split = {
 			set_variable = { name = zz_ef_mu_id value = global_var:zz_ef_mu_n }
 			remove_variable = zz_ef_mu_br
 		}
-		# the part left behind -- its head again; then the branch: alone -- leaves, else its own union
 		zz_ef_mu_head_pick = yes
 		set_global_variable = { name = zz_ef_mu_t_id value = global_var:zz_ef_mu_n }
 		if = {
@@ -173,7 +191,6 @@ zz_ef_mu_split = {
 		else = {
 			zz_ef_mu_head_pick = yes
 		}
-		# what is left of the old union -- alone, it is no union
 		set_global_variable = { name = zz_ef_mu_t_id value = scope:zz_ef_mu_t.var:zz_ef_mu_id }
 		if = {
 			limit = {
@@ -190,59 +207,65 @@ zz_ef_mu_split = {
 
 # ---- the follower ----------------------------------------------------------------------------------------------------
 
-# FOLLOWER scope: the head's laws of the monetary system and policy (ADR-0144; activate_law runs the laws' on_activate --
-# the standard's switch keeps the money's worth in gold), its currency, parity, legal ratio and key rate.
+# FOLLOWER scope (Tier II Currency Zone or Tier III Supranational Bloc): syncs standard, monetary policy laws, parity,
+# legal ratio, and key rate to the head. Only Tier III replaces the member's currency name (ADR-0344).
 zz_ef_mu_sync = {
-	var:zz_ef_mu_head = { save_temporary_scope_as = zz_ef_mu_h }
-	set_variable = { name = zz_ef_mu_par_old value = 0 }
-	if = { limit = { has_variable = money_value_target_1 } set_variable = { name = zz_ef_mu_par_old value = var:money_value_target_1 } }
-	zz_ef_mu_law = { L = law_no_monetary_system }
-	zz_ef_mu_law = { L = law_fiat_standard }
-	zz_ef_mu_law = { L = law_silver_standard }
-	zz_ef_mu_law = { L = law_bimetallism_standard }
-	zz_ef_mu_law = { L = law_gold_standard }
-	zz_ef_mu_law = { L = law_gold_exchange_standard }
-	zz_ef_mu_law = { L = law_silver_exchange_standard }
-	zz_ef_mu_law = { L = law_bimetallism_exchange_standard }
-	zz_ef_mu_law = { L = law_external_exchange_standard }
-	zz_ef_mu_law = { L = law_no_monetary_policy }
-	zz_ef_mu_law = { L = law_revaluation }
-	zz_ef_mu_law = { L = law_devaluation }
-	zz_ef_mu_law = { L = law_large_monetary_policy }
-	# its own currency, kept for leaving (var:zz_ef_mu_cur_own; none -- flag:none)
 	if = {
-		limit = { NOT = { has_variable = zz_ef_mu_cur_own } }
-		set_variable = { name = zz_ef_mu_cur_own value = flag:none }
-		if = { limit = { has_variable = zz_ef_cur } set_variable = { name = zz_ef_mu_cur_own value = var:zz_ef_cur } }
-	}
-	if = {
-		limit = { scope:zz_ef_mu_h = { has_variable = zz_ef_cur } }
-		set_variable = { name = zz_ef_cur value = scope:zz_ef_mu_h.var:zz_ef_cur }
-	}
-	if = {
-		limit = { scope:zz_ef_mu_h = { has_variable = zz_ef_cur_noun } }
-		set_variable = { name = zz_ef_cur_noun value = scope:zz_ef_mu_h.var:zz_ef_cur_noun }
-	}
-	if = {
-		limit = { scope:zz_ef_mu_h = { has_variable = money_value_target_1 } }
-		set_variable = { name = money_value_target_1 value = scope:zz_ef_mu_h.var:money_value_target_1 }
-	}
-	if = {
-		limit = { scope:zz_ef_mu_h = { has_variable = zz_ef_bimet_ratio } }
-		set_variable = { name = zz_ef_bimet_ratio value = scope:zz_ef_mu_h.var:zz_ef_bimet_ratio }
-	}
-	if = {
-		limit = { scope:zz_ef_mu_h = { has_variable = base_rate_percentage } }
-		set_variable = { name = base_rate_percentage value = scope:zz_ef_mu_h.var:base_rate_percentage }
-	}
-	if = {
-		limit = {
-			zz_ef_logs_on = yes
-			NOT = { var:zz_ef_mu_par_old = var:money_value_target_1 }
+		limit = { zz_ef_mu_follower = yes }
+		var:zz_ef_mu_head = { save_temporary_scope_as = zz_ef_mu_h }
+		set_variable = { name = zz_ef_mu_par_old value = 0 }
+		if = { limit = { has_variable = money_value_target_1 } set_variable = { name = zz_ef_mu_par_old value = var:money_value_target_1 } }
+		zz_ef_mu_law = { L = law_no_monetary_system }
+		zz_ef_mu_law = { L = law_fiat_standard }
+		zz_ef_mu_law = { L = law_silver_standard }
+		zz_ef_mu_law = { L = law_bimetallism_standard }
+		zz_ef_mu_law = { L = law_gold_standard }
+		zz_ef_mu_law = { L = law_gold_exchange_standard }
+		zz_ef_mu_law = { L = law_silver_exchange_standard }
+		zz_ef_mu_law = { L = law_bimetallism_exchange_standard }
+		zz_ef_mu_law = { L = law_external_exchange_standard }
+		zz_ef_mu_law = { L = law_no_monetary_policy }
+		zz_ef_mu_law = { L = law_revaluation }
+		zz_ef_mu_law = { L = law_devaluation }
+		zz_ef_mu_law = { L = law_large_monetary_policy }
+		# Tier III (Supranational Bloc) adopts a single shared currency; Tier II keeps each member's own currency name.
+		if = {
+			limit = { zz_ef_mu_is_supra = yes }
+			if = {
+				limit = { NOT = { has_variable = zz_ef_mu_cur_own } }
+				set_variable = { name = zz_ef_mu_cur_own value = flag:none }
+				if = { limit = { has_variable = zz_ef_cur } set_variable = { name = zz_ef_mu_cur_own value = var:zz_ef_cur } }
+			}
+			if = {
+				limit = { scope:zz_ef_mu_h = { has_variable = zz_ef_cur } }
+				set_variable = { name = zz_ef_cur value = scope:zz_ef_mu_h.var:zz_ef_cur }
+			}
+			if = {
+				limit = { scope:zz_ef_mu_h = { has_variable = zz_ef_cur_noun } }
+				set_variable = { name = zz_ef_cur_noun value = scope:zz_ef_mu_h.var:zz_ef_cur_noun }
+			}
 		}
-		debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_sync|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|parity_old [THIS.GetCountry.MakeScope.Var('zz_ef_mu_par_old').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]"
+		if = {
+			limit = { scope:zz_ef_mu_h = { has_variable = money_value_target_1 } }
+			set_variable = { name = money_value_target_1 value = scope:zz_ef_mu_h.var:money_value_target_1 }
+		}
+		if = {
+			limit = { scope:zz_ef_mu_h = { has_variable = zz_ef_bimet_ratio } }
+			set_variable = { name = zz_ef_bimet_ratio value = scope:zz_ef_mu_h.var:zz_ef_bimet_ratio }
+		}
+		if = {
+			limit = { scope:zz_ef_mu_h = { has_variable = base_rate_percentage } }
+			set_variable = { name = base_rate_percentage value = scope:zz_ef_mu_h.var:base_rate_percentage }
+		}
+		if = {
+			limit = {
+				zz_ef_logs_on = yes
+				NOT = { var:zz_ef_mu_par_old = var:money_value_target_1 }
+			}
+			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_sync|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]|parity_old [THIS.GetCountry.MakeScope.Var('zz_ef_mu_par_old').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]"
+		}
+		remove_variable = zz_ef_mu_par_old
 	}
-	remove_variable = zz_ef_mu_par_old
 }
 zz_ef_mu_law = {
 	if = {
@@ -254,11 +277,16 @@ zz_ef_mu_law = {
 	}
 }
 
-# COUNTRY scope, after one of its laws of the monetary system or policy took effect (on_activate_monetary_system_law,
-# the monetary policy's laws): a head's followers take it at once.
+# COUNTRY scope, after one of its laws of the monetary system or policy took effect: Tier II/III head's followers take it at once.
 zz_ef_mu_head_law_changed = {
 	if = {
-		limit = { zz_ef_mu_is_head = yes }
+		limit = {
+			zz_ef_mu_is_head = yes
+			OR = {
+				zz_ef_mu_is_zone = yes
+				zz_ef_mu_is_supra = yes
+			}
+		}
 		set_global_variable = { name = zz_ef_mu_t_id value = var:zz_ef_mu_id }
 		every_country = {
 			limit = {
@@ -272,13 +300,16 @@ zz_ef_mu_head_law_changed = {
 
 # ---- the month -------------------------------------------------------------------------------------------------------
 
-# World scope, the world's monthly pass: each union's cover, its head's challenger, its members' sync (the key rate the
-# head's monthly step moved).
+# World scope, the world's monthly pass:
+#   - Tier I (Coinage Union): keeps head alive for clearing grouping, no pooled cover, no law/rate sync.
+#   - Tier II (Currency Zone): head succession/struggle and follower sync, local reserves (no pooled cover).
+#   - Tier III (Supranational Bloc): pooled union cover across all members, head succession/struggle, follower sync.
 zz_ef_mu_world_step = {
-	# a union whose head is gone (annexed, a revolution's new tag in its place): a new head among the living members
+	# a union whose head is gone (annexed, revolution): pick a new head among living members
 	every_country = {
 		limit = {
-			zz_ef_mu_follower = yes
+			zz_ef_mu_member = yes
+			NOT = { zz_ef_mu_is_head = yes }
 			OR = {
 				NOT = { exists = var:zz_ef_mu_head }
 				var:zz_ef_mu_head = { is_country_alive = no }
@@ -288,34 +319,52 @@ zz_ef_mu_world_step = {
 		zz_ef_mu_head_pick = yes
 	}
 	every_country = {
-		limit = { zz_ef_mu_is_head = yes }
+		limit = {
+			zz_ef_mu_is_head = yes
+			OR = {
+				zz_ef_mu_is_zone = yes
+				zz_ef_mu_is_supra = yes
+			}
+		}
 		set_global_variable = { name = zz_ef_mu_t_id value = var:zz_ef_mu_id }
 		save_temporary_scope_as = zz_ef_mu_h
-		# the cover of the union: the metal of all the CBs over the money of all
-		set_variable = { name = zz_ef_mu_num value = 0 }
-		set_variable = { name = zz_ef_mu_den value = 0 }
-		every_country = {
-			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
-			set_variable = { name = zz_ef_mu_tn value = zz_ef_mu_cover_num }
-			set_variable = { name = zz_ef_mu_td value = zz_ef_mu_cover_den }
-			scope:zz_ef_mu_h = {
-				change_variable = { name = zz_ef_mu_num add = prev.var:zz_ef_mu_tn }
-				change_variable = { name = zz_ef_mu_den add = prev.var:zz_ef_mu_td }
-			}
-			remove_variable = zz_ef_mu_tn
-			remove_variable = zz_ef_mu_td
-		}
-		set_variable = { name = zz_ef_mu_cover value = 0 }
+		# Pooled reserves & cover apply ONLY to Tier III (Supranational Bloc); Tier II members keep local reserves (ADR-0344).
 		if = {
-			limit = { var:zz_ef_mu_den > 0 }
-			set_variable = { name = zz_ef_mu_cover value = { value = var:zz_ef_mu_num divide = var:zz_ef_mu_den } }
+			limit = { zz_ef_mu_is_supra = yes }
+			set_variable = { name = zz_ef_mu_num value = 0 }
+			set_variable = { name = zz_ef_mu_den value = 0 }
+			every_country = {
+				limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
+				set_variable = { name = zz_ef_mu_tn value = zz_ef_mu_cover_num }
+				set_variable = { name = zz_ef_mu_td value = zz_ef_mu_cover_den }
+				scope:zz_ef_mu_h = {
+					change_variable = { name = zz_ef_mu_num add = prev.var:zz_ef_mu_tn }
+					change_variable = { name = zz_ef_mu_den add = prev.var:zz_ef_mu_td }
+				}
+				remove_variable = zz_ef_mu_tn
+				remove_variable = zz_ef_mu_td
+			}
+			set_variable = { name = zz_ef_mu_cover value = 0 }
+			if = {
+				limit = { var:zz_ef_mu_den > 0 }
+				set_variable = { name = zz_ef_mu_cover value = { value = var:zz_ef_mu_num divide = var:zz_ef_mu_den } }
+			}
+			every_country = {
+				limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
+				set_variable = { name = zz_ef_mu_cover value = scope:zz_ef_mu_h.var:zz_ef_mu_cover }
+			}
+			remove_variable = zz_ef_mu_num
+			remove_variable = zz_ef_mu_den
 		}
-		every_country = {
-			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
-			set_variable = { name = zz_ef_mu_cover value = scope:zz_ef_mu_h.var:zz_ef_mu_cover }
+		else = {
+			every_country = {
+				limit = {
+					var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
+					has_variable = zz_ef_mu_cover
+				}
+				remove_variable = zz_ef_mu_cover
+			}
 		}
-		remove_variable = zz_ef_mu_num
-		remove_variable = zz_ef_mu_den
 		# a head that lost its CB gives way at once; else the power struggle
 		if = {
 			limit = { NOT = { zz_ef_mu_cb = yes } }
@@ -333,15 +382,12 @@ zz_ef_mu_world_step = {
 		limit = { zz_ef_logs_on = yes }
 		every_country = {
 			limit = { zz_ef_mu_member = yes }
-			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|head [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_is_head_v')|0]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]|prestige [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_prestige_v')|0]|code [THIS.GetCountry.GetCustom('currency_code')]"
+			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]|head [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_is_head_v')|0]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]|prestige [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_prestige_v')|0]|code [THIS.GetCountry.GetCustom('currency_code')]"
 		}
 	}
 }
 
-# HEAD scope, scope:zz_ef_mu_h = this, global_var:zz_ef_mu_t_id: the power struggle (ADR-0140) -- the member with a CB
-# and the most prestige over the head's x zz_ef_mu_struggle_start is the challenger; after zz_ef_mu_struggle_months it
-# heads the union; under the head's x zz_ef_mu_struggle_fail -- the struggle fails. A union of a power bloc's leader keeps
-# its leader.
+# HEAD scope (Tier II / III), scope:zz_ef_mu_h = this, global_var:zz_ef_mu_t_id: the power struggle (ADR-0140).
 zz_ef_mu_struggle = {
 	if = {
 		limit = {
@@ -371,7 +417,6 @@ zz_ef_mu_struggle = {
 			change_variable = { name = zz_ef_mu_ch_m add = 1 }
 			if = {
 				limit = { var:zz_ef_mu_ch_m >= zz_ef_mu_struggle_months }
-				# the new head: the union takes its currency, standard and parity
 				every_country = {
 					limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
 					set_variable = { name = zz_ef_mu_head value = scope:zz_ef_mu_c }
@@ -379,7 +424,7 @@ zz_ef_mu_struggle = {
 				remove_variable = zz_ef_mu_ch
 				remove_variable = zz_ef_mu_ch_m
 				scope:zz_ef_mu_c = {
-					if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_head|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]" }
+					if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|mu_head|union [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_id_v')|0]|tier [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mu_tier_v')|0]" }
 				}
 				every_country = {
 					limit = {

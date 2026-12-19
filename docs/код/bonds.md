@@ -3,7 +3,7 @@ type: code
 description: "Облигации: Госдолг как доли держателей в долге движка."
 project: vic3
 tags: [форк, код]
-paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_bond_ledger_values.txt", "common/script_values/ld_bond_tables_values.txt", "common/scripted_guis/ld_bond_tables.txt", "common/scripted_effects/ld_gov_loan.txt", "common/script_values/ld_gov_loan_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/scripted_effects/01_financial_scripted_effects.txt", "common/scripted_effects/00_on_action_main.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/00_ef_deported_gui_1.gui", "common/history/global/00_ef_financial_global_variable.txt", "gui/ld_cb_rate_panel.gui"]
+paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_bond_ledger_values.txt", "common/script_values/ld_bond_tables_values.txt", "common/scripted_guis/ld_bond_tables.txt", "common/scripted_effects/ld_gov_loan.txt", "common/script_values/ld_gov_loan_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/scripted_effects/ld_diplomacy.txt", "common/script_values/ld_diplomacy_values.txt", "common/static_modifiers/ld_diplomacy.txt", "events/ld_debt_diplomacy.txt", "common/scripted_effects/01_financial_scripted_effects.txt", "common/scripted_effects/00_on_action_main.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/00_ef_deported_gui_1.gui", "common/history/global/00_ef_financial_global_variable.txt", "gui/ld_cb_rate_panel.gui"]
 ---
 # Облигации
 **Смысл.** Госдолг как доли держателей в долге движка. Доли держателей ведёт [[claims|реестр требований]], торги — [[Биржа (механика форка)|биржа]].
@@ -48,6 +48,16 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
   карта, итог `zz_ef_rq_out_b` растёт — на следующем шаге здесь актив и капитал вниз на долю.
 - `common/scripted_effects/ld_cb_bond_issuance.txt` — `zz_ef_cb_bond_issuance_update` (товар «облигации» выпускают «Банки»
   страны с ЦБ — по размеру ЦБ и долгу / ВВП, [[ADR-0251 — Здание ЦБ E&F building_bank — в архив|ADR-0251]]; зов из `update_modifiers_bc_fc_ns`) — смежно, `central-bank.md`.
+- `common/scripted_effects/ld_diplomacy.txt`, `common/script_values/ld_diplomacy_values.txt`,
+  `common/static_modifiers/ld_diplomacy.txt`, `events/ld_debt_diplomacy.txt` — дипломатические связи внешнего долга,
+  дефолта, валютного якоря / зоны и иностранного чартера ЦБ ([[ADR-0342 — костяк модели форка — субъекты, живые банки и чартер ЦБ, пирамида долга, суровый реализм|ADR-0342]],
+  [[ADR-0344 — валютообразование, технологии, три уровня валютных союзов и шесть дневников-кризисов|ADR-0344]]): `ld_default_dip_check`
+  (вызывается из `zz_ef_bond_ledger_step` при `zz_ef_bl_woff_now` до обнуления карт и ежемесячно из
+  `ld_diplomacy_world_step` — падение отношений с крупными кредиторами ≥ 5 % пропорционально доле,
+  `ld_foreign_default_prestige`, события `ld_debt_dip.1` / `ld_debt_dip.2`); `ld_diplomacy_world_step` (раз в месяц из
+  `zz_ef_world_month_ef` — адресный leverage для владельца иностранного чартера ЦБ, главы Валютной зоны / якоря и
+  крупного держателя госдолга ≥ 25 % с гистерезисом 20 % и модификаторами желания свободы субъекта; без передачи рычага
+  чужому лидеру блока).
 - E&F, облигационная часть:
   - `common/scripted_guis/00_financial_scripted_guis.txt`: `refund_credit_at_central_bank*`, `base_rate_increase/reduce`, `speculative_share_N_button`; окно:
     `gui/00_ef_deported_gui_1.gui` (:81879 и др.).

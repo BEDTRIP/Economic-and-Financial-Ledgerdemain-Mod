@@ -1,0 +1,45 @@
+﻿# Diplomatic leverage and default-fallout constants (FORK-39, ADR-0342, ADR-0344; scripted_effects/ld_diplomacy.txt).
+
+# Targeted power-bloc leverage applied once per active channel (subtracted on revocation or owner change).
+ld_cb_charter_lev = 150
+ld_cb_charter_lev_neg = -150
+ld_currency_patron_lev = 100
+ld_currency_patron_lev_neg = -100
+ld_debt_patron_lev = 75
+ld_debt_patron_lev_neg = -75
+
+# Minimum creditor share of foreign-held debt to suffer diplomatic fallout on default (5%).
+ld_def_major_share = 0.05
+ld_def_rel_scale = -50
+ld_def_rel_min = -50
+ld_def_rel_max = -10
+ld_def_cd_days = 730
+
+# Hysteresis thresholds for major foreign creditor leverage (25% to enter, 20% to keep).
+ld_debt_lev_enter_share = 0.25
+ld_debt_lev_keep_share = 0.20
+
+# Foreign debt share of total principal (0..1).
+ld_dip_foreign_debt_share = {
+	value = 0
+	if = {
+		limit = { zz_ef_bl_principal > 0 }
+		value = zz_ef_bl_held_v
+		divide = zz_ef_bl_principal
+		min = 0
+		max = 1
+	}
+}
+
+# Relation penalty for a major creditor on default, proportional to its share of foreign-held bonds (-10..-50).
+ld_def_rel_hit_v = {
+	value = 0
+	if = {
+		limit = { has_variable = ld_dip_share }
+		value = var:ld_dip_share
+		multiply = ld_def_rel_scale
+		min = ld_def_rel_min
+		max = ld_def_rel_max
+	}
+}
+

@@ -1,0 +1,145 @@
+﻿namespace = ld_debt_dip
+
+# Major creditor notified of a foreign sovereign default on its held bonds (FORK-39).
+ld_debt_dip.1 = {
+	type = country_event
+	placement = root
+	title = ld_debt_dip.1.t
+	desc = ld_debt_dip.1.d
+	flavor = ld_debt_dip.1.f
+	duration = 30
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	immediate = {
+		if = {
+			limit = { exists = var:ld_debt_claim_debtor }
+			var:ld_debt_claim_debtor = { save_scope_as = ld_debtor }
+		}
+	}
+
+	# Press diplomatic debt collection through vanilla diplomacy channels.
+	option = {
+		name = ld_debt_dip.1.a
+		default_option = yes
+		if = {
+			limit = {
+				exists = scope:ld_debtor
+				scope:ld_debtor = { is_country_alive = yes }
+			}
+			change_relations = {
+				country = scope:ld_debtor
+				value = -20
+			}
+			if = {
+				limit = { is_power_bloc_leader = yes }
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_debtor
+						value = 50
+					}
+				}
+			}
+			scope:ld_debtor = {
+				set_variable = { name = ld_debt_claim_creditor value = root days = 35 }
+				trigger_event = { id = ld_debt_dip.2 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 65
+			modifier = {
+				trigger = {
+					exists = scope:ld_debtor
+					"relations(scope:ld_debtor)" >= relations_threshold:amicable
+				}
+				factor = 0.3
+			}
+		}
+	}
+
+	# Accept a quiet write-down to preserve diplomatic ties.
+	option = {
+		name = ld_debt_dip.1.b
+		if = {
+			limit = {
+				exists = scope:ld_debtor
+				scope:ld_debtor = { is_country_alive = yes }
+			}
+			change_relations = {
+				country = scope:ld_debtor
+				value = -5
+			}
+		}
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+# Defaulting debtor receives diplomatic collection demand from its major foreign creditor (FORK-39).
+ld_debt_dip.2 = {
+	type = country_event
+	placement = root
+	title = ld_debt_dip.2.t
+	desc = ld_debt_dip.2.d
+	flavor = ld_debt_dip.2.f
+	duration = 30
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	immediate = {
+		if = {
+			limit = { exists = var:ld_debt_claim_creditor }
+			var:ld_debt_claim_creditor = { save_scope_as = ld_creditor }
+		}
+	}
+
+	# Negotiate restructuring: accept tougher credit terms to limit diplomatic fallout.
+	option = {
+		name = ld_debt_dip.2.a
+		default_option = yes
+		add_modifier = {
+			name = ld_debt_restructuring
+			days = 730
+		}
+		if = {
+			limit = {
+				exists = scope:ld_creditor
+				scope:ld_creditor = { is_country_alive = yes }
+			}
+			change_relations = {
+				country = scope:ld_creditor
+				value = 10
+			}
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+
+	# Defy foreign creditors: preserve fiscal autonomy at heavy prestige and diplomatic cost.
+	option = {
+		name = ld_debt_dip.2.b
+		add_modifier = {
+			name = ld_debt_defiance
+			days = 730
+		}
+		if = {
+			limit = {
+				exists = scope:ld_creditor
+				scope:ld_creditor = { is_country_alive = yes }
+			}
+			change_relations = {
+				country = scope:ld_creditor
+				value = -25
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { country_rank = rank_value:great_power }
+				factor = 2
+			}
+		}
+	}
+}

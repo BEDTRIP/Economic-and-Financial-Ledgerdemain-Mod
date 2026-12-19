@@ -111,7 +111,10 @@ paths: ["common/journal_entries/ld_policy.txt", "common/scripted_effects/ld_poli
   владеет уровнями (`var:zz_ef_cb_bank_state`; своя — в `var:zz_ef_cb_bank_state_own` до конца закона); консоли — как у
   государственного (долг казны; принято ночью). Месяц (`zz_ef_cb_foreign_step`): книги нет или страна банка воюет с этой
   — закон сам сменяется на государственный (лог `EFK|cb_foreign_end`). ИИ — страна без `central_banking` при местной
-  книге, вес `zz_ef_cb_foreign_ai_weight` (100, принято ночью).
+  книге, вес `zz_ef_cb_foreign_ai_weight` (100, принято ночью). Страна владельца (`zz_ef_owner_country`) получает
+  адресный дипломатический рычаг только на страну чартера независимо от фондирования (`ld_cb_charter_leverage_step` в
+  `ld_diplomacy.txt`, раз в месяц; при отзыве или смене владельца вклад снимается, без блока применяется модификатор
+  зависимости без передачи рычага чужому лидеру).
 - Связанные файлы E&F с правкой в теле: `scripted_effects/01_economic_scripted_effects.txt`
   (`on_activate_law_revaluation/devaluation/no_monetary_policy` :35349-:42350 зовут `zz_ef_mp_init/_clear`; идеология
   «большая денежная политика» в `monetary_policy_ideology_dynamic` (:34557-:41604) учитывает `zz_ef_rate_policy_steps`),

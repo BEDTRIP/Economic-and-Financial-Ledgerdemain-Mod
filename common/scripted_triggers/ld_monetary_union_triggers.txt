@@ -1,24 +1,63 @@
-﻿# Currency unions (scripted_effects/ld_monetary_union.txt; понятие «Валютные союзы»; ADR-0130, ADR-0138, ADR-0140, ADR-0144).
+﻿# Currency unions (scripted_effects/ld_monetary_union.txt; понятие «Валютные союзы»; ADR-0130, ADR-0138, ADR-0140, ADR-0144, ADR-0344).
+# Three independent formats (var:zz_ef_mu_tier):
+#   1 -- Coinage Union (II era): compatible metal coins and simplified clearing; own CB, own rate, own reserves, no subordination.
+#   2 -- Currency Zone (III era): leader sets standard, monetary policy, and key rate; member keeps own currency name and local reserves.
+#   3 -- Supranational Monetary Bloc (V era): single currency, single CB policy/rate, pooled reserves and cover.
 
-# a member of a currency union (its head too)
+# a member of any monetary union format (its head too)
 zz_ef_mu_member = {
 	has_variable = zz_ef_mu_id
 }
-# the union's head
+# format checks (ADR-0344)
+zz_ef_mu_is_coinage = {
+	has_variable = zz_ef_mu_id
+	var:zz_ef_mu_tier ?= 1
+}
+zz_ef_mu_is_zone = {
+	has_variable = zz_ef_mu_id
+	var:zz_ef_mu_tier ?= 2
+}
+zz_ef_mu_is_supra = {
+	has_variable = zz_ef_mu_id
+	var:zz_ef_mu_tier ?= 3
+}
+# the union's head (for Tier I -- nominal clearing anchor only, no subordination)
 zz_ef_mu_is_head = {
 	has_variable = zz_ef_mu_id
 	var:zz_ef_mu_head ?= this
 }
-# a member that follows its head (its standard, policy, currency, rate)
+# a member that follows its head's standard, monetary policy, and key rate (Tier II Currency Zone or Tier III Supranational Bloc only)
 zz_ef_mu_follower = {
 	has_variable = zz_ef_mu_id
 	NOT = { var:zz_ef_mu_head ?= this }
+	OR = {
+		var:zz_ef_mu_tier ?= 2
+		var:zz_ef_mu_tier ?= 3
+	}
 }
-# the technology of the unions (ADR-0142: central_banking -- «принято ночью», the final one -- R11)
-zz_ef_mu_tech = {
+# a follower of a Tier II Currency Zone (for leader leverage, separate from CB charter and Tier I)
+zz_ef_mu_zone_follower = {
+	has_variable = zz_ef_mu_id
+	var:zz_ef_mu_tier ?= 2
+	NOT = { var:zz_ef_mu_head ?= this }
+}
+# format-specific technology gates (ADR-0344)
+zz_ef_mu_tier1_tech = {
+	has_technology_researched = metalique_standard
+	has_technology_researched = international_relations
+}
+zz_ef_mu_tier2_leader_tech = {
+	has_technology_researched = debt_currency_exchange_regime
+}
+zz_ef_mu_tier2_member_tech = {
 	has_technology_researched = central_banking
 }
-# a country with a central bank -- E&F's bank or the law (ADR-0144: the head is always one)
+zz_ef_mu_tier3_tech = {
+	has_technology_researched = macroeconomics
+	has_technology_researched = international_exchange_standards
+	has_technology_researched = multilateral_alliances
+}
+# a country with a central bank -- E&F's bank or the law (ADR-0144: required for Tier II / III head)
 zz_ef_mu_cb = {
 	OR = {
 		has_modifier = has_central_bank
@@ -27,7 +66,7 @@ zz_ef_mu_cb = {
 		has_law = law_type:law_ld_cb_foreign
 	}
 }
-# a law of the monetary system or the monetary policy can be changed by the country itself (not a union's follower)
+# a law of the monetary system or the monetary policy can be changed by the country itself (not a Tier II/III follower)
 zz_ef_mu_own_laws = {
 	custom_tooltip = {
 		text = zz_ef_mu_follower_tt
@@ -76,7 +115,7 @@ zz_ef_mu_scand_list = {
 		c:NOR ?= this
 	}
 }
-# the country leads a historic union's journal entry (its AI looks for the treaty)
+# the country leads a historic union's journal entry (its AI looks for the Coinage Union treaty)
 zz_ef_mu_historic_head = {
 	OR = {
 		has_journal_entry = ld_latin_union_je

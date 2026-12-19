@@ -1,0 +1,544 @@
+﻿# Diplomatic links for foreign-held sovereign debt, default, currency anchor/zones, and foreign CB charters (FORK-39, ADR-0342, ADR-0344).
+# Updated once per month in zz_ef_world_month_ef (ld_world_month.txt) to protect FPS; default fallout also hooks into zz_ef_bond_ledger_step before write-offs clear the claim maps.
+
+# HOLDER scope: sums all bond holdings (treasury, banks, CB, pops, fund) of debtor $D$ into var:ld_dip_bond_sum.
+ld_creditor_bond_sum = {
+	set_variable = { name = ld_dip_bond_sum value = 0 }
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_rq_tr_b target = $D$ } }
+		zz_ef_rq_get = { MAP = zz_ef_rq_tr_b D = $D$ }
+		change_variable = { name = ld_dip_bond_sum add = var:zz_ef_rq_h }
+	}
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_rq_bk_b target = $D$ } }
+		zz_ef_rq_get = { MAP = zz_ef_rq_bk_b D = $D$ }
+		change_variable = { name = ld_dip_bond_sum add = var:zz_ef_rq_h }
+	}
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_rq_cb_b target = $D$ } }
+		zz_ef_rq_get = { MAP = zz_ef_rq_cb_b D = $D$ }
+		change_variable = { name = ld_dip_bond_sum add = var:zz_ef_rq_h }
+	}
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_rq_pp_b target = $D$ } }
+		zz_ef_rq_get = { MAP = zz_ef_rq_pp_b D = $D$ }
+		change_variable = { name = ld_dip_bond_sum add = var:zz_ef_rq_h }
+	}
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_rq_fd_b target = $D$ } }
+		zz_ef_rq_get = { MAP = zz_ef_rq_fd_b D = $D$ }
+		change_variable = { name = ld_dip_bond_sum add = var:zz_ef_rq_h }
+	}
+}
+
+# DEBTOR scope: diplomatic fallout when defaulting with foreign bondholders (FORK-39).
+# Proportional relations drop with major creditors, prestige penalty, and diplomatic collection event for the largest creditor.
+ld_default_dip_check = {
+	if = {
+		limit = {
+			NOT = { is_country_type = decentralized }
+			NOT = { has_variable = ld_default_dip_cd }
+			zz_ef_bl_held_v > 0
+			OR = {
+				in_default = yes
+				has_modifier = declared_bankruptcy
+				has_variable = zz_ef_bl_woff_now
+			}
+		}
+		save_temporary_scope_as = ld_def_debtor
+		set_variable = { name = ld_default_dip_cd value = 1 days = ld_def_cd_days }
+		set_variable = { name = ld_def_held_tot value = zz_ef_bl_held_v }
+		set_variable = { name = ld_def_top_share value = 0 }
+		set_variable = { name = ld_def_hit_n value = 0 }
+		add_modifier = {
+			name = ld_foreign_default_prestige
+			days = ld_def_cd_days
+		}
+		every_country = {
+			limit = {
+				NOT = { this = scope:ld_def_debtor }
+				NOT = { is_country_type = decentralized }
+				OR = {
+					is_key_in_variable_map = { name = zz_ef_rq_tr_b target = scope:ld_def_debtor }
+					is_key_in_variable_map = { name = zz_ef_rq_bk_b target = scope:ld_def_debtor }
+					is_key_in_variable_map = { name = zz_ef_rq_cb_b target = scope:ld_def_debtor }
+					is_key_in_variable_map = { name = zz_ef_rq_pp_b target = scope:ld_def_debtor }
+					is_key_in_variable_map = { name = zz_ef_rq_fd_b target = scope:ld_def_debtor }
+				}
+			}
+			ld_creditor_bond_sum = { D = scope:ld_def_debtor }
+			if = {
+				limit = {
+					var:ld_dip_bond_sum > 0
+					scope:ld_def_debtor.var:ld_def_held_tot > 0
+				}
+				set_variable = {
+					name = ld_dip_share
+					value = {
+						value = var:ld_dip_bond_sum
+						divide = scope:ld_def_debtor.var:ld_def_held_tot
+						min = 0
+						max = 1
+					}
+				}
+				if = {
+					limit = { var:ld_dip_share >= ld_def_major_share }
+					change_relations = {
+						country = scope:ld_def_debtor
+						value = ld_def_rel_hit_v
+					}
+					scope:ld_def_debtor = { change_variable = { name = ld_def_hit_n add = 1 } }
+					if = {
+						limit = { var:ld_dip_share > scope:ld_def_debtor.var:ld_def_top_share }
+						scope:ld_def_debtor = {
+							set_variable = { name = ld_def_top_share value = prev.var:ld_dip_share }
+						}
+						save_temporary_scope_as = ld_def_main_creditor
+					}
+				}
+				remove_variable = ld_dip_share
+			}
+			remove_variable = ld_dip_bond_sum
+		}
+		if = {
+			limit = { exists = scope:ld_def_main_creditor }
+			scope:ld_def_main_creditor = {
+				set_variable = { name = ld_debt_claim_debtor value = scope:ld_def_debtor days = 35 }
+				trigger_event = { id = ld_debt_dip.1 days = 1 }
+			}
+		}
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|default_dip|held [THIS.GetCountry.MakeScope.Var('ld_def_held_tot').GetValue|0]|creditors [THIS.GetCountry.MakeScope.Var('ld_def_hit_n').GetValue|0]"
+		}
+		remove_variable = ld_def_held_tot
+		remove_variable = ld_def_top_share
+		remove_variable = ld_def_hit_n
+	}
+}
+
+# COUNTRY scope (monthly): targeted leverage from an active foreign CB charter (ADR-0344).
+# Only the bank's owner_country receives leverage, and ONLY on the charter country, regardless of funding.
+# Never passes leverage to another country's power bloc leader; if the owner has no bloc (or is a non-leader member),
+# applies dependence modifier and subject liberty-desire modifier instead of add_leverage.
+ld_cb_charter_leverage_step = {
+	save_temporary_scope_as = ld_dip_c
+	# Identify current active foreign CB charter owner, if any.
+	if = {
+		limit = {
+			has_law = law_type:law_ld_cb_foreign
+			exists = var:zz_ef_issuer
+			var:zz_ef_issuer = {
+				has_variable = zz_ef_bk_local
+				exists = var:zz_ef_owner_country
+			}
+			var:zz_ef_issuer.var:zz_ef_owner_country = {
+				is_country_alive = yes
+				NOT = { this = scope:ld_dip_c }
+			}
+		}
+		var:zz_ef_issuer.var:zz_ef_owner_country = { save_temporary_scope_as = ld_cb_new_owner }
+	}
+	else_if = {
+		limit = {
+			has_law = law_type:law_ld_cb_foreign
+			exists = var:zz_ef_cb_fbook
+			var:zz_ef_cb_fbook = { exists = var:zz_ef_bk_home }
+			var:zz_ef_cb_fbook.var:zz_ef_bk_home = {
+				is_country_alive = yes
+				NOT = { this = scope:ld_dip_c }
+			}
+		}
+		var:zz_ef_cb_fbook.var:zz_ef_bk_home = { save_temporary_scope_as = ld_cb_new_owner }
+	}
+	# Revoke previous charter leverage if charter ended, owner changed, or owner's bloc-leader status changed.
+	if = {
+		limit = {
+			has_variable = ld_cb_lev_owner
+			OR = {
+				NOT = { exists = scope:ld_cb_new_owner }
+				NOT = { var:ld_cb_lev_owner ?= scope:ld_cb_new_owner }
+				AND = {
+					var:ld_cb_lev_bloc ?= 1
+					OR = {
+						NOT = { exists = var:ld_cb_lev_owner }
+						var:ld_cb_lev_owner = {
+							OR = {
+								is_country_alive = no
+								is_power_bloc_leader = no
+							}
+						}
+					}
+				}
+				AND = {
+					var:ld_cb_lev_bloc ?= 0
+					exists = var:ld_cb_lev_owner
+					var:ld_cb_lev_owner = {
+						is_country_alive = yes
+						is_power_bloc_leader = yes
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				var:ld_cb_lev_bloc ?= 1
+				exists = var:ld_cb_lev_owner
+				var:ld_cb_lev_owner = {
+					is_country_alive = yes
+					is_power_bloc_leader = yes
+				}
+			}
+			var:ld_cb_lev_owner = {
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_dip_c
+						value = ld_cb_charter_lev_neg
+					}
+				}
+			}
+		}
+		if = { limit = { has_modifier = ld_foreign_cb_dependence } remove_modifier = ld_foreign_cb_dependence }
+		if = { limit = { has_modifier = ld_foreign_cb_subject } remove_modifier = ld_foreign_cb_subject }
+		remove_variable = ld_cb_lev_owner
+		if = { limit = { has_variable = ld_cb_lev_bloc } remove_variable = ld_cb_lev_bloc }
+	}
+	# Apply once for the current charter owner.
+	if = {
+		limit = {
+			exists = scope:ld_cb_new_owner
+			NOT = { has_variable = ld_cb_lev_owner }
+		}
+		set_variable = { name = ld_cb_lev_owner value = scope:ld_cb_new_owner }
+		if = {
+			limit = { scope:ld_cb_new_owner = { is_power_bloc_leader = yes } }
+			scope:ld_cb_new_owner = {
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_dip_c
+						value = ld_cb_charter_lev
+					}
+				}
+			}
+			set_variable = { name = ld_cb_lev_bloc value = 1 }
+		}
+		else = {
+			# Owner has no bloc or is a non-leader member: never leak leverage to another bloc leader.
+			set_variable = { name = ld_cb_lev_bloc value = 0 }
+			add_modifier = { name = ld_foreign_cb_dependence }
+			if = {
+				limit = { NOT = { has_war_with = scope:ld_cb_new_owner } }
+				change_relations = {
+					country = scope:ld_cb_new_owner
+					value = 5
+				}
+			}
+		}
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|cb_charter_lev|bloc [THIS.GetCountry.MakeScope.Var('ld_cb_lev_bloc').GetValue|0]"
+		}
+	}
+	# Subject liberty desire modifier while overlord holds the foreign CB charter.
+	if = {
+		limit = {
+			exists = var:ld_cb_lev_owner
+			is_direct_subject_of = var:ld_cb_lev_owner
+		}
+		if = {
+			limit = { NOT = { has_modifier = ld_foreign_cb_subject } }
+			add_modifier = { name = ld_foreign_cb_subject }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = ld_foreign_cb_subject }
+		remove_modifier = ld_foreign_cb_subject
+	}
+}
+
+# COUNTRY scope (monthly): leverage and subject liberty desire from Currency Zone (Tier II) or external anchor (ADR-0344).
+# Coinage Union (Tier I) grants no leader leverage; Currency Zone and external anchor do not stack.
+ld_currency_leverage_step = {
+	save_temporary_scope_as = ld_dip_c
+	if = {
+		limit = {
+			zz_ef_mu_zone_follower = yes
+			exists = var:zz_ef_mu_head
+			var:zz_ef_mu_head = {
+				is_country_alive = yes
+				NOT = { this = scope:ld_dip_c }
+			}
+		}
+		var:zz_ef_mu_head = { save_temporary_scope_as = ld_cur_new_patron }
+	}
+	else_if = {
+		limit = {
+			zz_ef_anchored = yes
+			exists = var:zz_ef_anchor
+			var:zz_ef_anchor = {
+				is_country_alive = yes
+				NOT = { this = scope:ld_dip_c }
+			}
+		}
+		var:zz_ef_anchor = { save_temporary_scope_as = ld_cur_new_patron }
+	}
+	if = {
+		limit = {
+			has_variable = ld_cur_lev_patron
+			OR = {
+				NOT = { exists = scope:ld_cur_new_patron }
+				NOT = { var:ld_cur_lev_patron ?= scope:ld_cur_new_patron }
+				AND = {
+					var:ld_cur_lev_bloc ?= 1
+					OR = {
+						NOT = { exists = var:ld_cur_lev_patron }
+						var:ld_cur_lev_patron = {
+							OR = {
+								is_country_alive = no
+								is_power_bloc_leader = no
+							}
+						}
+					}
+				}
+				AND = {
+					var:ld_cur_lev_bloc ?= 0
+					exists = var:ld_cur_lev_patron
+					var:ld_cur_lev_patron = {
+						is_country_alive = yes
+						is_power_bloc_leader = yes
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				var:ld_cur_lev_bloc ?= 1
+				exists = var:ld_cur_lev_patron
+				var:ld_cur_lev_patron = {
+					is_country_alive = yes
+					is_power_bloc_leader = yes
+				}
+			}
+			var:ld_cur_lev_patron = {
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_dip_c
+						value = ld_currency_patron_lev_neg
+					}
+				}
+			}
+		}
+		remove_variable = ld_cur_lev_patron
+		if = { limit = { has_variable = ld_cur_lev_bloc } remove_variable = ld_cur_lev_bloc }
+	}
+	if = {
+		limit = {
+			exists = scope:ld_cur_new_patron
+			NOT = { has_variable = ld_cur_lev_patron }
+		}
+		set_variable = { name = ld_cur_lev_patron value = scope:ld_cur_new_patron }
+		if = {
+			limit = { scope:ld_cur_new_patron = { is_power_bloc_leader = yes } }
+			scope:ld_cur_new_patron = {
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_dip_c
+						value = ld_currency_patron_lev
+					}
+				}
+			}
+			set_variable = { name = ld_cur_lev_bloc value = 1 }
+		}
+		else = {
+			set_variable = { name = ld_cur_lev_bloc value = 0 }
+		}
+	}
+	if = {
+		limit = {
+			exists = var:ld_cur_lev_patron
+			is_direct_subject_of = var:ld_cur_lev_patron
+		}
+		if = {
+			limit = { NOT = { has_modifier = ld_currency_anchor_subject } }
+			add_modifier = { name = ld_currency_anchor_subject }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = ld_currency_anchor_subject }
+		remove_modifier = ld_currency_anchor_subject
+	}
+}
+
+# COUNTRY scope (monthly): leverage and subject liberty desire from a dominant foreign sovereign-debt holder (FORK-39).
+# Enter at >= 25% of principal held by one foreign country; keep while >= 20% to avoid oscillation.
+ld_debt_leverage_step = {
+	save_temporary_scope_as = ld_dip_c
+	set_variable = { name = ld_dip_prin value = zz_ef_bl_principal }
+	# Check if existing debt patron still qualifies (>= 20% of principal).
+	if = {
+		limit = {
+			exists = var:ld_debt_lev_patron
+			var:ld_debt_lev_patron = { is_country_alive = yes }
+			var:ld_dip_prin > 0
+			ld_dip_foreign_debt_share >= ld_debt_lev_keep_share
+		}
+		var:ld_debt_lev_patron = {
+			ld_creditor_bond_sum = { D = scope:ld_dip_c }
+			set_variable = {
+				name = ld_dip_p_sh
+				value = {
+					value = var:ld_dip_bond_sum
+					divide = scope:ld_dip_c.var:ld_dip_prin
+					min = 0
+					max = 1
+				}
+			}
+			if = {
+				limit = { var:ld_dip_p_sh >= ld_debt_lev_keep_share }
+				save_temporary_scope_as = ld_debt_new_patron
+			}
+			remove_variable = ld_dip_p_sh
+			remove_variable = ld_dip_bond_sum
+		}
+	}
+	# Otherwise, if total foreign debt is >= 25% of principal, scan for a dominant foreign creditor (>= 25%).
+	if = {
+		limit = {
+			NOT = { exists = scope:ld_debt_new_patron }
+			var:ld_dip_prin > 0
+			ld_dip_foreign_debt_share >= ld_debt_lev_enter_share
+		}
+		set_variable = { name = ld_dip_best_sh value = 0 }
+		every_country = {
+			limit = {
+				NOT = { this = scope:ld_dip_c }
+				NOT = { is_country_type = decentralized }
+				OR = {
+					is_key_in_variable_map = { name = zz_ef_rq_tr_b target = scope:ld_dip_c }
+					is_key_in_variable_map = { name = zz_ef_rq_bk_b target = scope:ld_dip_c }
+					is_key_in_variable_map = { name = zz_ef_rq_cb_b target = scope:ld_dip_c }
+					is_key_in_variable_map = { name = zz_ef_rq_pp_b target = scope:ld_dip_c }
+					is_key_in_variable_map = { name = zz_ef_rq_fd_b target = scope:ld_dip_c }
+				}
+			}
+			ld_creditor_bond_sum = { D = scope:ld_dip_c }
+			set_variable = {
+				name = ld_dip_p_sh
+				value = {
+					value = var:ld_dip_bond_sum
+					divide = scope:ld_dip_c.var:ld_dip_prin
+					min = 0
+					max = 1
+				}
+			}
+			if = {
+				limit = {
+					var:ld_dip_p_sh >= ld_debt_lev_enter_share
+					var:ld_dip_p_sh > scope:ld_dip_c.var:ld_dip_best_sh
+				}
+				scope:ld_dip_c = { set_variable = { name = ld_dip_best_sh value = prev.var:ld_dip_p_sh } }
+				save_temporary_scope_as = ld_debt_new_patron
+			}
+			remove_variable = ld_dip_p_sh
+			remove_variable = ld_dip_bond_sum
+		}
+		remove_variable = ld_dip_best_sh
+	}
+	remove_variable = ld_dip_prin
+	if = {
+		limit = {
+			has_variable = ld_debt_lev_patron
+			OR = {
+				NOT = { exists = scope:ld_debt_new_patron }
+				NOT = { var:ld_debt_lev_patron ?= scope:ld_debt_new_patron }
+				AND = {
+					var:ld_debt_lev_bloc ?= 1
+					OR = {
+						NOT = { exists = var:ld_debt_lev_patron }
+						var:ld_debt_lev_patron = {
+							OR = {
+								is_country_alive = no
+								is_power_bloc_leader = no
+							}
+						}
+					}
+				}
+				AND = {
+					var:ld_debt_lev_bloc ?= 0
+					exists = var:ld_debt_lev_patron
+					var:ld_debt_lev_patron = {
+						is_country_alive = yes
+						is_power_bloc_leader = yes
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				var:ld_debt_lev_bloc ?= 1
+				exists = var:ld_debt_lev_patron
+				var:ld_debt_lev_patron = {
+					is_country_alive = yes
+					is_power_bloc_leader = yes
+				}
+			}
+			var:ld_debt_lev_patron = {
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_dip_c
+						value = ld_debt_patron_lev_neg
+					}
+				}
+			}
+		}
+		remove_variable = ld_debt_lev_patron
+		if = { limit = { has_variable = ld_debt_lev_bloc } remove_variable = ld_debt_lev_bloc }
+	}
+	if = {
+		limit = {
+			exists = scope:ld_debt_new_patron
+			NOT = { has_variable = ld_debt_lev_patron }
+		}
+		set_variable = { name = ld_debt_lev_patron value = scope:ld_debt_new_patron }
+		if = {
+			limit = { scope:ld_debt_new_patron = { is_power_bloc_leader = yes } }
+			scope:ld_debt_new_patron = {
+				power_bloc ?= {
+					add_leverage = {
+						target = scope:ld_dip_c
+						value = ld_debt_patron_lev
+					}
+				}
+			}
+			set_variable = { name = ld_debt_lev_bloc value = 1 }
+		}
+		else = {
+			set_variable = { name = ld_debt_lev_bloc value = 0 }
+		}
+	}
+	if = {
+		limit = {
+			exists = var:ld_debt_lev_patron
+			is_direct_subject_of = var:ld_debt_lev_patron
+		}
+		if = {
+			limit = { NOT = { has_modifier = ld_debt_creditor_subject } }
+			add_modifier = { name = ld_debt_creditor_subject }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = ld_debt_creditor_subject }
+		remove_modifier = ld_debt_creditor_subject
+	}
+}
+
+# WORLD scope, monthly (zz_ef_world_month_ef in ld_world_month.txt).
+ld_diplomacy_world_step = {
+	every_country = {
+		limit = { NOT = { is_country_type = decentralized } }
+		ld_default_dip_check = yes
+		ld_cb_charter_leverage_step = yes
+		ld_currency_leverage_step = yes
+		ld_debt_leverage_step = yes
+	}
+}

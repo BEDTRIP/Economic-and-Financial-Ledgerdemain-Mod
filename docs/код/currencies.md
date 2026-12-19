@@ -176,38 +176,32 @@ ADR-0049–3.5 (`docs/решения/`). **От E&F, не решалось:** ц
 - GUI: биржа валют (`buy_sell_currency_in_metal_market_panel`, `buy_/sell_<cur>_in_gold_market_panel`), карточки банка
   (значения `zz_ef_v_*`), панель ставки (`gui/ld_cb_rate_panel.gui`, другой документ).
 
-## Валютные союзы (R8в, шаг 4)
-[[Валютные союзы]]; [[ADR-0130 — Валютный союз — общая валюта|ADR-0130]], [[ADR-0138 — Валютный союз — один механизм, статья договора «Монетарная интеграция»|ADR-0138]], ADR-0140–19.
-- `common/treaty_articles/ld_monetary_integration.txt` — статья «Монетарная интеграция» (`kind = directed`): источник
-  вступает в союз цели (цель — глава или вне союзов; обе вне союзов — основание), у обеих технология `central_banking`
-  (`unlocked_by_technologies` и `can_ratify`), отношения не ниже «сердечных», глава — с ЦБ; `requirement_to_maintain` —
-  член союза блока остаётся в блоке; `on_entry_into_force` → `zz_ef_mu_join`, `on_withdrawal` → `zz_ef_mu_split` (в обе
-  стороны). ИИ: `inherent_accept_score` слагаемыми с подписями (база, отношения, сила валют, металл, рынок, великая
-  держава, блок с «Объединением рынков» 3, исторический список), `evaluation_chance` — выше у Франции / Швеции с записью
-  и у лидера блока с принципом.
-- `common/scripted_effects/ld_monetary_union.txt` — `zz_ef_mu_join`, `zz_ef_mu_head_pick` (глава: лидер блока с другим
-  членом в блоке, иначе член с ЦБ и наибольшим престижем — `zz_ef_mu_head_score`), `zz_ef_mu_leave` (своя валюта —
-  `zz_ef_cur_set`, паритет союза), `zz_ef_mu_split` (ветка разорвавшего — по цепочке `var:zz_ef_mu_link`: двое и больше
-  — новый союз, один — выходит; оставшиеся — новый глава), `zz_ef_mu_sync` (последователь: законы денежной системы и
-  политики главы `activate_law` — смена стандарта сохраняет стоимость в золоте; `var:zz_ef_cur`, `zz_ef_cur_noun`,
-  `money_value_target_1`, `zz_ef_bimet_ratio`, `base_rate_percentage` главы), `zz_ef_mu_head_law_changed` (из
-  `on_activate_monetary_system_law` и законов денежной политики — последователи сразу берут новый закон),
-  `zz_ef_mu_world_step` (мировой проход месяца: покрытие союза `var:zz_ef_mu_cover`, борьба за главенство
-  `zz_ef_mu_struggle` — претендент с престижем ≥ 1,2 главы 12 месяцев, ниже 1,15 — провал; синхронизация).
-- `common/scripted_triggers/ld_monetary_union_triggers.txt` — `zz_ef_mu_member`, `_is_head`, `_follower`, `_tech`,
-  `_cb`, `_own_laws` (в `can_enact` законов `01_ef_monetary_system.txt`, `01_ef_monetary_policy.txt`), `_bloc_head`,
-  `_same_metal`, списки исторических союзов `_latin_list`, `_scand_list`, цели и провал записей.
-- `common/script_values/ld_monetary_union_values.txt` — порог борьбы (`zz_ef_mu_struggle_start` 1,2, `_fail` 1,15,
-  `_months` 12 — `NPowerBlocs`), части покрытия `zz_ef_mu_cover_num` / `_den`, счётчики записей дневника.
-- `common/journal_entries/ld_monetary_union_je.txt` — `ld_monetary_union_je` (лидер блока: половина блока в союзе —
-  модификатор `ld_mu_union_prestige`), `ld_latin_union_je` (Франция), `ld_scandinavian_union_je` (Швеция): половина
-  списка — `ld_mu_historic_prestige`; страна списка в другом союзе — провал; 25 лет — срок.
-- `common/static_modifiers/ld_monetary_union.txt` — награды записей (престиж; числа — R11).
-- Связи: покрытие `zz_ef_cb_cover` члена — союза; ставка `zz_ef_money_rate` последователя — главы; клиринг — группа
-  `10000 + номер союза`, платежи между членами целиком требованием в общей валюте (`ld_clearing.txt`); январский
-  `zz_ef_cur_set` у последователя перекрывается `zz_ef_mu_sync`.
-- Лог: `EFM|…|mu_join` / `mu_join_through` / `mu_sync` (паритет до и после) / `mu_leave` / `mu_head` / `mu` (месяц:
-  покрытие, паритет, стандарт, престиж).
+## Валютные союзы (R8в, шаг 4; три формата — ADR-0344)
+[[Валютные союзы]]; [[ADR-0130 — Валютный союз — общая валюта|ADR-0130]], [[ADR-0138 — Валютный союз — один механизм, статья договора «Монетарная интеграция»|ADR-0138]], [[ADR-0344 — валютообразование, технологии, три уровня валютных союзов и шесть дневников-кризисов|ADR-0344]].
+- `common/treaty_articles/ld_monetary_integration.txt` — три независимые статьи (`kind = directed`) без автоматического
+  перехода между форматами: `ld_coinage_union` (I · Монетный союз, II эра: `metalique_standard` +
+  `international_relations`, один металл; без подчинения и рычага лидера), `ld_monetary_integration` (II · Валютная зона,
+  III эра: у лидера `debt_currency_exchange_regime` + ЦБ, у участника `central_banking`; лидер задаёт стандарт, политику
+  и ставку, участник сохраняет имя валюты и местные резервы), `ld_supranational_union` (III · Наднациональный валютный
+  блок, V эра: `macroeconomics` + `international_exchange_standards` + `multilateral_alliances`, общий рынок; единая
+  валюта, общая ставка и объединённые резервы).
+- `common/scripted_effects/ld_monetary_union.txt` — `zz_ef_mu_join` (принимает `TIER = 1 | 2 | 3`, пишет
+  `var:zz_ef_mu_tier`), `zz_ef_mu_head_pick` (I — номинальный якорь клиринга без требования ЦБ и без синхронизации;
+  II/III — глава с ЦБ и синхронизация последователей), `zz_ef_mu_leave`, `zz_ef_mu_split`, `zz_ef_mu_sync` (II/III —
+  законы, паритет, ставка; замена имени валюты `zz_ef_cur` только в III), `zz_ef_mu_head_law_changed`,
+  `zz_ef_mu_world_step` (общее покрытие `var:zz_ef_mu_cover` только в III; борьба за главенство `zz_ef_mu_struggle` в II/III).
+- `common/scripted_triggers/ld_monetary_union_triggers.txt` — `zz_ef_mu_member`, `_is_coinage`, `_is_zone`, `_is_supra`,
+  `_is_head`, `_follower` (только II/III), `_zone_follower`, тех-ворота `_tier1_tech`, `_tier2_leader_tech`,
+  `_tier2_member_tech`, `_tier3_tech`, `_cb`, `_own_laws`, `_bloc_head`, `_same_metal`, списки исторических союзов.
+- `common/script_values/ld_monetary_union_values.txt` — `zz_ef_mu_tier_v`, пороги борьбы (`zz_ef_mu_struggle_*`), части
+  покрытия `zz_ef_mu_cover_num` / `_den`, счётчики записей дневника.
+- `common/journal_entries/ld_monetary_union_je.txt` — `ld_monetary_union_je` (лидер блока с `debt_currency_exchange_regime`
+  и ЦБ), `ld_latin_union_je` (Франция, I формат), `ld_scandinavian_union_je` (Швеция, I формат).
+- `common/static_modifiers/ld_monetary_union.txt` — награды записей (престиж).
+- Связи: покрытие `zz_ef_cb_cover` — общее только для III формата; ставка `zz_ef_money_rate` последователя — главы (II/III);
+  клиринг — группа `10000 + номер союза` (`ld_clearing.txt`); дипломатический рычаг главы Валютной зоны (II) и якоря —
+  `ld_diplomacy.txt` (раз в месяц, без сложения с привязкой подданного и без рычага в I формате).
+- Лог: `EFM|…|mu_join` / `mu_join_through` / `mu_sync` / `mu_leave` / `mu_head` / `mu` (с полем `tier`).
 
 ## Рост стоимости валюты (таблица «Динамика стоимости валюты»; от E&F, окна — ADR-0187)
 - `fluctuations_money_value_1_year` (полугодовой пульс страны с ЦБ, `00_on_action_main.txt`), `_5_year`, `_10_year`
