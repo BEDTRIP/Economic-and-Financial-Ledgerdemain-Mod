@@ -427,7 +427,8 @@ paths: ["gui/ld_economy_panel.gui", "common/on_actions/ld_money_model_on_actions
   `events/ld_panic_events.txt`, `common/messages/ld_panic_messages.txt`); снятие — доверие не ниже
   `zz_ef_panic_trust_end` (0,6) и не падает (`ld_panic.2`). В панике снятие вкладов наличными к цели — × `zz_ef_panic_mult`
   (3), при фиате или остановке размена дополнительно × `zz_ef_pop_cash_stress_mult` (1,5) в `zz_ef_pop_cash_move_v`;
-  цель металла `zz_ef_popm_share_v` растёт на +15 п. п. в панике и +5 п. п. при фиате/остановке размена. Лог — `panic`.
+  излишек банкнот сверх цели возвращается во вклады со скоростью 35 % разрыва за неделю, обычное снятие — 10 %.
+  Цель металла `zz_ef_popm_share_v` растёт на +15 п. п. в панике и +5 п. п. при фиате/остановке размена. Лог — `panic`.
 - **Потери держателей** ([[ADR-0239 — Потери держателей|ADR-0239]], [[ADR-0342 — костяк модели форка — субъекты, живые банки и чартер ЦБ, пирамида долга, суровый реализм|ADR-0342]]):
   `common/scripted_effects/ld_holder_losses.txt`, `common/script_values/ld_holder_losses_values.txt` — раз в месяц из
   `zz_ef_world_month_ef` (`zz_ef_hl_world_month`) переносит финансовые потери в `add_pop_wealth` (`update_loyalties = yes`,

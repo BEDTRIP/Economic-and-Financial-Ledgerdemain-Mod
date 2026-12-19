@@ -201,46 +201,44 @@ zz_ef_week_money = {
 	zz_ef_clr_take_hume = yes
 	zz_ef_metal_week_step = yes
 
-	# History rings: a week ago
-	# (w1..4), 13 blocks of 4 weeks (q1..13, a year), 20 blocks of 13 weeks
-	# (r1..20, 5 years); plus the money in circulation and GDP for the inflation
-	# (q only). Filled from last week's value; each macro skips a quantity not
-	# yet recorded.
+	# O(1) EMA baselines for indicators (1 variable per horizon instead of 4/13/20-slot shift rings):
+	# _ema_w (alpha = 0.2, ~4-week lag), _ema_q (4-week cadence, alpha = 1/14, ~1-year lag),
+	# _ema_r (13-week cadence, alpha = 1/21, ~5-year lag). Filled from last week's value.
 	if = {
 		limit = { NOT = { has_variable = zz_ef_ring_q } }
 		set_variable = { name = zz_ef_ring_q value = 0 }
 		set_variable = { name = zz_ef_ring_r value = 0 }
 	}
-	zz_ef_ring_w_push = { M = agg0 }
-	zz_ef_ring_w_push = { M = agg1 }
-	zz_ef_ring_w_push = { M = agg2 }
-	zz_ef_ring_w_push = { M = agg3 }
+	zz_ef_ema_w_push = { M = agg0 }
+	zz_ef_ema_w_push = { M = agg1 }
+	zz_ef_ema_w_push = { M = agg2 }
+	zz_ef_ema_w_push = { M = agg3 }
 	change_variable = { name = zz_ef_ring_q add = zz_ef_step_weeks_v }
 	if = {
 		limit = { var:zz_ef_ring_q >= 4 }
 		set_variable = { name = zz_ef_ring_q value = 0 }
-		zz_ef_ring_q_push = { M = agg0 }
-		zz_ef_ring_q_push = { M = agg1 }
-		zz_ef_ring_q_push = { M = agg2 }
-		zz_ef_ring_q_push = { M = agg3 }
-		zz_ef_ring_q_push = { M = circ }
-		zz_ef_ring_q_push = { M = gdp }
+		zz_ef_ema_q_push = { M = agg0 }
+		zz_ef_ema_q_push = { M = agg1 }
+		zz_ef_ema_q_push = { M = agg2 }
+		zz_ef_ema_q_push = { M = agg3 }
+		zz_ef_ema_q_push = { M = circ }
+		zz_ef_ema_q_push = { M = gdp }
 		# prices settle in the first two months of a game (the USA's index goes
-		# 144 -> 99 by spring 1836, which would read as -37% a year): the year ring of
+		# 144 -> 99 by spring 1836, which would read as -37% a year): the year EMA of
 		# prices starts with week 9
 		if = {
 			limit = { var:zz_ef_weeks_run >= 9 }
-			zz_ef_ring_q_push = { M = price }
+			zz_ef_ema_q_push = { M = price }
 		}
 	}
 	change_variable = { name = zz_ef_ring_r add = zz_ef_step_weeks_v }
 	if = {
 		limit = { var:zz_ef_ring_r >= 13 }
 		set_variable = { name = zz_ef_ring_r value = 0 }
-		zz_ef_ring_r_push = { M = agg0 }
-		zz_ef_ring_r_push = { M = agg1 }
-		zz_ef_ring_r_push = { M = agg2 }
-		zz_ef_ring_r_push = { M = agg3 }
+		zz_ef_ema_r_push = { M = agg0 }
+		zz_ef_ema_r_push = { M = agg1 }
+		zz_ef_ema_r_push = { M = agg2 }
+		zz_ef_ema_r_push = { M = agg3 }
 	}
 
 	# what moves the CB's account (its metal at parity), for the
@@ -670,10 +668,13 @@ zz_ef_trade_step = {
 }
 
 # var:zz_ef_w_<F> = var:zz_ef_f_<F> (0 if unset); var:zz_ef_f_<F> = 0.
-# ADR-0345 (CPU): skip allocating zero variables when zz_ef_f_<F> is unset and zz_ef_w_<F> is absent or already 0.
+# ADR-0345 (CPU): skip zero-to-zero writes when zz_ef_f_<F> is absent or 0 and zz_ef_w_<F> is absent or already 0.
 zz_ef_money_window_roll = {
 	if = {
-		limit = { has_variable = zz_ef_f_$F$ }
+		limit = {
+			has_variable = zz_ef_f_$F$
+			NOT = { var:zz_ef_f_$F$ = 0 }
+		}
 		set_variable = { name = zz_ef_w_$F$ value = var:zz_ef_f_$F$ }
 		set_variable = { name = zz_ef_f_$F$ value = 0 }
 	}
@@ -1217,62 +1218,47 @@ zz_ef_money_model_monthly_step = {
 	zz_ef_acc_log = yes
 }
 
-# History rings: var:zz_ef_<M>_w1..4 / q1..13 / r1..20 <- var:zz_ef_prev_<M>
-# (last week's value), oldest out. Nothing before the first recorded week.
-zz_ef_ring_w_push = {
+# O(1) EMA baselines (replacing 4/13/20-slot history shift rings):
+# _ema_w (weekly, alpha = 0.2 -> mean lag 4 weeks), _ema_q (every 4 weeks, alpha = 1/14 -> mean lag 52 weeks),
+# _ema_r (every 13 weeks, alpha = 1/21 -> mean lag 260 weeks).
+zz_ef_ema_w_push = {
 	if = {
 		limit = { has_variable = zz_ef_prev_$M$ }
-		if = { limit = { has_variable = zz_ef_$M$_w3 } set_variable = { name = zz_ef_$M$_w4 value = var:zz_ef_$M$_w3 } }
-		if = { limit = { has_variable = zz_ef_$M$_w2 } set_variable = { name = zz_ef_$M$_w3 value = var:zz_ef_$M$_w2 } }
-		if = { limit = { has_variable = zz_ef_$M$_w1 } set_variable = { name = zz_ef_$M$_w2 value = var:zz_ef_$M$_w1 } }
-		set_variable = { name = zz_ef_$M$_w1 value = var:zz_ef_prev_$M$ }
+		if = {
+			limit = { has_variable = zz_ef_$M$_ema_w }
+			change_variable = { name = zz_ef_$M$_ema_w multiply = 0.8 }
+			change_variable = { name = zz_ef_$M$_ema_w add = { value = var:zz_ef_prev_$M$ multiply = 0.2 } }
+		}
+		else = {
+			set_variable = { name = zz_ef_$M$_ema_w value = var:zz_ef_prev_$M$ }
+		}
 	}
 }
-zz_ef_ring_r_push = {
+zz_ef_ema_q_push = {
 	if = {
 		limit = { has_variable = zz_ef_prev_$M$ }
-		if = { limit = { has_variable = zz_ef_$M$_r19 } set_variable = { name = zz_ef_$M$_r20 value = var:zz_ef_$M$_r19 } }
-		if = { limit = { has_variable = zz_ef_$M$_r18 } set_variable = { name = zz_ef_$M$_r19 value = var:zz_ef_$M$_r18 } }
-		if = { limit = { has_variable = zz_ef_$M$_r17 } set_variable = { name = zz_ef_$M$_r18 value = var:zz_ef_$M$_r17 } }
-		if = { limit = { has_variable = zz_ef_$M$_r16 } set_variable = { name = zz_ef_$M$_r17 value = var:zz_ef_$M$_r16 } }
-		if = { limit = { has_variable = zz_ef_$M$_r15 } set_variable = { name = zz_ef_$M$_r16 value = var:zz_ef_$M$_r15 } }
-		if = { limit = { has_variable = zz_ef_$M$_r14 } set_variable = { name = zz_ef_$M$_r15 value = var:zz_ef_$M$_r14 } }
-		if = { limit = { has_variable = zz_ef_$M$_r13 } set_variable = { name = zz_ef_$M$_r14 value = var:zz_ef_$M$_r13 } }
-		if = { limit = { has_variable = zz_ef_$M$_r12 } set_variable = { name = zz_ef_$M$_r13 value = var:zz_ef_$M$_r12 } }
-		if = { limit = { has_variable = zz_ef_$M$_r11 } set_variable = { name = zz_ef_$M$_r12 value = var:zz_ef_$M$_r11 } }
-		if = { limit = { has_variable = zz_ef_$M$_r10 } set_variable = { name = zz_ef_$M$_r11 value = var:zz_ef_$M$_r10 } }
-		if = { limit = { has_variable = zz_ef_$M$_r9 } set_variable = { name = zz_ef_$M$_r10 value = var:zz_ef_$M$_r9 } }
-		if = { limit = { has_variable = zz_ef_$M$_r8 } set_variable = { name = zz_ef_$M$_r9 value = var:zz_ef_$M$_r8 } }
-		if = { limit = { has_variable = zz_ef_$M$_r7 } set_variable = { name = zz_ef_$M$_r8 value = var:zz_ef_$M$_r7 } }
-		if = { limit = { has_variable = zz_ef_$M$_r6 } set_variable = { name = zz_ef_$M$_r7 value = var:zz_ef_$M$_r6 } }
-		if = { limit = { has_variable = zz_ef_$M$_r5 } set_variable = { name = zz_ef_$M$_r6 value = var:zz_ef_$M$_r5 } }
-		if = { limit = { has_variable = zz_ef_$M$_r4 } set_variable = { name = zz_ef_$M$_r5 value = var:zz_ef_$M$_r4 } }
-		if = { limit = { has_variable = zz_ef_$M$_r3 } set_variable = { name = zz_ef_$M$_r4 value = var:zz_ef_$M$_r3 } }
-		if = { limit = { has_variable = zz_ef_$M$_r2 } set_variable = { name = zz_ef_$M$_r3 value = var:zz_ef_$M$_r2 } }
-		if = { limit = { has_variable = zz_ef_$M$_r1 } set_variable = { name = zz_ef_$M$_r2 value = var:zz_ef_$M$_r1 } }
-		set_variable = { name = zz_ef_$M$_r1 value = var:zz_ef_prev_$M$ }
+		if = {
+			limit = { has_variable = zz_ef_$M$_ema_q }
+			change_variable = { name = zz_ef_$M$_ema_q multiply = 0.92857 }
+			change_variable = { name = zz_ef_$M$_ema_q add = { value = var:zz_ef_prev_$M$ multiply = 0.07143 } }
+		}
+		else = {
+			set_variable = { name = zz_ef_$M$_ema_q value = var:zz_ef_prev_$M$ }
+		}
 	}
 }
-zz_ef_ring_q_push = {
+zz_ef_ema_r_push = {
 	if = {
 		limit = { has_variable = zz_ef_prev_$M$ }
-		zz_ef_ring_q_push_body = { M = $M$ }
+		if = {
+			limit = { has_variable = zz_ef_$M$_ema_r }
+			change_variable = { name = zz_ef_$M$_ema_r multiply = 0.95238 }
+			change_variable = { name = zz_ef_$M$_ema_r add = { value = var:zz_ef_prev_$M$ multiply = 0.04762 } }
+		}
+		else = {
+			set_variable = { name = zz_ef_$M$_ema_r value = var:zz_ef_prev_$M$ }
+		}
 	}
-}
-zz_ef_ring_q_push_body = {
-	if = { limit = { has_variable = zz_ef_$M$_q12 } set_variable = { name = zz_ef_$M$_q13 value = var:zz_ef_$M$_q12 } }
-	if = { limit = { has_variable = zz_ef_$M$_q11 } set_variable = { name = zz_ef_$M$_q12 value = var:zz_ef_$M$_q11 } }
-	if = { limit = { has_variable = zz_ef_$M$_q10 } set_variable = { name = zz_ef_$M$_q11 value = var:zz_ef_$M$_q10 } }
-	if = { limit = { has_variable = zz_ef_$M$_q9 } set_variable = { name = zz_ef_$M$_q10 value = var:zz_ef_$M$_q9 } }
-	if = { limit = { has_variable = zz_ef_$M$_q8 } set_variable = { name = zz_ef_$M$_q9 value = var:zz_ef_$M$_q8 } }
-	if = { limit = { has_variable = zz_ef_$M$_q7 } set_variable = { name = zz_ef_$M$_q8 value = var:zz_ef_$M$_q7 } }
-	if = { limit = { has_variable = zz_ef_$M$_q6 } set_variable = { name = zz_ef_$M$_q7 value = var:zz_ef_$M$_q6 } }
-	if = { limit = { has_variable = zz_ef_$M$_q5 } set_variable = { name = zz_ef_$M$_q6 value = var:zz_ef_$M$_q5 } }
-	if = { limit = { has_variable = zz_ef_$M$_q4 } set_variable = { name = zz_ef_$M$_q5 value = var:zz_ef_$M$_q4 } }
-	if = { limit = { has_variable = zz_ef_$M$_q3 } set_variable = { name = zz_ef_$M$_q4 value = var:zz_ef_$M$_q3 } }
-	if = { limit = { has_variable = zz_ef_$M$_q2 } set_variable = { name = zz_ef_$M$_q3 value = var:zz_ef_$M$_q2 } }
-	if = { limit = { has_variable = zz_ef_$M$_q1 } set_variable = { name = zz_ef_$M$_q2 value = var:zz_ef_$M$_q1 } }
-	set_variable = { name = zz_ef_$M$_q1 value = var:zz_ef_prev_$M$ }
 }
 
 # var:zz_ef_d_<ACC> = VALUE now - VALUE at the previous step; var:zz_ef_prev_<ACC>

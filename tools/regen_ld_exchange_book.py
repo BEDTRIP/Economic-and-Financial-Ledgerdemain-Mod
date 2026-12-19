@@ -39,9 +39,9 @@ ORDERS = (
     ("tr", "b"), ("bk", "b"), ("pp", "b"), ("ob", "b"),
     ("pp", "s"), ("bk", "s"), ("co", "s"),
 )
-RESULTS = ("px", "c", "ps", "pb", "fs", "fb", "is", "ib", "ls", "lb", "lc", "xs", "xb", "xl", "xf")
+RESULTS = ("px", "c", "ps", "pb", "fs", "fb", "is", "ib", "ls", "lb", "lc", "xs", "xb", "xl", "xf", "xpx")
 # results no code writes: shares trade on their own exchange only (no cross), other exchange's dealer buys cheap money only
-UNSET = {"zz_ef_xr_s_xs", "zz_ef_xr_s_xb", "zz_ef_xr_s_xl", "zz_ef_xr_s_xf", "zz_ef_xr_b_xf"}
+UNSET = {"zz_ef_xr_s_xs", "zz_ef_xr_s_xb", "zz_ef_xr_s_xl", "zz_ef_xr_s_xf", "zz_ef_xr_s_xpx", "zz_ef_xr_b_xf"}
 
 
 def reader(name):

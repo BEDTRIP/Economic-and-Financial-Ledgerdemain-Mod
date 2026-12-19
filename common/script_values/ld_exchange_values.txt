@@ -121,8 +121,8 @@ zz_ef_xb_ratio_v = {
 		divide = zz_ef_xb_cap_base
 	}
 }
-# the building's levels now (0 without it)
-zz_ef_xb_level_v = {
+# the building's levels now (0 without it): raw building scan + O(1) weekly cached reader
+zz_ef_xb_level_raw_v = {
 	value = 0
 	if = {
 		limit = { zz_ef_xb_has = yes }
@@ -132,5 +132,15 @@ zz_ef_xb_level_v = {
 				add = level
 			}
 		}
+	}
+}
+zz_ef_xb_level_v = {
+	value = 0
+	if = {
+		limit = { has_variable = zz_ef_xb_level_c }
+		value = var:zz_ef_xb_level_c
+	}
+	else = {
+		value = zz_ef_xb_level_raw_v
 	}
 }

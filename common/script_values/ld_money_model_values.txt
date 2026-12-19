@@ -1321,272 +1321,29 @@ zz_ef_gdp_now = {
 	value = gdp
 	min = 1
 }
-# Growth a year, annualised from the oldest slot of the year ring (4-week
-# blocks, var:zz_ef_<m>_q1..13; 13 = a year ago). 0 before the first block.
+# Growth a year from O(1) EMA baseline (var:zz_ef_<m>_ema_q, 4-week cadence, alpha = 1/14 -> ~1-year lag). 0 before first sample.
 zz_ef_circ_growth_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_circ_q13
-			var:zz_ef_circ_q13 > 0
+			has_variable = zz_ef_circ_ema_q
+			var:zz_ef_circ_ema_q > 0
 		}
 		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q13
+		divide = var:zz_ef_circ_ema_q
 		subtract = 1
-		multiply = 1.00000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q12
-			var:zz_ef_circ_q12 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q12
-		subtract = 1
-		multiply = 1.08333
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q11
-			var:zz_ef_circ_q11 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q11
-		subtract = 1
-		multiply = 1.18182
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q10
-			var:zz_ef_circ_q10 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q10
-		subtract = 1
-		multiply = 1.30000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q9
-			var:zz_ef_circ_q9 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q9
-		subtract = 1
-		multiply = 1.44444
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q8
-			var:zz_ef_circ_q8 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q8
-		subtract = 1
-		multiply = 1.62500
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q7
-			var:zz_ef_circ_q7 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q7
-		subtract = 1
-		multiply = 1.85714
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q6
-			var:zz_ef_circ_q6 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q6
-		subtract = 1
-		multiply = 2.16667
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q5
-			var:zz_ef_circ_q5 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q5
-		subtract = 1
-		multiply = 2.60000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q4
-			var:zz_ef_circ_q4 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q4
-		subtract = 1
-		multiply = 3.25000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q3
-			var:zz_ef_circ_q3 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q3
-		subtract = 1
-		multiply = 4.33333
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q2
-			var:zz_ef_circ_q2 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q2
-		subtract = 1
-		multiply = 6.50000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_circ_q1
-			var:zz_ef_circ_q1 > 0
-		}
-		value = zz_ef_circ_now
-		divide = var:zz_ef_circ_q1
-		subtract = 1
-		multiply = 13.00000
 	}
 }
 zz_ef_gdp_growth_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_gdp_q13
-			var:zz_ef_gdp_q13 > 0
+			has_variable = zz_ef_gdp_ema_q
+			var:zz_ef_gdp_ema_q > 0
 		}
 		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q13
+		divide = var:zz_ef_gdp_ema_q
 		subtract = 1
-		multiply = 1.00000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q12
-			var:zz_ef_gdp_q12 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q12
-		subtract = 1
-		multiply = 1.08333
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q11
-			var:zz_ef_gdp_q11 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q11
-		subtract = 1
-		multiply = 1.18182
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q10
-			var:zz_ef_gdp_q10 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q10
-		subtract = 1
-		multiply = 1.30000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q9
-			var:zz_ef_gdp_q9 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q9
-		subtract = 1
-		multiply = 1.44444
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q8
-			var:zz_ef_gdp_q8 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q8
-		subtract = 1
-		multiply = 1.62500
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q7
-			var:zz_ef_gdp_q7 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q7
-		subtract = 1
-		multiply = 1.85714
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q6
-			var:zz_ef_gdp_q6 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q6
-		subtract = 1
-		multiply = 2.16667
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q5
-			var:zz_ef_gdp_q5 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q5
-		subtract = 1
-		multiply = 2.60000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q4
-			var:zz_ef_gdp_q4 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q4
-		subtract = 1
-		multiply = 3.25000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q3
-			var:zz_ef_gdp_q3 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q3
-		subtract = 1
-		multiply = 4.33333
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q2
-			var:zz_ef_gdp_q2 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q2
-		subtract = 1
-		multiply = 6.50000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_gdp_q1
-			var:zz_ef_gdp_q1 > 0
-		}
-		value = zz_ef_gdp_now
-		divide = var:zz_ef_gdp_q1
-		subtract = 1
-		multiply = 13.00000
 	}
 }
 # ---- inflation from prices --------------------------
@@ -1687,90 +1444,20 @@ zz_ef_price_index = {
 		}
 	}
 }
-# Change of the index over a year (13 four-week blocks); before the year is
-# full, the change since the oldest block from the 6th on, annualised; under 6
-# blocks 0 (one month's noise is not a year's inflation).
+# Change of the index over a year from O(1) EMA baseline (var:zz_ef_price_ema_q, started after week 9;
+# 0 before week 24 so early price settling does not read as inflation).
 zz_ef_price_growth_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_price_q13
-			var:zz_ef_price_q13 > 0
+			has_variable = zz_ef_weeks_run
+			var:zz_ef_weeks_run >= 24
+			has_variable = zz_ef_price_ema_q
+			var:zz_ef_price_ema_q > 0
 		}
 		value = zz_ef_price_index
-		divide = var:zz_ef_price_q13
+		divide = var:zz_ef_price_ema_q
 		subtract = 1
-		multiply = 1.00000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q12
-			var:zz_ef_price_q12 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q12
-		subtract = 1
-		multiply = 1.08333
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q11
-			var:zz_ef_price_q11 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q11
-		subtract = 1
-		multiply = 1.18182
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q10
-			var:zz_ef_price_q10 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q10
-		subtract = 1
-		multiply = 1.30000
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q9
-			var:zz_ef_price_q9 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q9
-		subtract = 1
-		multiply = 1.44444
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q8
-			var:zz_ef_price_q8 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q8
-		subtract = 1
-		multiply = 1.62500
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q7
-			var:zz_ef_price_q7 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q7
-		subtract = 1
-		multiply = 1.85714
-	}
-	else_if = {
-		limit = {
-			has_variable = zz_ef_price_q6
-			var:zz_ef_price_q6 > 0
-		}
-		value = zz_ef_price_index
-		divide = var:zz_ef_price_q6
-		subtract = 1
-		multiply = 2.16667
 	}
 }
 # Inflation a year: the consumer price index's change (the user's decision;
@@ -2151,36 +1838,36 @@ zz_ef_agg0_pct_month = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg0_w4
-			var:zz_ef_agg0_w4 > 0
+			has_variable = zz_ef_agg0_ema_w
+			var:zz_ef_agg0_ema_w > 0
 		}
 		value = zz_ef_agg_m0
-		subtract = var:zz_ef_agg0_w4
-		divide = var:zz_ef_agg0_w4
+		subtract = var:zz_ef_agg0_ema_w
+		divide = var:zz_ef_agg0_ema_w
 	}
 }
 zz_ef_agg0_pct_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg0_q13
-			var:zz_ef_agg0_q13 > 0
+			has_variable = zz_ef_agg0_ema_q
+			var:zz_ef_agg0_ema_q > 0
 		}
 		value = zz_ef_agg_m0
-		subtract = var:zz_ef_agg0_q13
-		divide = var:zz_ef_agg0_q13
+		subtract = var:zz_ef_agg0_ema_q
+		divide = var:zz_ef_agg0_ema_q
 	}
 }
 zz_ef_agg0_pct_5y = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg0_r20
-			var:zz_ef_agg0_r20 > 0
+			has_variable = zz_ef_agg0_ema_r
+			var:zz_ef_agg0_ema_r > 0
 		}
 		value = zz_ef_agg_m0
-		subtract = var:zz_ef_agg0_r20
-		divide = var:zz_ef_agg0_r20
+		subtract = var:zz_ef_agg0_ema_r
+		divide = var:zz_ef_agg0_ema_r
 	}
 }
 zz_ef_v_d_agg1 = {
@@ -2191,36 +1878,36 @@ zz_ef_agg1_pct_month = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg1_w4
-			var:zz_ef_agg1_w4 > 0
+			has_variable = zz_ef_agg1_ema_w
+			var:zz_ef_agg1_ema_w > 0
 		}
 		value = zz_ef_agg_m1
-		subtract = var:zz_ef_agg1_w4
-		divide = var:zz_ef_agg1_w4
+		subtract = var:zz_ef_agg1_ema_w
+		divide = var:zz_ef_agg1_ema_w
 	}
 }
 zz_ef_agg1_pct_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg1_q13
-			var:zz_ef_agg1_q13 > 0
+			has_variable = zz_ef_agg1_ema_q
+			var:zz_ef_agg1_ema_q > 0
 		}
 		value = zz_ef_agg_m1
-		subtract = var:zz_ef_agg1_q13
-		divide = var:zz_ef_agg1_q13
+		subtract = var:zz_ef_agg1_ema_q
+		divide = var:zz_ef_agg1_ema_q
 	}
 }
 zz_ef_agg1_pct_5y = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg1_r20
-			var:zz_ef_agg1_r20 > 0
+			has_variable = zz_ef_agg1_ema_r
+			var:zz_ef_agg1_ema_r > 0
 		}
 		value = zz_ef_agg_m1
-		subtract = var:zz_ef_agg1_r20
-		divide = var:zz_ef_agg1_r20
+		subtract = var:zz_ef_agg1_ema_r
+		divide = var:zz_ef_agg1_ema_r
 	}
 }
 zz_ef_v_d_agg2 = {
@@ -2231,36 +1918,36 @@ zz_ef_agg2_pct_month = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg2_w4
-			var:zz_ef_agg2_w4 > 0
+			has_variable = zz_ef_agg2_ema_w
+			var:zz_ef_agg2_ema_w > 0
 		}
 		value = zz_ef_agg_m2
-		subtract = var:zz_ef_agg2_w4
-		divide = var:zz_ef_agg2_w4
+		subtract = var:zz_ef_agg2_ema_w
+		divide = var:zz_ef_agg2_ema_w
 	}
 }
 zz_ef_agg2_pct_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg2_q13
-			var:zz_ef_agg2_q13 > 0
+			has_variable = zz_ef_agg2_ema_q
+			var:zz_ef_agg2_ema_q > 0
 		}
 		value = zz_ef_agg_m2
-		subtract = var:zz_ef_agg2_q13
-		divide = var:zz_ef_agg2_q13
+		subtract = var:zz_ef_agg2_ema_q
+		divide = var:zz_ef_agg2_ema_q
 	}
 }
 zz_ef_agg2_pct_5y = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg2_r20
-			var:zz_ef_agg2_r20 > 0
+			has_variable = zz_ef_agg2_ema_r
+			var:zz_ef_agg2_ema_r > 0
 		}
 		value = zz_ef_agg_m2
-		subtract = var:zz_ef_agg2_r20
-		divide = var:zz_ef_agg2_r20
+		subtract = var:zz_ef_agg2_ema_r
+		divide = var:zz_ef_agg2_ema_r
 	}
 }
 zz_ef_v_d_agg3 = {
@@ -2271,36 +1958,36 @@ zz_ef_agg3_pct_month = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg3_w4
-			var:zz_ef_agg3_w4 > 0
+			has_variable = zz_ef_agg3_ema_w
+			var:zz_ef_agg3_ema_w > 0
 		}
 		value = zz_ef_agg_m3
-		subtract = var:zz_ef_agg3_w4
-		divide = var:zz_ef_agg3_w4
+		subtract = var:zz_ef_agg3_ema_w
+		divide = var:zz_ef_agg3_ema_w
 	}
 }
 zz_ef_agg3_pct_year = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg3_q13
-			var:zz_ef_agg3_q13 > 0
+			has_variable = zz_ef_agg3_ema_q
+			var:zz_ef_agg3_ema_q > 0
 		}
 		value = zz_ef_agg_m3
-		subtract = var:zz_ef_agg3_q13
-		divide = var:zz_ef_agg3_q13
+		subtract = var:zz_ef_agg3_ema_q
+		divide = var:zz_ef_agg3_ema_q
 	}
 }
 zz_ef_agg3_pct_5y = {
 	value = 0
 	if = {
 		limit = {
-			has_variable = zz_ef_agg3_r20
-			var:zz_ef_agg3_r20 > 0
+			has_variable = zz_ef_agg3_ema_r
+			var:zz_ef_agg3_ema_r > 0
 		}
 		value = zz_ef_agg_m3
-		subtract = var:zz_ef_agg3_r20
-		divide = var:zz_ef_agg3_r20
+		subtract = var:zz_ef_agg3_ema_r
+		divide = var:zz_ef_agg3_ema_r
 	}
 }
 # the CB's reserves moved by its purchases, sales and the buy-back since the last step, in money at the parity

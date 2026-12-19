@@ -391,7 +391,10 @@ zz_ef_reconcile = {
 		# (zz_ef_cw_tr), not «прочее»
 		set_variable = { name = zz_ef_f_cw_tr value = 0 }
 		if = {
-			limit = { var:zz_ef_f_other_tr < zz_ef_cw_tr_min_neg }
+			limit = {
+				var:zz_ef_f_other_tr < zz_ef_cw_tr_min_neg
+				any_civil_war = { always = yes }
+			}
 			save_temporary_scope_as = zz_ef_cw_o
 			set_variable = { name = zz_ef_t_cw value = 0 }
 			every_country = {
@@ -422,7 +425,10 @@ zz_ef_reconcile = {
 		# the debt handed to a civil war's new country (the engine gives the rebels a part of the debt too): the treasury
 		# net of debt rose -- the new countries' debt net of their treasury, at most the rise -- the same line
 		else_if = {
-			limit = { var:zz_ef_f_other_tr > zz_ef_other_tr_jump_min }
+			limit = {
+				var:zz_ef_f_other_tr > zz_ef_other_tr_jump_min
+				any_civil_war = { always = yes }
+			}
 			save_temporary_scope_as = zz_ef_cw_o
 			set_variable = { name = zz_ef_t_cw value = 0 }
 			every_country = {

@@ -12,6 +12,7 @@ zz_ef_pop_cash_inf_add = 0.25
 zz_ef_pop_cash_stress_mult = 1.5
 # the share of the gap moved a week (ADR-0233)
 zz_ef_pop_cash_move_share = 0.1
+zz_ef_pop_cash_return_share = 0.35
 
 # COUNTRY scope: the marginals' share of the population (ADR-0237, ld_rich_literacy.txt; 0 before the first month) -- no
 # deposits, so no interest, exchange or credit: their savings (less the metal) are banknotes
@@ -68,14 +69,14 @@ zz_ef_pop_cash_want_v = {
 # (ADR-0236, ld_trust.txt) the deposits go out zz_ef_panic_mult times faster, and under fiat/suspended convertibility
 # outflow accelerates by zz_ef_pop_cash_stress_mult
 zz_ef_pop_cash_move_v = {
-	value = zz_ef_pop_cash_target_v
-	subtract = zz_ef_pop_cash
+	value = local_var:zz_ef_cash_gap
 	multiply = {
 		value = zz_ef_pop_cash_move_share
+		if = { limit = { local_var:zz_ef_cash_gap < 0 } value = zz_ef_pop_cash_return_share }
 		multiply = zz_ef_step_weeks_v
 		if = {
 			limit = {
-				zz_ef_pop_cash_target_v > zz_ef_pop_cash
+				local_var:zz_ef_cash_gap > 0
 				OR = {
 					has_law = law_type:law_fiat_standard
 					zz_ef_metal_unredeemed = yes
@@ -87,7 +88,7 @@ zz_ef_pop_cash_move_v = {
 			limit = {
 				has_variable = zz_ef_panic
 				NOT = { has_modifier = ld_small_guarantee }
-				zz_ef_pop_cash_target_v > zz_ef_pop_cash
+				local_var:zz_ef_cash_gap > 0
 			}
 			multiply = zz_ef_panic_mult
 		}

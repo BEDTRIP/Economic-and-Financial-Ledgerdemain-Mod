@@ -74,6 +74,7 @@ zz_ef_fund_launch = {
 zz_ef_fund_slots_sync = {
 	if = {
 		limit = {
+			NOT = { zz_ef_xch_small_minor = yes }
 			zz_ef_fund_slots_target_v >= 1
 			has_variable = zz_ef_bank_capital
 			var:zz_ef_bank_capital > 5000
@@ -285,7 +286,13 @@ zz_ef_fund_quote = {
 	set_variable = { name = zz_ef_bid value = { value = var:zz_ef_mid subtract = var:zz_ef_quote_half min = 0.5 multiply = scope:zz_ef_xch_d.var:zz_ef_quote_gold } }
 	zz_ef_rq_fd_$K$_read = yes
 	set_variable = { name = zz_ef_stock value = var:zz_ef_rq_h }
-	scope:zz_ef_fh = { zz_ef_fund_buy_fee_$K$ = yes }
+	scope:zz_ef_fh = {
+		zz_ef_fund_buy_fee_$K$ = yes
+		if = {
+			limit = { scope:zz_ef_xch_e.var:zz_ef_venue_priority = 1 }
+			change_variable = { name = zz_ef_cost add = { value = scope:zz_ef_xch_e.var:zz_ef_ask multiply = zz_ef_fund_remote_fee } }
+		}
+	}
 	scope:zz_ef_ff = {
 		if = {
 			limit = {
@@ -297,6 +304,10 @@ zz_ef_fund_quote = {
 			set_variable = { name = zz_ef_source value = scope:zz_ef_xch_e }
 		}
 		set_variable = { name = zz_ef_net value = { value = 1 subtract = scope:zz_ef_xch_e.zz_ef_xch_fee_e_v multiply = scope:zz_ef_xch_e.var:zz_ef_bid } }
+		if = {
+			limit = { scope:zz_ef_xch_e.var:zz_ef_venue_priority = 1 }
+			change_variable = { name = zz_ef_net subtract = { value = scope:zz_ef_xch_e.var:zz_ef_bid multiply = zz_ef_fund_remote_fee } }
+		}
 		if = {
 			limit = { scope:zz_ef_xch_e.var:zz_ef_room > 0 scope:zz_ef_xch_e.var:zz_ef_bid > 0 var:zz_ef_net > var:zz_ef_sell }
 			set_variable = { name = zz_ef_sell value = var:zz_ef_net }
@@ -365,7 +376,7 @@ zz_ef_fund_order = {
 		set_variable = { name = zz_ef_buy value = 0 }
 		set_variable = { name = zz_ef_sell value = 0 }
 		every_in_global_list = {
-			variable = zz_ef_venues
+			variable = zz_ef_fund_shortlist
 			limit = { zz_ef_fund_access_$K$ = yes }
 			zz_ef_fund_quote = { K = $K$ }
 		}
@@ -463,6 +474,29 @@ zz_ef_fund_close = {
 	every_country = {
 		limit = { has_variable_list = zz_ef_funds }
 		save_temporary_scope_as = zz_ef_fh
+		clear_global_variable_list = zz_ef_fund_shortlist
+		every_in_global_list = {
+			variable = zz_ef_venues
+			set_variable = { name = zz_ef_venue_priority value = 0 }
+			if = { limit = { this = scope:zz_ef_fh } set_variable = { name = zz_ef_venue_priority value = 4 } }
+			else_if = { limit = { zz_ef_fund_partner = yes } set_variable = { name = zz_ef_venue_priority value = 3 } }
+			else_if = { limit = { zz_ef_fund_regional = yes } set_variable = { name = zz_ef_venue_priority value = 2 } }
+			else_if = {
+				limit = {
+					country_rank >= rank_value:great_power
+					scope:zz_ef_fh = { OR = { has_technology_researched = electric_telegraph has_technology_researched = international_exchange_standards } }
+				}
+				set_variable = { name = zz_ef_venue_priority value = 1 }
+			}
+		}
+		ordered_in_global_list = {
+			variable = zz_ef_venues
+			limit = { var:zz_ef_venue_priority > 0 }
+			order_by = var:zz_ef_venue_priority
+			max = 6
+			check_range_bounds = no
+			add_to_global_variable_list = { name = zz_ef_fund_shortlist target = this }
+		}
 		set_variable = { name = zz_ef_fund_loss_pp value = 0 }
 		every_in_list = {
 			variable = zz_ef_funds
@@ -552,4 +586,5 @@ zz_ef_fund_close = {
 	every_in_global_list = { variable = zz_ef_issues_m remove_variable = zz_ef_in_book_m }
 	every_in_global_list = { variable = zz_ef_issues_s remove_variable = zz_ef_in_book_s }
 	every_in_global_list = { variable = zz_ef_venues zz_ef_fd_capital_update = yes }
+	clear_global_variable_list = zz_ef_fund_shortlist
 }

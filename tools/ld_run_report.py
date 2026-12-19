@@ -750,7 +750,7 @@ def read_run(run_arg, until, profile_arg=None):
                 chk['fails'].append(p[1:])
                 d, _ = parse_kv(p[4:])
                 crises.append((day_num(dt_str), dt_str, mo, who, 'bank_fail', 'bad',
-                               f'Банкротство банка: дыра {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}, ЦБ {fmt(d.get("cb_loss", 0))}'))
+                               f'Банкротство банка: остаток после списания ЦБ {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}, убыток ЦБ (cb_loss) {fmt(d.get("cb_loss", 0))}'))
             elif pre == 'EFK' and k3 in ('branch', 'branch_month'):
                 d, st = parse_kv(p[4:])
                 if k3 == 'branch':

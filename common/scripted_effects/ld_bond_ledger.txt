@@ -173,30 +173,66 @@ zz_ef_bl_hold_one = {
 					zz_ef_bl_icap_$INTO$ = yes
 				}
 			}
-			set_variable = {
-				name = zz_ef_bl_x
-				value = {
-					value = var:zz_ef_rq_h
-					divide = zz_ef_bl_term_weeks
-					multiply = zz_ef_step_weeks_v
-					max = var:zz_ef_rq_h
+			set_local_variable = { name = zz_ef_bl_hold_g value = { value = var:zz_ef_rq_h multiply = scope:zz_ef_bl_seller.zz_ef_xch_gpm_v } }
+			set_local_variable = { name = zz_ef_bl_dust value = 0 }
+			if = {
+				limit = {
+					scope:zz_ef_bl_seller = { in_default = no }
+					scope:zz_ef_bl_seller.investment_pool >= var:zz_ef_rq_h
+					OR = {
+						local_var:zz_ef_bl_hold_g < zz_ef_bl_dust_gold
+						AND = {
+							zz_ef_xch_small_minor = yes
+							local_var:zz_ef_bl_hold_g < zz_ef_bl_dust_minor_gold
+						}
+					}
 				}
+				set_local_variable = { name = zz_ef_bl_dust value = 1 }
 			}
 			if = {
-				limit = { var:zz_ef_bl_x > 0 }
-				set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_bl_x multiply = -1 } }
-				zz_ef_rq_add = { H = $H$ K = b D = scope:zz_ef_bl_seller V = var:zz_ef_rq_neg }
-				change_variable = { name = zz_ef_rq_h subtract = var:zz_ef_bl_x }
-				zz_ef_bl_pay = { F = redeem TO = zz_ef_f_$FB$_back SHORT = zz_ef_f_bl_lost INTO = $INTO$ }
-			}
-			set_variable = { name = zz_ef_bl_x value = var:zz_ef_rq_h }
-			change_variable = { name = zz_ef_bl_x multiply = scope:zz_ef_bl_seller.zz_ef_bl_int_per_part }
-			# R1а.4: a holder's step after a gap -- the interest of the weeks its step covers
-			change_variable = { name = zz_ef_bl_x multiply = zz_ef_step_weeks_v }
-			if = {
-				limit = { var:zz_ef_bl_x > 0 }
-				zz_ef_bl_pay = { F = int_out TO = zz_ef_f_$FB$_int_in SHORT = zz_ef_f_bl_int_short INTO = $INTO$ }
-				zz_ef_bl_icap_$INTO$ = yes
+				limit = {
+					OR = {
+						NOT = { zz_ef_xch_small_minor = yes }
+						local_var:zz_ef_bl_dust = 1
+						zz_ef_xch_phase_week = yes
+					}
+				}
+				set_local_variable = { name = zz_ef_bl_mult value = zz_ef_step_weeks_v }
+				if = {
+					limit = { zz_ef_xch_small_minor = yes }
+					set_local_variable = { name = zz_ef_bl_mult value = 4 }
+				}
+				set_variable = {
+					name = zz_ef_bl_x
+					value = {
+						value = var:zz_ef_rq_h
+						if = {
+							limit = { local_var:zz_ef_bl_dust = 1 }
+							value = var:zz_ef_rq_h
+						}
+						else = {
+							divide = zz_ef_bl_term_weeks
+							multiply = local_var:zz_ef_bl_mult
+						}
+						max = var:zz_ef_rq_h
+					}
+				}
+				if = {
+					limit = { var:zz_ef_bl_x > 0 }
+					set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_bl_x multiply = -1 } }
+					zz_ef_rq_add = { H = $H$ K = b D = scope:zz_ef_bl_seller V = var:zz_ef_rq_neg }
+					change_variable = { name = zz_ef_rq_h subtract = var:zz_ef_bl_x }
+					zz_ef_bl_pay = { F = redeem TO = zz_ef_f_$FB$_back SHORT = zz_ef_f_bl_lost INTO = $INTO$ }
+				}
+				set_variable = { name = zz_ef_bl_x value = var:zz_ef_rq_h }
+				change_variable = { name = zz_ef_bl_x multiply = scope:zz_ef_bl_seller.zz_ef_bl_int_per_part }
+				# R1а.4: a holder's step after a gap -- the interest of the weeks its step covers
+				change_variable = { name = zz_ef_bl_x multiply = local_var:zz_ef_bl_mult }
+				if = {
+					limit = { var:zz_ef_bl_x > 0 }
+					zz_ef_bl_pay = { F = int_out TO = zz_ef_f_$FB$_int_in SHORT = zz_ef_f_bl_int_short INTO = $INTO$ }
+					zz_ef_bl_icap_$INTO$ = yes
+				}
 			}
 		}
 	}

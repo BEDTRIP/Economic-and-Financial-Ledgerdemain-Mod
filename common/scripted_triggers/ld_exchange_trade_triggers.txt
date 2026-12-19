@@ -70,16 +70,24 @@ zz_ef_xwin_kind_is_money = {
 		var:zz_ef_xpl_kind = 0
 	}
 }
-# Country scope: order posting cadence (ADR-0345 CPU optimization):
-# - Exchange owners & player: every week
-# - Role A without own exchange: every 2nd week (by week_phase parity)
-# - Role B: every 4th week (its phase)
+# Country scope: dynamic precision tiers A / B / C (ADR-0345 CPU optimization):
+# - Category A (player, great power, or exchange owner): posts exchange orders every week
+# - Category B (medium countries not in C): posts exchange orders every 2nd week (by week_phase parity)
+# - Category C (small minors without banking buildings, zz_ef_xch_small_minor): no own exchange orders or funds,
+#   rare 4-week external bond step + immediate dust-sweep (0/0)
+zz_ef_xch_small_minor = {
+	is_player = no
+	country_rank < rank_value:major_power
+	NOT = { zz_ef_has_exchange = yes }
+	gdp < zz_ef_xch_minor_gdp
+	zz_ef_bank_levels <= 0
+}
 zz_ef_xch_posts_this_week = {
 	OR = {
 		is_player = yes
 		zz_ef_has_exchange = yes
 		AND = {
-			NOT = { zz_ef_role_is_b = yes }
+			NOT = { zz_ef_xch_small_minor = yes }
 			OR = {
 				NOT = { has_variable = zz_ef_week_phase }
 				AND = {
@@ -92,13 +100,7 @@ zz_ef_xch_posts_this_week = {
 				}
 			}
 		}
-		AND = {
-			zz_ef_role_is_b = yes
-			OR = {
-				NOT = { has_variable = zz_ef_week_phase }
-				var:zz_ef_week_phase = zz_ef_sched_week_mod4
-			}
-		}
+		country_rank >= rank_value:great_power
 	}
 }
 # Country scope: its week of the 4 (its phase): the fund's capital re-valued
@@ -155,6 +157,18 @@ zz_ef_venue_open = {
 			$E$ = { NOT = { has_law_or_variant = law_type:law_isolationism } }
 		}
 	}
+}
+zz_ef_fund_partner = {
+	OR = {
+		this = scope:zz_ef_fh
+		market = scope:zz_ef_fh.market
+		is_in_same_power_bloc = scope:zz_ef_fh
+		any_scope_ally = { this = scope:zz_ef_fh }
+	}
+}
+zz_ef_fund_regional = {
+	exists = var:zz_ef_fc_state
+	scope:zz_ef_fh = { has_interest_marker_in_region = prev.var:zz_ef_fc_state.region }
 }
 zz_ef_fund_access = {
 	zz_ef_has_exchange = yes
