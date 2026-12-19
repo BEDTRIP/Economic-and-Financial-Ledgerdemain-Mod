@@ -32,7 +32,7 @@ paths: ["common/journal_entries/ld_policy.txt", "common/scripted_effects/ld_poli
 - Ставка: `common/script_values/ld_cb_rate_values.txt` (правило, цель, шаг, значения в пп для GUI),
   `common/on_actions/ld_cb_rate_on_actions.txt` (`zz_ef_cb_rate_monthly`),
   `common/scripted_effects/ld_central_bank_rate.txt` (`zz_ef_cb_rate_step`).
-- Война и размен (FORK-18, FORK-41): `common/decisions/ld_war_convertibility.txt` (`ld_suspend_convertibility`,
+- Война и размен ([[FORK-18 — Война и размен — остановка размена и контроль капитала|FORK-18]], [[FORK-41 — Война, блокада и расчёты с врагом — заморозка требований и клиринг|FORK-41]]): `common/decisions/ld_war_convertibility.txt` (`ld_suspend_convertibility`,
   `ld_resume_convertibility`), `events/ld_war_convertibility.txt` (`ld_war_conv.1` — возврат к паритету vs девальвация),
   `common/scripted_effects/ld_war_monetary.txt` (`zz_ef_war_monetary_month` — уход валюты из чужого покрытия,
   послевоенный выбор, `add_war_war_support` без удвоения при двух войнах),
