@@ -1,0 +1,38 @@
+﻿ld_output_falling = {
+	has_variable = ld_last_output
+	gdp < var:ld_last_output
+}
+
+ld_peg_treaty = {
+	any_scope_article = {
+		has_type = ld_monetary_integration
+		OR = {
+			AND = { source_country = root root = { exists = var:zz_ef_mu_link } target_country = root.var:zz_ef_mu_link }
+			AND = { target_country = root source_country ?= root.var:zz_ef_mu_head NOT = { root = { has_variable = zz_ef_mu_link } } }
+		}
+	}
+}
+
+ld_charter_pressure = {
+	exists = var:zz_ef_issuer OR = { has_variable = zz_ef_charter_crash has_law = law_type:law_ld_cb_foreign }
+}
+
+ld_run_pressure = {
+	has_variable = zz_ef_panic
+}
+
+ld_credit_pressure = {
+	var:ld_tight_months >= 3 zz_ef_mu_follower = no
+}
+
+ld_wages_pressure = {
+	var:ld_hot_months >= 2
+}
+
+ld_parity_pressure = {
+	OR = { has_variable = ld_devalued zz_ef_risk_fx_suspended > 0 AND = { has_law = law_type:law_fiat_standard has_variable = zz_ef_spiral } }
+}
+
+ld_peg_pressure = {
+	zz_ef_mu_follower = yes var:zz_ef_mu_head ?= { var:base_rate_percentage >= 0.08 } OR = { has_modifier = zz_ef_credit_crunch has_variable = zz_ef_drain ld_output_falling = yes }
+}

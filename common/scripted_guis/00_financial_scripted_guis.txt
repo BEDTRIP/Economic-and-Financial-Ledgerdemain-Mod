@@ -1492,22 +1492,7 @@ base_rate_increase = {
 	effect = {
 		custom_tooltip = zz_ef_rate_tt_effect_up
 		hidden_effect = {
-			change_variable = { name = base_rate_percentage add = 0.005 }
-			if = {
-				limit = { var:base_rate_percentage > zz_ef_cb_rate_ceiling }
-				set_variable = { name = base_rate_percentage value = zz_ef_cb_rate_ceiling }
-			}
-			if = {
-				limit = { has_variable = zz_ef_rate_bias }
-				change_variable = { name = zz_ef_rate_bias add = 0.005 }
-			}
-			else = {
-				set_variable = { name = zz_ef_rate_bias value = 0.005 }
-			}
-			if = { limit = { has_modifier = down_base_rate } remove_modifier = down_base_rate }
-			if = { limit = { has_modifier = rise_base_rate } remove_modifier = rise_base_rate }
-			add_modifier = { name = rise_base_rate months = 3 }
-			zz_ef_rate_policy_costs = yes
+			ld_policy_raise = yes
 		}
 	}
 }
@@ -1538,22 +1523,7 @@ base_rate_reduce = {
 	effect = {
 		custom_tooltip = zz_ef_rate_tt_effect_down
 		hidden_effect = {
-			change_variable = { name = base_rate_percentage add = -0.005 }
-			if = {
-				limit = { var:base_rate_percentage < 0.005 }
-				set_variable = { name = base_rate_percentage value = 0.005 }
-			}
-			if = {
-				limit = { has_variable = zz_ef_rate_bias }
-				change_variable = { name = zz_ef_rate_bias add = -0.005 }
-			}
-			else = {
-				set_variable = { name = zz_ef_rate_bias value = -0.005 }
-			}
-			if = { limit = { has_modifier = rise_base_rate } remove_modifier = rise_base_rate }
-			if = { limit = { has_modifier = down_base_rate } remove_modifier = down_base_rate }
-			add_modifier = { name = down_base_rate months = 3 }
-			zz_ef_rate_policy_costs = yes
+			ld_policy_cut = yes
 		}
 	}
 }

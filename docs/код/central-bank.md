@@ -3,7 +3,7 @@ type: code
 description: "ЦБ: ставка, денежная политика, кредит ЦБ, облигации ЦБ, премия за риск: ЦБ — опциональный субъект и обычный владелец денежной власти: ставка, паритет, кредит банкам и казне, металл."
 project: vic3
 tags: [форк, код]
-paths: ["common/script_values/ld_cb_rate_values.txt", "common/on_actions/ld_cb_rate_on_actions.txt", "common/scripted_effects/ld_central_bank_rate.txt", "common/scripted_guis/ld_cb_rate_buttons.txt", "common/game_concepts/ld_cb_rate_concepts.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/ld_cb_rate_panel.gui", "common/scripted_effects/ld_rate_policy.txt", "common/static_modifiers/ld_rate_policy.txt", "common/static_modifiers/ld_gov_rate.txt", "common/static_modifiers/ld_rate_private_construction.txt", "common/scripted_effects/ld_monetary_policy.txt", "common/script_values/ld_monetary_policy_values.txt", "common/scripted_guis/ld_monetary_policy_buttons.txt", "common/scripted_triggers/ld_monetary_policy_triggers.txt", "common/laws/01_ef_monetary_policy.txt", "common/scripted_triggers/ld_bimet_ratio_triggers.txt", "common/scripted_guis/ld_bimet_ratio_buttons.txt", "common/script_values/ld_cb_loan_values.txt", "common/script_values/ld_cb_size_values.txt", "common/scripted_effects/ld_cb_size.txt", "common/static_modifiers/ld_cb_size_modifiers.txt", "common/script_values/ld_cb_bond_issuance_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/static_modifiers/ld_cb_bond_issuance.txt", "common/script_values/ld_risk_premium_values.txt", "common/scripted_effects/ld_risk_premium.txt", "common/law_groups/ld_central_bank.txt", "common/laws/ld_central_bank_laws.txt", "common/scripted_triggers/ld_cb_foreign_triggers.txt"]
+paths: ["common/journal_entries/ld_policy.txt", "common/scripted_effects/ld_policy.txt", "common/scripted_triggers/ld_policy.txt", "common/static_modifiers/ld_policy.txt", "events/ld_policy.txt", "common/script_values/ld_cb_rate_values.txt", "common/on_actions/ld_cb_rate_on_actions.txt", "common/scripted_effects/ld_central_bank_rate.txt", "common/scripted_guis/ld_cb_rate_buttons.txt", "common/game_concepts/ld_cb_rate_concepts.txt", "common/scripted_guis/00_financial_scripted_guis.txt", "gui/ld_cb_rate_panel.gui", "common/scripted_effects/ld_rate_policy.txt", "common/static_modifiers/ld_rate_policy.txt", "common/static_modifiers/ld_gov_rate.txt", "common/static_modifiers/ld_rate_private_construction.txt", "common/scripted_effects/ld_monetary_policy.txt", "common/script_values/ld_monetary_policy_values.txt", "common/scripted_guis/ld_monetary_policy_buttons.txt", "common/scripted_triggers/ld_monetary_policy_triggers.txt", "common/laws/01_ef_monetary_policy.txt", "common/scripted_triggers/ld_bimet_ratio_triggers.txt", "common/scripted_guis/ld_bimet_ratio_buttons.txt", "common/script_values/ld_cb_loan_values.txt", "common/script_values/ld_cb_size_values.txt", "common/scripted_effects/ld_cb_size.txt", "common/static_modifiers/ld_cb_size_modifiers.txt", "common/script_values/ld_cb_bond_issuance_values.txt", "common/scripted_effects/ld_cb_bond_issuance.txt", "common/static_modifiers/ld_cb_bond_issuance.txt", "common/script_values/ld_risk_premium_values.txt", "common/scripted_effects/ld_risk_premium.txt", "common/law_groups/ld_central_bank.txt", "common/laws/ld_central_bank_laws.txt", "common/scripted_triggers/ld_cb_foreign_triggers.txt"]
 ---
 # ЦБ: ставка, денежная политика, кредит ЦБ, облигации ЦБ, премия за риск
 **Смысл.** ЦБ — опциональный субъект и обычный владелец денежной власти: ставка, паритет, кредит банкам и казне, металл.
@@ -181,3 +181,23 @@ paths: ["common/script_values/ld_cb_rate_values.txt", "common/on_actions/ld_cb_r
 ## Логи
 - `EFM|…|done|…`, `EFM|…|step|…`, `EFM|…|ai_parity|…` — `ld_monetary_policy.txt` (завершение, месячный шаг, ИИ-паритет).
 - Для ставки, облигаций и премии `debug_log` нет.
+
+## Политические кризисы
+
+В конце месячного шага после пересчёта доверия `ld_policy_month` проверяет сигналы по приоритету.
+Открыты одни слушания на страну. Через 45 дней исход дневника снимает эффекты с ГИ, движений и страны.
+Срок в 60 дней страхует от зависания. Флаг `ld_*_seen` сбрасывается только после исчезновения сигнала.
+
+| Дневник | Условие | Выбор |
+| --- | --- | --- |
+| `ld_je_run` | Паника | Гарантия за 100 авторитета убирает ускорение оттока до конца слушаний. Расчёт при банкротстве остаётся отдельным |
+| `ld_je_peg` | Ставка главы от 8% при падении ВВП, сжатии или оттоке | Выход из договора через `withdraw` со штрафами и всеми статьями |
+| `ld_je_parity` | Девальвация свыше 5% за месяц, остановка размена или спираль при фиате | Проверка эмитента или изменение соотношения металлов при биметаллизме |
+| `ld_je_credit` | Три месяца ставки от 8% или сжатия, вне подчинения главе | Удешевление кредита |
+| `ld_je_wages` | Два месяца инфляции свыше 8% годовых как приближение давления на зарплаты | Ужесточение кредита |
+| `ld_je_charter` | У эмитента иностранный чартер или кризис частного чартера | Отчёт эмитента или независимость |
+
+События `ld_policy.1`–`ld_policy.6` доступны и без движения. Начальная реакция ГИ −1, рост активности
+существующих профильных движений +10%. Уступка снимает недовольство ГИ. Ставку меняют общие с кнопками
+эффекты на 0,5 п. п. с обычной ценой вмешательства. Решения по ставке, договору и металлам сохраняются.
+При оттоке, остановке размена или высокой инфляции ИИ исключает смягчение. При панике он реже повышает ставку.

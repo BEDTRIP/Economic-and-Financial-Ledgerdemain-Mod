@@ -1,0 +1,238 @@
+﻿ld_je_charter = {
+	group = je_group_ef
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = {
+		set_variable = { name = ld_charter_hearing value = 1 days = 45 }
+		ig:ig_intelligentsia ?= { add_modifier = { name = ld_charter_dissent days = 60 } }
+		every_political_movement = {
+			limit = {
+				OR = {
+					is_political_movement_type = movement_liberal
+					is_political_movement_type = movement_radical
+					is_political_movement_type = movement_modernizer
+				}
+			}
+			add_modifier = { name = ld_charter_campaign days = 60 }
+		}
+		trigger_event = { id = ld_policy.1 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = ld_hearing_done NOT = { has_variable = ld_charter_hearing } }
+		}
+		effect = {
+			if = { limit = { has_variable = ld_hearing_open } remove_variable = ld_hearing_open }
+			ld_charter_relief = yes
+			every_political_movement = {
+				limit = { has_modifier = ld_charter_campaign }
+				remove_modifier = ld_charter_campaign
+			}
+			if = { limit = { has_modifier = ld_charter_oversight } remove_modifier = ld_charter_oversight }
+		}
+	}
+}
+
+ld_je_run = {
+	group = je_group_ef
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = {
+		set_variable = { name = ld_run_hearing value = 1 days = 45 }
+		ig:ig_trade_unions ?= { add_modifier = { name = ld_run_dissent days = 60 } }
+		every_political_movement = {
+			limit = {
+				OR = {
+					is_political_movement_type = movement_labor
+					is_political_movement_type = movement_socialist
+					is_political_movement_type = movement_communist
+				}
+			}
+			add_modifier = { name = ld_run_campaign days = 60 }
+		}
+		trigger_event = { id = ld_policy.2 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = ld_hearing_done NOT = { has_variable = ld_run_hearing } }
+		}
+		effect = {
+			if = { limit = { has_variable = ld_hearing_open } remove_variable = ld_hearing_open }
+			ld_run_relief = yes
+			if = { limit = { has_modifier = ld_run_inquiry } remove_modifier = ld_run_inquiry }
+			every_political_movement = {
+				limit = { has_modifier = ld_run_campaign }
+				remove_modifier = ld_run_campaign
+			}
+			if = { limit = { has_modifier = ld_small_guarantee } remove_modifier = ld_small_guarantee }
+		}
+	}
+}
+
+ld_je_credit = {
+	group = je_group_ef
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = {
+		set_variable = { name = ld_credit_hearing value = 1 days = 45 }
+		ig:ig_industrialists ?= { add_modifier = { name = ld_credit_dissent days = 60 } }
+		ig:ig_rural_folk ?= { add_modifier = { name = ld_credit_dissent days = 60 } }
+		ig:ig_landowners ?= { add_modifier = { name = ld_credit_dissent days = 60 } }
+		every_political_movement = {
+			limit = {
+				OR = {
+					is_political_movement_type = movement_land_reform
+					is_political_movement_type = movement_liberal
+					is_political_movement_type = movement_radical
+				}
+			}
+			add_modifier = { name = ld_credit_campaign days = 60 }
+		}
+		trigger_event = { id = ld_policy.3 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = ld_hearing_done NOT = { has_variable = ld_credit_hearing } }
+		}
+		effect = {
+			if = { limit = { has_variable = ld_hearing_open } remove_variable = ld_hearing_open }
+			ld_credit_relief = yes
+			if = { limit = { has_modifier = ld_credit_inquiry } remove_modifier = ld_credit_inquiry }
+			every_political_movement = {
+				limit = { has_modifier = ld_credit_campaign }
+				remove_modifier = ld_credit_campaign
+			}
+		}
+	}
+}
+
+ld_je_wages = {
+	group = je_group_ef
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = {
+		set_variable = { name = ld_wages_hearing value = 1 days = 45 }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = ld_wages_dissent days = 60 } }
+		ig:ig_landowners ?= { add_modifier = { name = ld_wages_dissent days = 60 } }
+		ig:ig_trade_unions ?= { add_modifier = { name = ld_wages_dissent days = 60 } }
+		every_political_movement = {
+			limit = {
+				OR = {
+					is_political_movement_type = movement_labor
+					is_political_movement_type = movement_socialist
+				}
+			}
+			add_modifier = { name = ld_wages_campaign days = 60 }
+		}
+		trigger_event = { id = ld_policy.4 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = ld_hearing_done NOT = { has_variable = ld_wages_hearing } }
+		}
+		effect = {
+			if = { limit = { has_variable = ld_hearing_open } remove_variable = ld_hearing_open }
+			ld_wages_relief = yes
+			if = { limit = { has_modifier = ld_wages_inquiry } remove_modifier = ld_wages_inquiry }
+			every_political_movement = {
+				limit = { has_modifier = ld_wages_campaign }
+				remove_modifier = ld_wages_campaign
+			}
+		}
+	}
+}
+
+ld_je_parity = {
+	group = je_group_ef
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = {
+		set_variable = { name = ld_parity_hearing value = 1 days = 45 }
+		ig:ig_petty_bourgeoisie ?= { add_modifier = { name = ld_parity_dissent days = 60 } }
+		ig:ig_landowners ?= { add_modifier = { name = ld_parity_dissent days = 60 } }
+		ig:ig_trade_unions ?= { add_modifier = { name = ld_parity_dissent days = 60 } }
+		every_political_movement = {
+			limit = {
+				OR = {
+					is_political_movement_type = movement_reactionary
+					is_political_movement_type = movement_royalist_absolutist
+					is_political_movement_type = movement_royalist_constitutional
+					is_political_movement_type = movement_modernizer
+				}
+			}
+			add_modifier = { name = ld_parity_campaign days = 60 }
+		}
+		trigger_event = { id = ld_policy.5 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = ld_hearing_done NOT = { has_variable = ld_parity_hearing } }
+		}
+		effect = {
+			if = { limit = { has_variable = ld_hearing_open } remove_variable = ld_hearing_open }
+			ld_parity_relief = yes
+			every_political_movement = {
+				limit = { has_modifier = ld_parity_campaign }
+				remove_modifier = ld_parity_campaign
+			}
+			if = { limit = { has_modifier = ld_parity_oversight } remove_modifier = ld_parity_oversight }
+		}
+	}
+}
+
+ld_je_peg = {
+	group = je_group_ef
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+	immediate = {
+		set_variable = { name = ld_peg_hearing value = 1 days = 45 }
+		ig:ig_industrialists ?= { add_modifier = { name = ld_peg_dissent days = 60 } }
+		every_political_movement = {
+			limit = {
+				OR = {
+					is_political_movement_type = movement_india_pan_national
+					is_political_movement_type = movement_german_national
+					is_political_movement_type = movement_italian_national
+					is_political_movement_type = movement_yugoslav_national
+					is_political_movement_type = movement_dominican_national
+					is_political_movement_type = movement_hindu_nationalist
+					is_political_movement_type = movement_muslim_nationalist
+				}
+			}
+			add_modifier = { name = ld_peg_campaign days = 60 }
+		}
+		trigger_event = { id = ld_policy.6 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = ld_hearing_done NOT = { has_variable = ld_peg_hearing } }
+		}
+		effect = {
+			if = { limit = { has_variable = ld_hearing_open } remove_variable = ld_hearing_open }
+			ld_peg_relief = yes
+			if = { limit = { has_modifier = ld_peg_inquiry } remove_modifier = ld_peg_inquiry }
+			every_political_movement = {
+				limit = { has_modifier = ld_peg_campaign }
+				remove_modifier = ld_peg_campaign
+			}
+		}
+	}
+}

@@ -1,0 +1,199 @@
+﻿namespace = ld_policy
+
+ld_policy.1 = {
+	type = country_event
+	placement = root
+	title = ld_policy.1.t
+	desc = ld_policy.1.d
+	duration = 14
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = ld_policy.1.b
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = ld_policy.1.a
+		add_modifier = { name = ld_charter_oversight days = 60 }
+		ld_charter_relief = yes
+		ai_chance = {
+			base = 30
+			modifier = { trigger = { has_variable = zz_ef_charter_crash } factor = 4 }
+		}
+	}
+}
+
+ld_policy.2 = {
+	type = country_event
+	placement = root
+	title = ld_policy.2.t
+	desc = ld_policy.2.d
+	duration = 14
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = ld_policy.2.b
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = ld_policy.2.a
+		trigger = {
+			in_default = no has_variable = zz_ef_panic
+		}
+		add_modifier = { name = ld_small_guarantee days = 60 }
+		ld_run_relief = yes
+		ai_chance = {
+			base = 30
+			modifier = { trigger = { has_variable = zz_ef_free_run } factor = 4 }
+			modifier = { trigger = { scaled_debt > 0.7 } factor = 0.1 }
+		}
+	}
+	option = {
+		name = ld_policy.inquiry
+		add_modifier = { name = ld_run_inquiry days = 60 }
+		ld_run_relief = yes
+		ai_chance = { base = 10 }
+	}
+}
+
+ld_policy.3 = {
+	type = country_event
+	placement = root
+	title = ld_policy.3.t
+	desc = ld_policy.3.d
+	duration = 14
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = ld_policy.3.b
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = ld_policy.3.a
+		trigger = {
+			has_modifier = has_central_bank zz_ef_mu_follower = no has_technology_researched = central_banking
+			NOT = { has_modifier = foreign_exchange_controls }
+			NOT = { has_law = law_type:law_revaluation }
+			var:base_rate_percentage > 0.005
+			zz_ef_rate_bias_signed > -0.0199
+		}
+		ld_policy_cut = yes
+		ld_credit_relief = yes
+		ai_chance = {
+			base = 30
+			modifier = { trigger = { has_modifier = zz_ef_credit_crunch } factor = 4 }
+			modifier = { trigger = { OR = { has_variable = zz_ef_drain zz_ef_inflation > zz_ef_trust_inf_thr zz_ef_risk_fx_suspended > 0 } } factor = 0 }
+		}
+	}
+	option = {
+		name = ld_policy.inquiry
+		add_modifier = { name = ld_credit_inquiry days = 60 }
+		ld_credit_relief = yes
+		ai_chance = { base = 10 }
+	}
+}
+
+ld_policy.4 = {
+	type = country_event
+	placement = root
+	title = ld_policy.4.t
+	desc = ld_policy.4.d
+	duration = 14
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = ld_policy.4.b
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = ld_policy.4.a
+		trigger = {
+			has_modifier = has_central_bank zz_ef_mu_follower = no has_technology_researched = central_banking
+			NOT = { has_modifier = foreign_exchange_controls }
+			NOT = { has_law = law_type:law_devaluation }
+			var:base_rate_percentage < zz_ef_cb_rate_ceiling
+			zz_ef_rate_bias_signed < 0.0199
+		}
+		ld_policy_raise = yes
+		ld_wages_relief = yes
+		ai_chance = {
+			base = 30
+			modifier = { trigger = { has_variable = zz_ef_spiral } factor = 4 }
+			modifier = { trigger = { has_variable = zz_ef_panic } factor = 0.1 }
+		}
+	}
+	option = {
+		name = ld_policy.inquiry
+		add_modifier = { name = ld_wages_inquiry days = 60 }
+		ld_wages_relief = yes
+		ai_chance = { base = 10 }
+	}
+}
+
+ld_policy.5 = {
+	type = country_event
+	placement = root
+	title = ld_policy.5.t
+	desc = ld_policy.5.d
+	duration = 14
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = ld_policy.5.b
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = ld_policy.5.a
+		add_modifier = { name = ld_parity_oversight days = 60 }
+		ld_parity_relief = yes
+		ai_chance = {
+			base = 30
+			modifier = { trigger = { has_variable = zz_ef_drain } factor = 4 }
+		}
+	}
+	option = {
+		name = ld_policy.5.c
+		trigger = { zz_ef_can_bimet_ratio = yes zz_ef_mu_follower = no var:zz_ef_bimet_ratio < 25 }
+		change_variable = { name = zz_ef_bimet_ratio add = 0.5 }
+		ai_chance = { base = 10 }
+	}
+}
+
+ld_policy.6 = {
+	type = country_event
+	placement = root
+	title = ld_policy.6.t
+	desc = ld_policy.6.d
+	duration = 14
+	event_image = { texture = "gfx/event_pictures/00_ef_economic_event_1.dds" }
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	option = {
+		name = ld_policy.6.b
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = ld_policy.6.a
+		trigger = {
+			zz_ef_mu_follower = yes any_scope_treaty = { ld_peg_treaty = yes }
+		}
+		random_scope_treaty = { limit = { ld_peg_treaty = yes } withdraw = { country = root apply_break_penalties = yes } }
+		ld_peg_relief = yes
+		ai_chance = {
+			base = 5
+			modifier = { trigger = { has_variable = zz_ef_drain } factor = 4 }
+			modifier = { trigger = { NOT = { has_modifier = zz_ef_credit_crunch } } factor = 0.1 }
+		}
+	}
+	option = {
+		name = ld_policy.inquiry
+		add_modifier = { name = ld_peg_inquiry days = 60 }
+		ld_peg_relief = yes
+		ai_chance = { base = 10 }
+	}
+}

@@ -1,0 +1,172 @@
+﻿ld_charter_relief = {
+	ig:ig_intelligentsia ?= { if = { limit = { has_modifier = ld_charter_dissent } remove_modifier = ld_charter_dissent } }
+}
+
+ld_run_relief = {
+	ig:ig_trade_unions ?= { if = { limit = { has_modifier = ld_run_dissent } remove_modifier = ld_run_dissent } }
+}
+
+ld_credit_relief = {
+	ig:ig_industrialists ?= { if = { limit = { has_modifier = ld_credit_dissent } remove_modifier = ld_credit_dissent } }
+	ig:ig_rural_folk ?= { if = { limit = { has_modifier = ld_credit_dissent } remove_modifier = ld_credit_dissent } }
+	ig:ig_landowners ?= { if = { limit = { has_modifier = ld_credit_dissent } remove_modifier = ld_credit_dissent } }
+}
+
+ld_wages_relief = {
+	ig:ig_petty_bourgeoisie ?= { if = { limit = { has_modifier = ld_wages_dissent } remove_modifier = ld_wages_dissent } }
+	ig:ig_landowners ?= { if = { limit = { has_modifier = ld_wages_dissent } remove_modifier = ld_wages_dissent } }
+	ig:ig_trade_unions ?= { if = { limit = { has_modifier = ld_wages_dissent } remove_modifier = ld_wages_dissent } }
+}
+
+ld_parity_relief = {
+	ig:ig_petty_bourgeoisie ?= { if = { limit = { has_modifier = ld_parity_dissent } remove_modifier = ld_parity_dissent } }
+	ig:ig_landowners ?= { if = { limit = { has_modifier = ld_parity_dissent } remove_modifier = ld_parity_dissent } }
+	ig:ig_trade_unions ?= { if = { limit = { has_modifier = ld_parity_dissent } remove_modifier = ld_parity_dissent } }
+}
+
+ld_peg_relief = {
+	ig:ig_industrialists ?= { if = { limit = { has_modifier = ld_peg_dissent } remove_modifier = ld_peg_dissent } }
+}
+
+# Country scope, once per scheduled month. Snapshot GDP before the next observation.
+ld_policy_month = {
+	if = {
+		limit = { has_variable = zz_ef_model_started }
+		if = {
+			limit = { OR = { has_modifier = zz_ef_credit_crunch AND = { has_modifier = has_central_bank var:base_rate_percentage >= 0.08 } } }
+			if = { limit = { NOT = { has_variable = ld_tight_months } } set_variable = { name = ld_tight_months value = 0 } }
+			change_variable = { name = ld_tight_months add = 1 }
+		}
+		else = { set_variable = { name = ld_tight_months value = 0 } }
+		if = {
+			limit = { zz_ef_inflation > zz_ef_trust_inf_thr }
+			if = { limit = { NOT = { has_variable = ld_hot_months } } set_variable = { name = ld_hot_months value = 0 } }
+			change_variable = { name = ld_hot_months add = 1 }
+		}
+		else = { set_variable = { name = ld_hot_months value = 0 } }
+		# One hearing at a time. Re-arm only after the underlying signal clears.
+		if = {
+			limit = { ld_run_pressure = yes }
+			if = {
+				limit = {
+					NOT = { has_variable = ld_hearing_open }
+					NOT = { has_variable = ld_run_seen }
+					NOT = { has_journal_entry = ld_je_run }
+				}
+				set_variable = ld_run_seen
+				set_variable = { name = ld_hearing_open value = 1 days = 60 }
+				add_journal_entry = { type = ld_je_run }
+			}
+		}
+		else_if = { limit = { has_variable = ld_run_seen } remove_variable = ld_run_seen }
+		if = {
+			limit = { ld_peg_pressure = yes }
+			if = {
+				limit = {
+					NOT = { has_variable = ld_hearing_open }
+					NOT = { has_variable = ld_peg_seen }
+					NOT = { has_journal_entry = ld_je_peg }
+				}
+				set_variable = ld_peg_seen
+				set_variable = { name = ld_hearing_open value = 1 days = 60 }
+				add_journal_entry = { type = ld_je_peg }
+			}
+		}
+		else_if = { limit = { has_variable = ld_peg_seen } remove_variable = ld_peg_seen }
+		if = {
+			limit = { ld_parity_pressure = yes }
+			if = {
+				limit = {
+					NOT = { has_variable = ld_hearing_open }
+					NOT = { has_variable = ld_parity_seen }
+					NOT = { has_journal_entry = ld_je_parity }
+				}
+				set_variable = ld_parity_seen
+				set_variable = { name = ld_hearing_open value = 1 days = 60 }
+				add_journal_entry = { type = ld_je_parity }
+			}
+		}
+		else_if = { limit = { has_variable = ld_parity_seen } remove_variable = ld_parity_seen }
+		if = {
+			limit = { ld_credit_pressure = yes }
+			if = {
+				limit = {
+					NOT = { has_variable = ld_hearing_open }
+					NOT = { has_variable = ld_credit_seen }
+					NOT = { has_journal_entry = ld_je_credit }
+				}
+				set_variable = ld_credit_seen
+				set_variable = { name = ld_hearing_open value = 1 days = 60 }
+				add_journal_entry = { type = ld_je_credit }
+			}
+		}
+		else_if = { limit = { has_variable = ld_credit_seen } remove_variable = ld_credit_seen }
+		if = {
+			limit = { ld_wages_pressure = yes }
+			if = {
+				limit = {
+					NOT = { has_variable = ld_hearing_open }
+					NOT = { has_variable = ld_wages_seen }
+					NOT = { has_journal_entry = ld_je_wages }
+				}
+				set_variable = ld_wages_seen
+				set_variable = { name = ld_hearing_open value = 1 days = 60 }
+				add_journal_entry = { type = ld_je_wages }
+			}
+		}
+		else_if = { limit = { has_variable = ld_wages_seen } remove_variable = ld_wages_seen }
+		if = {
+			limit = { ld_charter_pressure = yes }
+			if = {
+				limit = {
+					NOT = { has_variable = ld_hearing_open }
+					NOT = { has_variable = ld_charter_seen }
+					NOT = { has_journal_entry = ld_je_charter }
+				}
+				set_variable = ld_charter_seen
+				set_variable = { name = ld_hearing_open value = 1 days = 60 }
+				add_journal_entry = { type = ld_je_charter }
+			}
+		}
+		else_if = { limit = { has_variable = ld_charter_seen } remove_variable = ld_charter_seen }
+		set_variable = { name = ld_last_output value = gdp }
+	}
+}
+
+ld_policy_raise = {
+	change_variable = { name = base_rate_percentage add = 0.005 }
+	if = {
+		limit = { var:base_rate_percentage > zz_ef_cb_rate_ceiling }
+		set_variable = { name = base_rate_percentage value = zz_ef_cb_rate_ceiling }
+	}
+	if = {
+		limit = { has_variable = zz_ef_rate_bias }
+		change_variable = { name = zz_ef_rate_bias add = 0.005 }
+	}
+	else = {
+		set_variable = { name = zz_ef_rate_bias value = 0.005 }
+	}
+	if = { limit = { has_modifier = down_base_rate } remove_modifier = down_base_rate }
+	if = { limit = { has_modifier = rise_base_rate } remove_modifier = rise_base_rate }
+	add_modifier = { name = rise_base_rate months = 3 }
+	zz_ef_rate_policy_costs = yes
+}
+
+ld_policy_cut = {
+	change_variable = { name = base_rate_percentage add = -0.005 }
+	if = {
+		limit = { var:base_rate_percentage < 0.005 }
+		set_variable = { name = base_rate_percentage value = 0.005 }
+	}
+	if = {
+		limit = { has_variable = zz_ef_rate_bias }
+		change_variable = { name = zz_ef_rate_bias add = -0.005 }
+	}
+	else = {
+		set_variable = { name = zz_ef_rate_bias value = -0.005 }
+	}
+	if = { limit = { has_modifier = rise_base_rate } remove_modifier = rise_base_rate }
+	if = { limit = { has_modifier = down_base_rate } remove_modifier = down_base_rate }
+	add_modifier = { name = down_base_rate months = 3 }
+	zz_ef_rate_policy_costs = yes
+}
