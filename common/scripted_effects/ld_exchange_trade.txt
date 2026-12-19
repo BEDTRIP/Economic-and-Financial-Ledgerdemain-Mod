@@ -1560,12 +1560,13 @@ zz_ef_xch_cross_linked = {
 			}
 			save_temporary_scope_as = zz_ef_xl_k
 			scope:zz_ef_xl_a = {
+				set_local_variable = { name = zz_xl_price value = scope:zz_ef_xc_d.zz_ef_xq_gold_$K$ }
 				zz_ef_xl_cap_read = yes
 				set_variable = {
 					name = zz_ef_t_xlm
 					value = {
 						value = var:zz_ef_xl_h
-						divide = { value = scope:zz_ef_xc_d.zz_ef_xq_gold_$K$ min = 0.001 }
+						divide = { value = local_var:zz_xl_price min = 0.001 }
 						max = var:zz_ef_t_rs
 						max = scope:zz_ef_xl_k.var:zz_ef_t_rb
 						min = 0
@@ -1579,7 +1580,7 @@ zz_ef_xch_cross_linked = {
 						change_variable = { name = zz_ef_t_rb subtract = prev.var:zz_ef_t_xlm }
 						change_variable = { name = zz_ef_t_mb add = prev.var:zz_ef_t_xlm }
 					}
-					set_variable = { name = zz_ef_t_xlg value = { value = var:zz_ef_t_xlm multiply = scope:zz_ef_xc_d.zz_ef_xq_gold_$K$ } }
+					set_variable = { name = zz_ef_t_xlg value = { value = var:zz_ef_t_xlm multiply = local_var:zz_xl_price } }
 					set_variable = { name = zz_ef_xl_h value = { value = var:zz_ef_xl_h subtract = var:zz_ef_t_xlg min = 0 } }
 					zz_ef_xl_cap_write = yes
 					if = {

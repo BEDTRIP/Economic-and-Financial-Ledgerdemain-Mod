@@ -104,12 +104,6 @@ zz_ef_building_cash_estimate = {
 # The sum over the buildings, kept weekly in var:zz_ef_bcash by the step (the
 # estimate above swings by millions a week with the GDP share of the credit
 # limit at 1.7); the estimate until the first step.
-zz_ef_building_cash_sum = {
-	value = 0
-	every_scope_building = {
-		add = cash_reserves_available
-	}
-}
 zz_ef_building_cash = {
 	if = {
 		limit = { has_variable = zz_ef_bcash }
@@ -2021,13 +2015,6 @@ zz_ef_agg_m0 = {
 }
 # the Banks' cash (building_zz_ef_bank) is the banks' own money, not money in circulation -- out
 # of M1 / M2, shown with the banks (38-47% of the business cash -- Britain 15.4M of 33.1M, M2 ~1 GDP). The engine's money (zz_ef_m2, the leak) keeps the whole business cash.
-zz_ef_bank_cash_sum = {
-	value = 0
-	every_scope_building = {
-		limit = { is_building_type = building_zz_ef_bank }
-		add = cash_reserves_available
-	}
-}
 zz_ef_bank_cash = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_bkcash } value = var:zz_ef_bkcash }

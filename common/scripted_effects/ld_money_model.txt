@@ -40,11 +40,18 @@ zz_ef_money_model_step = {
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_cap|cap [THIS.GetCountry.MakeScope.Var('zz_ef_bank_capital').GetValue|0]|d [THIS.GetCountry.MakeScope.Var('zz_ef_bk_cap_d').GetValue|0]|dep_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_dep_int').GetValue|0]|cc_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_cc_int').GetValue|0]|bc_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_bc_int').GetValue|0]|cb_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_interest').GetValue|0]|nr_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_int').GetValue|0]|fd_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_fd_int').GetValue|0]|deposits [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pop_deposits')|0]|yield [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_loan_yield')|4]|deprate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_deposit_rate')|4]|reval [THIS.GetCountry.MakeScope.Var('zz_ef_f_bank_reval').GetValue|0]|inv [THIS.GetCountry.MakeScope.Var('zz_ef_bank_inv').GetValue|0]|cb_metal [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_metal_pay').GetValue|0]"
 		set_variable = { name = zz_ef_bk_cap_prev value = var:zz_ef_bank_capital }
 	}
-	# Business cash: the sum over the buildings, once a week (an estimate from the
-	# credit limit -- credit - base - 1.7 x GDP -- swings by millions a week, M2 by +-30%).
-	set_variable = { name = zz_ef_bcash value = zz_ef_building_cash_sum }
-	# the Banks' cash -- the banks' own money, out of M1 / M2
-	set_variable = { name = zz_ef_bkcash value = zz_ef_bank_cash_sum }
+	# Same cut for total business cash and the part held by banks.
+	set_local_variable = { name = zz_step_cash value = 0 }
+	set_local_variable = { name = zz_step_bank_cash value = 0 }
+	every_scope_building = {
+		change_local_variable = { name = zz_step_cash add = cash_reserves_available }
+		if = {
+			limit = { is_building_type = building_zz_ef_bank }
+			change_local_variable = { name = zz_step_bank_cash add = cash_reserves_available }
+		}
+	}
+	set_variable = { name = zz_ef_bcash value = local_var:zz_step_cash }
+	set_variable = { name = zz_ef_bkcash value = local_var:zz_step_bank_cash }
 	# our exchange's country or our anchor may be gone (annexed, split) since the monthly choice: the variable then points
 	# at nothing -- chosen again now, before the trade, the fund and the exchange read them
 	if = {
@@ -302,7 +309,6 @@ zz_ef_money_model_step = {
 	# the reconciliation by stocks -- «прочее» (scripted_effects/ld_ledger.txt)
 	zz_ef_reconcile = yes
 	# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
-	remove_variable = zz_ef_step_rate
 	zz_ef_bk_subj_step = yes
 	zz_ef_bk_book_step = yes
 
@@ -597,11 +603,11 @@ zz_ef_trade_step = {
 
 # var:zz_ef_w_<F> = var:zz_ef_f_<F> (0 if unset); var:zz_ef_f_<F> = 0.
 zz_ef_money_window_roll = {
-	set_variable = { name = zz_ef_w_$F$ value = 0 }
 	if = {
 		limit = { has_variable = zz_ef_f_$F$ }
 		set_variable = { name = zz_ef_w_$F$ value = var:zz_ef_f_$F$ }
 	}
+	else = { set_variable = { name = zz_ef_w_$F$ value = 0 } }
 	set_variable = { name = zz_ef_f_$F$ value = 0 }
 }
 
@@ -1169,8 +1175,7 @@ zz_ef_money_ledger_delta = {
 	set_variable = { name = zz_ef_t_led value = $VALUE$ }
 	if = {
 		limit = { has_variable = zz_ef_prev_$ACC$ }
-		set_variable = { name = zz_ef_d_$ACC$ value = var:zz_ef_t_led }
-		change_variable = { name = zz_ef_d_$ACC$ subtract = var:zz_ef_prev_$ACC$ }
+		set_variable = { name = zz_ef_d_$ACC$ value = { value = var:zz_ef_t_led subtract = var:zz_ef_prev_$ACC$ } }
 	}
 	else = {
 		set_variable = { name = zz_ef_d_$ACC$ value = 0 }

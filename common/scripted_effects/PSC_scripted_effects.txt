@@ -204,16 +204,14 @@ set_construction_point_demand = {
             }
             
             save_temporary_scope_as = psc_state
-            set_variable = { name = psc_state_spending value = local_var:state_construction_spending }
+            set_variable = { name = psc_state_spending_log value = local_var:state_construction_spending }
             owner = {
                 change_variable = {
                     name = psc_remaining_construction_spending
-                    subtract = scope:psc_state.var:psc_state_spending
+                    subtract = scope:psc_state.var:psc_state_spending_log
                 }
+                change_variable = { name = zz_ef_c_alloc add = scope:psc_state.var:psc_state_spending_log }
             }
-            remove_variable = psc_state_spending
-            set_variable = { name = psc_state_spending_log value = local_var:state_construction_spending }
-
             set_state_construction_efficiency = yes
             set_local_variable = {
                 name = state_construction
@@ -227,7 +225,6 @@ set_construction_point_demand = {
             # the week's sums for the log EFZ (ld_psc_log.txt)
             set_variable = { name = psc_state_points value = { value = local_var:state_construction multiply = local_var:psc_fill } }
             owner = {
-                change_variable = { name = zz_ef_c_alloc add = scope:psc_state.var:psc_state_spending_log }
                 change_variable = { name = zz_ef_c_pts add = scope:psc_state.var:psc_state_points }
             }
             remove_variable = psc_state_points

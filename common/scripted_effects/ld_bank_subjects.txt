@@ -18,8 +18,29 @@
 # COUNTRY scope, its weekly step (zz_ef_money_model_step, after the reconciliation).
 zz_ef_bk_subj_step = {
 	save_temporary_scope_as = zz_ef_bk_c
-	set_variable = { name = zz_ef_bk_t value = zz_ef_bk_levels_v }
-	set_variable = { name = zz_ef_bk_g value = zz_ef_bk_gov_levels_v }
+	# Profit and foreign ownership see every bank. Built levels exclude construction.
+	set_local_variable = { name = zz_step_levels value = 0 }
+	set_local_variable = { name = zz_step_gov value = 0 }
+	set_variable = { name = zz_ef_bk_bprof value = 0 }
+	every_scope_state = {
+		every_scope_building = {
+			limit = { is_building_type = building_zz_ef_bank }
+			scope:zz_ef_bk_c = {
+				add_to_variable_list = { name = zz_ef_step_banks target = prev }
+				change_variable = { name = zz_ef_bk_bprof add = prev.weekly_profit }
+			}
+			if = {
+				limit = { level > 0 NOT = { is_under_construction = yes } }
+				change_local_variable = { name = zz_step_levels add = level }
+				if = {
+					limit = { country_ownership_fraction > 0 }
+					change_local_variable = { name = zz_step_gov add = { value = level multiply = country_ownership_fraction } }
+				}
+			}
+		}
+	}
+	set_variable = { name = zz_ef_bk_t value = local_var:zz_step_levels }
+	set_variable = { name = zz_ef_bk_g value = local_var:zz_step_gov }
 	set_variable = { name = zz_ef_bk_cl value = 0 }
 	clear_variable_list = zz_ef_bk_subj
 	set_variable = { name = zz_ef_bk_slots value = 2 }
@@ -29,6 +50,7 @@ zz_ef_bk_subj_step = {
 	}
 	add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
 	zz_ef_bk_presence_step = yes
+	clear_variable_list = zz_ef_step_banks
 	every_company = {
 		limit = { company_owned_levels > 0 }
 		# the window measures its "Bank" levels (read next step)
@@ -110,13 +132,6 @@ zz_ef_bk_subj_step = {
 	}
 	# the "Bank" buildings' profit of the week by the subjects' shares (ADR-0185): the engine pays it to the buildings'
 	# owners as dividends -- a line of the subject's accounts, its capital does not move (no money a second time)
-	set_variable = { name = zz_ef_bk_bprof value = 0 }
-	every_scope_state = {
-		every_scope_building = {
-			limit = { is_building_type = building_zz_ef_bank }
-			scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_bprof add = prev.weekly_profit } }
-		}
-	}
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_inc value = 0 }
@@ -181,12 +196,11 @@ zz_ef_bk_home_levels = {
 # closes, its accounts and claims to «частные банкиры» of the host.
 zz_ef_bk_local_book = {
 	set_variable = { name = zz_ef_bk_xl value = 0 }
-	every_scope_state = {
-		every_scope_building = {
-			limit = {
-				is_building_type = building_zz_ef_bank
-				levels_owned_by_country = { target = $HOME$ value >= 1 }
-			}
+	if = {
+		limit = { has_variable_list = zz_ef_step_banks }
+		every_in_list = {
+			variable = zz_ef_step_banks
+			limit = { levels_owned_by_country = { target = $HOME$ value >= 1 } }
 			zz_ef_bk_owned_levels = { HOME = $HOME$ }
 		}
 	}
@@ -435,6 +449,7 @@ zz_ef_bk_book_step = {
 		set_variable = { name = zz_ef_bk_free value = zz_ef_bk_free_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
+	remove_variable = zz_ef_step_rate
 	zz_ef_bk_issue_close = yes
 	set_variable = { name = zz_ef_bk_over value = { value = var:zz_ef_bk_r_bc subtract = var:zz_ef_bk_free_cr min = 0 } }
 	# the business credit's rate of the country (ADR-0240): the subjects' loan rates weighted by their business loans --
@@ -526,6 +541,7 @@ zz_ef_bk_alloc = {
 						divide = scope:zz_ef_bk_c.var:zz_ef_bk_sw
 					}
 				}
+				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_v subtract = prev.var:zz_ef_bk_$A$ } }
 			}
 		}
 		else_if = {
@@ -540,14 +556,11 @@ zz_ef_bk_alloc = {
 						divide = scope:zz_ef_bk_c.var:zz_ef_bk_sb
 					}
 				}
+				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_v subtract = prev.var:zz_ef_bk_$A$ } }
 			}
 		}
-		set_variable = { name = zz_ef_bk_r value = var:zz_ef_bk_v }
-		every_in_list = {
-			variable = zz_ef_bk_subj
-			scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_r subtract = prev.var:zz_ef_bk_$A$ } }
-		}
-		var:zz_ef_bk_pri_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_r } }
+		else = { set_variable = { name = zz_ef_bk_v value = var:zz_ef_bk_r } }
+		var:zz_ef_bk_pri_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_v } }
 	}
 }
 
