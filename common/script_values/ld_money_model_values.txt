@@ -75,7 +75,7 @@ zz_ef_money_rate_live = {
 		}
 	}
 	min = 0
-	max = 0.3
+	max = 0.35
 }
 
 # ---- money ----------------------------------------------------------------
@@ -1438,7 +1438,7 @@ zz_ef_price_index = {
 		}
 		multiply = {
 			value = 1
-			add = market.owner.var:zz_ef_cpi_gap_pressure
+			add = { value = market.owner.var:zz_ef_cpi_gap_pressure multiply = 1.5 }
 			min = 0.5
 			max = 1.5
 		}
@@ -1458,6 +1458,8 @@ zz_ef_price_growth_year = {
 		value = zz_ef_price_index
 		divide = var:zz_ef_price_ema_q
 		subtract = 1
+		multiply = 0.65
+		add = { value = zz_ef_circ_growth_year subtract = zz_ef_gdp_growth_year min = -0.5 max = 0.5 multiply = 0.35 }
 		if = {
 			limit = { var:zz_ef_weeks_run < 36 }
 			multiply = {
@@ -1470,8 +1472,7 @@ zz_ef_price_growth_year = {
 		}
 	}
 }
-# Inflation a year: the consumer price index's change (the user's decision;
-# money growth - nominal GDP growth measures the velocity of money, not prices).
+# Annual inflation blends market-price growth and excess money growth.
 zz_ef_inflation = {
 	value = zz_ef_price_growth_year
 	min = -0.5

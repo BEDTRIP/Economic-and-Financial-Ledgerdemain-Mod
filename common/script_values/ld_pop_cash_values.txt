@@ -1,7 +1,6 @@
 ﻿# The pops' cash at hand against their deposits (scripted_effects/ld_pop_cash.txt; ADR-0233).
-# the target of banknotes, a share of GDP at the reference trust and deposits earning at least inflation (ADR-0233: M0 ~ 15 %
-# of GDP; принято ночью)
-zz_ef_pop_cash_base = 0.15
+# Transaction cash as a share of GDP at reference trust and a nonnegative real deposit rate.
+zz_ef_pop_cash_base = 0.10
 zz_ef_pop_cash_trust_ref = 0.8
 # the target's rise per point of trust under the reference (принято ночью)
 zz_ef_pop_cash_trust_k = 1
@@ -12,7 +11,7 @@ zz_ef_pop_cash_inf_add = 0.25
 zz_ef_pop_cash_stress_mult = 1.5
 # the share of the gap moved a week (ADR-0233)
 zz_ef_pop_cash_move_share = 0.1
-zz_ef_pop_cash_return_share = 0.35
+zz_ef_pop_cash_return_share = 0.60
 
 # COUNTRY scope: the marginals' share of the population (ADR-0237, ld_rich_literacy.txt; 0 before the first month) -- no
 # deposits, so no interest, exchange or credit: their savings (less the metal) are banknotes
@@ -27,8 +26,7 @@ zz_ef_pop_cash_sav_v = {
 	if = { limit = { has_variable = zz_ef_pop_savings } value = var:zz_ef_pop_savings }
 	min = 0
 }
-# COUNTRY scope: the banknotes the pops want -- the others' share of their target, the marginals' share of the savings;
-# the target -- at most the savings
+# Transaction demand is higher where deposits are less accessible. Savings cap the target.
 zz_ef_pop_cash_target_v = {
 	value = zz_ef_pop_cash_want_v
 	if = {
@@ -62,8 +60,7 @@ zz_ef_pop_cash_want_v = {
 		}
 		multiply = { value = 1 add = zz_ef_pop_cash_inf_add }
 	}
-	multiply = { value = 1 subtract = zz_ef_unbanked_share_v }
-	add = { value = zz_ef_pop_cash_sav_v multiply = zz_ef_unbanked_share_v }
+	multiply = { value = 1 add = zz_ef_unbanked_share_v }
 }
 # the step's move into banknotes (+) or into deposits (-): the share of the gap a week x the weeks of the step; in a panic
 # (ADR-0236, ld_trust.txt) the deposits go out zz_ef_panic_mult times faster, and under fiat/suspended convertibility

@@ -1013,7 +1013,7 @@ zz_ef_bk_fail_step = {
 				change_variable = { name = zz_ef_bank_capital subtract = local_var:zz_woff_tot }
 			}
 		}
-		# ADR-0345: exclude dormant slots, levels = 0 zombie slots, and tiny dips (< max(50, 0.5% of dep)) from bank_fail
+		# ADR-0345: exclude dormant slots, levels = 0 zombie slots, and tiny dips below the insolvency threshold from bank_fail
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
@@ -1537,11 +1537,17 @@ zz_ef_bk_issue_close = {
 	}
 	if = {
 		limit = { has_law = law_type:law_ld_cb_none }
-		set_variable = { name = zz_ef_bk_call value = {
-			value = var:zz_ef_bk_gap
-			divide = { value = var:zz_ef_bk_gap add = var:zz_ef_bk_surplus min = 1 }
+		set_local_variable = { name = zz_ef_call_depth value = { value = gdp multiply = 0.015 min = 1 } }
+		if = { limit = { NOT = { has_variable = zz_ef_bk_call } } set_variable = { name = zz_ef_bk_call value = 0.04 } }
+		change_variable = { name = zz_ef_bk_call add = {
+			value = local_var:zz_ef_call_depth
+			multiply = 0.3
+			add = var:zz_ef_bk_gap
+			divide = { value = var:zz_ef_bk_gap add = var:zz_ef_bk_surplus add = local_var:zz_ef_call_depth }
 			multiply = zz_ef_bk_cap_norm
 			add = zz_ef_bk_prem_max
+			subtract = var:zz_ef_bk_call
+			multiply = 0.25
 		} }
 	}
 }

@@ -176,8 +176,12 @@ zz_ef_fund_draw = {
 }
 zz_ef_fund_mark = {
 	set_variable = { name = zz_ef_pop_loss value = 0 }
-	set_variable = { name = zz_ef_draw value = { value = var:zz_ef_cash max = var:zz_ef_debt min = 0 multiply = -1 } }
-	zz_ef_fund_draw = yes
+	# The secured line runs until disposal. Sale proceeds retire the outstanding principal.
+	if = {
+		limit = { var:zz_ef_debt > 0 OR = { var:zz_ef_qty <= 0 var:zz_ef_sold > 0 } }
+		set_variable = { name = zz_ef_draw value = { value = var:zz_ef_cash max = var:zz_ef_debt min = 0 multiply = -1 } }
+		zz_ef_fund_draw = yes
+	}
 	set_variable = { name = zz_ef_equity value = { value = var:zz_ef_cash subtract = var:zz_ef_debt } }
 	if = {
 		limit = { var:zz_ef_qty > 0 exists = var:zz_ef_issue }
@@ -403,7 +407,7 @@ zz_ef_fund_order = {
 					limit = { var:zz_ef_q > 0 var:zz_ef_source = { zz_ef_fund_access_$K$ = yes } }
 					set_variable = { name = zz_ef_issue value = scope:zz_ef_xch_d }
 					set_variable = { name = zz_ef_kind value = flag:$K$ }
-					set_variable = { name = zz_ef_draw value = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = scope:zz_ef_fh.zz_ef_xch_gpm_v subtract = var:zz_ef_cash min = 0 max = var:zz_ef_line } }
+					set_variable = { name = zz_ef_draw value = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = scope:zz_ef_fh.zz_ef_xch_gpm_v multiply = zz_ef_fund_margin_share min = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = scope:zz_ef_fh.zz_ef_xch_gpm_v subtract = var:zz_ef_cash } min = 0 max = var:zz_ef_line } }
 					zz_ef_fund_draw = yes
 					var:zz_ef_source = { save_temporary_scope_as = zz_ef_xch_e }
 					zz_ef_fund_fill = { K = $K$ PRICE = ask NET = buy }
@@ -413,14 +417,13 @@ zz_ef_fund_order = {
 		}
 		if = {
 			limit = {
-				var:zz_ef_qty > 0 var:zz_ef_sell > 0
+				var:zz_ef_qty > 0 var:zz_ef_sell > 0 var:zz_ef_bought = 0
 				exists = var:zz_ef_dest
 				var:zz_ef_dest = { zz_ef_fund_access_$K$ = yes }
 				OR = {
 					has_variable = zz_ef_failed
 					var:zz_ef_debt > var:zz_ef_equity
 					var:zz_ef_sell >= scope:zz_ef_xch_d.var:zz_ef_quote_gold
-					AND = { var:zz_ef_bought > 0 var:zz_ef_sell > var:zz_ef_hurdle }
 					AND = { var:zz_ef_style = flag:spread var:zz_ef_bought = 0 }
 				}
 			}
