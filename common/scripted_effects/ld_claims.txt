@@ -77,6 +77,50 @@ zz_ef_rq_hook_s = {
 zz_ef_rq_hook_m = { if = { limit = { always = no } $D$ = { set_variable = { name = zz_ef_rq_hk_$H$ value = 0 } } } }
 zz_ef_rq_hook_b = { if = { limit = { always = no } $D$ = { set_variable = { name = zz_ef_rq_hk_$H$ value = 0 } } } }
 zz_ef_rq_hook_f = { if = { limit = { always = no } $D$ = { set_variable = { name = zz_ef_rq_hk_$H$ value = 0 } } } }
+zz_ef_rq_hook_e1 = {
+	if = {
+		limit = { var:zz_ef_rq_dlt > 0 }
+		$D$ = {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = zz_ef_sec_h_$H$_e1 target = scope:zz_ef_rq_ha } } }
+				add_to_variable_list = { name = zz_ef_sec_h_$H$_e1 target = scope:zz_ef_rq_ha }
+			}
+		}
+	}
+}
+zz_ef_rq_hook_e2 = {
+	if = {
+		limit = { var:zz_ef_rq_dlt > 0 }
+		$D$ = {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = zz_ef_sec_h_$H$_e2 target = scope:zz_ef_rq_ha } } }
+				add_to_variable_list = { name = zz_ef_sec_h_$H$_e2 target = scope:zz_ef_rq_ha }
+			}
+		}
+	}
+}
+zz_ef_rq_hook_e3 = {
+	if = {
+		limit = { var:zz_ef_rq_dlt > 0 }
+		$D$ = {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = zz_ef_sec_h_$H$_e3 target = scope:zz_ef_rq_ha } } }
+				add_to_variable_list = { name = zz_ef_sec_h_$H$_e3 target = scope:zz_ef_rq_ha }
+			}
+		}
+	}
+}
+zz_ef_rq_hook_e4 = {
+	if = {
+		limit = { var:zz_ef_rq_dlt > 0 }
+		$D$ = {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = zz_ef_sec_h_$H$_e4 target = scope:zz_ef_rq_ha } } }
+				add_to_variable_list = { name = zz_ef_sec_h_$H$_e4 target = scope:zz_ef_rq_ha }
+			}
+		}
+	}
+}
 
 # ADR-0154: a gone country's claims and the claims on it go to its heir (zz_ef_metal_heir_world, ld_subject_metal.txt).
 # HEIR (country) scope, scope:zz_ef_mh_dead -- the gone country. Its holdings of map zz_ef_rq_$H$_$K$ move to the heir's
@@ -145,6 +189,18 @@ zz_ef_rq_heir_take = {
 	zz_ef_rq_heir_holdings = { H = bk K = s }
 	zz_ef_rq_heir_holdings = { H = co K = s }
 	zz_ef_rq_heir_holdings = { H = fd K = s }
+	zz_ef_rq_heir_holdings = { H = pp K = e1 }
+	zz_ef_rq_heir_holdings = { H = bk K = e1 }
+	zz_ef_rq_heir_holdings = { H = fd K = e1 }
+	zz_ef_rq_heir_holdings = { H = pp K = e2 }
+	zz_ef_rq_heir_holdings = { H = bk K = e2 }
+	zz_ef_rq_heir_holdings = { H = fd K = e2 }
+	zz_ef_rq_heir_holdings = { H = pp K = e3 }
+	zz_ef_rq_heir_holdings = { H = bk K = e3 }
+	zz_ef_rq_heir_holdings = { H = fd K = e3 }
+	zz_ef_rq_heir_holdings = { H = pp K = e4 }
+	zz_ef_rq_heir_holdings = { H = bk K = e4 }
+	zz_ef_rq_heir_holdings = { H = fd K = e4 }
 	save_temporary_scope_as = zz_ef_rq_he
 	set_variable = { name = zz_ef_t_om0 value = zz_ef_rq_out_m_v }
 	if = {
@@ -303,10 +359,24 @@ zz_ef_rq_crisis_resell = {
 # totals, bad_m -- debtors off by more than 1, the same for bonds).
 zz_ef_rq_world_check = {
 	every_country = {
-		limit = { OR = { has_variable = zz_ef_rq_out_m has_variable = zz_ef_rq_out_b has_variable = zz_ef_rq_out_f } }
+		limit = {
+			OR = {
+				has_variable = zz_ef_rq_out_m
+				has_variable = zz_ef_rq_out_b
+				has_variable = zz_ef_rq_out_f
+				has_variable = zz_ef_rq_out_e1
+				has_variable = zz_ef_rq_out_e2
+				has_variable = zz_ef_rq_out_e3
+				has_variable = zz_ef_rq_out_e4
+			}
+		}
 		set_variable = { name = zz_ef_rq_chk_m value = 0 }
 		set_variable = { name = zz_ef_rq_chk_b value = 0 }
 		set_variable = { name = zz_ef_rq_chk_f value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e1 value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e2 value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e3 value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e4 value = 0 }
 	}
 	set_global_variable = { name = zz_ef_rq_w_n_m value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_n_b value = 0 }
@@ -320,6 +390,13 @@ zz_ef_rq_world_check = {
 	set_global_variable = { name = zz_ef_rq_w_n_s value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_out_s value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_bad_s value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_n_e value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_out_e value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_bad_e value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_n_e1 value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_n_e2 value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_n_e3 value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_n_e4 value = 0 }
 	every_country = {
 		every_company = {
 			limit = { has_variable = zz_ef_rq_out_s }
@@ -343,15 +420,45 @@ zz_ef_rq_world_check = {
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_m K = m }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_b K = b }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_s K = s }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_pp_e1 K = e1 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_bk_e1 K = e1 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_pp_e2 K = e2 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_bk_e2 K = e2 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_pp_e3 K = e3 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_bk_e3 K = e3 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_pp_e4 K = e4 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_bk_e4 K = e4 }
+		zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
 		every_in_list = {
 			variable = zz_ef_funds
 			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_b K = b }
 			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_m K = m }
 			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_s K = s }
+			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+			zz_ef_rq_check_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
 		}
 	}
+	change_global_variable = { name = zz_ef_rq_w_n_e add = global_var:zz_ef_rq_w_n_e1 }
+	change_global_variable = { name = zz_ef_rq_w_n_e add = global_var:zz_ef_rq_w_n_e2 }
+	change_global_variable = { name = zz_ef_rq_w_n_e add = global_var:zz_ef_rq_w_n_e3 }
+	change_global_variable = { name = zz_ef_rq_w_n_e add = global_var:zz_ef_rq_w_n_e4 }
 	every_country = {
-		limit = { OR = { has_variable = zz_ef_rq_out_m has_variable = zz_ef_rq_out_b has_variable = zz_ef_rq_out_f } }
+		limit = {
+			OR = {
+				has_variable = zz_ef_rq_out_m
+				has_variable = zz_ef_rq_out_b
+				has_variable = zz_ef_rq_out_f
+				has_variable = zz_ef_rq_out_e1
+				has_variable = zz_ef_rq_out_e2
+				has_variable = zz_ef_rq_out_e3
+				has_variable = zz_ef_rq_out_e4
+			}
+		}
 		# money: the holders' maps = the total
 		if = {
 			limit = { has_variable = zz_ef_rq_out_m }
@@ -381,9 +488,37 @@ zz_ef_rq_world_check = {
 			limit = { OR = { var:zz_ef_rq_chk_f > 1 var:zz_ef_rq_chk_f < -1 } }
 			change_global_variable = { name = zz_ef_rq_w_bad_f add = 1 }
 		}
+		if = {
+			limit = { has_variable = zz_ef_rq_out_e1 }
+			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e1 }
+			change_variable = { name = zz_ef_rq_chk_e1 subtract = var:zz_ef_rq_out_e1 }
+		}
+		if = { limit = { OR = { var:zz_ef_rq_chk_e1 > 1 var:zz_ef_rq_chk_e1 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { has_variable = zz_ef_rq_out_e2 }
+			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e2 }
+			change_variable = { name = zz_ef_rq_chk_e2 subtract = var:zz_ef_rq_out_e2 }
+		}
+		if = { limit = { OR = { var:zz_ef_rq_chk_e2 > 1 var:zz_ef_rq_chk_e2 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { has_variable = zz_ef_rq_out_e3 }
+			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e3 }
+			change_variable = { name = zz_ef_rq_chk_e3 subtract = var:zz_ef_rq_out_e3 }
+		}
+		if = { limit = { OR = { var:zz_ef_rq_chk_e3 > 1 var:zz_ef_rq_chk_e3 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { has_variable = zz_ef_rq_out_e4 }
+			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e4 }
+			change_variable = { name = zz_ef_rq_chk_e4 subtract = var:zz_ef_rq_out_e4 }
+		}
+		if = { limit = { OR = { var:zz_ef_rq_chk_e4 > 1 var:zz_ef_rq_chk_e4 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
 		remove_variable = zz_ef_rq_chk_m
 		remove_variable = zz_ef_rq_chk_b
 		remove_variable = zz_ef_rq_chk_f
+		remove_variable = zz_ef_rq_chk_e1
+		remove_variable = zz_ef_rq_chk_e2
+		remove_variable = zz_ef_rq_chk_e3
+		remove_variable = zz_ef_rq_chk_e4
 	}
 	# shares: the holders' maps = the company's shares
 	every_country = {
@@ -399,7 +534,7 @@ zz_ef_rq_world_check = {
 			remove_variable = zz_ef_rq_chk_s
 		}
 	}
-	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]" }
+	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]" }
 }
 # HOLDER scope: each holding of MAP added to its debtor's var:zz_ef_rq_chk_<K> (zz_ef_rq_world_check).
 zz_ef_rq_check_map = {
@@ -548,6 +683,55 @@ zz_ef_rq_fd_s_read = {
 		limit = { is_key_in_variable_map = { name = zz_ef_rq_fd_s target = scope:zz_ef_rq_key } }
 		set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_fd_s|scope:zz_ef_rq_key)" }
 	}
+}
+# ADR-0346 (Part B): 4 universal SME sector equity index maps (e1..e4) for pp, bk, fd
+zz_ef_rq_pp_e1_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_pp_e1 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_pp_e1|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_bk_e1_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_bk_e1 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_bk_e1|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_fd_e1_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_fd_e1 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_fd_e1|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_pp_e2_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_pp_e2 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_pp_e2|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_bk_e2_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_bk_e2 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_bk_e2|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_fd_e2_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_fd_e2 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_fd_e2|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_pp_e3_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_pp_e3 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_pp_e3|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_bk_e3_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_bk_e3 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_bk_e3|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_fd_e3_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_fd_e3 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_fd_e3|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_pp_e4_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_pp_e4 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_pp_e4|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_bk_e4_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_bk_e4 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_bk_e4|scope:zz_ef_rq_key)" } }
+}
+zz_ef_rq_fd_e4_read = {
+	set_variable = { name = zz_ef_rq_h value = 0 }
+	if = { limit = { is_key_in_variable_map = { name = zz_ef_rq_fd_e4 target = scope:zz_ef_rq_key } } set_variable = { name = zz_ef_rq_h value = "variable_map(zz_ef_rq_fd_e4|scope:zz_ef_rq_key)" } }
 }
 # no map: our own bonds are cleared, not held -- the engine compiles every H x K a caller names
 zz_ef_rq_ob_b_read = { set_variable = { name = zz_ef_rq_h value = 0 } }

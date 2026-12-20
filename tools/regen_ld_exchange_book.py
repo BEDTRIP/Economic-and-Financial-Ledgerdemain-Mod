@@ -30,18 +30,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ld_gen  # noqa: E402
 
 OUT = "common/scripted_effects/ld_exchange_book.txt"
-KINDS = ("m", "b", "s")
+KINDS = ("m", "b", "s", "e1", "e2", "e3", "e4")
 # (holder, kind) pairs that post orders: the maps of the register of claims (ld_claims.txt);
 # pp+b added in ADR-0345 (4B) for secondary bond market (consols/rentes);
-# s -- companies' shares (co -- IPO offer, ob -- banks' domestic gov loan offer).
+# s -- companies' shares (co -- IPO offer, ob -- banks' domestic gov loan offer);
+# e1..e4 -- 4 universal SME sector indices (ADR-0346: mining/extraction, agri, mfg, infra).
 ORDERS = (
     ("cb", "m"), ("bk", "m"), ("pp", "m"),
     ("tr", "b"), ("bk", "b"), ("pp", "b"), ("ob", "b"),
     ("pp", "s"), ("bk", "s"), ("co", "s"),
+    ("pp", "e1"), ("bk", "e1"),
+    ("pp", "e2"), ("bk", "e2"),
+    ("pp", "e3"), ("bk", "e3"),
+    ("pp", "e4"), ("bk", "e4"),
 )
 RESULTS = ("px", "c", "ps", "pb", "fs", "fb", "is", "ib", "ls", "lb", "lc", "xs", "xb", "xl", "xf", "xpx")
-# results no code writes: shares trade on their own exchange only (no cross), other exchange's dealer buys cheap money only
-UNSET = {"zz_ef_xr_s_xs", "zz_ef_xr_s_xb", "zz_ef_xr_s_xl", "zz_ef_xr_s_xf", "zz_ef_xr_s_xpx", "zz_ef_xr_b_xf"}
+# results no code writes: company shares trade on own exchange only (no cross), other exchange's dealer buys cheap money only
+UNSET = {
+    "zz_ef_xr_s_xs", "zz_ef_xr_s_xb", "zz_ef_xr_s_xl", "zz_ef_xr_s_xf", "zz_ef_xr_s_xpx",
+    "zz_ef_xr_b_xf",
+    "zz_ef_xr_e1_xf", "zz_ef_xr_e2_xf", "zz_ef_xr_e3_xf", "zz_ef_xr_e4_xf",
+}
 
 
 def reader(name):

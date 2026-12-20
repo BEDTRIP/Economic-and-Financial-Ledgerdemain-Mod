@@ -384,7 +384,10 @@ zz_ef_xch_post_buys_s = {
 						limit = { NOT = { zz_ef_xch_banned_s = yes } }
 						zz_ef_xch_eval_s = yes
 						zz_ef_xch_best = { T = bk K = s }
-						zz_ef_xch_best = { T = pp K = s }
+						if = {
+							limit = { zz_ef_cl_direct_part_v > 0.01 }
+							zz_ef_xch_best = { T = pp K = s }
+						}
 					}
 				}
 			}

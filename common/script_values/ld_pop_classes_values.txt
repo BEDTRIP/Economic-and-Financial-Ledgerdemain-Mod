@@ -41,8 +41,8 @@ zz_ef_fin_depth = {
 	if = {
 		limit = {
 			OR = {
-				has_law = law_type:law_traditionalism
-				has_law = law_type:law_serfdom
+				has_law_or_variant = law_type:law_traditionalism
+				has_law_or_variant = law_type:law_serfdom
 			}
 		}
 		subtract = 0.15
@@ -72,12 +72,12 @@ zz_ef_cl_p_banked_v = {
 	value = 0
 	if = {
 		limit = {
-			NOT = { has_law = law_type:law_serfdom }
-			has_law = law_type:law_commercialized_agriculture
+			NOT = { has_law_or_variant = law_type:law_serfdom }
+			has_law_or_variant = law_type:law_commercialized_agriculture
 		}
 		value = 0.10
 		if = {
-			limit = { has_law = law_type:law_cooperative_ownership }
+			limit = { has_law_or_variant = law_type:law_cooperative_ownership }
 			value = 0.15
 		}
 	}
@@ -88,8 +88,8 @@ zz_ef_cl_p_credit_v = {
 	value = 0
 	if = {
 		limit = {
-			NOT = { has_law = law_type:law_serfdom }
-			has_law = law_type:law_commercialized_agriculture
+			NOT = { has_law_or_variant = law_type:law_serfdom }
+			has_law_or_variant = law_type:law_commercialized_agriculture
 		}
 		value = 0.15
 	}
@@ -103,7 +103,7 @@ zz_ef_cl_l_banked_v = {
 		add = 0.15
 	}
 	if = {
-		limit = { has_law = law_type:law_cooperative_ownership }
+		limit = { has_law_or_variant = law_type:law_cooperative_ownership }
 		add = 0.10
 	}
 	max = 0.50
@@ -152,56 +152,142 @@ zz_ef_unbanked_share_v = {
 	max = 0.95
 }
 
-# Capital-market / exchange & mutual-fund participation index across U/M/L/P (for Package 2 & telemetry)
-zz_ef_cl_mkt_part_v = {
+# ADR-0346 (Part B): Separated capital-market access channels across 4 classes (U/M/L/P),
+# using has_law_or_variant with meaningful fallback for native mod compatibility.
+
+# Channel 1 — Direct exchange access (stocks s + e1..e4, bonds b):
+# - Upper class (U): main direct investor (0.75 in capitalist/fallback, 0.35 traditionalism, 0.25 coop, 0.10 command).
+# - Middle class (M): limited direct access after joint_stock_companies, scaled smoothly by literacy_rate (max 0.20).
+# - Lower urban (L) & Peasants (P): 0% direct stock-exchange access.
+zz_ef_cl_direct_part_v = {
 	value = 0
-	# Upper class (U)
 	add = {
 		value = zz_ef_cl_u_v
 		if = {
-			limit = { has_law = law_type:law_command_economy }
+			limit = { has_law_or_variant = law_type:law_command_economy }
 			multiply = 0.10
 		}
 		else_if = {
-			limit = { has_law = law_type:law_cooperative_ownership }
-			multiply = 0.30
+			limit = { has_law_or_variant = law_type:law_cooperative_ownership }
+			multiply = 0.25
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_traditionalism }
+			multiply = 0.35
 		}
 		else = {
 			multiply = 0.75
 		}
 	}
-	# Middle class (M): enters stock exchange after Joint Stock Companies, funds after Mutual Funds / Investment Banks
 	if = {
-		limit = {
-			OR = {
-				has_technology_researched = mutual_funds
-				has_technology_researched = investment_banks
-			}
+		limit = { has_technology_researched = joint_stock_companies }
+		add = {
+			value = zz_ef_cl_m_v
+			multiply = 0.20
+			multiply = literacy_rate
 		}
-		add = { value = zz_ef_cl_m_v multiply = 0.35 }
+	}
+	if = {
+		limit = { has_law_or_variant = law_type:law_laissez_faire }
+		multiply = 1.20
 	}
 	else_if = {
-		limit = { has_technology_researched = joint_stock_companies }
-		add = { value = zz_ef_cl_m_v multiply = 0.20 }
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		multiply = 0.15
 	}
-	# Lower urban class (L): enters funds after Mutual Funds or becomes co-owner under Cooperative Ownership
+	min = 0
+	max = 1
+}
+
+# Channel 2 — Investment-fund / broker channel (fund shares pp -> f):
+# - Upper class (U): auxiliary channel / early 1836-1860s investment houses (0.30 base, 0.40 with investment_banks).
+# - Middle class (M): primary fund client (0.10 with stock_exchange+banking -> 0.35 mutual_funds -> 0.50 investment_banks),
+#   scaled continuously by literacy_rate.
+# - Lower urban (L): late mass entry after postal_savings + mutual_funds (0.10), or 0.25 under cooperative_ownership.
+# - Peasants (P): latest entry after abolishing serfdom + commercialized_agriculture + postal_savings (0.05).
+zz_ef_cl_fund_part_v = {
+	value = 0
+	# Upper class (U)
+	add = {
+		value = zz_ef_cl_u_v
+		if = {
+			limit = { has_law_or_variant = law_type:law_command_economy }
+			multiply = 0.05
+		}
+		else_if = {
+			limit = { has_technology_researched = investment_banks }
+			multiply = 0.40
+		}
+		else = {
+			multiply = 0.30
+		}
+	}
+	# Middle class (M)
 	if = {
-		limit = { has_law = law_type:law_cooperative_ownership }
+		limit = {
+			has_technology_researched = stock_exchange
+			has_technology_researched = banking
+		}
+		add = {
+			value = zz_ef_cl_m_v
+			multiply = {
+				value = 0.10
+				if = { limit = { has_technology_researched = mutual_funds } add = 0.25 }
+				if = { limit = { has_technology_researched = investment_banks } add = 0.15 }
+			}
+			multiply = { value = literacy_rate multiply = 0.60 add = 0.40 }
+		}
+	}
+	# Lower urban class (L)
+	if = {
+		limit = { has_law_or_variant = law_type:law_cooperative_ownership }
 		add = { value = zz_ef_cl_l_v multiply = 0.25 }
 	}
 	else_if = {
-		limit = { has_technology_researched = mutual_funds }
-		add = { value = zz_ef_cl_l_v multiply = 0.10 }
+		limit = {
+			has_technology_researched = postal_savings
+			has_technology_researched = mutual_funds
+		}
+		add = {
+			value = zz_ef_cl_l_v
+			multiply = 0.10
+			multiply = { value = literacy_rate multiply = 0.50 add = 0.50 }
+		}
 	}
-	# Law multiplier
+	# Peasants (P)
 	if = {
-		limit = { has_law = law_type:law_laissez_faire }
-		multiply = 1.25
+		limit = {
+			NOT = { has_law_or_variant = law_type:law_serfdom }
+			has_law_or_variant = law_type:law_commercialized_agriculture
+			has_technology_researched = postal_savings
+		}
+		add = {
+			value = zz_ef_cl_p_v
+			multiply = 0.05
+			multiply = { value = literacy_rate multiply = 0.60 add = 0.40 }
+		}
+	}
+	# Law multiplier (with meaningful fallback = 1.0)
+	if = {
+		limit = { has_law_or_variant = law_type:law_laissez_faire }
+		multiply = 1.20
 	}
 	else_if = {
-		limit = { has_law = law_type:law_command_economy }
-		multiply = 0.10
+		limit = { has_law_or_variant = law_type:law_command_economy }
+		multiply = 0.05
 	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_traditionalism }
+		multiply = 0.40
+	}
+	min = 0
+	max = 1
+}
+
+# Combined capital-market participation index across U/M/L/P (for telemetry & compatibility)
+zz_ef_cl_mkt_part_v = {
+	value = zz_ef_cl_direct_part_v
+	add = zz_ef_cl_fund_part_v
 	min = 0
 	max = 1
 }

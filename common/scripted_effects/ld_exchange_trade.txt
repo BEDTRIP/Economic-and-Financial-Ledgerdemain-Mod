@@ -114,8 +114,23 @@ zz_ef_xch_step = {
 			zz_ef_xch_post_sells_ob = yes
 			zz_ef_xch_post_sells_s = { T = pp }
 			zz_ef_xch_post_sells_s = { T = bk }
+			if = {
+				limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
+				zz_ef_xch_post_sells_e = { T = pp K = e1 }
+				zz_ef_xch_post_sells_e = { T = bk K = e1 }
+				zz_ef_xch_post_sells_e = { T = pp K = e2 }
+				zz_ef_xch_post_sells_e = { T = bk K = e2 }
+				zz_ef_xch_post_sells_e = { T = pp K = e3 }
+				zz_ef_xch_post_sells_e = { T = bk K = e3 }
+				zz_ef_xch_post_sells_e = { T = pp K = e4 }
+				zz_ef_xch_post_sells_e = { T = bk K = e4 }
+			}
 			zz_ef_xch_post_buys = yes
 			zz_ef_xch_post_buys_s = yes
+			if = {
+				limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
+				zz_ef_xch_post_buys_e = yes
+			}
 			zz_ef_xch_units = yes
 		}
 		# the clearing's debt of the last settlement in the receivers' money -- bought for the next payments (ld_clearing.txt)
@@ -902,6 +917,14 @@ zz_ef_xch_settle = {
 		zz_ef_xch_settle_map = { T = bk K = s }
 		zz_ef_xch_settle_map = { T = co K = s }
 		zz_ef_xch_settle_map = { T = ob K = b }
+		zz_ef_xch_settle_map = { T = pp K = e1 }
+		zz_ef_xch_settle_map = { T = bk K = e1 }
+		zz_ef_xch_settle_map = { T = pp K = e2 }
+		zz_ef_xch_settle_map = { T = bk K = e2 }
+		zz_ef_xch_settle_map = { T = pp K = e3 }
+		zz_ef_xch_settle_map = { T = bk K = e3 }
+		zz_ef_xch_settle_map = { T = pp K = e4 }
+		zz_ef_xch_settle_map = { T = bk K = e4 }
 	}
 	zz_ef_xch_orders_empty = yes
 	if = { limit = { has_variable = zz_ef_xo_e } remove_variable = zz_ef_xo_e }
@@ -1453,6 +1476,10 @@ zz_ef_xch_week_close = {
 	}
 	zz_ef_xch_cross = { K = m }
 	zz_ef_xch_cross = { K = b }
+	zz_ef_xch_cross = { K = e1 }
+	zz_ef_xch_cross = { K = e2 }
+	zz_ef_xch_cross = { K = e3 }
+	zz_ef_xch_cross = { K = e4 }
 	# the players' exchange tables -- fresh after the week's clearing (the window's «update» does the same at once)
 	every_country = {
 		limit = { is_player = yes }
@@ -1783,7 +1810,7 @@ zz_ef_xch_clear_exchange = {
 			limit = { zz_ef_logs_on = yes }
 			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|exchange|money [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xk_n_m_v')|0]|bonds [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xk_n_b_v')|0]|shares [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xk_n_s_v')|0]|bid_step [THIS.GetCountry.MakeScope.Var('zz_ef_xr_ib').GetValue|0]|ask_step [THIS.GetCountry.MakeScope.Var('zz_ef_xr_ia').GetValue|0]|room [THIS.GetCountry.MakeScope.Var('zz_ef_xr_room').GetValue|0]"
 		}
-		set_variable = { name = zz_ef_xmo_as value = { value = zz_ef_xk_n_m_v add = zz_ef_xk_n_b_v add = zz_ef_xk_n_s_v min = zz_ef_xmo_as_v } }
+		set_variable = { name = zz_ef_xmo_as value = { value = zz_ef_xk_n_m_v add = zz_ef_xk_n_b_v add = zz_ef_xk_n_s_v add = zz_ef_xk_n_e1_v add = zz_ef_xk_n_e2_v add = zz_ef_xk_n_e3_v add = zz_ef_xk_n_e4_v min = zz_ef_xmo_as_v } }
 		save_temporary_scope_as = zz_ef_xc_e
 		every_in_list = {
 			variable = zz_ef_xk_m
@@ -1811,12 +1838,44 @@ zz_ef_xch_clear_exchange = {
 			save_temporary_scope_as = zz_ef_rq_key
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_s = yes }
 		}
+		every_in_list = {
+			variable = zz_ef_xk_e1
+			limit = { exists = this is_country_alive = yes }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e1 = yes }
+		}
+		every_in_list = {
+			variable = zz_ef_xk_e2
+			limit = { exists = this is_country_alive = yes }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e2 = yes }
+		}
+		every_in_list = {
+			variable = zz_ef_xk_e3
+			limit = { exists = this is_country_alive = yes }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e3 = yes }
+		}
+		every_in_list = {
+			variable = zz_ef_xk_e4
+			limit = { exists = this is_country_alive = yes }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e4 = yes }
+		}
 		clear_variable_list = zz_ef_xk_m
 		clear_variable_list = zz_ef_xk_b
 		clear_variable_list = zz_ef_xk_s
+		clear_variable_list = zz_ef_xk_e1
+		clear_variable_list = zz_ef_xk_e2
+		clear_variable_list = zz_ef_xk_e3
+		clear_variable_list = zz_ef_xk_e4
 		if = { limit = { has_variable = zz_ef_xk_n_m } remove_variable = zz_ef_xk_n_m }
 		if = { limit = { has_variable = zz_ef_xk_n_b } remove_variable = zz_ef_xk_n_b }
 		if = { limit = { has_variable = zz_ef_xk_n_s } remove_variable = zz_ef_xk_n_s }
+		if = { limit = { has_variable = zz_ef_xk_n_e1 } remove_variable = zz_ef_xk_n_e1 }
+		if = { limit = { has_variable = zz_ef_xk_n_e2 } remove_variable = zz_ef_xk_n_e2 }
+		if = { limit = { has_variable = zz_ef_xk_n_e3 } remove_variable = zz_ef_xk_n_e3 }
+		if = { limit = { has_variable = zz_ef_xk_n_e4 } remove_variable = zz_ef_xk_n_e4 }
 		zz_ef_xch_book_empty = yes
 		set_variable = zz_ef_xr_on
 	}
@@ -2314,6 +2373,21 @@ zz_ef_xmo_cap_map = {
 		}
 	}
 }
+zz_ef_xmo_cap_fund_map = {
+	if = {
+		limit = { has_variable_map = $MAP$ }
+		every_key_in_variable_map = {
+			variable = $MAP$
+			limit = { exists = this }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_xm_ff = { $MAP$_read = yes }
+			scope:zz_ef_xm_hd = {
+				change_variable = { name = zz_ef_xm_hc add = { value = scope:zz_ef_xm_ff.var:zz_ef_rq_h multiply = scope:zz_ef_rq_key.zz_ef_xk_gold_$K$_v } }
+				change_variable = { name = zz_ef_xm_hb add = { value = scope:zz_ef_xm_ff.var:zz_ef_rq_h multiply = scope:zz_ef_rq_key.zz_ef_xk_base_$K$_v } }
+			}
+		}
+	}
+}
 # Any scope, monthly (zz_ef_world_month_ef): each exchange's month. Its capitalization -- the claims its members hold
 # (the countries trading on it, var:zz_ef_xch; its fund among them: the exchange's country is its own member), in gold
 # at the market and at the base; then the month's sums kept as last month's (var:zz_ef_xlm_*: the turnover, by kind, the
@@ -2340,27 +2414,14 @@ zz_ef_xch_month_roll = {
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_b K = b }
 		every_in_list = {
 			variable = zz_ef_funds
-			limit = { var:zz_ef_qty > 0 exists = var:zz_ef_issue }
-			if = {
-				limit = { has_variable = zz_ef_kind var:zz_ef_kind = flag:m }
-				scope:zz_ef_xm_hd = {
-					change_variable = { name = zz_ef_xm_hc add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_gold_m_v } }
-					change_variable = { name = zz_ef_xm_hb add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_base_m_v } }
-				}
-			}
-			else_if = {
-				limit = { has_variable = zz_ef_kind var:zz_ef_kind = flag:s }
-				scope:zz_ef_xm_hd = {
-					change_variable = { name = zz_ef_xm_hc add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_gold_s_v } }
-					change_variable = { name = zz_ef_xm_hb add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_base_s_v } }
-				}
-			}
-			else = {
-				scope:zz_ef_xm_hd = {
-					change_variable = { name = zz_ef_xm_hc add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_gold_b_v } }
-					change_variable = { name = zz_ef_xm_hb add = { value = prev.var:zz_ef_qty multiply = prev.var:zz_ef_issue.zz_ef_xk_base_b_v } }
-				}
-			}
+			save_temporary_scope_as = zz_ef_xm_ff
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_b K = b }
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_m K = m }
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_s K = s }
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+			zz_ef_xmo_cap_fund_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
 		}
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_f K = f }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_f K = f }
@@ -2369,6 +2430,18 @@ zz_ef_xch_month_roll = {
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_s K = s }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_co_s K = s }
 		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_s K = s }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_e1 K = e1 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_e1 K = e1 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_e2 K = e2 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_e2 K = e2 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_e3 K = e3 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_e3 K = e3 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_pp_e4 K = e4 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_bk_e4 K = e4 }
+		zz_ef_xmo_cap_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
 		var:zz_ef_xch = {
 			zz_ef_xmo_add = { N = cap V = scope:zz_ef_xm_hd.var:zz_ef_xm_hc }
 			zz_ef_xmo_add = { N = capb V = scope:zz_ef_xm_hd.var:zz_ef_xm_hb }
@@ -2391,6 +2464,10 @@ zz_ef_xch_month_roll = {
 		zz_ef_xmo_add = { N = to_m V = 0 }
 		zz_ef_xmo_add = { N = to_b V = 0 }
 		zz_ef_xmo_add = { N = to_s V = 0 }
+		zz_ef_xmo_add = { N = to_e1 V = 0 }
+		zz_ef_xmo_add = { N = to_e2 V = 0 }
+		zz_ef_xmo_add = { N = to_e3 V = 0 }
+		zz_ef_xmo_add = { N = to_e4 V = 0 }
 		zz_ef_xmo_add = { N = n V = 0 }
 		zz_ef_xmo_add = { N = fo V = 0 }
 		zz_ef_xmo_add = { N = fee V = 0 }
@@ -2414,6 +2491,7 @@ zz_ef_xch_month_roll = {
 		change_global_variable = { name = zz_ef_xw_fx add = var:zz_ef_xmo_to_m }
 		set_variable = { name = zz_ef_xlm_to_b value = var:zz_ef_xmo_to_b }
 		set_variable = { name = zz_ef_xlm_to_s value = var:zz_ef_xmo_to_s }
+		set_variable = { name = zz_ef_xlm_to_e value = { value = var:zz_ef_xmo_to_e1 add = var:zz_ef_xmo_to_e2 add = var:zz_ef_xmo_to_e3 add = var:zz_ef_xmo_to_e4 } }
 		set_variable = { name = zz_ef_xlm_n value = var:zz_ef_xmo_n }
 		set_variable = { name = zz_ef_xlm_fee value = var:zz_ef_xmo_fee }
 		set_variable = { name = zz_ef_xlm_cap value = var:zz_ef_xmo_cap }
@@ -2447,7 +2525,7 @@ zz_ef_xch_month_roll = {
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			set_variable = { name = zz_ef_log_has_xch value = zz_ef_fc_has_v }
-			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_month|to_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to').GetValue|0]|to_fx_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_m').GetValue|0]|to_f_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f').GetValue|0]|to_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|0]|to_s_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_s').GetValue|0]|deals [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_n').GetValue|0]|foreign [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fo').GetValue|3]|fee_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fee').GetValue|0]|cap_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_cap').GetValue|0]|cap_base_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_capb').GetValue|0]|heat [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_heat').GetValue|3]|members [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_mem').GetValue|0]|assets [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_as').GetValue|0]|year_to_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_to_y_v')|0]|fund_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_fund_g_v')|0]|nav [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_nav_v')|3]|has [THIS.GetCountry.MakeScope.Var('zz_ef_log_has_xch').GetValue|0]|b_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_cb').GetValue|0]|s_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_cb').GetValue|0]|b_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_bk').GetValue|0]|s_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_bk').GetValue|0]|b_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_pp').GetValue|0]|s_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_pp').GetValue|0]|b_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_tr').GetValue|0]|s_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_tr').GetValue|0]|s_co_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_co').GetValue|0]|s_ob_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_ob').GetValue|0]|fund_arb=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_arb')|3]|freeze=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_freeze')|0]|bid_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_b')|3]|ask_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_s')|3]"
+			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_month|to_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to').GetValue|0]|to_fx_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_m').GetValue|0]|to_f_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f').GetValue|0]|to_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|0]|to_s_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_s').GetValue|0]|to_e_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_e').GetValue|0]|deals [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_n').GetValue|0]|foreign [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fo').GetValue|3]|fee_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fee').GetValue|0]|cap_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_cap').GetValue|0]|cap_base_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_capb').GetValue|0]|heat [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_heat').GetValue|3]|members [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_mem').GetValue|0]|assets [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_as').GetValue|0]|year_to_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_to_y_v')|0]|fund_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_fund_g_v')|0]|nav [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_nav_v')|3]|has [THIS.GetCountry.MakeScope.Var('zz_ef_log_has_xch').GetValue|0]|b_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_cb').GetValue|0]|s_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_cb').GetValue|0]|b_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_bk').GetValue|0]|s_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_bk').GetValue|0]|b_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_pp').GetValue|0]|s_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_pp').GetValue|0]|b_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_tr').GetValue|0]|s_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_tr').GetValue|0]|s_co_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_co').GetValue|0]|s_ob_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_ob').GetValue|0]|fund_arb=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_arb')|3]|freeze=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_freeze')|0]|bid_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_b')|3]|ask_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_s')|3]"
 			remove_variable = zz_ef_log_has_xch
 			if = { limit = { has_variable = zz_ef_l_orders_s } remove_variable = zz_ef_l_orders_s }
 			if = { limit = { has_variable = zz_ef_l_orders_b } remove_variable = zz_ef_l_orders_b }
@@ -2458,6 +2536,10 @@ zz_ef_xch_month_roll = {
 		set_variable = { name = zz_ef_xmo_to_f value = 0 }
 		set_variable = { name = zz_ef_xmo_to_b value = 0 }
 		set_variable = { name = zz_ef_xmo_to_s value = 0 }
+		set_variable = { name = zz_ef_xmo_to_e1 value = 0 }
+		set_variable = { name = zz_ef_xmo_to_e2 value = 0 }
+		set_variable = { name = zz_ef_xmo_to_e3 value = 0 }
+		set_variable = { name = zz_ef_xmo_to_e4 value = 0 }
 		set_variable = { name = zz_ef_xmo_n value = 0 }
 		set_variable = { name = zz_ef_xmo_fo value = 0 }
 		set_variable = { name = zz_ef_xmo_fee value = 0 }

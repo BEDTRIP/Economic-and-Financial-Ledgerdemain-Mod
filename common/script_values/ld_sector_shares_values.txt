@@ -1,0 +1,274 @@
+﻿# ADR-0346 (FORK-22, Part B): 4 universal SME sector equity indices (2nd tier, kinds e1..e4):
+#   e1 = Mining & Extraction (bg_extraction)
+#   e2 = Agriculture, Ranching & Plantations (bg_agriculture / bg_ranching / bg_plantations)
+#   e3 = Manufacturing (bg_manufacturing)
+#   e4 = Transport, Trade & Infrastructure (bg_private_infrastructure / bg_trade / bg_power / bg_infrastructure)
+# Native mod-compatibility invariant: standard parent building_groups only, has_law_or_variant with fallback, zero c:TAG.
+
+zz_ef_sec_risk_prem = 0.015
+zz_ef_sec_min_cap = 5000
+zz_ef_sec_np_months = 6
+zz_ef_sec_div_payout = 0.25
+zz_ef_xch_bid_scale_e1 = 2.0
+zz_ef_xch_bid_scale_e2 = 2.0
+zz_ef_xch_bid_scale_e3 = 2.5
+zz_ef_xch_bid_scale_e4 = 2.0
+zz_ef_xl_code_e1 = 4
+zz_ef_xl_code_e2 = 5
+zz_ef_xl_code_e3 = 6
+zz_ef_xl_code_e4 = 7
+
+# Sector private level accumulators (collected in the single building pass in ld_money_model.txt)
+zz_ef_sec_lv_1_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_lv_1 } value = var:zz_ef_sec_lv_1 } }
+zz_ef_sec_lv_2_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_lv_2 } value = var:zz_ef_sec_lv_2 } }
+zz_ef_sec_lv_3_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_lv_3 } value = var:zz_ef_sec_lv_3 } }
+zz_ef_sec_lv_4_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_lv_4 } value = var:zz_ef_sec_lv_4 } }
+zz_ef_sec_lv_tot_v = {
+	value = zz_ef_sec_lv_1_v
+	add = zz_ef_sec_lv_2_v
+	add = zz_ef_sec_lv_3_v
+	add = zz_ef_sec_lv_4_v
+}
+zz_ef_fd_lv_v = { value = 0 if = { limit = { has_variable = zz_ef_fd_lv } value = var:zz_ef_fd_lv } }
+zz_ef_fd_pub_v = { value = 0 if = { limit = { has_variable = zz_ef_fd_pub } value = var:zz_ef_fd_pub } }
+
+# Smooth financial-district depth factor in [0.25, 1.0]: 0.25 + 0.75 * fd_lv / (fd_lv + 10)
+zz_ef_fd_depth_factor_v = {
+	value = zz_ef_fd_lv_v
+	divide = { value = zz_ef_fd_lv_v add = 10 }
+	multiply = 0.75
+	add = 0.25
+	min = 0.25
+	max = 1
+}
+
+# Dynamic incorporation share of SME economy (0% -> 70%) by economic/land laws (has_law_or_variant + fallback),
+# tech ladder, financial district depth/PM, and literacy_rate (ADR-0346). Continuous in fd_lv and literacy_rate.
+zz_ef_fd_incorporation_share = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = zz_ef_xch
+			exists = var:zz_ef_xch
+			NOT = { has_law_or_variant = law_type:law_traditionalism }
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			NOT = { has_law_or_variant = law_type:law_cooperative_ownership }
+			NOT = { has_law_or_variant = law_type:law_industry_banned }
+			NOT = { has_law_or_variant = law_type:law_serfdom }
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_laissez_faire }
+			value = 0.30
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_interventionism }
+			value = 0.15
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_agrarianism }
+			value = 0.06
+		}
+		else = {
+			# Meaningful fallback for custom economic laws in third-party mods
+			value = 0.12
+		}
+		if = { limit = { has_technology_researched = stock_exchange } add = 0.05 }
+		if = { limit = { has_technology_researched = corporate_charters } add = 0.05 }
+		if = { limit = { has_technology_researched = joint_stock_companies } add = 0.10 }
+		if = { limit = { has_technology_researched = mutual_funds } add = 0.15 }
+		if = { limit = { has_technology_researched = investment_banks } add = 0.10 }
+		if = { limit = { has_technology_researched = modern_financial_instruments } add = 0.05 }
+		if = {
+			limit = {
+				OR = {
+					has_law_or_variant = law_type:law_commercialized_agriculture
+					has_law_or_variant = law_type:law_homesteading
+				}
+			}
+			add = 0.05
+		}
+		multiply = zz_ef_fd_depth_factor_v
+		multiply = {
+			value = literacy_rate
+			multiply = 0.65
+			add = 0.35
+		}
+		if = {
+			limit = { zz_ef_fd_pub_v > 0 }
+			multiply = 1.15
+		}
+		min = 0
+		max = 0.70
+	}
+}
+
+# Annualized SME net earnings (smoothed monthly EMA, floored at 4% of GDP for active economies)
+zz_ef_sec_np_y_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_sec_np_y } value = var:zz_ef_sec_np_y }
+	min = { value = gdp multiply = 0.04 }
+}
+
+# Capitalization rate for 2nd-tier SME sector equities: gov_rate + equity_premium + 1.5 pp SME risk spread
+zz_ef_sec_cap_rate_v = {
+	value = zz_ef_gov_rate_target
+	add = zz_ef_equity_premium
+	add = zz_ef_sec_risk_prem
+	min = 0.02
+}
+
+# Per-sector annualized corporate-eligible earnings (domestic money)
+zz_ef_sec_np_e1_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_1_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_lv_1_v
+		divide = { value = zz_ef_sec_lv_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+}
+zz_ef_sec_np_e2_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_2_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_lv_2_v
+		divide = { value = zz_ef_sec_lv_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+}
+zz_ef_sec_np_e3_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_3_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_lv_3_v
+		divide = { value = zz_ef_sec_lv_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+}
+zz_ef_sec_np_e4_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_4_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_lv_4_v
+		divide = { value = zz_ef_sec_lv_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+}
+
+# Fair capitalization per sector (domestic money)
+zz_ef_sec_cap_fair_e1_v = { value = zz_ef_sec_np_e1_v divide = zz_ef_sec_cap_rate_v min = 0 }
+zz_ef_sec_cap_fair_e2_v = { value = zz_ef_sec_np_e2_v divide = zz_ef_sec_cap_rate_v min = 0 }
+zz_ef_sec_cap_fair_e3_v = { value = zz_ef_sec_np_e3_v divide = zz_ef_sec_cap_rate_v min = 0 }
+zz_ef_sec_cap_fair_e4_v = { value = zz_ef_sec_np_e4_v divide = zz_ef_sec_cap_rate_v min = 0 }
+
+# Shares outstanding per sector
+zz_ef_sec_shares_e1_v = { value = 0 if = { limit = { has_variable = zz_ef_rq_out_e1 } value = var:zz_ef_rq_out_e1 } }
+zz_ef_sec_shares_e2_v = { value = 0 if = { limit = { has_variable = zz_ef_rq_out_e2 } value = var:zz_ef_rq_out_e2 } }
+zz_ef_sec_shares_e3_v = { value = 0 if = { limit = { has_variable = zz_ef_rq_out_e3 } value = var:zz_ef_rq_out_e3 } }
+zz_ef_sec_shares_e4_v = { value = 0 if = { limit = { has_variable = zz_ef_rq_out_e4 } value = var:zz_ef_rq_out_e4 } }
+
+# Market multipliers per sector (in [0.5, 2.0], moved by book imbalance + mean reversion)
+zz_ef_xmul_e1_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e1 } value = var:zz_ef_xmul_e1 } }
+zz_ef_xmul_e2_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e2 } value = var:zz_ef_xmul_e2 } }
+zz_ef_xmul_e3_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e3 } value = var:zz_ef_xmul_e3 } }
+zz_ef_xmul_e4_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e4 } value = var:zz_ef_xmul_e4 } }
+
+# Fair price per share in domestic money (clamped [0.05, 5.0])
+zz_ef_sec_px_e1_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_shares_e1_v > 0 zz_ef_sec_cap_fair_e1_v > 0 }
+		value = zz_ef_sec_cap_fair_e1_v
+		divide = { value = zz_ef_sec_shares_e1_v min = 1 }
+		min = 0.05
+		max = 5
+	}
+}
+zz_ef_sec_px_e2_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_shares_e2_v > 0 zz_ef_sec_cap_fair_e2_v > 0 }
+		value = zz_ef_sec_cap_fair_e2_v
+		divide = { value = zz_ef_sec_shares_e2_v min = 1 }
+		min = 0.05
+		max = 5
+	}
+}
+zz_ef_sec_px_e3_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_shares_e3_v > 0 zz_ef_sec_cap_fair_e3_v > 0 }
+		value = zz_ef_sec_cap_fair_e3_v
+		divide = { value = zz_ef_sec_shares_e3_v min = 1 }
+		min = 0.05
+		max = 5
+	}
+}
+zz_ef_sec_px_e4_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_sec_shares_e4_v > 0 zz_ef_sec_cap_fair_e4_v > 0 }
+		value = zz_ef_sec_cap_fair_e4_v
+		divide = { value = zz_ef_sec_shares_e4_v min = 1 }
+		min = 0.05
+		max = 5
+	}
+}
+
+# Market price per share in gold (with multiplier) and base price in gold (without multiplier)
+zz_ef_xq_gold_e1 = { value = zz_ef_sec_px_e1_v multiply = zz_ef_xmul_e1_v multiply = zz_ef_xch_gpm_v }
+zz_ef_xq_gold_e2 = { value = zz_ef_sec_px_e2_v multiply = zz_ef_xmul_e2_v multiply = zz_ef_xch_gpm_v }
+zz_ef_xq_gold_e3 = { value = zz_ef_sec_px_e3_v multiply = zz_ef_xmul_e3_v multiply = zz_ef_xch_gpm_v }
+zz_ef_xq_gold_e4 = { value = zz_ef_sec_px_e4_v multiply = zz_ef_xmul_e4_v multiply = zz_ef_xch_gpm_v }
+
+zz_ef_xk_gold_e1_v = { value = zz_ef_xq_gold_e1 }
+zz_ef_xk_gold_e2_v = { value = zz_ef_xq_gold_e2 }
+zz_ef_xk_gold_e3_v = { value = zz_ef_xq_gold_e3 }
+zz_ef_xk_gold_e4_v = { value = zz_ef_xq_gold_e4 }
+
+zz_ef_xk_base_e1_v = { value = zz_ef_sec_px_e1_v multiply = zz_ef_xch_gpm_v }
+zz_ef_xk_base_e2_v = { value = zz_ef_sec_px_e2_v multiply = zz_ef_xch_gpm_v }
+zz_ef_xk_base_e3_v = { value = zz_ef_sec_px_e3_v multiply = zz_ef_xch_gpm_v }
+zz_ef_xk_base_e4_v = { value = zz_ef_sec_px_e4_v multiply = zz_ef_xch_gpm_v }
+
+# Market earnings yield per sector (cap_rate / xmul): undervalued sectors yield more, driving rotation
+zz_ef_sec_yield_e1_v = {
+	value = 0
+	if = { limit = { zz_ef_sec_px_e1_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e1_v min = 0.25 } }
+}
+zz_ef_sec_yield_e2_v = {
+	value = 0
+	if = { limit = { zz_ef_sec_px_e2_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e2_v min = 0.25 } }
+}
+zz_ef_sec_yield_e3_v = {
+	value = 0
+	if = { limit = { zz_ef_sec_px_e3_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e3_v min = 0.25 } }
+}
+zz_ef_sec_yield_e4_v = {
+	value = 0
+	if = { limit = { zz_ef_sec_px_e4_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e4_v min = 0.25 } }
+}
+
+zz_ef_fund_yield_e1 = { value = zz_ef_sec_yield_e1_v }
+zz_ef_fund_yield_e2 = { value = zz_ef_sec_yield_e2_v }
+zz_ef_fund_yield_e3 = { value = zz_ef_sec_yield_e3_v }
+zz_ef_fund_yield_e4 = { value = zz_ef_sec_yield_e4_v }
+
+zz_ef_xch_order_gold_e1 = { value = var:zz_ef_xo_a multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_e1 }
+zz_ef_xch_order_gold_e2 = { value = var:zz_ef_xo_a multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_e2 }
+zz_ef_xch_order_gold_e3 = { value = var:zz_ef_xo_a multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_e3 }
+zz_ef_xch_order_gold_e4 = { value = var:zz_ef_xo_a multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_e4 }
+
+zz_ef_xk_n_e1_v = { value = 0 if = { limit = { has_variable = zz_ef_xk_n_e1 } value = var:zz_ef_xk_n_e1 } }
+zz_ef_xk_n_e2_v = { value = 0 if = { limit = { has_variable = zz_ef_xk_n_e2 } value = var:zz_ef_xk_n_e2 } }
+zz_ef_xk_n_e3_v = { value = 0 if = { limit = { has_variable = zz_ef_xk_n_e3 } value = var:zz_ef_xk_n_e3 } }
+zz_ef_xk_n_e4_v = { value = 0 if = { limit = { has_variable = zz_ef_xk_n_e4 } value = var:zz_ef_xk_n_e4 } }
+
+# Monthly claims world check aggregates for sector indices (EFI)
+zz_ef_rq_w_n_e_v = { value = 0 if = { limit = { has_global_variable = zz_ef_rq_w_n_e } value = global_var:zz_ef_rq_w_n_e } }
+zz_ef_rq_w_out_e_v = { value = 0 if = { limit = { has_global_variable = zz_ef_rq_w_out_e } value = global_var:zz_ef_rq_w_out_e } }
+zz_ef_rq_w_bad_e_v = { value = 0 if = { limit = { has_global_variable = zz_ef_rq_w_bad_e } value = global_var:zz_ef_rq_w_bad_e } }

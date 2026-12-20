@@ -57,7 +57,13 @@ zz_ef_fund_shares_step = {
 			limit = { var:zz_ef_f_fd_pp > 0 }
 			set_variable = { name = zz_ef_dealer_sub value = var:zz_ef_f_fd_pp }
 			if = { limit = { scope:zz_ef_fd_c = this has_variable_list = zz_ef_funds } zz_ef_fund_subscribe = yes }
-			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = var:zz_ef_dealer_sub }
+			set_local_variable = { name = zz_ef_fd_u_add value = { value = var:zz_ef_dealer_sub divide = { value = scope:zz_ef_fd_c.zz_ef_fd_nav_v min = 0.05 } } }
+			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = local_var:zz_ef_fd_u_add }
+			set_local_variable = { name = zz_ef_fd_to_g value = { value = var:zz_ef_f_fd_pp multiply = zz_ef_xch_gpm_v } }
+			scope:zz_ef_fd_c = {
+				zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+				zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
+			}
 		}
 		scope:zz_ef_fd_c = {
 			if = {
@@ -70,6 +76,88 @@ zz_ef_fund_shares_step = {
 			}
 		}
 	}
+	# Panic / NAV-distress redemptions: fund cash -> pop deposits (strict 0/0)
+	if = {
+		limit = {
+			has_variable = zz_ef_xch
+			zz_ef_venue_open = { E = var:zz_ef_xch }
+			has_variable = zz_ef_pop_savings
+			zz_ef_fund_redeem_week > 0
+		}
+		zz_ef_fund_redeem_step = yes
+	}
+}
+
+# Country scope: panic or NAV-distress redemption of pop fund shares back into pop deposits (strict 0/0).
+zz_ef_fund_redeem_step = {
+	save_temporary_scope_as = zz_ef_fd_h
+	var:zz_ef_xch = { save_temporary_scope_as = zz_ef_fd_c }
+	set_variable = { name = zz_ef_t_red value = zz_ef_fund_redeem_week }
+	# 1) Redeem from domestic independent funds first (up to available fund cash & pop_units)
+	if = {
+		limit = { scope:zz_ef_fd_c = this has_variable_list = zz_ef_funds var:zz_ef_t_red > 0 }
+		every_in_list = {
+			variable = zz_ef_funds
+			limit = {
+				NOT = { has_variable = zz_ef_failed }
+				var:zz_ef_nav > 0
+				var:zz_ef_cash > 0
+				var:zz_ef_pop_units > 0
+				scope:zz_ef_fd_h.var:zz_ef_t_red > 0
+			}
+			set_local_variable = {
+				name = zz_ef_f_red
+				value = {
+					value = scope:zz_ef_fd_h.var:zz_ef_t_red
+					max = var:zz_ef_cash
+					max = { value = var:zz_ef_pop_units multiply = var:zz_ef_nav }
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:zz_ef_f_red > 0 }
+				change_variable = { name = zz_ef_pop_units subtract = { value = local_var:zz_ef_f_red divide = var:zz_ef_nav } }
+				change_variable = { name = zz_ef_cash subtract = local_var:zz_ef_f_red }
+				change_variable = { name = zz_ef_equity subtract = local_var:zz_ef_f_red }
+				var:zz_ef_lender = { change_variable = { name = zz_ef_fcash subtract = local_var:zz_ef_f_red } }
+				scope:zz_ef_fd_h = {
+					change_variable = { name = zz_ef_pop_deposits add = local_var:zz_ef_f_red }
+					change_variable = { name = zz_ef_pop_savings add = local_var:zz_ef_f_red }
+					change_variable = { name = zz_ef_t_red subtract = local_var:zz_ef_f_red }
+					set_local_variable = { name = zz_ef_fd_to_g value = { value = local_var:zz_ef_f_red multiply = zz_ef_xch_gpm_v } }
+					zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+					zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
+				}
+			}
+		}
+	}
+	# 2) Redeem remainder from domestic dealer fund deposit
+	if = {
+		limit = { scope:zz_ef_fd_c = this var:zz_ef_t_red > 0 has_variable = zz_ef_fd_dep var:zz_ef_fd_dep > 0 }
+		save_temporary_scope_as = zz_ef_rq_key
+		zz_ef_rq_pp_f_read = yes
+		set_local_variable = {
+			name = zz_ef_d_red
+			value = {
+				value = var:zz_ef_t_red
+				max = var:zz_ef_fd_dep
+				max = { value = var:zz_ef_rq_h multiply = zz_ef_fd_nav_v }
+				min = 0
+			}
+		}
+		if = {
+			limit = { local_var:zz_ef_d_red > 0 }
+			set_local_variable = { name = zz_ef_d_u value = { value = local_var:zz_ef_d_red divide = { value = zz_ef_fd_nav_v min = 0.05 } multiply = -1 } }
+			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = local_var:zz_ef_d_u }
+			change_variable = { name = zz_ef_fd_dep subtract = local_var:zz_ef_d_red }
+			change_variable = { name = zz_ef_pop_deposits add = local_var:zz_ef_d_red }
+			change_variable = { name = zz_ef_pop_savings add = local_var:zz_ef_d_red }
+			set_local_variable = { name = zz_ef_fd_to_g value = { value = local_var:zz_ef_d_red multiply = zz_ef_xch_gpm_v } }
+			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+			zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
+		}
+	}
+	remove_variable = zz_ef_t_red
 }
 
 # Country scope (the fund's country): the fund's deposit up by V (one token).
@@ -220,9 +308,28 @@ zz_ef_fd_capital_update = {
 			}
 		}
 	}
+	zz_ef_fd_cap_add_e = { K = e1 }
+	zz_ef_fd_cap_add_e = { K = e2 }
+	zz_ef_fd_cap_add_e = { K = e3 }
+	zz_ef_fd_cap_add_e = { K = e4 }
 	change_variable = { name = zz_ef_t_fd_gold divide = zz_ef_xch_gpm_v }
 	change_variable = { name = zz_ef_fd_capital add = var:zz_ef_t_fd_gold }
 	remove_variable = zz_ef_t_fd_gold
+}
+zz_ef_fd_cap_add_e = {
+	if = {
+		limit = { has_variable_map = zz_ef_rq_fd_$K$ }
+		save_temporary_scope_as = zz_ef_dealer
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_fd_$K$
+			limit = { exists = this is_country_alive = yes }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_dealer = {
+				zz_ef_rq_fd_$K$_read = yes
+				change_variable = { name = zz_ef_t_fd_gold add = { value = var:zz_ef_rq_h multiply = scope:zz_ef_rq_key.zz_ef_xq_gold_$K$ } }
+			}
+		}
+	}
 }
 
 # Any scope, monthly with the logs on (zz_ef_world_month_ef): a line per fund (EFU) -- its deposit, capital, shares
@@ -260,6 +367,10 @@ zz_ef_bank_inv_revalue = {
 				has_variable_map = zz_ef_rq_bk_f
 				has_variable_map = zz_ef_rq_bk_m
 				has_variable_map = zz_ef_rq_bk_s
+				has_variable_map = zz_ef_rq_bk_e1
+				has_variable_map = zz_ef_rq_bk_e2
+				has_variable_map = zz_ef_rq_bk_e3
+				has_variable_map = zz_ef_rq_bk_e4
 			}
 		}
 		set_variable = { name = zz_ef_t_bi value = 0 }
@@ -297,6 +408,10 @@ zz_ef_bank_inv_revalue = {
 			change_variable = { name = zz_ef_rq_gold divide = zz_ef_rq_gpm_v }
 			change_variable = { name = zz_ef_t_bi add = var:zz_ef_rq_gold }
 		}
+		zz_ef_bank_inv_add_e = { K = e1 }
+		zz_ef_bank_inv_add_e = { K = e2 }
+		zz_ef_bank_inv_add_e = { K = e3 }
+		zz_ef_bank_inv_add_e = { K = e4 }
 		set_variable = { name = zz_ef_f_bank_reval value = var:zz_ef_t_bi }
 		change_variable = { name = zz_ef_f_bank_reval subtract = var:zz_ef_bank_inv }
 		change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_bank_reval }
@@ -308,5 +423,22 @@ zz_ef_bank_inv_revalue = {
 		}
 		set_variable = { name = zz_ef_bank_inv value = var:zz_ef_t_bi }
 		remove_variable = zz_ef_t_bi
+	}
+}
+zz_ef_bank_inv_add_e = {
+	if = {
+		limit = { has_variable_map = zz_ef_rq_bk_$K$ }
+		save_temporary_scope_as = zz_ef_bi_h
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_bk_$K$
+			limit = { exists = this is_country_alive = yes }
+			save_temporary_scope_as = zz_ef_bi_k
+			scope:zz_ef_bi_h = {
+				zz_ef_rq_get = { MAP = zz_ef_rq_bk_$K$ D = scope:zz_ef_bi_k }
+				change_variable = { name = zz_ef_rq_h multiply = scope:zz_ef_bi_k.zz_ef_xq_gold_$K$ }
+				change_variable = { name = zz_ef_rq_h divide = zz_ef_xch_gpm_v }
+				change_variable = { name = zz_ef_t_bi add = var:zz_ef_rq_h }
+			}
+		}
 	}
 }

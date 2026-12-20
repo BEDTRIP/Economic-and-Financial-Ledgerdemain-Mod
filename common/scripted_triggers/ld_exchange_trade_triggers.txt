@@ -141,6 +141,28 @@ zz_ef_xch_is_own_pp_b = { always = no }
 zz_ef_xch_is_own_pp_s = { always = no }
 zz_ef_xch_is_own_bk_s = { always = no }
 zz_ef_xch_is_own_co_s = { always = no }
+zz_ef_xch_is_own_pp_e1 = { always = no }
+zz_ef_xch_is_own_bk_e1 = { always = no }
+zz_ef_xch_is_own_pp_e2 = { always = no }
+zz_ef_xch_is_own_bk_e2 = { always = no }
+zz_ef_xch_is_own_pp_e3 = { always = no }
+zz_ef_xch_is_own_bk_e3 = { always = no }
+zz_ef_xch_is_own_pp_e4 = { always = no }
+zz_ef_xch_is_own_bk_e4 = { always = no }
+
+# Country scope (ADR-0346): sector indices trade on exchange E when listed and country routes to E
+zz_ef_sec_trades_on = {
+	has_variable = zz_ef_sec_listed
+	has_variable = zz_ef_xch
+	var:zz_ef_xch = $E$
+}
+zz_ef_xch_banned_e = {
+	OR = {
+		ld_counterparty_blocked_by_war = { TARGET = scope:zz_ef_xch_d }
+		has_law_or_variant = law_type:law_isolationism
+		scope:zz_ef_xch_d = { has_law_or_variant = law_type:law_isolationism }
+	}
+}
 
 zz_ef_venue_open = {
 	exists = $E$
@@ -188,3 +210,7 @@ zz_ef_fund_access_s = {
 		NOT = { zz_ef_xch_banned_s = yes }
 	}
 }
+zz_ef_fund_access_e1 = { zz_ef_fund_access = yes }
+zz_ef_fund_access_e2 = { zz_ef_fund_access = yes }
+zz_ef_fund_access_e3 = { zz_ef_fund_access = yes }
+zz_ef_fund_access_e4 = { zz_ef_fund_access = yes }

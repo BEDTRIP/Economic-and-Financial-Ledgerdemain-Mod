@@ -1,11 +1,111 @@
-﻿# The investment fund (scripted_effects/ld_investment_fund.txt).
-# the price of a fund's share (goods mutual_funds, fixed_price, common/goods/ef_00_goods.txt)
-zz_ef_fund_share_price = 250
-# the week's purchases of the fund's shares by the country (pops and buildings), money
+﻿# The investment fund (scripted_effects/ld_investment_fund.txt; ADR-0346 Part B).
+# Fund subscriptions are decoupled from goods sg:mutual_funds: households allocate excess bank deposits
+# (zz_ef_pop_deposits) directly into fund shares via the 4-class channel zz_ef_cl_fund_part_v (strict 0/0).
+zz_ef_fund_sub_rate = 0.012
+zz_ef_fund_sub_cap_share = 0.03
+zz_ef_fund_redeem_rate = 0.04
+
+# Target stock of pop fund holdings relative to current pop deposits (prevents draining deposits to zero)
+zz_ef_fund_pop_target_v = {
+	value = zz_ef_pop_deposits
+	multiply = zz_ef_cl_fund_part_v
+	multiply = 1.5
+	min = 0
+}
+
+# Current pop fund holdings (dealer shares + independent funds' pop_units at NAV)
+zz_ef_fund_pop_held_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_rq_tot_pp_f } add = var:zz_ef_rq_tot_pp_f }
+	if = {
+		limit = { has_variable_list = zz_ef_funds }
+		every_in_list = {
+			variable = zz_ef_funds
+			limit = { NOT = { has_variable = zz_ef_failed } }
+			add = { value = var:zz_ef_pop_units multiply = var:zz_ef_nav }
+		}
+	}
+}
+
+# Weekly deposit-to-fund subscription flow (ADR-0346): continuous in fund_part, L/D utilization, yield gap, and NAV.
 zz_ef_fund_bought_week = {
 	value = 0
-	every_scope_state = { add = sg:mutual_funds.state_goods_consumption }
-	multiply = zz_ef_fund_share_price
+	if = {
+		limit = {
+			has_variable = zz_ef_xch
+			exists = var:zz_ef_xch
+			zz_ef_panic_v = 0
+			zz_ef_pop_deposits > 0
+			zz_ef_cl_fund_part_v > 0.002
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+		}
+		# Gap between target pop fund holdings and current holdings
+		value = zz_ef_fund_pop_target_v
+		subtract = zz_ef_fund_pop_held_v
+		min = 0
+		multiply = zz_ef_fund_sub_rate
+		multiply = zz_ef_step_weeks_v
+		# Excess-deposit / low L/D boost: continuous in [1.0, 2.0] when L/D < 0.70
+		multiply = {
+			value = 0.70
+			subtract = zz_ef_bank_util_v
+			min = 0
+			max = 0.50
+			multiply = 2
+			add = 1
+		}
+		# Yield attractiveness (expected fund return vs deposit rate): continuous in [0.5, 1.5]
+		multiply = {
+			value = zz_ef_gov_rate_target
+			add = 0.02
+			subtract = zz_ef_deposit_rate
+			multiply = 10
+			add = 1
+			min = 0.50
+			max = 1.50
+		}
+		# Continuous NAV confidence damper in [0, 1] over NAV in [0.90, 1.00]
+		multiply = {
+			value = var:zz_ef_xch.zz_ef_fd_nav_v
+			subtract = 0.90
+			divide = 0.10
+			min = 0
+			max = 1
+		}
+		max = { value = zz_ef_pop_deposits multiply = zz_ef_fund_sub_cap_share multiply = zz_ef_step_weeks_v }
+		min = 0
+	}
+}
+
+# Weekly fund-to-deposit redemption flow during panic or NAV distress (< 0.95), continuous and strict 0/0.
+zz_ef_fund_redeem_week = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = zz_ef_xch
+			exists = var:zz_ef_xch
+			zz_ef_fund_pop_held_v > 0
+			OR = {
+				zz_ef_panic_v > 0
+				var:zz_ef_xch.zz_ef_fd_nav_v < zz_ef_fund_nav_floor
+			}
+		}
+		value = zz_ef_fund_pop_held_v
+		multiply = zz_ef_fund_redeem_rate
+		multiply = zz_ef_step_weeks_v
+		if = {
+			limit = { zz_ef_panic_v = 0 }
+			# Smooth ramp as NAV falls below 0.95 toward 0.80
+			multiply = {
+				value = zz_ef_fund_nav_floor
+				subtract = var:zz_ef_xch.zz_ef_fd_nav_v
+				divide = 0.15
+				min = 0
+				max = 1
+			}
+		}
+		min = 0
+	}
 }
 # The fund as a dealer (ADR-0093): its capacity -- the levels of its building (a level holds this many of claims, money);
 # its spread -- from the key rate of its country (the dearer to hold the stock, the wider: half the key rate)

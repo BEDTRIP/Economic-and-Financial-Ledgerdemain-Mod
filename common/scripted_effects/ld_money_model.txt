@@ -40,12 +40,18 @@ zz_ef_week_money_open = {
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_cap|cap [THIS.GetCountry.MakeScope.Var('zz_ef_bank_capital').GetValue|0]|d [THIS.GetCountry.MakeScope.Var('zz_ef_bk_cap_d').GetValue|0]|dep_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_dep_int').GetValue|0]|cc_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_cc_int').GetValue|0]|bc_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_bc_int').GetValue|0]|cb_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_interest').GetValue|0]|nr_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_int').GetValue|0]|fd_int [THIS.GetCountry.MakeScope.Var('zz_ef_f_fd_int').GetValue|0]|deposits [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pop_deposits')|0]|yield [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_loan_yield')|4]|deprate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_deposit_rate')|4]|reval [THIS.GetCountry.MakeScope.Var('zz_ef_f_bank_reval').GetValue|0]|inv [THIS.GetCountry.MakeScope.Var('zz_ef_bank_inv').GetValue|0]|cb_metal [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_metal_pay').GetValue|0]"
 		set_variable = { name = zz_ef_bk_cap_prev value = var:zz_ef_bank_capital }
 	}
-	# Same cut for total business cash, bank cash, trade center cash, and gov/priv levels in ONE building pass.
+	# Same cut for total business cash, bank cash, trade center cash, gov/priv levels, and 4 SME sectors (ADR-0346) in ONE pass.
 	set_local_variable = { name = zz_step_cash value = 0 }
 	set_local_variable = { name = zz_step_bank_cash value = 0 }
 	set_local_variable = { name = zz_step_tc_cash value = 0 }
 	set_local_variable = { name = zz_step_gov_lv value = 0 }
 	set_local_variable = { name = zz_step_priv_lv value = 0 }
+	set_local_variable = { name = zz_step_sec_1 value = 0 }
+	set_local_variable = { name = zz_step_sec_2 value = 0 }
+	set_local_variable = { name = zz_step_sec_3 value = 0 }
+	set_local_variable = { name = zz_step_sec_4 value = 0 }
+	set_local_variable = { name = zz_step_fd_lv value = 0 }
+	set_local_variable = { name = zz_step_fd_pub value = 0 }
 	every_scope_building = {
 		change_local_variable = { name = zz_step_cash add = cash_reserves_available }
 		if = {
@@ -53,13 +59,21 @@ zz_ef_week_money_open = {
 			change_local_variable = { name = zz_step_bank_cash add = cash_reserves_available }
 		}
 		else_if = {
-			limit = { is_building_type = building_trade_center }
+			limit = { is_building_group = bg_trade }
 			change_local_variable = { name = zz_step_tc_cash add = cash_reserves_available }
 		}
 		if = {
 			limit = {
 				level > 0
 				NOT = { is_under_construction = yes }
+			}
+			if = {
+				limit = { is_building_type = building_financial_district }
+				change_local_variable = { name = zz_step_fd_lv add = level }
+				if = {
+					limit = { has_active_production_method = pm_financial_district_publicly_traded }
+					set_local_variable = { name = zz_step_fd_pub value = 1 }
+				}
 			}
 			if = {
 				limit = { country_ownership_fraction > 0 }
@@ -70,9 +84,42 @@ zz_ef_week_money_open = {
 			}
 			if = {
 				limit = { private_ownership_fraction > 0 }
-				change_local_variable = {
-					name = zz_step_priv_lv
-					add = { value = level multiply = private_ownership_fraction }
+				set_local_variable = { name = zz_step_plv value = { value = level multiply = private_ownership_fraction } }
+				change_local_variable = { name = zz_step_priv_lv add = local_var:zz_step_plv }
+				if = {
+					limit = {
+						NOT = { is_subsistence_building = yes }
+						NOT = { is_building_group = bg_owner_buildings }
+					}
+					if = {
+						limit = { is_building_group = bg_extraction }
+						change_local_variable = { name = zz_step_sec_1 add = local_var:zz_step_plv }
+					}
+					else_if = {
+						limit = {
+							OR = {
+								is_building_group = bg_agriculture
+								is_building_group = bg_ranching
+								is_building_group = bg_plantations
+							}
+						}
+						change_local_variable = { name = zz_step_sec_2 add = local_var:zz_step_plv }
+					}
+					else_if = {
+						limit = { is_building_group = bg_manufacturing }
+						change_local_variable = { name = zz_step_sec_3 add = local_var:zz_step_plv }
+					}
+					else_if = {
+						limit = {
+							OR = {
+								is_building_group = bg_private_infrastructure
+								is_building_group = bg_trade
+								is_building_group = bg_power
+								is_building_group = bg_infrastructure
+							}
+						}
+						change_local_variable = { name = zz_step_sec_4 add = local_var:zz_step_plv }
+					}
 				}
 			}
 		}
@@ -82,6 +129,12 @@ zz_ef_week_money_open = {
 	set_variable = { name = zz_ef_step_tc_cash value = local_var:zz_step_tc_cash }
 	set_variable = { name = zz_ef_step_gov_lv value = local_var:zz_step_gov_lv }
 	set_variable = { name = zz_ef_step_priv_lv value = local_var:zz_step_priv_lv }
+	set_variable = { name = zz_ef_sec_lv_1 value = local_var:zz_step_sec_1 }
+	set_variable = { name = zz_ef_sec_lv_2 value = local_var:zz_step_sec_2 }
+	set_variable = { name = zz_ef_sec_lv_3 value = local_var:zz_step_sec_3 }
+	set_variable = { name = zz_ef_sec_lv_4 value = local_var:zz_step_sec_4 }
+	set_variable = { name = zz_ef_fd_lv value = local_var:zz_step_fd_lv }
+	set_variable = { name = zz_ef_fd_pub value = local_var:zz_step_fd_pub }
 	# Cache gov risk premium once per step (O(1) for exchange/bond/company loops; refreshed after zz_ef_reconcile)
 	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
 	# our exchange's country or our anchor may be gone (annexed, split) since the monthly choice: the variable then points
@@ -969,6 +1022,11 @@ zz_ef_pop_deposits_step = {
 			change_variable = { name = zz_ef_f_dep_contrib add = var:zz_ef_f_co_paid }
 		}
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_dep_contrib }
+		if = {
+			limit = { var:zz_ef_f_dep_contrib > 0 }
+			if = { limit = { NOT = { has_variable = zz_ef_sec_contrib_acc } } set_variable = { name = zz_ef_sec_contrib_acc value = 0 } }
+			change_variable = { name = zz_ef_sec_contrib_acc add = var:zz_ef_f_dep_contrib }
+		}
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_dep_contrib }
