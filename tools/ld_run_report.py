@@ -74,11 +74,6 @@ GENERIC = {
     'фунда', 'мятеж', 'анарх', 'монар', 'теокр', 'клери', 'реакц', 'прогр', 'мусул',
 }
 
-RATIO_KEYS = {
-    'price', 'cover', 'popm_share', 'popm_target', 'radical', 'loyalist', 'sol', 'legit', 'literacy', 'cb',
-    'trust', 'marg', 'panic', 'grate', 'r_game', 'r_yield', 'r_load', 'gload', 'base_rate', 'ib_rate',
-    'rate_src', 'std', 'infl', 'mv0', 'target1', 'strength', 'gpm', 'crisis', 'inc_share',
-}
 
 ALL_KEYS = (
     'gdp', 'm2', 'price', 'cover', 'cb', 'pool', 'pool_gross', 'pool_net', 'pool_constr',
@@ -719,7 +714,18 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
     for tag in all_tags:
         cname = resolve_cname(tag)
         tag_index[tag] = cname
-        by_country_latest[cname] = _pack_country_snap(last_sl, tag)
+        snap = _pack_country_snap(last_sl, tag)
+        by_country_latest[cname] = snap
+        # Keep endpoints even for countries outside the monthly chart cohort.
+        observed = [i for i, sl in enumerate(slices)
+                    if ((sl.get('pops') or {}).get('by_country') or {}).get(tag, {}).get('total_pop')]
+        if observed:
+            lo, hi = observed[0], observed[-1]
+            snap['pop_range'] = [lo, hi]
+            if hi != n_sl - 1:
+                snap['pops'] = _pack_country_snap(slices[hi], tag)['pops']
+            if lo != hi:
+                snap['pop_first'] = _pack_country_snap(slices[lo], tag)['pops']
 
         # Keep full time series for cohort countries when multiple saves exist
         if n_sl > 1 and (cname in cohort_set or tag in QUICK_TAGS):
@@ -1205,6 +1211,65 @@ def read_errors(run_dir):
     return sorted(cnt.items(), key=lambda x: -x[1])
 
 
+def country_aliases(log_path, lim):
+    """Resolve names before accumulating any country, exchange or fund series."""
+    first, last = {}, {}
+    tags = defaultdict(set)
+    with open(log_path, encoding='utf-8', errors='replace') as lines:
+        for line in lines:
+            if '|all|' not in line or 'EFW|' not in line:
+                continue
+            parts = line.split('EFW|', 1)[1].split('|')
+            if len(parts) < 4 or parts[2] != 'all':
+                continue
+            month = ym(parts[0])
+            if not month or month > lim:
+                continue
+            name = parts[1]
+            values, fields = parse_kv(parts[3:])
+            if fields.get('tag'):
+                tags[name].add(fields['tag'])
+            point = (month[0] * 12 + month[1], values.get('gdp', 0), fields.get('capital'))
+            first.setdefault(name, point)
+            last[name] = point
+
+    def stems(name):
+        return {w.lower()[:5] for w in re.findall(r'[А-Яа-яЁёA-Za-z]{5,}', name)} - GENERIC
+
+    # Revolts can share the main tag and disappear on the same date.
+    # Prefer the established country over a later parallel claimant.
+    def confidence(old, new):
+        end, before, cap = last[old]
+        begin, after, capital = first[new]
+        if begin != end + 1 or len(tags[old]) > 1 or len(tags[new]) > 1:
+            return 0
+        if tags[old] and tags[old] == tags[new]:
+            earlier = any(tags[p] == tags[old] and first[p][0] < first[old][0] <= last[p][0]
+                          for p in first)
+            return 0 if earlier else 2
+        # A tag change requires comparable GDP and independent evidence.
+        if before > 0 and 0.8 <= after / before <= 1.25:
+            if (cap and cap == capital) or stems(old) & stems(new):
+                return 1
+        return 0
+
+    # Accept only unique mutual matches, preferring a stable tag.
+    chains = {}
+    for score in (2, 1):
+        edges = [(a, b) for a in last for b in first
+                 if a not in chains and b not in chains.values() and confidence(a, b) == score]
+        for a, b in edges:
+            if sum(x == a or y == b for x, y in edges) == 1:
+                chains[a] = b
+    aliases = {}
+    for root in chains.keys() - set(chains.values()):
+        names = [root]
+        while names[-1] in chains:
+            names.append(chains[names[-1]])
+        aliases.update(dict.fromkeys(names, ' → '.join(names)))
+    return aliases
+
+
 def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     run_dir, log_path = resolve_log_path(run_arg)
     lim = (int(until), round((until - int(until)) * 100) or 12)
@@ -1270,7 +1335,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
 
     # Diagnostics & checks
     allc = defaultdict(dict)
-    first_seen, last_seen, gdp0 = {}, {}, {}
+    joined = country_aliases(log_path, lim)
+    gdp0, first_seen, last_seen = {}, {}, {}
     tags = {}
     tag_to_name = {}
     mkt_of = {}
@@ -1340,7 +1406,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                     except ValueError:
                         pass
 
-            pre, dt_str, who, k3 = p[0], p[1], p[2], p[3]
+            pre, dt_str, who, k3 = p[0], p[1], joined.get(p[2], p[2]), p[3]
             summ['o.lines'][mo] += 1
 
             # --- EFF gross monthly flows ---
@@ -1431,7 +1497,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 allc_by_date[dt_str][who] = allc_rec
                 tg = st.get('tag')
                 if tg:
-                    tags[who] = tg
+                    tags[who] = tg if tag_to_name.get(tg, who) == who else tg + '#rebel'
                     if tg not in tag_to_name:
                         tag_to_name[tg] = who
                 if 'leak_cum' in d:
@@ -1441,10 +1507,9 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         lk_first[who] = rec
                     if who in lk_first:
                         lk_last[who] = rec
-                if who not in first_seen:
-                    first_seen[who] = mo
-                    gdp0[who] = d.get('gdp', 0.0)
+                first_seen.setdefault(who, mo)
                 last_seen[who] = mo
+                gdp0.setdefault(who, d.get('gdp', 0.0))
                 for k in ALL_KEYS:
                     if k in d:
                         cty[who][k][mo] = d[k]
@@ -1856,94 +1921,6 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         S[k][j] = None
     chk['lost'] = [f'{int(x)}.{round((x - int(x)) * 12) + 1:02d}' for x in lost]
 
-    # Join sequential renames only; never merge simultaneous civil wars
-    t0 = months[0] if months else None
-    new = [c for c, m in first_seen.items() if t0 and m > (t0[0], t0[1] + 2 if t0[1] <= 10 else 12)]
-    gone = [c for c, m in last_seen.items() if months and m < months[-1]]
-    start = [c for c in gdp0 if c not in new]
-    joined = {}
-
-    def stems(name):
-        return {w.lower()[:5] for w in re.findall(r'[А-Яа-яЁёA-Za-z]{5,}', name)} - GENERIC
-
-    def months_apart(a, b):
-        return abs((a[0] - b[0]) * 12 + a[1] - b[1])
-
-    def is_sequential_rename(parent, child):
-        if parent not in gone:
-            return False
-        if months_apart(last_seen[parent], first_seen[child]) > 2:
-            return False
-        m_parent = set(cty[parent].get('gdp', {}).keys())
-        m_child = set(cty[child].get('gdp', {}).keys())
-        return len(m_parent & m_child) <= 1
-
-    for c in new:
-        same = [p for p in start if tags.get(c) and tags.get(p) == tags.get(c)]
-        if same:
-            seq = [p for p in same if is_sequential_rename(p, c)]
-            if seq:
-                joined[c] = seq[0]
-            else:
-                tags[c] = f'{tags[c]}#rebel'
-            continue
-        best, best_score = None, 0
-        for p in start:
-            if not is_sequential_rename(p, c):
-                continue
-            shared = sum(1 for st_w in stems(c) if st_w in p.lower())
-            if not shared:
-                continue
-            score = shared + 3 + gdp0.get(p, 0) * 1e-12
-            if score > best_score:
-                best, best_score = p, score
-        if best:
-            joined[c] = best
-
-    for c, parent in joined.items():
-        for k in set(cty[c]) | set(cty[parent]):
-            a, b = cty[parent].get(k, {}), cty[c].get(k, {})
-            ga, gb = cty[parent].get('gdp', {}), cty[c].get('gdp', {})
-            for m, v in b.items():
-                if k in RATIO_KEYS:
-                    wa, wb = ga.get(m, 0), gb.get(m, 0)
-                    if m in a and wa + wb > 0:
-                        a[m] = (a[m] * wa + v * wb) / (wa + wb)
-                    elif m not in a:
-                        a[m] = v
-                else:
-                    a[m] = a.get(m, 0) + v
-            cty[parent][k] = a
-        for k, dm in cavg[c].items():
-            for m, vs in dm.items():
-                pv = cavg[parent][k][m]
-                if pv and vs:
-                    cavg[parent][k][m] = [sum(pv) / len(pv) + sum(vs) / len(vs)]
-                elif vs:
-                    cavg[parent][k][m] = list(vs)
-        for k, v in allc.get(c, {}).items():
-            if isinstance(v, float) and k not in RATIO_KEYS and last_seen.get(c) == last_seen.get(parent):
-                allc[parent][k] = allc[parent].get(k, 0) + v
-        if c in cty_d_leak:
-            cty_d_leak[parent] = cty_d_leak.get(parent, 0.0) + cty_d_leak.pop(c)
-        if c in cty_d_gap:
-            cty_d_gap[parent] = cty_d_gap.get(parent, 0.0) + cty_d_gap.pop(c)
-
-    for c, parent in joined.items():
-        renamed = parent in gone and months_apart(last_seen[parent], first_seen[c]) <= 2
-        if renamed and tags.get(c) and tags.get(c) == tags.get(parent) and c in leak:
-            a, b = leak.setdefault(parent, dict(leak[c])), leak.pop(c)
-            for k, v in b.items():
-                if k not in ('first', 'first_at', 'jump', 'jump_at'):
-                    a[k] = v
-            if abs(b.get('jump', 0)) > abs(a.get('jump', 0)):
-                a['jump'], a['jump_at'] = b['jump'], b['jump_at']
-        cty.pop(c, None)
-        cavg.pop(c, None)
-        gdp0.pop(c, None)
-        if c in allc and parent in allc:
-            allc.pop(c)
-
     def _latest_full_snapshot(by_date):
         if not by_date:
             return None, {}
@@ -1960,10 +1937,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
 
     _, fd_last = _latest_full_snapshot(fd_by_date)
     _, allc_final = _latest_full_snapshot(allc_by_date)
-    for c, parent in joined.items():
-        if c in allc_final and parent in allc_final:
-            allc_final.pop(c, None)
-
+    fd_last = {c: d for c, d in fd_last.items() if c in allc_final}
     gdp_end = {c: d.get('gdp', 0) for c, d in allc_final.items()}
     live_countries = sorted(allc_final.keys(), key=lambda c: -gdp_end.get(c, 0))
     dead_countries = sorted((c for c in allc.keys() if c not in allc_final), key=lambda c: -allc[c].get('gdp', 0))
@@ -2227,7 +2201,11 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 }
 
     # Exchanges (keep up to 24 in X so peripheral exchanges are visible)
-    xs = sorted(xlast, key=lambda c: -xtot[c])
+    latest_exchange = max((ym(d['_date']) for d in xlast.values()), default=None)
+    for c, d in xlast.items():
+        d['_closed'] = (ym(d['_date']) != latest_exchange or d.get('freeze', 0) < 0
+                        or (c in allc and c not in allc_final))
+    xs = sorted(xlast, key=lambda c: (xlast[c]['_closed'], xlast[c].get('freeze', 0) > 0, -xtot[c]))
     X = {c: {k: ser(dm) for k, dm in xch[c].items()} for c in xs[:24]}
     for c in xs:
         xlast[c]['_total'] = xtot[c]
@@ -2349,8 +2327,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         mu_events=mu_ev_out,
         profile=profile,
         saves=saves_model,
-        new=new,
-        gone=gone,
+        new=[c for c, m in first_seen.items() if months and m > months[min(2, len(months) - 1)]],
+        gone=[c for c, m in last_seen.items() if months and m < months[-1]],
         joined=joined,
         err=read_errors(run_dir),
         leak=dict(sorted(leak.items(), key=lambda kv: -abs(kv[1].get('last', 0)))[:25]),
@@ -3524,10 +3502,17 @@ function renderPops(){
     ['Наличные (M0)',fm(m0),'на руках населения'],
     ['Потери классов (U/M/L/P)',fm(sumArr(hlU)+sumArr(hlM)+sumArr(hlL)+sumArr(hlP)),'add_pop_wealth за прогон'],
   ];
-  if(saves){
-    const si=saves.count-1;
-    const totPop=isW?saves.world.pops_tot[si]:(sc&&sc.pops?sc.pops.tot:null);
-    if(totPop!=null)kpis.unshift(['Население (сейв)',fm(totPop),`сейв ${saves.dates[si]}`]);
+  const range=isW&&saves?[0,saves.count-1]:(sc&&sc.pop_range);
+  const [lo,hi]=range||[0,0];
+  const compare=lo!==hi;
+  const period=range?(compare?saves.dates[lo]+' → ':'')+saves.dates[hi]:'';
+  function pair(first,last,format){
+    return (compare?format(first)+' → ':'')+format(last);
+  }
+  if(range){
+    const first=isW?saves.world.pops_tot[lo]:sc.pop_first?.tot;
+    const last=isW?saves.world.pops_tot[hi]:sc.pops.tot;
+    kpis.unshift(['Население (сейвы)',pair(first,last,fm),period]);
   }
   document.getElementById('popsKpis').innerHTML=kpiHtml(kpis);
 
@@ -3536,8 +3521,8 @@ function renderPops(){
   if(!saves){
     clsEl.innerHTML='<div class="empty">Сейвы не подключены. Передайте <code>--saves</code> для таблицы 4 классов U/M/L/P (численность, богатство, медиана, SoL, грамотность).</div>';
   }else{
-    const si=saves.count-1, dt=saves.dates[si];
-    let tbl=`<p class="lead">Срез 4 классов из сейва <b>${escH(dt)}</b> (крестьяне <code>P</code> выделены отдельно; <code>wealth</code> — уровень богатства, не £).</p>`;
+    const si=saves.count-1, dt=period||saves.dates[si];
+    let tbl=`<p class="lead">Четыре класса населения · <b>${escH(dt)}</b> (крестьяне <code>P</code> выделены отдельно; <code>wealth</code> — уровень богатства, не £).</p>`;
     tbl+='<div class="tw"><table><thead><tr><th>Класс</th><th class="n">Численность</th><th class="n">Доля</th><th class="n">Wealth ср.</th><th class="n">Wealth мед.</th><th class="n">SoL ср.</th><th class="n">Грамотность</th><th>Доступ к рынку (ADR-0346)</th></tr></thead><tbody>';
     const accessNote={
       U:'Прямой (s+e+b) + ранние фонды',
@@ -3546,15 +3531,16 @@ function renderPops(){
       P:'0% до отмены Serfdom + Comm. Agri + Postal Savings'
     };
     ['U','M','L','P'].forEach(ck=>{
-      let pop,sh,wm,wmd,sol,lit;
-      if(isW){
+      function at(i){
+        if(!isW)return (i===lo&&compare?sc.pop_first:sc?.pops)?.[ck]||{};
         const cd=saves.world.pops[ck];
-        pop=cd.pop[si]; sh=cd.share[si]; wm=cd.w_mean[si]; wmd=cd.w_med[si]; sol=cd.sol[si]; lit=cd.lit[si];
-      }else{
-        const cd=(sc&&sc.pops&&sc.pops[ck])||{};
-        pop=cd.pop; sh=cd.sh; wm=cd.wm; wmd=cd.wmd; sol=cd.sol; lit=cd.lit;
+        return {pop:cd.pop[i],sh:cd.share[i],wm:cd.w_mean[i],wmd:cd.w_med[i],sol:cd.sol[i],lit:cd.lit[i]};
       }
-      tbl+=`<tr><td><b>${escH(CLS_LABELS[ck])}</b></td><td class="n">${fm(pop)}</td><td class="n">${fpct(sh,1)}</td><td class="n">${fx(wm)}</td><td class="n">${fx(wmd)}</td><td class="n">${fx(sol)}</td><td class="n">${fpct(lit,1)}</td><td style="font-size:11.8px;color:var(--mut)">${accessNote[ck]}</td></tr>`;
+      const a=at(lo), b=at(hi);
+      const pct=v=>fpct(v,1);
+      const cells=[['pop',fm],['sh',pct],['wm',fx],['wmd',fx],['sol',fx],['lit',pct]]
+        .map(([k,fmt])=>`<td class="n">${pair(a[k],b[k],fmt)}</td>`).join('');
+      tbl+=`<tr><td><b>${escH(CLS_LABELS[ck])}</b></td>${cells}<td style="font-size:11.8px;color:var(--mut)">${accessNote[ck]}</td></tr>`;
     });
     tbl+='</tbody></table></div>';
     if(saves.count>=2){
@@ -4158,6 +4144,7 @@ function renderIntl(){
       ['Пересланный металл',ptsFrom(S['n.metal'],1e-3)],['Отложенные треб. (debt)',ptsFrom(S['n.debt'],1e-3)],
       ['Неоплачено (unpaid)',ptsFrom(S['n.unpaid'],1e-3)],['Зачёт (x)',ptsFrom(S['n.x'],1e-3)]
     ]});
+    document.getElementById('trade_axes').textContent='По горизонтали — месяцы, по вертикали — экспорт, импорт и величина потока Юма в миллионах. Модуль потока показывает объём без направления.';
     drawChart('ch_intl_trade',{title:'Мировая торговля и потоки Юма (EFG|WORLD), млн',unit:'млн',series:[
       ['Мировой экспорт',ptsFrom(S['g.wexp'],M)],['Мировой импорт',ptsFrom(S['g.wimp'],M)],
       ['Поток Юма (|hume|)',ptsFrom(S['g.hume_abs'],M)]
@@ -4173,6 +4160,7 @@ function renderIntl(){
       ['Оплачено (clr_paid)',ptsFrom(cc.fx_clr_paid,1e-3)],['Получено (clr_got)',ptsFrom(cc.fx_clr_got,1e-3)],
       ['Отложено в долг',ptsFrom(cc.fx_clr_debt,1e-3)]
     ]});
+    document.getElementById('trade_axes').textContent='По горизонтали — месяцы, по вертикали — объём пересылки металла и взаимозачёта в тысячах по миру.';
     drawChart('ch_intl_trade',{title:'Международный клиринг мира (контекст, EFN|WORLD), тыс.',unit:'тыс.',series:[
       ['Пересланный металл',ptsFrom(S['n.metal'],1e-3)],['Зачёт (x)',ptsFrom(S['n.x'],1e-3)]
     ]});
@@ -4491,8 +4479,11 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
 
     # Exchanges table & pills (Tab 4)
     xlist = list(D['X'].keys())
+    def exchange_label(c):
+        return esc(c) + (' (закрыта)' if D['xend'].get(c, {}).get('_closed') else '')
+
     x_pills = ''.join(
-        f'<button type="button" class="{"active" if i == 0 else ""}" data-xch="{esc(c)}">{esc(c)}</button>'
+        f'<button type="button" class="{"active" if i == 0 else ""}" data-xch="{esc(c)}">{exchange_label(c)}</button>'
         for i, c in enumerate(xlist)
     )
     x_rows_list = []
@@ -4501,6 +4492,8 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         fr_html = '<span class="badge b-ok">активна</span>' if fr == 0 else (
             '<span class="badge b-warn">без биржи</span>' if fr < 0 else f'<span class="badge b-bad">заморожена ({fr})</span>'
         )
+        if d.get('_closed'):
+            fr_html = '<span class="badge b-warn">закрыта / до рев.</span>'
         e_split = '/'.join(fmt(d.get(f'to_e{k}_g')) for k in (1, 2, 3, 4)) if D.get('has_e_to_g') else fmt(d.get('to_e_g'))
         x_rows_list.append(
             f'<tr><td><b>{esc(c)}</b></td><td class="n">{fmt(d.get("_total"))}</td>'
@@ -4866,8 +4859,8 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     </div>
     <div class="card" id="effTableCard"></div>
     <div class="grid2">
-      <div class="card"><h3>Мировой физический баланс золота (тов/нед)</h3><div id="ch_phys_gold" class="chart"></div></div>
-      <div class="card"><h3>Мировой физический баланс серебра (тов/нед)</h3><div id="ch_phys_silver" class="chart"></div></div>
+      <div class="card"><h3>Мировой физический баланс золота (тов/нед)</h3><div id="ch_phys_gold" class="chart"></div><div class="note">По горизонтали — месяцы, по вертикали — единицы металла в неделю. Добыча показана отдельно от заказов, поступлений и списаний.</div></div>
+      <div class="card"><h3>Мировой физический баланс серебра (тов/нед)</h3><div id="ch_phys_silver" class="chart"></div><div class="note">По горизонтали — месяцы, по вертикали — единицы металла в неделю. Добыча показана отдельно от заказов, поступлений и списаний.</div></div>
     </div>
   </section>
 
@@ -4926,7 +4919,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     </div>
     <div class="grid2">
       <div class="card"><h3>Клиринг (металл, зачёт, отложенные требования)</h3><div id="ch_intl_clr" class="chart"></div></div>
-      <div class="card"><h3>Мировая торговля и потоки Юма (EFG|WORLD)</h3><div id="ch_intl_trade" class="chart"></div></div>
+      <div class="card"><h3>Мировая торговля и потоки Юма (EFG|WORLD)</h3><div id="ch_intl_trade" class="chart"></div><div class="note" id="trade_axes"></div></div>
     </div>
     <div class="card" id="intlBranchBox"></div>
     <div class="grid2">
