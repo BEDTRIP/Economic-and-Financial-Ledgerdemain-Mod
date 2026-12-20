@@ -890,25 +890,7 @@ zz_ef_xch_settle_one = {
 	scope:zz_ef_xch_e = { zz_ef_xr_$K$_px_read = yes }
 	set_variable = { name = zz_ef_xo_px value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
 	if = { limit = { var:zz_ef_xo_px <= 0 } set_variable = { name = zz_ef_xo_px value = 1 } }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_ps_read = yes }
-	set_variable = { name = zz_ef_xo_ps value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_pb_read = yes }
-	set_variable = { name = zz_ef_xo_pb value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_fs_read = yes }
-	set_variable = { name = zz_ef_xo_fs value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_fb_read = yes }
-	set_variable = { name = zz_ef_xo_fb value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_is_read = yes }
-	set_variable = { name = zz_ef_xo_is value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_ib_read = yes }
-	set_variable = { name = zz_ef_xo_ib value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
 	zz_ef_xch_settle_pt_$K$ = yes
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_xs_read = yes }
-	set_variable = { name = zz_ef_xo_xs value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_xb_read = yes }
-	set_variable = { name = zz_ef_xo_xb value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
-	scope:zz_ef_xch_e = { zz_ef_xr_$K$_xl_read = yes }
-	set_variable = { name = zz_ef_xo_xl value = { value = scope:zz_ef_xch_e.var:zz_ef_rq_h max = var:zz_ef_xo_xb } }
 	scope:zz_ef_xch_e = { zz_ef_xr_$K$_xpx_read = yes }
 	set_variable = { name = zz_ef_xo_xpx value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
 	if = { limit = { var:zz_ef_xo_xpx <= 0 } set_variable = { name = zz_ef_xo_xpx value = 1 } }
@@ -918,6 +900,14 @@ zz_ef_xch_settle_one = {
 	set_variable = { name = zz_ef_xo_a4 value = 0 }
 	if = {
 		limit = { var:zz_ef_xo_p < 10 }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_ps_read = yes }
+		set_variable = { name = zz_ef_xo_ps value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_fs_read = yes }
+		set_variable = { name = zz_ef_xo_fs value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_is_read = yes }
+		set_variable = { name = zz_ef_xo_is value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_xs_read = yes }
+		set_variable = { name = zz_ef_xo_xs value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
 		# Seller: 1) O(1) aggregate auction at px; 2) dealer at bid_px; 3) issuer CB at lower gold point; 4) cross-exchange at 1.0
 		if = {
 			limit = { var:zz_ef_xo_ps > 0 }
@@ -969,6 +959,16 @@ zz_ef_xch_settle_one = {
 		zz_ef_xch_settle_cheap_$K$ = { T = $T$ }
 	}
 	else = {
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_pb_read = yes }
+		set_variable = { name = zz_ef_xo_pb value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_fb_read = yes }
+		set_variable = { name = zz_ef_xo_fb value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_ib_read = yes }
+		set_variable = { name = zz_ef_xo_ib value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_xb_read = yes }
+		set_variable = { name = zz_ef_xo_xb value = scope:zz_ef_xch_e.var:zz_ef_rq_h }
+		scope:zz_ef_xch_e = { zz_ef_xr_$K$_xl_read = yes }
+		set_variable = { name = zz_ef_xo_xl value = { value = scope:zz_ef_xch_e.var:zz_ef_rq_h max = var:zz_ef_xo_xb } }
 		# Buyer: 1) O(1) aggregate auction at px; 2) dealer at ask_px; 3) issuer CB at upper gold point; 4) cross-exchange at 1.0
 		if = {
 			limit = { var:zz_ef_xo_pb > 0 }
@@ -1938,10 +1938,11 @@ zz_ef_xch_points_set = {
 zz_ef_xch_points_set_b = { }
 zz_ef_xch_points_set_s = { }
 zz_ef_xch_points_set_m = {
+	set_local_variable = { name = zz_ef_xr_point_steps value = scope:zz_ef_rq_key.zz_ef_xch_point_steps_v }
 	if = {
-		limit = { scope:zz_ef_rq_key.zz_ef_xch_point_steps_v > 0 }
-		set_variable = { name = zz_ef_t_plo value = { value = zz_ef_xq_mid subtract = scope:zz_ef_rq_key.zz_ef_xch_point_steps_v } }
-		set_variable = { name = zz_ef_t_phi value = { value = zz_ef_xq_mid add = scope:zz_ef_rq_key.zz_ef_xch_point_steps_v } }
+		limit = { local_var:zz_ef_xr_point_steps > 0 }
+		set_variable = { name = zz_ef_t_plo value = { value = zz_ef_xq_mid subtract = local_var:zz_ef_xr_point_steps } }
+		set_variable = { name = zz_ef_t_phi value = { value = zz_ef_xq_mid add = local_var:zz_ef_xr_point_steps } }
 	}
 }
 # Exchange scope, scope:zz_ef_rq_key, after the fund: the issuer's CB takes what is left of the sells at or below its
