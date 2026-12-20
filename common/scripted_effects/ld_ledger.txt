@@ -308,6 +308,20 @@ zz_ef_reconcile = {
 			if = { limit = { NOT = { has_variable = zz_ef_hl_def_acc } } set_variable = { name = zz_ef_hl_def_acc value = 0 } }
 			change_variable = { name = zz_ef_hl_def_acc add = var:zz_ef_f_bk_woff }
 		}
+		else_if = {
+			limit = {
+				in_default = yes
+				principal >= zz_ef_credit_v
+				var:zz_ef_f_other_tr > 0
+			}
+			# Engine caps principal at the credit ceiling during default, discarding the unpaid deficit.
+			set_variable = { name = zz_ef_f_bk_woff value = var:zz_ef_f_other_tr }
+			if = { limit = { NOT = { has_variable = zz_ef_bk_woff } } set_variable = { name = zz_ef_bk_woff value = 0 } }
+			change_variable = { name = zz_ef_bk_woff add = var:zz_ef_f_bk_woff }
+			change_variable = { name = zz_ef_f_other_tr subtract = var:zz_ef_f_bk_woff }
+			if = { limit = { NOT = { has_variable = zz_ef_hl_def_acc } } set_variable = { name = zz_ef_hl_def_acc value = 0 } }
+			change_variable = { name = zz_ef_hl_def_acc add = var:zz_ef_f_bk_woff }
+		}
 		# the debt of a gone country the engine handed over to its heir (zz_ef_metal_heir_world marks the heir for two
 		# steps): the principal's rise, at most the treasury part's fall -- its own line (zz_ef_heir_debt), not «прочее»
 		set_variable = { name = zz_ef_f_heir_debt value = 0 }

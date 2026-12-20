@@ -113,11 +113,11 @@ zz_ef_bk_subj_step = {
 	}
 	# the local books of the companies of other countries present here (ADR-0259)
 
-	# ADR-0345: gov_box only opens when it actually owns Bank levels (zz_ef_bk_g > 0) and a slot is free;
+	# ADR-0345: gov_box only opens when it owns at least 0.5 Bank levels and a slot is free;
 	# otherwise migrate its accounts to pri_box and mark dormant (0 zombie books).
 	if = {
 		limit = {
-			var:zz_ef_bk_g > 0
+			var:zz_ef_bk_g >= 0.5
 			zz_ef_bk_subj_n_v < var:zz_ef_bk_slots
 		}
 		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
@@ -146,19 +146,19 @@ zz_ef_bk_subj_step = {
 	set_variable = { name = zz_ef_bk_dust_box value = var:zz_ef_bk_pri_box }
 	if = {
 		limit = {
-			var:zz_ef_bk_p <= 0
+			var:zz_ef_bk_p < 0.5
 			var:zz_ef_bk_t > 0
 			any_in_list = {
 				variable = zz_ef_bk_subj
 				NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
-				var:zz_ef_bk_lv > 0
+				var:zz_ef_bk_lv >= 0.5
 			}
 		}
 		random_in_list = {
 			variable = zz_ef_bk_subj
 			limit = {
 				NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
-				var:zz_ef_bk_lv > 0
+				var:zz_ef_bk_lv >= 0.5
 			}
 			save_temporary_scope_as = zz_ef_bk_live
 			scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_dust_box value = scope:zz_ef_bk_live } }
@@ -1022,7 +1022,7 @@ zz_ef_bk_fail_step = {
 					NOT = { has_variable = zz_ef_bk_co }
 					NOT = { has_variable = zz_ef_bk_dormant }
 					has_variable = zz_ef_bk_lv
-					var:zz_ef_bk_lv > 0
+					var:zz_ef_bk_lv >= 0.5
 					has_variable = zz_ef_bk_cap
 					NOT = { has_variable = zz_ef_bk_restructured }
 					var:zz_ef_bk_dep >= 1
@@ -1122,7 +1122,7 @@ zz_ef_bk_box_fail = {
 	if = {
 		limit = {
 			NOT = { has_variable = zz_ef_bk_dormant }
-			var:zz_ef_bk_lv > 0
+			var:zz_ef_bk_lv >= 0.5
 			var:zz_ef_bk_dep >= 1
 			var:zz_ef_bk_cap < 0
 		}

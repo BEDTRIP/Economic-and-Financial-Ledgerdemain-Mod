@@ -386,24 +386,29 @@ zz_ef_fund_order = {
 			zz_ef_fund_quote = { K = $K$ }
 		}
 		set_variable = { name = zz_ef_target_debt value = 0 }
+		set_variable = { name = zz_ef_hurdle value = { value = var:zz_ef_rate divide = 52 add = 1 multiply = var:zz_ef_buy } }
+		set_local_variable = { name = zz_ef_carry_floor value = { value = var:zz_ef_rate subtract = zz_ef_fund_carry_margin } }
 		if = {
 			limit = {
 				NOT = { has_variable = zz_ef_failed }
 				scope:zz_ef_fh.zz_ef_panic_v = 0
-				OR = { NOT = { has_variable = zz_ef_old_nav } var:zz_ef_nav >= var:zz_ef_old_nav }
-				scope:zz_ef_xch_d.zz_ef_fund_yield_$K$ > var:zz_ef_rate
+				scope:zz_ef_fh.zz_ef_xlm_heat_v < zz_ef_fund_heat_max
+				OR = { NOT = { has_variable = zz_ef_nav } var:zz_ef_nav >= zz_ef_fund_nav_floor }
+				OR = {
+					scope:zz_ef_xch_d.zz_ef_fund_yield_$K$ > local_var:zz_ef_carry_floor
+					AND = { var:zz_ef_buy > 0 var:zz_ef_sell > var:zz_ef_hurdle }
+				}
 			}
 			set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = scope:zz_ef_fh.zz_ef_fund_debt_equity min = 0 } }
 		}
 		if = {
 			limit = { var:zz_ef_bought = 0 OR = { var:zz_ef_qty = 0 AND = { var:zz_ef_issue = scope:zz_ef_xch_d var:zz_ef_debt < var:zz_ef_target_debt } } var:zz_ef_buy > 0 NOT = { has_variable = zz_ef_failed } }
-			set_variable = { name = zz_ef_hurdle value = { value = var:zz_ef_rate divide = 52 add = 1 multiply = var:zz_ef_buy } }
 			if = {
 				limit = {
 					OR = {
 						AND = { var:zz_ef_sell > var:zz_ef_hurdle exists = var:zz_ef_source exists = var:zz_ef_dest NOT = { var:zz_ef_source = var:zz_ef_dest } }
 						AND = {
-							OR = { var:zz_ef_style = flag:value var:zz_ef_style = flag:equity }
+							OR = { var:zz_ef_style = flag:spread var:zz_ef_style = flag:value var:zz_ef_style = flag:equity }
 							OR = { var:zz_ef_hurdle < scope:zz_ef_xch_d.var:zz_ef_quote_gold var:zz_ef_target_debt > var:zz_ef_debt }
 						}
 					}
@@ -411,7 +416,7 @@ zz_ef_fund_order = {
 				set_variable = { name = zz_ef_line value = { value = var:zz_ef_target_debt subtract = var:zz_ef_debt max = var:zz_ef_lender.zz_ef_bk_free_v min = 0 } }
 				set_variable = { name = zz_ef_q value = { value = var:zz_ef_cash add = var:zz_ef_line max = scope:zz_ef_fh.zz_ef_fd_capacity multiply = scope:zz_ef_fh.zz_ef_xch_gpm_v divide = var:zz_ef_buy max = var:zz_ef_source.var:zz_ef_stock } }
 				if = {
-					limit = { var:zz_ef_style = flag:spread exists = var:zz_ef_dest var:zz_ef_dest.var:zz_ef_bid > 0 }
+					limit = { var:zz_ef_style = flag:spread exists = var:zz_ef_source exists = var:zz_ef_dest NOT = { var:zz_ef_source = var:zz_ef_dest } var:zz_ef_dest.var:zz_ef_bid > 0 var:zz_ef_dest.var:zz_ef_room > 0 }
 					set_variable = { name = zz_ef_q value = { value = var:zz_ef_q max = { value = var:zz_ef_dest.var:zz_ef_room multiply = var:zz_ef_dest.zz_ef_xch_gpm_v divide = var:zz_ef_dest.var:zz_ef_bid } } }
 				}
 				if = {
@@ -435,7 +440,6 @@ zz_ef_fund_order = {
 					has_variable = zz_ef_failed
 					var:zz_ef_debt > var:zz_ef_target_debt
 					var:zz_ef_sell >= scope:zz_ef_xch_d.var:zz_ef_quote_gold
-					AND = { var:zz_ef_style = flag:spread var:zz_ef_bought = 0 }
 				}
 			}
 			var:zz_ef_dest = { save_temporary_scope_as = zz_ef_xch_e }

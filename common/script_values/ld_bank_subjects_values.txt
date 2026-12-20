@@ -292,6 +292,12 @@ zz_ef_bk_reserve = {
 	multiply = zz_ef_bk_cap_norm
 	divide = zz_ef_bk_risk
 }
+# Cash-deficit floor below which a bank stops originating new credit (-1.5x reserve norm of deposits).
+zz_ef_bk_cash_floor_v = {
+	value = zz_ef_bk_reserve
+	min = 0
+	multiply = -1.5
+}
 zz_ef_bk_free_v = {
 	value = zz_ef_bk_limit_v
 	max = {
@@ -299,9 +305,22 @@ zz_ef_bk_free_v = {
 		if = { limit = { has_variable = zz_ef_bk_cap } value = var:zz_ef_bk_cap multiply = 12 }
 		if = { limit = { has_variable = zz_ef_bk_gvl } subtract = var:zz_ef_bk_gvl }
 	}
+	max = {
+		value = zz_ef_bk_deposits_v
+		subtract = { value = zz_ef_bk_reserve min = 0 }
+		if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
+	}
 	subtract = zz_ef_bk_loans_v
-	if = { limit = { OR = { has_variable = zz_ef_bk_dormant NOT = { var:zz_ef_bk_lv > 0 } } } value = 0 }
-	max = { value = zz_ef_bk_cash_v subtract = { value = zz_ef_bk_reserve min = 0 } }
+	if = {
+		limit = {
+			OR = {
+				has_variable = zz_ef_bk_dormant
+				NOT = { var:zz_ef_bk_lv >= 0.5 }
+				zz_ef_bk_cash_v < zz_ef_bk_cash_floor_v
+			}
+		}
+		value = 0
+	}
 	min = 0
 }
 # SUBJECT scope: the capital its norm keeps -- the larger of the norms by kind of its earning assets and its loans x

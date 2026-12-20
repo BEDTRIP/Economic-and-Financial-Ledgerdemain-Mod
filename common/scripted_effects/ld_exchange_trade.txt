@@ -157,10 +157,13 @@ zz_ef_xch_units_fill = {
 		set_local_variable = { name = zz_ef_unit_gold value = { value = var:zz_ef_xd_x multiply = zz_ef_xch_gpm_v } }
 		change_variable = { name = zz_ef_xd_x multiply = -1 }
 		zz_ef_xch_pay_$SELL$_s = yes
-		scope:zz_ef_xch_e = {
-			zz_ef_xmo_add = { N = to V = local_var:zz_ef_unit_gold }
-			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_unit_gold }
-			zz_ef_xmo_add = { N = n V = 1 }
+		if = {
+			limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
+			scope:zz_ef_xch_e = {
+				zz_ef_xmo_add = { N = to V = local_var:zz_ef_unit_gold }
+				zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_unit_gold }
+				zz_ef_xmo_add = { N = n V = 1 }
+			}
 		}
 	}
 }
@@ -2256,28 +2259,44 @@ zz_ef_xmo_add = {
 # through (scope:zz_ef_xch_e): the turnover -- the auction half on each side (its buys and sells meet, the exchange's
 # country settles the rest), the other sides whole; by kind; the deals; the part of the holders from abroad; by the
 # holder's kind T and side.
+# Single-member venues exclude bilateral FX clearing and domestic self-fills from floor turnover.
 zz_ef_xch_month_add = {
-	set_variable = { name = zz_ef_xd_gt value = var:zz_ef_xd_g }
-	if = { limit = { var:zz_ef_xd_gt < 0 } change_variable = { name = zz_ef_xd_gt multiply = -1 } }
-	if = { limit = { var:zz_ef_xd_f = 0 } change_variable = { name = zz_ef_xd_gt multiply = 0.5 } }
-	scope:zz_ef_xch_e = {
-		zz_ef_xmo_add = { N = to V = scope:zz_ef_xo_h.var:zz_ef_xd_gt }
-		zz_ef_xmo_add = { N = to_$K$ V = scope:zz_ef_xo_h.var:zz_ef_xd_gt }
-		zz_ef_xmo_add = { N = n V = 1 }
-	}
-	# by the holder's side: bought (b_) / sold (s_) by the CB, the banks, the pops, the treasury
 	if = {
-		limit = { var:zz_ef_xd_a > 0 }
-		scope:zz_ef_xch_e = { zz_ef_xmo_add = { N = b_$T$ V = scope:zz_ef_xo_h.var:zz_ef_xd_gt } }
+		limit = {
+			OR = {
+				scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1
+				AND = {
+					NOT = { zz_ef_xl_code_$K$ = 1 }
+					OR = {
+						NOT = { scope:zz_ef_xch_e = this }
+						var:zz_ef_xd_f = 3
+						var:zz_ef_xd_f = 4
+					}
+				}
+			}
+		}
+		set_variable = { name = zz_ef_xd_gt value = var:zz_ef_xd_g }
+		if = { limit = { var:zz_ef_xd_gt < 0 } change_variable = { name = zz_ef_xd_gt multiply = -1 } }
+		if = { limit = { var:zz_ef_xd_f = 0 } change_variable = { name = zz_ef_xd_gt multiply = 0.5 } }
+		scope:zz_ef_xch_e = {
+			zz_ef_xmo_add = { N = to V = scope:zz_ef_xo_h.var:zz_ef_xd_gt }
+			zz_ef_xmo_add = { N = to_$K$ V = scope:zz_ef_xo_h.var:zz_ef_xd_gt }
+			zz_ef_xmo_add = { N = n V = 1 }
+		}
+		# by the holder's side: bought (b_) / sold (s_) by the CB, the banks, the pops, the treasury
+		if = {
+			limit = { var:zz_ef_xd_a > 0 }
+			scope:zz_ef_xch_e = { zz_ef_xmo_add = { N = b_$T$ V = scope:zz_ef_xo_h.var:zz_ef_xd_gt } }
+		}
+		else = {
+			scope:zz_ef_xch_e = { zz_ef_xmo_add = { N = s_$T$ V = scope:zz_ef_xo_h.var:zz_ef_xd_gt } }
+		}
+		if = {
+			limit = { NOT = { scope:zz_ef_xch_e = this } }
+			scope:zz_ef_xch_e = { zz_ef_xmo_add = { N = fo V = scope:zz_ef_xo_h.var:zz_ef_xd_gt } }
+		}
+		remove_variable = zz_ef_xd_gt
 	}
-	else = {
-		scope:zz_ef_xch_e = { zz_ef_xmo_add = { N = s_$T$ V = scope:zz_ef_xo_h.var:zz_ef_xd_gt } }
-	}
-	if = {
-		limit = { NOT = { scope:zz_ef_xch_e = this } }
-		scope:zz_ef_xch_e = { zz_ef_xmo_add = { N = fo V = scope:zz_ef_xo_h.var:zz_ef_xd_gt } }
-	}
-	remove_variable = zz_ef_xd_gt
 }
 # Member scope (scope:zz_ef_xm_hd), K -- the kind of MAP: its holdings in gold at the market and at the base
 # (zz_ef_xk_gold_<K>_v, zz_ef_xk_base_<K>_v of the debtor) into var:zz_ef_xm_hc / var:zz_ef_xm_hb.
