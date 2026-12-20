@@ -43,16 +43,18 @@ zz_ef_sec_month_country = {
 			}
 		}
 	}
+	# Cache monthly incorporation share once per country for issuance and EFW|all telemetry (ADR-0346)
+	set_variable = { name = zz_ef_sec_inc value = zz_ef_fd_incorporation_share }
 	if = {
 		limit = {
 			has_variable = zz_ef_xch
 			exists = var:zz_ef_xch
-			zz_ef_fd_incorporation_share > 0
+			var:zz_ef_sec_inc > 0
 			zz_ef_sec_lv_tot_v > 0
 		}
 		save_temporary_scope_as = zz_ef_sec_c
 		set_local_variable = { name = zz_ef_sec_any value = 0 }
-		set_local_variable = { name = zz_ef_sc_inc value = zz_ef_fd_incorporation_share }
+		set_local_variable = { name = zz_ef_sc_inc value = var:zz_ef_sec_inc }
 		set_local_variable = { name = zz_ef_sc_tot value = { value = zz_ef_sec_lv_tot_v min = 1 } }
 		set_local_variable = { name = zz_ef_sc_npy value = zz_ef_sec_np_y_v }
 		set_variable = { name = zz_ef_sec_cap_rate value = zz_ef_sec_cap_rate_v }
