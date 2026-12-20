@@ -8,7 +8,15 @@ zz_ef_fund_redeem_rate = 0.04
 # Target stock of pop fund holdings relative to current pop deposits (prevents draining deposits to zero)
 zz_ef_fund_pop_target_v = {
 	value = zz_ef_pop_deposits
-	multiply = zz_ef_cl_fund_part_v
+	if = {
+		limit = { has_technology_researched = mutual_funds var:zz_ef_xch = { has_technology_researched = mutual_funds } }
+		multiply = zz_ef_cl_fund_part_v
+	}
+	else = {
+		# Closed placement, including subscribers routed to a foreign house.
+		multiply = zz_ef_cl_u_v
+		multiply = 0.10
+	}
 	multiply = 1.5
 	min = 0
 }
@@ -36,7 +44,8 @@ zz_ef_fund_bought_week = {
 			exists = var:zz_ef_xch
 			zz_ef_panic_v = 0
 			zz_ef_pop_deposits > 0
-			zz_ef_cl_fund_part_v > 0.002
+			has_technology_researched = joint_stock_companies
+			var:zz_ef_xch = { has_variable_list = zz_ef_funds zz_ef_fund_slots_target_v > 0 }
 			NOT = { has_law_or_variant = law_type:law_command_economy }
 		}
 		# Gap between target pop fund holdings and current holdings
@@ -84,7 +93,6 @@ zz_ef_fund_redeem_week = {
 		limit = {
 			has_variable = zz_ef_xch
 			exists = var:zz_ef_xch
-			zz_ef_fund_pop_held_v > 0
 			OR = {
 				zz_ef_panic_v > 0
 				var:zz_ef_xch.zz_ef_fd_nav_v < zz_ef_fund_nav_floor
@@ -189,64 +197,44 @@ zz_ef_fd_nav_v = {
 
 # ADR-0345 (4B, Section 5): number of active independent fund slots (0..3), NOT based on prestige/rank:
 # - Requires live exchange (zz_ef_has_exchange) and non-Command Economy.
-# - Slot 1 (spread): before mutual_funds, only early merchant/investment houses in top financial centres
-#   (joint_stock_companies + level >= 4 or cap >= 10M); once mutual_funds is researched, level >= 2 or cap >= 500K.
-# - Slot 2 (value):  mutual_funds + large financial centre (level >= 3 or cap >= 2M).
-# - Slot 3 (equity): mutual_funds + global financial centre (level >= 5 or cap >= 8M).
+# Large literate exchanges can host one closed house. Open funds scale with market depth.
 zz_ef_fund_slots_target_v = {
 	value = 0
 	if = {
 		limit = {
-			zz_ef_has_exchange = yes
-			NOT = { has_law_or_variant = law_type:law_command_economy }
+			has_technology_researched = joint_stock_companies
 			has_technology_researched = stock_exchange
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			zz_ef_has_exchange = yes
 		}
 		if = {
-			limit = {
-				OR = {
-					AND = {
-						has_technology_researched = mutual_funds
-						OR = {
-							zz_ef_xb_level_v >= 2
-							zz_ef_xlm_cap_v >= 500000
-						}
-					}
-					AND = {
-						has_technology_researched = joint_stock_companies
-						OR = {
-							zz_ef_xb_level_v >= 4
-							zz_ef_xlm_cap_v >= 10000000
-						}
-					}
+			limit = { has_technology_researched = mutual_funds }
+			value = 1
+			if = {
+				limit = {
+					literacy_rate >= 0.35
+					OR = { zz_ef_xb_level_v >= 3 zz_ef_xlm_cap_v >= 2000000 }
 				}
+				value = 2
+			}
+			if = {
+				limit = {
+					literacy_rate >= 0.55
+					OR = { zz_ef_xb_level_v >= 5 zz_ef_xlm_cap_v >= 8000000 }
+				}
+				value = 3
+			}
+		}
+		else_if = {
+			limit = {
+				literacy_rate >= 0.45
+				OR = { zz_ef_xb_level_v >= 4 zz_ef_xlm_cap_v >= 10000000 }
 			}
 			value = 1
-		}
-		if = {
-			limit = {
-				has_technology_researched = mutual_funds
-				OR = {
-					zz_ef_xb_level_v >= 3
-					zz_ef_xlm_cap_v >= 2000000
-				}
-			}
-			value = 2
-		}
-		if = {
-			limit = {
-				has_technology_researched = mutual_funds
-				OR = {
-					zz_ef_xb_level_v >= 5
-					zz_ef_xlm_cap_v >= 8000000
-				}
-			}
-			value = 3
 		}
 	}
 }
 
-# Maximum debt per unit of equity on entry.
-# Share of an eligible purchase financed on margin, within bank liquidity and fund risk limits.
 zz_ef_fund_margin_share = 0.35
 zz_ef_spread_risk = 0.5
 zz_ef_value_risk = 1
@@ -254,8 +242,12 @@ zz_ef_equity_risk = 0.75
 
 # Debt/equity of 0.20 implies debt/assets of ~17%; diversified trusts can finance ~23%.
 zz_ef_fund_debt_equity = {
-	value = 0.20
-	if = { limit = { has_technology_researched = mutual_funds } value = 0.30 }
+	value = 0.08
+	if = {
+		limit = { OR = { has_technology_researched = investment_banks has_technology_researched = modern_financial_instruments } }
+		value = 0.30
+	}
+	else_if = { limit = { has_technology_researched = mutual_funds } value = 0.20 }
 }
 zz_ef_fund_call_spread = 0.005
 zz_ef_fund_carry_margin = 0.015

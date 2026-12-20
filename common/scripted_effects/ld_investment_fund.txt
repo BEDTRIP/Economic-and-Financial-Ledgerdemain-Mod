@@ -18,9 +18,7 @@ zz_ef_fund_found = {
 }
 
 
-# Country scope, weekly (zz_ef_money_model_step): the fund's shares the country's pops bought this week (the states'
-# consumption of mutual_funds x its price), from the fund of its exchange (var:zz_ef_xch), as far as their deposits go
-# (the banks buy the shares on the exchange, zz_ef_rq_bk_f -- ADR-0275). Paid: the pops' deposits -> the fund's
+# Country scope: subscribe out of excess deposits. Paid into the fund's
 # deposit; to a fund abroad -- out of the pool, var:zz_ef_fd_in_for of the fund's country (its step takes it into its
 # pool and the deposit). Claims on the fund's country.
 zz_ef_fund_shares_step = {
@@ -29,14 +27,26 @@ zz_ef_fund_shares_step = {
 	if = {
 		limit = {
 			has_variable = zz_ef_xch
-			zz_ef_venue_open = { E = var:zz_ef_xch }
 			has_variable = zz_ef_pop_savings
-			zz_ef_fund_bought_week > 0
+			OR = {
+				has_variable_map = zz_ef_rq_pp_f
+				has_variable_list = zz_ef_funds
+				has_technology_researched = joint_stock_companies
+			}
+			zz_ef_venue_open = { E = var:zz_ef_xch }
 		}
+		zz_ef_fund_orders = yes
+	}
+}
+
+zz_ef_fund_orders = {
+	set_local_variable = { name = zz_fd_bought value = zz_ef_fund_bought_week }
+	if = {
+		limit = { local_var:zz_fd_bought > 0 }
 		set_variable = {
 			name = zz_ef_f_fd_pp
 			value = {
-				value = zz_ef_fund_bought_week
+				value = local_var:zz_fd_bought
 				max = zz_ef_pop_deposits
 				min = 0
 			}
@@ -77,13 +87,9 @@ zz_ef_fund_shares_step = {
 		}
 	}
 	# Panic / NAV-distress redemptions: fund cash -> pop deposits (strict 0/0)
+	set_local_variable = { name = zz_fd_redeem value = zz_ef_fund_redeem_week }
 	if = {
-		limit = {
-			has_variable = zz_ef_xch
-			zz_ef_venue_open = { E = var:zz_ef_xch }
-			has_variable = zz_ef_pop_savings
-			zz_ef_fund_redeem_week > 0
-		}
+		limit = { local_var:zz_fd_redeem > 0 }
 		zz_ef_fund_redeem_step = yes
 	}
 }
@@ -92,7 +98,7 @@ zz_ef_fund_shares_step = {
 zz_ef_fund_redeem_step = {
 	save_temporary_scope_as = zz_ef_fd_h
 	var:zz_ef_xch = { save_temporary_scope_as = zz_ef_fd_c }
-	set_variable = { name = zz_ef_t_red value = zz_ef_fund_redeem_week }
+	set_variable = { name = zz_ef_t_red value = local_var:zz_fd_redeem }
 	# 1) Redeem from domestic independent funds first (up to available fund cash & pop_units)
 	if = {
 		limit = { scope:zz_ef_fd_c = this has_variable_list = zz_ef_funds var:zz_ef_t_red > 0 }
@@ -185,12 +191,14 @@ zz_ef_fund_week_step = {
 	if = {
 		limit = {
 			has_variable = zz_ef_fd_start_due
+			has_technology_researched = joint_stock_companies
+			zz_ef_fund_slots_target_v > 0
 			has_variable = zz_ef_pop_savings
 			has_variable = zz_ef_bank_capital
 		}
-		remove_variable = zz_ef_fd_start_due
 		if = {
 			limit = { var:zz_ef_bank_capital > 0 }
+			remove_variable = zz_ef_fd_start_due
 			set_variable = {
 				name = zz_ef_f_fd_start
 				value = {

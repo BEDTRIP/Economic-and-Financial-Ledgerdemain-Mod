@@ -102,8 +102,8 @@ paths: ["common/buildings/ef_01_industry.txt", "common/buildings/ef_03_mines.txt
   уведомления, идеологии).
 - `common/defines/00_ef_defines.txt` (`NEconomy`: `PRICE_RANGE=0.99`, `GOODS_SHORTAGE_PENALTY_MAX=0.9`,
   `GOODS_SHORTAGE_PENALTY_MISSING_INPUTS=0.9` (движок требует ≥ MAX), `GOLD_RESERVE_RETURNS_FACTOR=0.0001`),
-  `zz_ef_reinvestment_defines.txt` (`REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION=0`,
-  `OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER=0.4`), `zzzz_ef_credit_def.txt` (`COUNTRY_MIN_CREDIT_SCALED=1.7`),
+  `zz_ef_reinvestment_defines.txt` (`REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION=0.15`,
+  `OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER=0.35`), `zzzz_ef_credit_def.txt` (`COUNTRY_MIN_CREDIT_SCALED=1.7`),
   `PSC_defines.txt`.
 
 ## Поток / порядок

@@ -980,6 +980,11 @@ zz_ef_metal_value = {
 	}
 }
 
+# Minimum in gold units, including silver quotations.
+zz_ef_fx_floor_v = {
+	value = 0.01
+	if = { limit = { zz_ef_metal_silver = yes } multiply = gold_to_silver_rate }
+}
 # Raw target currency value across all standards (metal, exchange, anchored, fiat) for zz_ef_fx_smooth_step.
 zz_ef_fx_target_raw = {
 	value = 0
@@ -1391,9 +1396,22 @@ zz_ef_bc_borrowed_share = {
 	min = 0
 	max = 1
 }
+# Elite credit at low literacy; broader access accelerates above 25%.
+zz_ef_bc_access_v = {
+	value = literacy_rate
+	max = 0.25
+	multiply = 0.8
+	add = 0.35
+	add = { value = literacy_rate subtract = 0.25 min = 0 multiply = 1.5 }
+	max = 1
+}
+zz_ef_bc_expansion = 0.95
 zz_ef_bc_new = {
 	value = zz_ef_v_f_transfer
 	multiply = zz_ef_bc_borrowed_share
+	multiply = zz_ef_bc_access_v
+	multiply = zz_ef_bc_expansion
+	if = { limit = { has_variable = zz_ef_bk_recovery } multiply = 0.5 }
 	# the part of construction over the banks' reserve
 	# ceiling is not lent
 	max = zz_ef_credit_room
@@ -1411,19 +1429,6 @@ zz_ef_bc_rate_v = {
 	if = {
 		limit = { has_variable = zz_ef_bk_bc_rate }
 		value = var:zz_ef_bk_bc_rate
-	}
-}
-zz_ef_bc_due = {
-	value = zz_ef_bc_debt
-	divide = zz_ef_bc_term_weeks
-	add = zz_ef_bc_interest
-}
-# Paid from the week's contributions, at most all of them.
-zz_ef_bc_paid = {
-	value = zz_ef_bc_due
-	max = {
-		value = zz_ef_v_f_contrib
-		min = 0
 	}
 }
 zz_ef_v_f_bc_new = {

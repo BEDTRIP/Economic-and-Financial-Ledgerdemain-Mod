@@ -323,47 +323,51 @@ zz_ef_bk_cash_floor_v = {
 	multiply = -1.5
 }
 zz_ef_bk_free_v = {
-	value = zz_ef_bk_limit_v
-	max = {
-		value = 0
-		if = { limit = { has_variable = zz_ef_bk_cap } value = var:zz_ef_bk_cap multiply = 12 }
-		if = { limit = { has_variable = zz_ef_bk_gvl } subtract = var:zz_ef_bk_gvl }
-	}
-	max = {
-		value = zz_ef_bk_deposits_v
-		subtract = { value = zz_ef_bk_reserve min = 0 }
-		if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
-	}
-	subtract = zz_ef_bk_loans_v
-	# Smooth cash-deficit throttle as cash falls from 0 toward zz_ef_bk_cash_floor_v (continuous 1 -> 0, no cliff at floor).
+	value = 0
 	if = {
-		limit = {
-			zz_ef_bk_cash_v < 0
-			zz_ef_bk_cash_floor_v < 0
+		limit = { NOT = { has_variable = zz_ef_bk_restructured } }
+		value = zz_ef_bk_limit_v
+		max = {
+			value = 0
+			if = { limit = { has_variable = zz_ef_bk_cap } value = var:zz_ef_bk_cap multiply = 12 }
+			if = { limit = { has_variable = zz_ef_bk_gvl } subtract = var:zz_ef_bk_gvl }
 		}
-		multiply = {
-			value = zz_ef_bk_cash_v
-			subtract = zz_ef_bk_cash_floor_v
-			divide = {
-				value = 0
+		max = {
+			value = zz_ef_bk_deposits_v
+			subtract = { value = zz_ef_bk_reserve min = 0 }
+			if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
+		}
+		subtract = zz_ef_bk_loans_v
+		# Smooth cash-deficit throttle as cash falls from 0 toward zz_ef_bk_cash_floor_v (continuous 1 -> 0, no cliff at floor).
+		if = {
+			limit = {
+				zz_ef_bk_cash_v < 0
+				zz_ef_bk_cash_floor_v < 0
+			}
+			multiply = {
+				value = zz_ef_bk_cash_v
 				subtract = zz_ef_bk_cash_floor_v
-				min = 1
-			}
-			min = 0
-			max = 1
-		}
-	}
-	if = {
-		limit = {
-			OR = {
-				has_variable = zz_ef_bk_dormant
-				NOT = { var:zz_ef_bk_lv >= 0.5 }
-				zz_ef_bk_cash_v <= zz_ef_bk_cash_floor_v
+				divide = {
+					value = 0
+					subtract = zz_ef_bk_cash_floor_v
+					min = 1
+				}
+				min = 0
+				max = 1
 			}
 		}
-		value = 0
+		if = {
+			limit = {
+				OR = {
+					has_variable = zz_ef_bk_dormant
+					NOT = { var:zz_ef_bk_lv >= 0.5 }
+					zz_ef_bk_cash_v <= zz_ef_bk_cash_floor_v
+				}
+			}
+			value = 0
+		}
+		min = 0
 	}
-	min = 0
 }
 # SUBJECT scope: the capital its norm keeps -- the larger of the norms by kind of its earning assets and its loans x
 # zz_ef_bk_cap_buffer / the leverage

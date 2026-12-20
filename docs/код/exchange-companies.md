@@ -255,6 +255,8 @@ paths: ["common/scripted_effects/ld_fund_books.txt", "common/production_methods/
   `pm_trade_center_principle_external_trade_2`: `goods_output_liquidity_currency_add = 60` (расчёты-ликвидность).
 
 ## Поток / порядок
+
+Для покупки четырёх индексов один раз вычисляются бюджеты банков и населения. Коэффициент грамотности применяется до записи заявки. При расчёте сделки курс держателя сохраняется отдельно от курса контрагента. Фонды выбирают до 2, 4 или 6 площадок при предельном отношении долга к капиталу 8, 20 или 30 % соответственно. Расширение доступа дают `mutual_funds`, затем `investment_banks` или `modern_financial_instruments`.
 `on_monthly_pulse_country` → `zz_ef_capitalization_monthly` (`ld_capitalization_on_actions.txt`), страна, по порядку:
 1. `zz_ef_rich_literacy_update` — один проход по попам: `zz_ef_literate_rich_share`, `zz_ef_rich_literacy`; доля
    маргиналов `zz_ef_marg` ([[ADR-0237 — Маргиналы|ADR-0237]], читает цель наличных — `money-model.md`).

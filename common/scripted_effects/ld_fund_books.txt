@@ -51,37 +51,38 @@ zz_ef_fund_open = {
 
 # Initial launch when the exchange's dealer starts (ADR-0345 slot rule 0..3)
 zz_ef_fund_launch = {
+	set_local_variable = { name = zz_fd_slots value = zz_ef_fund_slots_target_v }
 	save_temporary_scope_as = zz_ef_fh
 	save_temporary_scope_as = zz_ef_bk_c
 	zz_ef_bk_aggregates_ensure = yes
 	zz_ef_fund_box_ensure = yes
 	set_variable = { name = zz_ef_fund_seed value = { value = var:zz_ef_f_fd_start divide = 4 min = 100 } }
 	if = {
-		limit = { zz_ef_fund_slots_target_v >= 1 NOT = { has_variable = zz_ef_fund_spread } }
+		limit = { local_var:zz_fd_slots >= 1 NOT = { has_variable = zz_ef_fund_spread } }
 		zz_ef_fund_open = { STYLE = spread RISK = zz_ef_spread_risk }
 	}
 	if = {
-		limit = { zz_ef_fund_slots_target_v >= 2 NOT = { has_variable = zz_ef_fund_value } }
+		limit = { local_var:zz_fd_slots >= 2 NOT = { has_variable = zz_ef_fund_value } }
 		zz_ef_fund_open = { STYLE = value RISK = zz_ef_value_risk }
 	}
 	if = {
-		limit = { zz_ef_fund_slots_target_v >= 3 NOT = { has_variable = zz_ef_fund_equity } }
+		limit = { local_var:zz_fd_slots >= 3 NOT = { has_variable = zz_ef_fund_equity } }
 		zz_ef_fund_open = { STYLE = equity RISK = zz_ef_equity_risk }
 	}
 }
 
 # Dynamic slot opening (called every 4th week from zz_ef_fund_week_step) as tech/exchange grows (0/0 intact)
 zz_ef_fund_slots_sync = {
+	set_local_variable = { name = zz_fd_slots value = zz_ef_fund_slots_target_v }
 	if = {
 		limit = {
 			NOT = { zz_ef_xch_small_minor = yes }
-			zz_ef_fund_slots_target_v >= 1
 			has_variable = zz_ef_bank_capital
 			var:zz_ef_bank_capital > 5000
 			OR = {
-				AND = { zz_ef_fund_slots_target_v >= 1 NOT = { has_variable = zz_ef_fund_spread } }
-				AND = { zz_ef_fund_slots_target_v >= 2 NOT = { has_variable = zz_ef_fund_value } }
-				AND = { zz_ef_fund_slots_target_v >= 3 NOT = { has_variable = zz_ef_fund_equity } }
+				AND = { local_var:zz_fd_slots >= 1 NOT = { has_variable = zz_ef_fund_spread } }
+				AND = { local_var:zz_fd_slots >= 2 NOT = { has_variable = zz_ef_fund_value } }
+				AND = { local_var:zz_fd_slots >= 3 NOT = { has_variable = zz_ef_fund_equity } }
 			}
 		}
 		save_temporary_scope_as = zz_ef_fh
@@ -98,15 +99,15 @@ zz_ef_fund_slots_sync = {
 			}
 		}
 		if = {
-			limit = { zz_ef_fund_slots_target_v >= 1 NOT = { has_variable = zz_ef_fund_spread } }
+			limit = { local_var:zz_fd_slots >= 1 NOT = { has_variable = zz_ef_fund_spread } }
 			zz_ef_fund_open = { STYLE = spread RISK = zz_ef_spread_risk }
 		}
 		if = {
-			limit = { zz_ef_fund_slots_target_v >= 2 NOT = { has_variable = zz_ef_fund_value } }
+			limit = { local_var:zz_fd_slots >= 2 NOT = { has_variable = zz_ef_fund_value } }
 			zz_ef_fund_open = { STYLE = value RISK = zz_ef_value_risk }
 		}
 		if = {
-			limit = { zz_ef_fund_slots_target_v >= 3 NOT = { has_variable = zz_ef_fund_equity } }
+			limit = { local_var:zz_fd_slots >= 3 NOT = { has_variable = zz_ef_fund_equity } }
 			zz_ef_fund_open = { STYLE = equity RISK = zz_ef_equity_risk }
 		}
 	}
@@ -364,7 +365,7 @@ zz_ef_fund_fill = {
 	change_variable = { name = zz_ef_qty add = var:zz_ef_q }
 	set_variable = { name = zz_ef_principal value = { value = var:zz_ef_q multiply = scope:zz_ef_xch_e.var:zz_ef_$PRICE$ } }
 	set_variable = { name = zz_ef_payment value = { value = var:zz_ef_q multiply = var:zz_ef_$NET$ } }
-	set_variable = { name = zz_ef_delta value = { value = var:zz_ef_payment multiply = -1 divide = scope:zz_ef_fh.zz_ef_xch_gpm_v } }
+	set_variable = { name = zz_ef_delta value = { value = var:zz_ef_payment multiply = -1 divide = local_var:zz_fd_gpm } }
 	change_variable = { name = zz_ef_cash add = var:zz_ef_delta }
 	if = {
 		limit = { zz_ef_logs_on = yes }
@@ -431,7 +432,7 @@ zz_ef_fund_order = {
 					AND = { var:zz_ef_buy > 0 var:zz_ef_sell > var:zz_ef_hurdle }
 				}
 			}
-			set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = scope:zz_ef_fh.zz_ef_fund_debt_equity min = 0 } }
+			set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = local_var:zz_fd_leverage min = 0 } }
 		}
 		if = {
 			limit = { var:zz_ef_bought = 0 OR = { var:zz_ef_qty = 0 AND = { exists = var:zz_ef_issue var:zz_ef_issue = scope:zz_ef_xch_d var:zz_ef_debt < var:zz_ef_target_debt } } var:zz_ef_buy > 0 NOT = { has_variable = zz_ef_failed } }
@@ -446,7 +447,7 @@ zz_ef_fund_order = {
 					}
 				}
 				set_variable = { name = zz_ef_line value = { value = var:zz_ef_target_debt subtract = var:zz_ef_debt max = var:zz_ef_lender.zz_ef_bk_free_v min = 0 } }
-				set_variable = { name = zz_ef_q value = { value = var:zz_ef_cash add = var:zz_ef_line max = scope:zz_ef_fh.zz_ef_fd_capacity multiply = scope:zz_ef_fh.zz_ef_xch_gpm_v divide = var:zz_ef_buy max = var:zz_ef_source.var:zz_ef_stock } }
+				set_variable = { name = zz_ef_q value = { value = var:zz_ef_cash add = var:zz_ef_line max = scope:zz_ef_fh.zz_ef_fd_capacity multiply = local_var:zz_fd_gpm divide = var:zz_ef_buy max = var:zz_ef_source.var:zz_ef_stock } }
 				if = {
 					limit = { var:zz_ef_style = flag:spread exists = var:zz_ef_source exists = var:zz_ef_dest NOT = { var:zz_ef_source = var:zz_ef_dest } var:zz_ef_dest.var:zz_ef_bid > 0 var:zz_ef_dest.var:zz_ef_room > 0 }
 					set_variable = { name = zz_ef_q value = { value = var:zz_ef_q max = { value = var:zz_ef_dest.var:zz_ef_room multiply = var:zz_ef_dest.zz_ef_xch_gpm_v divide = var:zz_ef_dest.var:zz_ef_bid } } }
@@ -455,7 +456,7 @@ zz_ef_fund_order = {
 					limit = { var:zz_ef_q > 0 var:zz_ef_source = { zz_ef_fund_access_$K$ = yes } }
 					set_variable = { name = zz_ef_issue value = scope:zz_ef_xch_d }
 					set_variable = { name = zz_ef_kind value = flag:$K$ }
-					set_variable = { name = zz_ef_draw value = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = scope:zz_ef_fh.zz_ef_xch_gpm_v multiply = zz_ef_fund_margin_share min = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = scope:zz_ef_fh.zz_ef_xch_gpm_v subtract = var:zz_ef_cash } min = 0 max = var:zz_ef_line } }
+					set_variable = { name = zz_ef_draw value = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = local_var:zz_fd_gpm multiply = zz_ef_fund_margin_share min = { value = var:zz_ef_q multiply = var:zz_ef_buy divide = local_var:zz_fd_gpm subtract = var:zz_ef_cash } min = 0 max = var:zz_ef_line } }
 					zz_ef_fund_draw = yes
 					var:zz_ef_source = { save_temporary_scope_as = zz_ef_xch_e }
 					zz_ef_fund_fill = { K = $K$ PRICE = ask NET = buy }
@@ -712,6 +713,17 @@ zz_ef_fund_close = {
 	every_country = {
 		limit = { has_variable_list = zz_ef_funds }
 		save_temporary_scope_as = zz_ef_fh
+		set_local_variable = { name = zz_fd_venues value = 2 }
+		if = {
+			limit = { OR = { has_technology_researched = investment_banks has_technology_researched = modern_financial_instruments } }
+			set_local_variable = { name = zz_fd_venues value = 6 }
+		}
+		else_if = {
+			limit = { has_technology_researched = mutual_funds }
+			set_local_variable = { name = zz_fd_venues value = 4 }
+		}
+		set_local_variable = { name = zz_fd_gpm value = zz_ef_xch_gpm_v }
+		set_local_variable = { name = zz_fd_leverage value = zz_ef_fund_debt_equity }
 		clear_global_variable_list = zz_ef_fund_shortlist
 		every_in_global_list = {
 			variable = zz_ef_venues
@@ -731,7 +743,7 @@ zz_ef_fund_close = {
 			variable = zz_ef_venues
 			limit = { var:zz_ef_venue_priority > 0 }
 			order_by = var:zz_ef_venue_priority
-			max = 6
+			max = local_var:zz_fd_venues
 			check_range_bounds = no
 			add_to_global_variable_list = { name = zz_ef_fund_shortlist target = this }
 		}
@@ -773,7 +785,7 @@ zz_ef_fund_close = {
 						scope:zz_ef_fh.zz_ef_xlm_heat_v < zz_ef_fund_heat_max
 						OR = { NOT = { has_variable = zz_ef_nav } var:zz_ef_nav >= zz_ef_fund_nav_floor }
 					}
-					set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = scope:zz_ef_fh.zz_ef_fund_debt_equity min = 0 } }
+					set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = local_var:zz_fd_leverage min = 0 } }
 				}
 				# 1) Dealer & inter-exchange arbitrage across b, m, s, and 4 sectors e1..e4
 				if = {

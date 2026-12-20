@@ -1165,7 +1165,7 @@ zz_ef_bk_fail_step = {
 		}
 		# ADR-0345: exclude dormant/levels=0 gov zombie slots and tiny dips below the insolvency threshold from bank_fail;
 		# pri_box in countries with 0 bank buildings is marked dormant by zz_ef_bk_t <= 0 but still holds deposits and
-		# must restructure when insolvent; deep insolvency (< -5% dep) breaks the 12-month quarantine.
+		# must restructure when insolvent; deep insolvency can reopen resolution after six months.
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
@@ -1191,6 +1191,8 @@ zz_ef_bk_fail_step = {
 							var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
 						}
 						AND = {
+							has_variable = zz_ef_bk_restructured
+							var:zz_ef_bk_restructured <= 6
 							var:zz_ef_bk_dep >= 1000
 							var:zz_ef_bk_cap < zz_ef_bk_crit_thr_v
 						}
@@ -1311,6 +1313,7 @@ zz_ef_bk_restructure = {
 	# Manual 12-month quarantine counter (timed variables do not expire on containers):
 	# blocks repeat failure, forbids dividends, and halves deposit rate.
 	set_variable = { name = zz_ef_bk_restructured value = 12 }
+	var:zz_ef_bk_cty = { set_variable = { name = zz_ef_bk_recovery value = 1 days = 180 } }
 	save_temporary_scope_as = zz_ef_bk_fbox
 	set_variable = { name = zz_ef_bk_hole value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_cap } set_variable = { name = zz_ef_bk_hole value = { value = 0 subtract = var:zz_ef_bk_cap min = 0 } } }

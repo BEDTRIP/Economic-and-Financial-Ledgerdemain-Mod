@@ -1086,36 +1086,40 @@ zz_ef_pop_deposits_step = {
 	set_variable = { name = zz_ef_f_inflow value = var:zz_ef_f_dep_contrib }
 }
 
-# Weekly FX damper: initializes var:zz_ef_fx_smooth to parity on day 0 (and during start window),
-# then tracks zz_ef_fx_target_raw via EMA clamped to +-2.5%/week normally and +-8%/week in default.
+zz_ef_fx_record_quote = {
+	set_variable = { name = zz_ef_fx_smooth value = { value = var:zz_ef_fx_smooth min = zz_ef_fx_floor_v } }
+	if = {
+		limit = { zz_ef_metal_silver = yes }
+		set_variable = { name = zz_ef_fx_in_silver value = 1 }
+	}
+	else = { set_variable = { name = zz_ef_fx_in_silver value = 0 } }
+}
+
+# Keep the previous quote in the new standard's units before limiting the move.
 zz_ef_fx_smooth_step = {
 	set_local_variable = { name = zz_fx_tgt value = zz_ef_fx_target_raw }
 	if = {
 		limit = { local_var:zz_fx_tgt > 0 }
 		if = {
-			limit = {
-				has_variable = zz_ef_cb_start_due
-				has_variable = money_value_target_1
-				var:money_value_target_1 > 0
-			}
-			set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
-		}
-		else_if = {
-			limit = {
-				OR = {
-					NOT = { has_variable = zz_ef_fx_smooth }
-					var:zz_ef_fx_smooth <= 0
-				}
-			}
+			limit = { OR = { NOT = { has_variable = zz_ef_fx_smooth } var:zz_ef_fx_smooth <= 0 } }
 			if = {
 				limit = { has_variable = money_value_target_1 var:money_value_target_1 > 0 }
 				set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
 			}
-			else = {
-				set_variable = { name = zz_ef_fx_smooth value = local_var:zz_fx_tgt }
-			}
+			else = { set_variable = { name = zz_ef_fx_smooth value = local_var:zz_fx_tgt } }
 		}
 		else = {
+			if = {
+				limit = { has_variable = zz_ef_fx_in_silver }
+				if = {
+					limit = { var:zz_ef_fx_in_silver = 1 NOT = { zz_ef_metal_silver = yes } }
+					change_variable = { name = zz_ef_fx_smooth multiply = silver_to_gold_rate }
+				}
+				else_if = {
+					limit = { var:zz_ef_fx_in_silver = 0 zz_ef_metal_silver = yes }
+					change_variable = { name = zz_ef_fx_smooth multiply = gold_to_silver_rate }
+				}
+			}
 			set_local_variable = { name = zz_fx_rate value = 0.025 }
 			set_local_variable = { name = zz_fx_alpha value = 0.20 }
 			if = {
@@ -1129,7 +1133,6 @@ zz_ef_fx_smooth_step = {
 					value = var:zz_ef_fx_smooth
 					multiply = local_var:zz_fx_rate
 					multiply = zz_ef_step_weeks_v
-					min = 0.0001
 				}
 			}
 			set_local_variable = {
@@ -1151,6 +1154,7 @@ zz_ef_fx_smooth_step = {
 			}
 			change_variable = { name = zz_ef_fx_smooth add = local_var:zz_fx_delta }
 		}
+		zz_ef_fx_record_quote = yes
 	}
 }
 
@@ -1885,15 +1889,14 @@ zz_ef_business_credit_step = {
 	set_variable = { name = zz_ef_f_bc_new value = zz_ef_bc_new }
 	zz_ef_bk_originate = { A = bc FLOW = bc_new }
 	set_variable = { name = zz_ef_f_bc_int value = zz_ef_bc_interest }
-	set_variable = { name = zz_ef_f_bc_due value = zz_ef_bc_due }
-	set_variable = { name = zz_ef_f_bc_paid value = zz_ef_bc_paid }
-	# a step after a gap -- the flows measured for one week x the weeks the step covers
+	# Reuse this step's interest and due before posting either leg.
+	set_variable = { name = zz_ef_f_bc_due value = { value = zz_ef_bc_debt divide = zz_ef_bc_term_weeks add = var:zz_ef_f_bc_int } }
 	if = {
 		limit = { var:zz_ef_step_weeks > 1 }
 		zz_ef_sw = { F = bc_int }
 		zz_ef_sw = { F = bc_due }
-		set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	}
+	set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_new }
 	if = {
 		limit = { zz_ef_logs_on = yes }
