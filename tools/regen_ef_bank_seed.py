@@ -400,6 +400,7 @@ zz_ef_bank_company_seed = {
             o.append(f"""\t# presence (ADR-0262): {co} of {tag} in {st}, if no "Bank" of the country took it already
 \tif = {{
 \t\tlimit = {{
+\t\t\texists = c:{t}
 \t\t\tthis = c:{t}
 \t\t\texists = c:{tag}
 \t\t\tc:{tag} = {{ has_company = company_type:{co} }}
@@ -450,6 +451,7 @@ zz_ef_bank_company_build = {
             o.append(f"""\t{'if' if first else 'else_if'} = {{
 \t\tlimit = {{
 \t\t\tstate_region = s:{st}
+\t\t\texists = c:{t}
 \t\t\tscope:zz_ef_bkc_o = c:{t}
 \t\t\texists = c:{tag}
 \t\t\tc:{tag} = {{ has_company = company_type:{co} }}
@@ -518,6 +520,7 @@ zz_ef_bk_presence_step = {
     for co, tag, t in pairs:
         o.append(f"""	if = {{
 		limit = {{
+			exists = c:{t}
 			this = c:{t}
 			exists = c:{tag}
 			c:{tag} = {{ has_company = company_type:{co} }}

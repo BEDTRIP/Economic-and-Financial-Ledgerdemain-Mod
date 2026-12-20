@@ -157,6 +157,9 @@ zz_ef_bl_seed_1836 = {
 				set_local_variable = { name = zz_bl_fd value = { value = var:zz_ef_bl_hist_cons multiply = 0.25 } }
 				set_local_variable = { name = zz_bl_pp value = { value = var:zz_ef_bl_hist_cons subtract = local_var:zz_bl_fd } }
 				zz_ef_rq_add = { H = fd K = b D = scope:zz_ef_bl_s0 V = local_var:zz_bl_fd }
+				# Residents own the opening portfolio through fund units issued at NAV 1.
+				set_local_variable = { name = zz_bl_units value = { value = local_var:zz_bl_fd multiply = zz_ef_xq_fair_b } }
+				zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_bl_s0 V = local_var:zz_bl_units }
 				zz_ef_rq_add = { H = pp K = b D = scope:zz_ef_bl_s0 V = local_var:zz_bl_pp }
 			}
 			else = {

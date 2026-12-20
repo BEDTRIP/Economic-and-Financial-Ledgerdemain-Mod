@@ -1826,7 +1826,8 @@ tr.xrow[hidden]{display:none}
 
 JS = r"""
 const COLS=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
-const T=DATA.t, X0=T.length?Math.floor(T[0]):1836, X1=T.length?Math.ceil(T[T.length-1]+0.08):1848;
+let T, X0, X1;
+
 let CUR='WORLD';
 let CUR_SUBJ='all';
 let CUR_ASSET='gold';
@@ -1840,7 +1841,7 @@ const ASSET_SHORT={
   units:'Паи фондов',cc:'Потребкредит',bc:'Дел. кредит',loan:'Кредиты ЦБ/фондов',investment:'Инвестиции'
 };
 const ASSET_ORDER=['gold','silver','notes','dep','bond','units','cc','bc','loan','investment'];
-let CUR_XCH=DATA.xlist.length?DATA.xlist[0]:'';
+let CUR_XCH;
 let CUR_CRISIS_TYPE='all';
 let CUR_PROF_VIEW='overview';
 let CUR_RATE_METRIC='base_rate';
@@ -3068,15 +3069,29 @@ tbtn.addEventListener('click',()=>{
   tbtn.textContent=next==='dark'?'Светлая тема':'Тёмная тема';
 });
 
+async function inflateJSON(encoded){
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return JSON.parse(await new Response(stream).text());
+}
+
 async function boot(){
-  if(typeof DATA_C_Z==='string'&&DATA_C_Z.length){
-    try{
-      const bin=Uint8Array.from(atob(DATA_C_Z),c=>c.charCodeAt(0));
-      const ds=new DecompressionStream('deflate');
-      const w=ds.writable.getWriter();w.write(bin);w.close();
-      DATA.C=JSON.parse(await new Response(ds.readable).text());
-    }catch(e){console.error('Decompression failed',e);}
+  DATA=await inflateJSON(DATA_Z);
+  if(DATA_C_Z){
+    const [values, rows]=await inflateJSON(DATA_C_Z);
+    DATA.C=Object.create(null);
+    for(const [path, deltas] of rows){
+      const key=path.pop();
+      let parent=DATA.C;
+      for(const part of path) parent=parent[part]??=(Object.create(null));
+      let index=0;
+      parent[key]=deltas===null?Object.create(null):deltas.map(delta=>values[index+=delta]);
+    }
   }
+  T=DATA.t;
+  X0=T.length?Math.floor(T[0]):1836;
+  X1=T.length?Math.ceil(T[T.length-1]+0.08):1848;
+  CUR_XCH=DATA.xlist.length?DATA.xlist[0]:'';
   initCountrySelector();
   wireExpandables(document);
   renderStaticCharts();
@@ -3085,6 +3100,38 @@ async function boot(){
 }
 boot();
 """
+
+
+def pack_country_series(countries):
+    """Group similar metrics and delta-code indices into a shared numeric palette."""
+    rows = []
+
+    def collect(path, node):
+        if isinstance(node, dict):
+            if not node and path:
+                rows.append((path, None))
+            for key, child in node.items():
+                collect([*path, key], child)
+        else:
+            rows.append((path, node))
+
+    collect([], countries)
+    rows.sort(key=lambda row: row[0][1:])
+    values = [None, *sorted({v for _, series in rows if series for v in series if v is not None})]
+    indices = {value: i for i, value in enumerate(values)}
+    packed = []
+    for path, series in rows:
+        if series is None:
+            packed.append((path, None))
+            continue
+        previous = 0
+        deltas = []
+        for value in series:
+            index = indices[value]
+            deltas.append(index - previous)
+            previous = index
+        packed.append((path, deltas))
+    return values, packed
 
 
 def render(D, out, base=None, title=None):
@@ -3243,7 +3290,8 @@ def render(D, out, base=None, title=None):
 
     c_json = json.dumps(D['C'], ensure_ascii=False, separators=(',', ':'))
     if len(c_json) > 400_000:
-        c_z = base64.b64encode(zlib.compress(c_json.encode('utf-8'), 6)).decode('ascii')
+        packed = json.dumps(pack_country_series(D['C']), ensure_ascii=False, separators=(',', ':'))
+        c_z = base64.b64encode(zlib.compress(packed.encode('utf-8'), 9)).decode('ascii')
         c_payload = {}
     else:
         c_z = ''
@@ -3275,6 +3323,8 @@ def render(D, out, base=None, title=None):
         std_labels=STD_LABELS,
     )
 
+    data_json = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    data_z = base64.b64encode(zlib.compress(data_json, 9)).decode('ascii')
     html = f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -3616,7 +3666,8 @@ def render(D, out, base=None, title=None):
 </main>
 
 <script>
-const DATA={json.dumps(payload, ensure_ascii=False, separators=(',', ':'))};
+let DATA;
+const DATA_Z={json.dumps(data_z)};
 const DATA_C_Z={json.dumps(c_z)};
 {JS}
 </script>
