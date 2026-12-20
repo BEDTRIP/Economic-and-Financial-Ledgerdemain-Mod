@@ -355,26 +355,19 @@ zz_ef_crunch_limit_part = {
 
 # Extreme key-rate component above 12%: 1 pp throughput penalty per pp of rate (0..8).
 zz_ef_crunch_rate_part = {
-	value = 0
-	if = {
-		limit = { zz_ef_money_rate > zz_ef_crunch_rate_floor }
-		value = zz_ef_money_rate
-		subtract = zz_ef_crunch_rate_floor
-		multiply = zz_ef_crunch_rate_k
-		min = 0
-		max = zz_ef_crunch_rate_max
-	}
+	value = zz_ef_money_rate
+	subtract = zz_ef_crunch_rate_floor
+	multiply = zz_ef_crunch_rate_k
+	min = 0
+	max = zz_ef_crunch_rate_max
 }
 
 # Total multiplier for zz_ef_credit_crunch (0..15, whole percents).
 zz_ef_credit_crunch_mult = {
 	value = 0
-	if = {
-		limit = { has_variable = zz_ef_panic }
-		add = zz_ef_crunch_panic_add
-	}
-	add = zz_ef_crunch_limit_part
-	add = zz_ef_crunch_rate_part
+	add = var:zz_ef_crunch_panic
+	add = var:zz_ef_crunch_limit
+	add = var:zz_ef_crunch_rate
 	round = yes
 	min = 0
 	max = zz_ef_credit_crunch_max
@@ -727,18 +720,21 @@ zz_ef_pop_start_dep_co = {
 zz_ef_bank_util_ref = 0.80
 zz_ef_dep_util_cap = 0.85
 zz_ef_deposit_demand_floor = 0.0025
+# Only interest-bearing balances share the loan income. Unsettled clearing is not a claim.
+zz_ef_interest_base = {
+	value = zz_ef_pop_deposits
+	min = 0
+	add = { value = zz_ef_rq_out_m_v min = 0 }
+	add = { value = zz_ef_fd_dep_v min = 0 }
+}
 zz_ef_bank_util_v = {
-	value = 1
-	if = {
-		limit = { zz_ef_pop_deposits > 1 }
-		value = zz_ef_cc_debt
-		add = zz_ef_bc_debt
-		add = zz_ef_bank_gov_loan_v
-		add = zz_ef_bank_bonds
-		divide = zz_ef_pop_deposits
-		min = 0
-		max = 1
-	}
+	value = zz_ef_cc_debt
+	add = zz_ef_bc_debt
+	add = zz_ef_bank_gov_loan_v
+	add = zz_ef_bank_bonds
+	divide = { value = zz_ef_interest_base min = 1 }
+	min = 0
+	max = 1
 }
 zz_ef_deposit_margin = {
 	value = zz_ef_pool_idle
@@ -786,20 +782,17 @@ zz_ef_deposit_rate = {
 	min = 0
 }
 
-# the banks' interest income a year per unit of deposits (0 without deposits -- nothing to pay then)
+# Annual loan income per unit of interest-bearing funding (unit divisor floor).
 zz_ef_bank_loan_yield = {
-	value = 0
-	if = {
-		limit = { zz_ef_pop_deposits > 0 }
-		value = zz_ef_cc_debt
-		multiply = zz_ef_cc_rate
-		add = {
-			value = zz_ef_bc_debt
-			multiply = zz_ef_bc_rate_v
-		}
-		divide = zz_ef_pop_deposits
+	value = zz_ef_cc_debt
+	multiply = zz_ef_cc_rate
+	add = {
+		value = zz_ef_bc_debt
+		multiply = zz_ef_bc_rate_v
 	}
+	divide = { value = zz_ef_interest_base min = 1 }
 }
+
 zz_ef_pop_savings = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_pop_savings } value = var:zz_ef_pop_savings }
@@ -816,7 +809,7 @@ zz_ef_pop_cash = {
 	if = { limit = { has_variable = zz_ef_notes } value = var:zz_ef_notes }
 }
 zz_ef_dep_interest = {
-	value = zz_ef_pop_deposits
+	value = var:zz_ef_pop_deposits
 	min = 0
 	multiply = zz_ef_deposit_rate
 	divide = 52
@@ -2603,8 +2596,18 @@ zz_ef_gov_rate_premium = {
 	}
 	else = { value = zz_ef_gov_rate_premium_live }
 }
+# Preserve top-grade pricing. Steepen the lower grades before the common soft cap.
+zz_ef_gov_rating_knee = 0.012
+zz_ef_gov_rating_extra_slope = 2.5
+zz_ef_gov_spread_limit = 0.06
 zz_ef_gov_rate_premium_raw = {
 	value = zz_ef_cb_rule_risk
+	add = {
+		value = zz_ef_cb_rule_rating
+		subtract = zz_ef_gov_rating_knee
+		min = 0
+		multiply = zz_ef_gov_rating_extra_slope
+	}
 	add = zz_ef_gov_rate_game
 	add = zz_ef_gov_rate_yield
 	multiply = {
@@ -2612,17 +2615,16 @@ zz_ef_gov_rate_premium_raw = {
 		add = zz_ef_gov_rate_corr
 	}
 	min = 0
-	max = 0.015
 	add = { value = zz_ef_risk_debt multiply = 0.5 }
 	min = 0
 }
 # O(1) hyperbolic soft cap on sovereign risk spread: 0.06 * s / (s + 0.06) -> +6 pp asymptote over base_rate.
 zz_ef_gov_rate_premium_live = {
 	value = zz_ef_gov_rate_premium_raw
-	multiply = 0.06
+	multiply = zz_ef_gov_spread_limit
 	divide = {
 		value = zz_ef_gov_rate_premium_raw
-		add = 0.06
+		add = zz_ef_gov_spread_limit
 	}
 }
 zz_ef_gov_rate_target = {

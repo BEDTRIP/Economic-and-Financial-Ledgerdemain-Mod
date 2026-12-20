@@ -24,6 +24,19 @@
 
 # ---- the weekly step --------------------------------------------------------
 
+# Same soft cap as the out-of-step fallback, with one debt calculation per snapshot.
+zz_ef_refresh_gov_premium = {
+	set_local_variable = { name = zz_gov_raw value = zz_ef_gov_rate_premium_raw }
+	set_variable = {
+		name = zz_ef_step_gov_prem
+		value = {
+			value = local_var:zz_gov_raw
+			multiply = zz_ef_gov_spread_limit
+			divide = { value = local_var:zz_gov_raw add = zz_ef_gov_spread_limit }
+		}
+	}
+}
+
 zz_ef_week_money_open = {
 	# Country only. Release before the banks update the call rate.
 	set_variable = { name = zz_ef_step_rate value = zz_ef_money_rate_live }
@@ -77,13 +90,15 @@ zz_ef_week_money_open = {
 					set_local_variable = { name = zz_step_fd_pub value = 1 }
 				}
 			}
+			set_local_variable = { name = zz_step_subs value = 0 }
+			if = { limit = { is_subsistence_building = yes } set_local_variable = { name = zz_step_subs value = 1 } }
 			if = {
 				limit = { country_ownership_fraction > 0 }
 				set_local_variable = { name = zz_step_glv value = { value = level multiply = country_ownership_fraction } }
 				change_local_variable = { name = zz_step_gov_lv add = local_var:zz_step_glv }
 				if = {
 					limit = {
-						NOT = { is_subsistence_building = yes }
+						local_var:zz_step_subs = 0
 						OR = {
 							is_building_group = bg_agriculture
 							is_building_group = bg_ranching
@@ -99,7 +114,7 @@ zz_ef_week_money_open = {
 				change_local_variable = { name = zz_step_priv_lv add = local_var:zz_step_plv }
 				if = {
 					limit = {
-						NOT = { is_subsistence_building = yes }
+						local_var:zz_step_subs = 0
 						NOT = { is_building_group = bg_owner_buildings }
 					}
 					if = {
@@ -133,7 +148,7 @@ zz_ef_week_money_open = {
 					}
 				}
 				else_if = {
-					limit = { is_subsistence_building = yes }
+					limit = { local_var:zz_step_subs = 1 }
 					change_local_variable = { name = zz_step_subs_mh_lv add = local_var:zz_step_plv }
 				}
 			}
@@ -153,7 +168,7 @@ zz_ef_week_money_open = {
 	set_variable = { name = zz_ef_subs_mh_lv value = local_var:zz_step_subs_mh_lv }
 	set_variable = { name = zz_ef_sec_gov_lv_2 value = local_var:zz_step_sec_2_gov }
 	# Cache gov risk premium once per step (O(1) for exchange/bond/company loops; refreshed after zz_ef_reconcile)
-	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
+	zz_ef_refresh_gov_premium = yes
 	# our exchange's country or our anchor may be gone (annexed, split) since the monthly choice: the variable then points
 	# at nothing -- chosen again now, before the trade, the fund and the exchange read them
 	if = {
@@ -512,7 +527,7 @@ zz_ef_week_money = {
 	# the reconciliation by stocks -- «прочее» (scripted_effects/ld_ledger.txt)
 	zz_ef_reconcile = yes
 	# Refresh cached gov risk premium with post-step debts and deposits
-	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
+	zz_ef_refresh_gov_premium = yes
 }
 
 zz_ef_week_banks = {
@@ -577,7 +592,7 @@ zz_ef_week_money_close = {
 				var:zz_ef_week_phase = zz_ef_sched_week_mod4
 			}
 		}
-		debug_log = "EFW|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|m0 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg0').GetValue|0]|m1 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg1').GetValue|0]|m2 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg2').GetValue|0]|m3 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg3').GetValue|0]|circ [THIS.GetCountry.MakeScope.Var('zz_ef_prev_circ').GetValue|0]|cbm [THIS.GetCountry.MakeScope.Var('zz_ef_prev_cbm').GetValue|0]|abroad [THIS.GetCountry.MakeScope.Var('zz_ef_prev_abroad').GetValue|0]|bonds_abr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_foreign_assets')|0]|eng [THIS.GetCountry.MakeScope.Var('zz_ef_prev_m2').GetValue|0]|d_treasury [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_treasury')|0]|d_buildings [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_buildings')|0]|d_pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_pool')|0]|d_m2 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_m2')|0]|budget [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_budget')|0]|contrib [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_contrib')|0]|transfer [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_transfer')|0]|cb_borrow [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_cb_borrow')|0]|cb_repay [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_cb_repay')|0]|cb_debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_cb_debt')|0]|gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_gdp')|0]|infl [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_inflation')|3]|g_m3 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_circ_growth_year')|3]|g_gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gdp_growth_year')|3]|mv0 [THIS.GetCountry.MakeScope.ScriptValue('money_value_0')|2]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|cbtgt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_credit_target')|0]|target1 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_valuation')|2]|trea [THIS.GetCountry.MakeScope.Var('zz_ef_prev_treasury').GetValue|0]|bcash [THIS.GetCountry.MakeScope.Var('zz_ef_prev_buildings').GetValue|0]|bkcash [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_cash')|0]|credit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_credit')|0]|rate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_money_rate')|4]|rule [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rate_rating_target')|4]|r_cov [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_cover')|4]|r_mon [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_money')|4]|deprate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_deposit_rate')|4]|need [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pool_need')|0]|r_rat [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_rating')|4]|r_stab [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_stability')|4]|r_fx [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_fx_pp')|2]|r_debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_debt_pp')|2]|debt_gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_debt_to_gdp')|3]|bal_avg [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_balance_avg')|4]"
+		debug_log = "EFW|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|m0 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg0').GetValue|0]|m1 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg1').GetValue|0]|m2 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg2').GetValue|0]|m3 [THIS.GetCountry.MakeScope.Var('zz_ef_prev_agg3').GetValue|0]|circ [THIS.GetCountry.MakeScope.Var('zz_ef_prev_circ').GetValue|0]|cbm [THIS.GetCountry.MakeScope.Var('zz_ef_prev_cbm').GetValue|0]|abroad [THIS.GetCountry.MakeScope.Var('zz_ef_prev_abroad').GetValue|0]|bonds_abr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_foreign_assets')|0]|eng [THIS.GetCountry.MakeScope.Var('zz_ef_prev_m2').GetValue|0]|d_treasury [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_treasury')|0]|d_buildings [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_buildings')|0]|d_pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_pool')|0]|d_m2 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_m2')|0]|budget [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_budget')|0]|contrib [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_contrib')|0]|transfer [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_transfer')|0]|cb_borrow [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_cb_borrow')|0]|cb_repay [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_cb_repay')|0]|cb_debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_cb_debt')|0]|gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_gdp')|0]|infl [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_inflation')|3]|g_m3 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_circ_growth_year')|3]|g_gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gdp_growth_year')|3]|mv0 [THIS.GetCountry.MakeScope.ScriptValue('money_value_0')|2]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|cbtgt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_credit_target')|0]|target1 [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_valuation')|2]|trea [THIS.GetCountry.MakeScope.Var('zz_ef_prev_treasury').GetValue|0]|bcash [THIS.GetCountry.MakeScope.Var('zz_ef_prev_buildings').GetValue|0]|bkcash [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_cash')|0]|credit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_credit')|0]|rate [THIS.GetCountry.MakeScope.Var('zz_ef_step_rate').GetValue|4]|rule [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rate_rating_target')|4]|r_cov [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_cover')|4]|r_mon [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_money')|4]|deprate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_deposit_rate')|4]|need [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pool_need')|0]|r_rat [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_rating')|4]|r_stab [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_rule_stability')|4]|r_fx [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_fx_pp')|2]|r_debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_debt_pp')|2]|debt_gdp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_debt_to_gdp')|3]|bal_avg [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_risk_balance_avg')|4]"
 	}
 
 	# The GUI bridge (gui/ld_money_hook.gui): the budget's lines outside
@@ -857,8 +872,15 @@ zz_ef_bridge_apply = {
 # trade centres' cash is business cash (M1), not a payment abroad (its change is tens of times smaller than the trade
 # and unrelated to it).
 zz_ef_trade_step = {
-	set_variable = { name = zz_ef_f_exp value = zz_ef_trade_exports_week }
-	set_variable = { name = zz_ef_f_imp value = zz_ef_trade_imports_week }
+	if = {
+		limit = { exists = market market.owner = this }
+		set_variable = { name = zz_ef_f_exp value = zz_ef_trade_exports_week }
+		set_variable = { name = zz_ef_f_imp value = zz_ef_trade_imports_week }
+	}
+	else = {
+		set_variable = { name = zz_ef_f_exp value = 0 }
+		set_variable = { name = zz_ef_f_imp value = 0 }
+	}
 	# the country's part of its market (ADR-0102, ld_market_shares.txt): alone in it -- the market's sales and purchases
 	# abroad; in a market of two countries or more -- its shares p / c of them and of the turnover inside (production
 	# less exports), the owner's numbers of its last step
@@ -1603,6 +1625,9 @@ zz_ef_money_model_monthly_step = {
 		}
 	}
 	# FORK-42: credit crunch -> real-sector working capital (0 under normal rate and free credit)
+	set_variable = { name = zz_ef_crunch_limit value = zz_ef_crunch_limit_part }
+	set_variable = { name = zz_ef_crunch_rate value = zz_ef_crunch_rate_part }
+	set_variable = { name = zz_ef_crunch_panic value = { value = zz_ef_panic_v multiply = zz_ef_crunch_panic_add } }
 	set_local_variable = { name = zz_crunch_new value = zz_ef_credit_crunch_mult }
 	set_local_variable = { name = zz_crunch_dirty value = 0 }
 	if = {
@@ -1617,8 +1642,7 @@ zz_ef_money_model_monthly_step = {
 		limit = { local_var:zz_crunch_new > 0 NOT = { has_modifier = zz_ef_credit_crunch } }
 		set_local_variable = { name = zz_crunch_dirty value = 1 }
 	}
-	else_if = {
-		limit = { local_var:zz_crunch_new > 0 }
+	else = {
 		set_local_variable = { name = zz_crunch_diff value = { value = local_var:zz_crunch_new subtract = var:zz_ef_credit_crunch_applied } }
 		if = {
 			limit = { OR = { local_var:zz_crunch_diff > 0.005 local_var:zz_crunch_diff < -0.005 } }

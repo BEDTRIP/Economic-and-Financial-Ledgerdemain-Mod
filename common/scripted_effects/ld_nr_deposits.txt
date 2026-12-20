@@ -22,6 +22,14 @@ zz_ef_nr_dep_step = {
 	zz_ef_rq_interest_step = { H = bk }
 	zz_ef_rq_interest_step = { H = pp }
 	zz_ef_rq_interest_step = { H = fd }
+	# Settle already credited claims even if the issuer changed standard since quoting.
+	if = {
+		limit = { has_variable = zz_ef_rq_int_due }
+		set_variable = { name = zz_ef_f_nr_int value = var:zz_ef_rq_int_due }
+		remove_variable = zz_ef_rq_int_due
+		if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
+		change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_f_nr_int }
+	}
 	if = {
 		limit = {
 			zz_ef_nr_issuer = yes
@@ -29,19 +37,12 @@ zz_ef_nr_dep_step = {
 		}
 		set_variable = {
 			name = zz_ef_rq_rate_w
-			value = {
-				value = zz_ef_deposit_rate
-				divide = 52
-				min = 0
-			}
+			value = { value = zz_ef_deposit_rate divide = 52 min = 0 }
 		}
-		if = {
-			limit = { has_variable = zz_ef_rq_int_due }
-			set_variable = { name = zz_ef_f_nr_int value = var:zz_ef_rq_int_due }
-			remove_variable = zz_ef_rq_int_due
-			if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
-			change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_f_nr_int }
-		}
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_rq_rate_w }
+		remove_variable = zz_ef_rq_rate_w
 	}
 	# the clearing's posting -- for every country whose money the clearing paid out (an issuer or not: a subject on the
 	# external exchange standard, a country without a CB -- their money held abroad is in the book all the same)

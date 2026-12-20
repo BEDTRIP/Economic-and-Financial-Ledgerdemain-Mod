@@ -4856,7 +4856,7 @@ money_value_target_2_in_gold = {
 		#multiply = bimetallic_rate_silver_to_gold
 	}
 }
-money_value_0 = {
+zz_ef_money_value_unsmoothed = {
 	value = 0
 	# fiat: its worth in gold at the transition x its rate since (zz_ef_value_to_parity_own: the reference's purchasing
 	# power, the others' against the reference -- ADR-0116); no worth at the transition -- E&F's 0.01
@@ -4897,16 +4897,19 @@ money_value_0 = {
 		value = var:money_value_target_1
 		multiply = var:zz_ef_anchor.zz_ef_value_to_parity_own
 	}
+}
+money_value_0 = {
 	# Apply weekly FX damper uniformly across all active standards (fiat, metal, exchange, anchored)
 	# so standard transitions, anchor changes, and ai_parity never bypass zz_ef_fx_smooth.
 	if = {
 		limit = {
-			value > 0
 			has_variable = zz_ef_fx_smooth
 			var:zz_ef_fx_smooth > 0
+			zz_ef_money_value_unsmoothed > 0
 		}
 		value = var:zz_ef_fx_smooth
 	}
+	else = { value = zz_ef_money_value_unsmoothed }
 }
 # E&F's money_value_in_gold: the owner's branches as E&F has them; a customs union member converts its own
 # money_value by its own standard (silver at the silver-to-gold rate; bimetallism and gold as they are, as

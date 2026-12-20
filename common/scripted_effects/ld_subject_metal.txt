@@ -8,6 +8,13 @@
 # countries' steps: a country of role V does not step, as keeper or as heir.
 zz_ef_metal_heir_world = {
 	set_local_variable = { name = zz_ef_mh_any_dead value = 0 }
+	# Revisit the money index once after the engine retires the losing tag's child containers.
+	set_local_variable = { name = zz_mh_recheck value = 0 }
+	if = {
+		limit = { has_global_variable = zz_ef_rq_after_revolution }
+		remove_global_variable = zz_ef_rq_after_revolution
+		set_local_variable = { name = zz_mh_recheck value = 1 }
+	}
 	every_in_global_list = {
 		variable = zz_ef_mh_list
 		limit = { is_country_alive = no }
@@ -24,6 +31,7 @@ zz_ef_metal_heir_world = {
 			}
 			# Sandbox handoff (ADR-0209) even with model logs off. Only log once an heir exists.
 			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|gone|tag [THIS.GetCountry.GetTagName]"
+			set_global_variable = zz_ef_rq_after_revolution
 			var:zz_ef_rv_heir = {
 				zz_ef_metal_heir_apply = yes
 			}
@@ -57,6 +65,10 @@ zz_ef_metal_heir_world = {
 	if = {
 		limit = { local_var:zz_ef_mh_any_dead = 1 }
 		zz_ef_rq_world_reconcile_out = yes
+	}
+	else_if = {
+		limit = { local_var:zz_mh_recheck = 1 }
+		zz_ef_rq_refresh_money_index = yes
 	}
 	every_country = {
 		limit = { exists = capital }

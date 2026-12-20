@@ -48,10 +48,11 @@ paths: ["common/journal_entries/ld_policy.txt", "common/scripted_effects/ld_poli
   `common/static_modifiers/ld_rate_policy.txt` (`zz_ef_rate_policy_authority`, `_hard_money`, `_soft_money`).
 - Ставка госзаймов: `common/static_modifiers/ld_gov_rate.txt` (`zz_ef_gov_rate_mult`, `zz_ef_gov_rate_add`; ставит
   `zz_ef_gov_rate_step` раз в месяц). Цель `zz_ef_gov_rate_target` = ключевая + премия `zz_ef_gov_rate_premium` ([[ADR-0195 — Ставка займов|ADR-0195]],
-  [[ADR-0212 — Доходность и ставка|ADR-0212]]): риск `zz_ef_cb_rule_risk` + загрузка `zz_ef_risk_debt` (`ld_risk_premium_values.txt`: `zz_ef_gov_load` =
+  [[ADR-0212 — Доходность и ставка|ADR-0212]]): риск `zz_ef_cb_rule_risk` + 2,5 × часть рейтингового риска выше 1,2 п.п. + ½ загрузки `zz_ef_risk_debt` (`ld_risk_premium_values.txt`: `zz_ef_gov_load` =
   `principal` / `zz_ef_real_credit_limit`, константы `zz_ef_gov_load_*`) + слагаемые игры кроме базы
   `zz_ef_gov_rate_game` (`zz_ef_gov_rate_game_base` 0,2, `_k` 0,25) + слово рынка `zz_ef_gov_rate_yield`
   (`var:zz_ef_gr_yield` из множителя облигаций `zz_ef_xmul_b`), × (1 + `zz_ef_gov_rate_corr`).
+  Половина загрузки прибавляется после коррекции. Для неотрицательной суммы s премия равна 0,06 × s / (s + 0,06).
 - Ставка → частная стройка: `common/static_modifiers/ld_rate_private_construction.txt` (множитель
   `zz_ef_rate_construction_mult`, `ld_money_model_values.txt:283`; ставит `ld_money_model.txt:1059`).
 - Девальвация/ревальвация (генерируются `tools/regen_ef_monetary_policy.py`):

@@ -26,6 +26,12 @@ zz_ef_rv_on_revolution_end = {
 				if = { limit = { has_variable = zz_ef_mt_known_g } remove_variable = zz_ef_mt_known_g }
 				if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
 				scope:target = {
+					# Reserve missing slots before engine inheritance. Keep the winner's own pending settlement.
+					if = { limit = { NOT = { has_variable = zz_ef_clr_a_hume } } set_variable = { name = zz_ef_clr_a_hume value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_clr_a_hume_g } } set_variable = { name = zz_ef_clr_a_hume_g value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_clr_a_hume_s } } set_variable = { name = zz_ef_clr_a_hume_s value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_mt_known_g } } set_variable = { name = zz_ef_mt_known_g value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_mt_known_s } } set_variable = { name = zz_ef_mt_known_s value = 0 } }
 					if = { limit = { NOT = { has_variable = zz_ef_popm_gold } } set_variable = { name = zz_ef_popm_gold value = 0 } }
 					if = { limit = { NOT = { has_variable = zz_ef_popm_silver } } set_variable = { name = zz_ef_popm_silver value = 0 } }
 					if = { limit = { NOT = { has_variable = zz_ef_bankm_gold } } set_variable = { name = zz_ef_bankm_gold value = 0 } }

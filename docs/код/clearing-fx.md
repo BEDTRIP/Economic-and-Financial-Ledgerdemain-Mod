@@ -106,6 +106,8 @@ paths: ["common/scripted_effects/ld_clearing.txt", "common/script_values/ld_clea
 - Месяц (`zz_ef_money_model_monthly_step`, `ld_money_model.txt:1002`): `zz_ef_currency_trade_step` (:1011).
 - Арбитраж биметаллизма (до 1873; перекос `misalignment_rate_*_drain` =
   0, не срабатывал) — в `_archive/ef_bimetallic_arbitrage/` (R2, шаг 3).
+- При победе восстания до наследования отсутствующие накопители Юма и известных движений металла победителя
+  получают нули. Его собственные незавершённые расчёты сохраняются. [[Металл]] проигравшего поступает с наследством.
 - Метал-сверка: `zz_ef_metal_reconcile` (`ld_metal_accounts.txt:149`) относит движение металла ЦБ, не покрытое нашими
   парами (смена стандарта), в «oth» (лог `EFQ`).
 

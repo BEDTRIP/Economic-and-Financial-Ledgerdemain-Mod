@@ -589,12 +589,7 @@ zz_ef_bk_book_step = {
 	else = {
 		zz_ef_bk_seed_cap = yes
 		zz_ef_bk_weights = { W = zz_ef_bk_w_dep_v }
-		zz_ef_bk_alloc = { A = dep V = zz_ef_ledger_deposits_v BYW = no }
-		zz_ef_bk_alloc = { A = fdd V = zz_ef_fd_dep_v BYW = no }
-		zz_ef_bk_alloc = { A = cpd V = zz_ef_comp_dep_v BYW = no }
-		zz_ef_bk_alloc = { A = nrd V = zz_ef_nr_dep_v BYW = no }
-		zz_ef_bk_alloc = { A = gvd V = zz_ef_bk_c_gvd_v BYW = no }
-		zz_ef_bk_alloc = { A = cc V = zz_ef_bk_c_cc_v BYW = no }
+		zz_ef_bk_alloc_funding = yes
 		zz_ef_bk_weights = { W = zz_ef_bk_w_bc_v }
 		zz_ef_bk_alloc = { A = bc V = zz_ef_bk_c_bc_v BYW = no }
 		zz_ef_bk_weights = { W = zz_ef_bk_w_lv_v }
@@ -736,6 +731,56 @@ zz_ef_bk_alloc = {
 			change_variable = { name = zz_ef_bk_sb add = prev.var:zz_ef_bk_$A$ }
 		}
 	}
+	zz_ef_bk_distribute = { A = $A$ BYW = $BYW$ }
+}
+
+# The six targets read country balances only. Take the opening books in list order
+# before moving any balance. Independent residuals preserve sequential subtraction.
+zz_ef_bk_alloc_funding = {
+	zz_ef_bk_open_line = { A = dep V = zz_ef_ledger_deposits_v }
+	zz_ef_bk_open_line = { A = fdd V = zz_ef_fd_dep_v }
+	zz_ef_bk_open_line = { A = cpd V = zz_ef_comp_dep_v }
+	zz_ef_bk_open_line = { A = nrd V = zz_ef_nr_dep_v }
+	zz_ef_bk_open_line = { A = gvd V = zz_ef_bk_c_gvd_v }
+	zz_ef_bk_open_line = { A = cc V = zz_ef_bk_c_cc_v }
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		zz_ef_bk_sum_line = { A = dep }
+		zz_ef_bk_sum_line = { A = fdd }
+		zz_ef_bk_sum_line = { A = cpd }
+		zz_ef_bk_sum_line = { A = nrd }
+		zz_ef_bk_sum_line = { A = gvd }
+		zz_ef_bk_sum_line = { A = cc }
+	}
+	zz_ef_bk_apply_line = { A = dep }
+	zz_ef_bk_apply_line = { A = fdd }
+	zz_ef_bk_apply_line = { A = cpd }
+	zz_ef_bk_apply_line = { A = nrd }
+	zz_ef_bk_apply_line = { A = gvd }
+	zz_ef_bk_apply_line = { A = cc }
+}
+
+zz_ef_bk_open_line = {
+	set_local_variable = { name = zz_book_v_$A$ value = $V$ }
+	set_local_variable = { name = zz_book_r_$A$ value = local_var:zz_book_v_$A$ }
+	set_local_variable = { name = zz_book_sum_$A$ value = 0 }
+}
+zz_ef_bk_sum_line = {
+	if = {
+		limit = { NOT = { has_variable = zz_ef_bk_$A$ } }
+		set_variable = { name = zz_ef_bk_$A$ value = 0 }
+	}
+	change_local_variable = { name = zz_book_r_$A$ subtract = var:zz_ef_bk_$A$ }
+	change_local_variable = { name = zz_book_sum_$A$ add = var:zz_ef_bk_$A$ }
+}
+zz_ef_bk_apply_line = {
+	set_variable = { name = zz_ef_bk_v value = local_var:zz_book_v_$A$ }
+	set_variable = { name = zz_ef_bk_r value = local_var:zz_book_r_$A$ }
+	set_variable = { name = zz_ef_bk_sb value = local_var:zz_book_sum_$A$ }
+	zz_ef_bk_distribute = { A = $A$ BYW = no }
+}
+
+zz_ef_bk_distribute = {
 	set_variable = { name = zz_ef_bk_r_$A$ value = var:zz_ef_bk_r }
 	# Exact zero leaves every initialized account and the primary residual unchanged.
 	if = {
