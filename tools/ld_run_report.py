@@ -3445,6 +3445,164 @@ function renderPops(){
     }
   }
 
+  // 4-class assets comparison block (U / M / L / P as separate economic agents)
+  const cmpEl=document.getElementById('popsAssetCompareBox');
+  if(cmpEl){
+    const depVal=Math.max(0,dep||0);
+    const cashBase=(m0!=null)?Math.max(0,m0):Math.max(0,(sav||0)-depVal);
+    const cashMetalVal=cashBase+Math.max(0,popm||0);
+    // Direct equity market cap (exchange cap_g)
+    let eqVal=0;
+    if(isW){
+      (DATA.xlist||[]).forEach(xn=>{const v=lastVal((DATA.X[xn]||{}).cap_g);if(v&&v>0)eqVal+=v;});
+    }else{
+      const cx=DATA.X[CUR]||{};
+      const v=lastVal(cx.cap_g);
+      if(v&&v>0)eqVal=v;
+    }
+    // Investment fund shares held by pops
+    let fundVal=0;
+    if(saves){
+      const si=saves.count-1;
+      if(isW){
+        const pu=(saves.world.funds.pop_units&&saves.world.funds.pop_units[si])||0;
+        const bu=(saves.world.funds.bank_units&&saves.world.funds.bank_units[si])||0;
+        const feq=(saves.world.funds.equity&&saves.world.funds.equity[si])||lastVal(S['fd.equity'])||0;
+        const psh=(pu+bu>0)?(pu/(pu+bu)):0.5;
+        fundVal=Math.max(0,feq>0?feq*psh:pu);
+      }else if(sc&&sc.funds&&sc.funds.length){
+        sc.funds.forEach(f=>{
+          const pu=f.pu||0, bu=f.bu||0, feq=f.eq||0;
+          const psh=(pu+bu>0)?(pu/(pu+bu)):0.5;
+          fundVal+=Math.max(0,feq>0?feq*psh:pu);
+        });
+      }else{
+        const fl=(DATA.fd_last&&DATA.fd_last[CUR])||{};
+        fundVal=Math.max(0,(fl.equity||0)*0.5);
+      }
+    }else{
+      if(isW){
+        fundVal=Math.max(0,(lastVal(S['fd.equity'])||0)*0.5);
+      }else{
+        const fl=(DATA.fd_last&&DATA.fd_last[CUR])||{};
+        fundVal=Math.max(0,(fl.equity||0)*0.5);
+      }
+    }
+
+    const clsKeys=['U','M','L','P'];
+    const clsCols={U:'--s1',M:'--s2',L:'--s3',P:'--s4'};
+    const hasSavePops=Boolean(saves&&(isW||(sc&&sc.pops)));
+    const popByCls={}, wMass={}, litByCls={};
+    let totPopCls=0, totWMass=0;
+    if(hasSavePops){
+      const si=saves.count-1;
+      clsKeys.forEach(ck=>{
+        const cd=isW?saves.world.pops[ck]:((sc&&sc.pops&&sc.pops[ck])||{});
+        const p=isW?(cd.pop[si]||0):(cd.pop||0);
+        const wm=isW?(cd.w_mean[si]||0):(cd.wm||0);
+        const lt=isW?(cd.lit[si]||0):(cd.lit||0);
+        popByCls[ck]=p;
+        wMass[ck]=p*Math.max(1,wm);
+        litByCls[ck]=lt;
+        totPopCls+=p;
+        totWMass+=wMass[ck];
+      });
+    }
+    const normWeights=(raw)=>{
+      const s=clsKeys.reduce((a,k)=>a+(raw[k]||0),0);
+      const out={};
+      clsKeys.forEach(k=>{out[k]=s>0?(raw[k]||0)/s:0.25;});
+      return out;
+    };
+    let wDep,wCash,wEq,wFund;
+    if(hasSavePops&&totWMass>0){
+      const mLit=Math.max(0.15,Math.min(1,litByCls.M||0.4));
+      wDep=normWeights({U:wMass.U*0.75,M:wMass.M*1.00,L:wMass.L*0.25,P:wMass.P*0.05});
+      wCash=normWeights({U:wMass.U*0.50,M:wMass.M*1.00,L:wMass.L*1.00,P:wMass.P*0.85});
+      wEq=normWeights({U:wMass.U*1.00,M:wMass.M*0.35*mLit,L:0,P:0});
+      wFund=normWeights({U:wMass.U*1.00,M:wMass.M*0.50,L:wMass.L*0.05,P:0});
+    }else{
+      wDep={U:0.35,M:0.50,L:0.12,P:0.03};
+      wCash={U:0.15,M:0.35,L:0.30,P:0.20};
+      wEq={U:0.85,M:0.15,L:0,P:0};
+      wFund={U:0.65,M:0.32,L:0.03,P:0};
+    }
+
+    const rows=clsKeys.map(ck=>{
+      const d=depVal*wDep[ck], c=cashMetalVal*wCash[ck], q=eqVal*wEq[ck], f=fundVal*wFund[ck];
+      const tot=d+c+q+f;
+      return {ck,dep:d,cash:c,eq:q,fund:f,tot,pop:popByCls[ck]||0,wSh:totWMass>0?(wMass[ck]/totWMass):null};
+    });
+    const grandTot=rows.reduce((a,r)=>a+r.tot,0);
+    const maxClsTot=Math.max(...rows.map(r=>r.tot),1e-9);
+    const avgPerCap=(hasSavePops&&totPopCls>0&&grandTot>0)?(grandTot/totPopCls):null;
+
+    if(grandTot<=0){
+      cmpEl.innerHTML='<div class="empty">Нет данных по финансовым активам для сравнения 4 классов.</div>';
+    }else{
+      const scopeTag=isW?'мировых':'страновых';
+      let h=`<p class="lead">Совокупные оцениваемые активы населения (${escH(lbl)}): <b>${fm(grandTot)}</b> (вклады ${fm(depVal)}, нал.+металл ${fm(cashMetalVal)}, прямые акции ${fm(eqVal)}, паи фондов ${fm(fundVal)}).${hasSavePops?' Веса классов откалиброваны по <code>pop × wealth</code> из сейва и правилам доступа ADR-0342/0346.':' <span class="badge b-warn">Без сейва</span> применены базовые модельные веса XIX в.'}</p>`;
+
+      // 1) Share bars: assets share vs population share
+      h+='<div style="display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0 12px">';
+      h+=`<div style="font-size:11.5px;color:var(--mut)"><b>Доля в ${scopeTag} активах населения (%)</b></div><div class="sbar">`;
+      rows.forEach(r=>{
+        const pct=100*r.tot/grandTot;
+        if(pct>0.2)h+=`<span style="width:${pct.toFixed(2)}%;background:var(${clsCols[r.ck]})" title="${escH(CLS_LABELS[r.ck])}: ${pct.toFixed(1)}% (${fm(r.tot)})"></span>`;
+      });
+      h+='</div>';
+      if(hasSavePops&&totPopCls>0){
+        h+='<div style="font-size:11.5px;color:var(--mut)"><b>Для сравнения — доля в численности населения (%)</b></div><div class="sbar">';
+        rows.forEach(r=>{
+          const pct=100*r.pop/totPopCls;
+          if(pct>0.2)h+=`<span style="width:${pct.toFixed(2)}%;background:var(${clsCols[r.ck]})" title="${escH(CLS_LABELS[r.ck])}: ${pct.toFixed(1)}% населения (${fm(r.pop)})"></span>`;
+        });
+        h+='</div>';
+      }
+      h+='<div class="leg" style="margin-top:2px">'+clsKeys.map(ck=>{
+        const r=rows.find(x=>x.ck===ck);
+        return `<span><i style="background:var(${clsCols[ck]})"></i>${escH(CLS_LABELS[ck])}: <b>${fpct(r.tot/grandTot,1)}</b>${hasSavePops&&totPopCls>0?` (нас. ${fpct(r.pop/totPopCls,1)})`:''}</span>`;
+      }).join('')+'</div></div>';
+
+      // 2) Horizontal stacked bar chart by class (absolute values + asset composition)
+      const aCols=[['dep','Вклады','--s1'],['cash','Наличные + металл','--s2'],['eq','Прямой рынок акций','--s3'],['fund','Паи фондов','--s4']];
+      h+='<div style="margin:10px 0 12px"><div style="font-size:12px;font-weight:700;margin-bottom:6px">Абсолютные активы 4 классов и структура портфеля</div>';
+      rows.forEach(r=>{
+        const barW=Math.max(1.5,100*r.tot/maxClsTot);
+        const segs=aCols.map(([k,nm,col])=>{
+          const w=r.tot>0?(100*r[k]/r.tot):0;
+          return w>0.2?`<span style="width:${w.toFixed(2)}%;background:var(${col})" title="${nm}: ${fm(r[k])} (${w.toFixed(1)}% портфеля ${r.ck})"></span>`:'';
+        }).join('');
+        h+=`<div style="display:grid;grid-template-columns:138px 1fr 142px;align-items:center;gap:8px;margin:5px 0">
+          <div style="font-size:12px;font-weight:600">${escH(CLS_LABELS[r.ck])}</div>
+          <div style="background:var(--grid);border-radius:5px;height:18px;overflow:hidden"><div style="display:flex;height:100%;width:${barW.toFixed(2)}%">${segs}</div></div>
+          <div style="font:600 11.8px var(--mono);text-align:right">${fm(r.tot)} <span style="color:var(--mut)">(${fpct(r.tot/grandTot,1)})</span></div>
+        </div>`;
+      });
+      h+='<div class="leg" style="margin-top:4px">'+aCols.map(([,nm,col])=>`<span><i style="background:var(${col})"></i>${nm}</span>`).join('')+'</div></div>';
+
+      // 3) Comparison table: per-capita vs share of total assets
+      h+=`<div class="tw"><table><thead><tr><th>Класс</th>${hasSavePops?'<th class="n">Население (%)</th>':''}<th class="n">Вклады</th><th class="n">Нал. + металл</th><th class="n">Акции (прям.)</th><th class="n">Паи фондов</th><th class="n">Всего активов</th><th class="n">Доля в ${scopeTag} активах</th>${hasSavePops?'<th class="n">На душу (£/чел.)</th><th class="n">К среднему</th><th class="n">Доля Wealth×Pop</th>':''}</tr></thead><tbody>`;
+      rows.forEach(r=>{
+        const pc=(hasSavePops&&r.pop>0)?(r.tot/r.pop):null;
+        const mult=(pc!=null&&avgPerCap&&avgPerCap>0)?(pc/avgPerCap):null;
+        h+=`<tr><td><b>${escH(CLS_LABELS[r.ck])}</b></td>`
+          +(hasSavePops?`<td class="n">${fm(r.pop)} <span style="color:var(--mut)">(${totPopCls?fpct(r.pop/totPopCls,1):'—'})</span></td>`:'')
+          +`<td class="n">${fm(r.dep)}</td><td class="n">${fm(r.cash)}</td><td class="n">${fm(r.eq)}</td><td class="n">${fm(r.fund)}</td>`
+          +`<td class="n"><b>${fm(r.tot)}</b></td><td class="n"><b>${fpct(r.tot/grandTot,1)}</b></td>`
+          +(hasSavePops?`<td class="n">${pc!=null?fx(pc):'—'}</td><td class="n">${mult!=null?'×'+fx(mult):'—'}</td><td class="n">${r.wSh!=null?fpct(r.wSh,1):'—'}</td>`:'')
+          +'</tr>';
+      });
+      h+=`<tr><td><b>Итого</b></td>`
+        +(hasSavePops?`<td class="n"><b>${fm(totPopCls)}</b> (100%)</td>`:'')
+        +`<td class="n"><b>${fm(depVal)}</b></td><td class="n"><b>${fm(cashMetalVal)}</b></td><td class="n"><b>${fm(eqVal)}</b></td><td class="n"><b>${fm(fundVal)}</b></td>`
+        +`<td class="n"><b>${fm(grandTot)}</b></td><td class="n"><b>100%</b></td>`
+        +(hasSavePops?`<td class="n"><b>${avgPerCap!=null?fx(avgPerCap):'—'}</b></td><td class="n">×1,00</td><td class="n">100%</td>`:'')
+        +'</tr></tbody></table></div>';
+      cmpEl.innerHTML=h;
+    }
+  }
+
   // Savings / Deposits / Hoard / M0 chart
   if(isW){
     drawChart('ch_pops_sav',{title:'Сбережения, вклады, кубышка (металл) и M0 мира, млн',unit:'млн',series:[
@@ -3487,17 +3645,24 @@ function renderMarkets(){
     ['Перегрев (heat)',ptsFrom(x.heat,1)],['NAV',ptsFrom(x.nav,1)]
   ]});
 
-  // Funds chart (assets, equity, debt, arb)
+  // Funds chart (assets, equity, debt) + separate real-scale arbitrage chart (no x100)
   if(isW){
-    drawChart('ch_mkt_funds',{title:'Инвестиционные фонды мира (EFU): активы, капитал, плечо и арбитраж, млн',unit:'млн',series:[
+    drawChart('ch_mkt_funds',{title:'Инвестиционные фонды мира (EFU): активы, капитал и плечо (debt), млн',unit:'млн',series:[
       ['Активы (assets)',ptsFrom(S['fd.assets'],M)],['Капитал (equity)',ptsFrom(S['fd.equity'],M)],
-      ['Долг / плечо (debt)',ptsFrom(S['fd.debt'],M)],['Арбитраж (fd.arb ×100)',ptsFrom(S['fd.arb'],1e-4)]
+      ['Долг / плечо (debt)',ptsFrom(S['fd.debt'],M)]
+    ]});
+    drawChart('ch_mkt_arb',{title:'Межбиржевой арбитраж фондов мира (fd.arb), тыс. зол. (реальный масштаб)',unit:'тыс. зол.',series:[
+      ['Арбитраж фондов (fd.arb)',ptsFrom(S['fd.arb'],1e-3)],
+      [`Арбитраж на бирже ${CUR_XCH||'—'} (fund_arb)`,ptsFrom(x.fund_arb,1e-3)]
     ]});
   }else{
     const fd=cc._fd||{};
     drawChart('ch_mkt_funds',{title:`Инвестиционные фонды — ${CUR}, тыс.`,unit:'тыс.',series:[
       ['Активы',ptsFrom(fd.assets,1e-3)],['Капитал (equity)',ptsFrom(fd.equity,1e-3)],
-      ['Долг / плечо',ptsFrom(fd.debt,1e-3)],['PnL',ptsFrom(fd.pnl,1e-3)],['Арбитраж',ptsFrom(fd.arb,1e-3)]
+      ['Долг / плечо',ptsFrom(fd.debt,1e-3)],['PnL',ptsFrom(fd.pnl,1e-3)]
+    ]});
+    drawChart('ch_mkt_arb',{title:`Арбитраж фондов (fd.arb) — ${CUR}, тыс. зол. (реальный масштаб)`,unit:'тыс. зол.',series:[
+      ['Арбитраж фондов (fd.arb)',ptsFrom(fd.arb,1e-3)]
     ]});
   }
 
@@ -4375,6 +4540,11 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       <div id="popsClassBox"></div>
       <div class="note">Источник: <code>pops</code> сейва (крестьяне <code>P</code> выделены до группировки по strata). Право доступа к бирже и паям фондов определяется законами и технологиями (ADR-0346).</div>
     </div>
+    <div class="card">
+      <h3>Сравнение активов 4 классов (U / M / L / P) между собой: абсолютные величины, доли и «на душу населения»</h3>
+      <div id="popsAssetCompareBox"></div>
+      <div class="note">Методика оценки распределения финансовых активов между классами (как отдельными экономическими субъектами): база — <code>pop × wealth</code> из сейва и агрегаты прогона (<code>deposits</code>, <code>M0 + popm</code>, капитализация бирж <code>cap_g</code>, паи фондов <code>pop_units / equity</code>); веса доступа по классам из <code>ld_holder_losses_values.txt</code> и ADR-0346 (вклады: U=0.75, M=1.0, L=0.25, P=0.05; наличные+металл: U=0.5, M=1.0, L=1.0, P=0.85; прямой рынок акций: U=1.0, M=0.35×грамот., L=0, P=0; паи фондов: U=1.0, M=0.5, L=0.05, P=0).</div>
+    </div>
     <div class="grid2">
       <div class="card">
         <h3>Сбережения, вклады, кубышка (металл) и наличные (M0)</h3>
@@ -4414,10 +4584,15 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         <div class="note"><code>heat &gt; 1,05</code> запускает фиксацию прибыли в стакане; <code>NAV</code> защищён от деления на пыль.</div>
       </div>
       <div class="card">
-        <h3>Инвестиционные фонды (EFU): активы, капитал, плечо (debt) и арбитраж</h3>
+        <h3>Инвестиционные фонды (EFU): активы, капитал и плечо (debt)</h3>
         <div id="ch_mkt_funds" class="chart"></div>
-        <div class="note">Источник: <code>EFU|dep</code>. Плечо (<code>debt</code> / <code>equity</code>) и межбиржевой арбитраж (<code>fd.arb</code>).</div>
+        <div class="note">Источник: <code>EFU|dep</code>. Плечо (<code>debt</code> / <code>equity</code>). Арбитраж вынесен в отдельный график ниже в реальном масштабе, чтобы не сплющивать ряды активов и капитала.</div>
       </div>
+    </div>
+    <div class="card">
+      <h3>Межбиржевой арбитраж фондов (fd.arb) в реальном масштабе</h3>
+      <div id="ch_mkt_arb" class="chart"></div>
+      <div class="note">Источник: <code>EFU|dep</code> (<code>fd.arb</code>) и <code>EFD|xch_month</code> (<code>fund_arb</code>), в тыс. зол. без искусственного множителя <code>×100</code>.</div>
     </div>
     <div class="card">
       <h3>Сводная таблица всех бирж (последний месяц, в золоте)</h3>
@@ -4440,9 +4615,12 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         <div class="note">Источник: <code>EFW|acc</code> (для стран без acc-лога <code>M0</code> оценивается как <code>savings − deposits</code>).</div>
       </div>
       <div class="card">
-        <h3>Инфляция CPI, реальная ставка (a.real_w) и скорость V = GDP/M2</h3>
+        <h3>Инфляция CPI, реальная ставка (a.real_w) и скорость V = ВВП/M2</h3>
         <div id="ch_m_cpi" class="chart"></div>
-        <div class="note"><span class="formula">V = GDP / M2 · a.real_w = lrate_w − infl_w</span></div>
+        <div class="note">
+          <span class="formula">V = ВВП / M2 · a.real_w = lrate_w − infl_w</span>
+          <b>Скорость обращения денег (<code>V = ВВП / M2</code>)</b> — сколько раз за год один условный фунт денежной массы <code>M2</code> оборачивается в экономике (ориентир XIX в.: <b>1.5–2.2</b>; падение ниже <b>1.0</b> — «оседание» денег на вкладах / ловушка ликвидности; рост выше <b>3.0</b> — дефицит ликвидности / перегрев).
+        </div>
       </div>
     </div>
     <div class="card">
