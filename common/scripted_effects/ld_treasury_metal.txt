@@ -194,6 +194,10 @@ zz_ef_trm_ai_step = {
 				gold_reserves < 0
 				zz_ef_trm_money_v > 0
 			}
+			set_variable = { name = zz_ef_trm_buy_g value = 0 }
+			set_variable = { name = zz_ef_trm_buy_s value = 0 }
+			set_variable = { name = zz_ef_trm_sell_g value = 0 }
+			set_variable = { name = zz_ef_trm_sell_s value = 0 }
 			set_variable = { name = zz_ef_trm_u value = zz_ef_trm_gold_v }
 			zz_ef_trm_to_authority = { M = g METAL = gold }
 			set_variable = { name = zz_ef_trm_u value = zz_ef_trm_silver_v }
@@ -204,6 +208,7 @@ zz_ef_trm_ai_step = {
 			limit = {
 				zz_ef_trm_ai_buy_money_v > 0
 				total_income >= total_expenses
+				is_at_war = no
 			}
 			set_variable = { name = zz_ef_trm_sell_g value = 0 }
 			set_variable = { name = zz_ef_trm_sell_s value = 0 }
@@ -225,10 +230,7 @@ zz_ef_trm_ai_step = {
 		}
 		else_if = {
 			limit = {
-				gold_reserves < {
-					value = total_expenses
-					multiply = zz_ef_trm_ai_sell_weeks
-				}
+				OR = { total_income < total_expenses is_at_war = yes }
 				zz_ef_trm_money_v > 0
 			}
 			set_variable = { name = zz_ef_trm_buy_g value = 0 }

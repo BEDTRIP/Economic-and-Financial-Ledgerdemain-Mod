@@ -176,10 +176,11 @@ zz_ef_fund_draw = {
 }
 zz_ef_fund_mark = {
 	set_variable = { name = zz_ef_pop_loss value = 0 }
-	# The secured line runs until disposal. Sale proceeds retire the outstanding principal.
+	# Retire borrowing above the target from available cash.
+	if = { limit = { var:zz_ef_qty <= 0 } set_variable = { name = zz_ef_target_debt value = 0 } }
 	if = {
-		limit = { var:zz_ef_debt > 0 OR = { var:zz_ef_qty <= 0 var:zz_ef_sold > 0 } }
-		set_variable = { name = zz_ef_draw value = { value = var:zz_ef_cash max = var:zz_ef_debt min = 0 multiply = -1 } }
+		limit = { var:zz_ef_debt > 0 OR = { var:zz_ef_qty <= 0 var:zz_ef_debt > var:zz_ef_target_debt } }
+		set_variable = { name = zz_ef_draw value = { value = var:zz_ef_debt subtract = var:zz_ef_target_debt min = 0 max = var:zz_ef_cash multiply = -1 } }
 		zz_ef_fund_draw = yes
 	}
 	set_variable = { name = zz_ef_equity value = { value = var:zz_ef_cash subtract = var:zz_ef_debt } }
@@ -384,8 +385,18 @@ zz_ef_fund_order = {
 			limit = { zz_ef_fund_access_$K$ = yes }
 			zz_ef_fund_quote = { K = $K$ }
 		}
+		set_variable = { name = zz_ef_target_debt value = 0 }
 		if = {
-			limit = { var:zz_ef_qty = 0 var:zz_ef_debt = 0 var:zz_ef_buy > 0 NOT = { has_variable = zz_ef_failed } }
+			limit = {
+				NOT = { has_variable = zz_ef_failed }
+				scope:zz_ef_fh.zz_ef_panic_v = 0
+				OR = { NOT = { has_variable = zz_ef_old_nav } var:zz_ef_nav >= var:zz_ef_old_nav }
+				scope:zz_ef_xch_d.zz_ef_fund_yield_$K$ > var:zz_ef_rate
+			}
+			set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = scope:zz_ef_fh.zz_ef_fund_debt_equity min = 0 } }
+		}
+		if = {
+			limit = { var:zz_ef_bought = 0 OR = { var:zz_ef_qty = 0 AND = { var:zz_ef_issue = scope:zz_ef_xch_d var:zz_ef_debt < var:zz_ef_target_debt } } var:zz_ef_buy > 0 NOT = { has_variable = zz_ef_failed } }
 			set_variable = { name = zz_ef_hurdle value = { value = var:zz_ef_rate divide = 52 add = 1 multiply = var:zz_ef_buy } }
 			if = {
 				limit = {
@@ -393,11 +404,11 @@ zz_ef_fund_order = {
 						AND = { var:zz_ef_sell > var:zz_ef_hurdle exists = var:zz_ef_source exists = var:zz_ef_dest NOT = { var:zz_ef_source = var:zz_ef_dest } }
 						AND = {
 							OR = { var:zz_ef_style = flag:value var:zz_ef_style = flag:equity }
-							var:zz_ef_hurdle < scope:zz_ef_xch_d.var:zz_ef_quote_gold
+							OR = { var:zz_ef_hurdle < scope:zz_ef_xch_d.var:zz_ef_quote_gold var:zz_ef_target_debt > var:zz_ef_debt }
 						}
 					}
 				}
-				set_variable = { name = zz_ef_line value = { value = var:zz_ef_equity multiply = var:zz_ef_risk max = var:zz_ef_lender.zz_ef_bk_free_v min = 0 } }
+				set_variable = { name = zz_ef_line value = { value = var:zz_ef_target_debt subtract = var:zz_ef_debt max = var:zz_ef_lender.zz_ef_bk_free_v min = 0 } }
 				set_variable = { name = zz_ef_q value = { value = var:zz_ef_cash add = var:zz_ef_line max = scope:zz_ef_fh.zz_ef_fd_capacity multiply = scope:zz_ef_fh.zz_ef_xch_gpm_v divide = var:zz_ef_buy max = var:zz_ef_source.var:zz_ef_stock } }
 				if = {
 					limit = { var:zz_ef_style = flag:spread exists = var:zz_ef_dest var:zz_ef_dest.var:zz_ef_bid > 0 }
@@ -422,7 +433,7 @@ zz_ef_fund_order = {
 				var:zz_ef_dest = { zz_ef_fund_access_$K$ = yes }
 				OR = {
 					has_variable = zz_ef_failed
-					var:zz_ef_debt > var:zz_ef_equity
+					var:zz_ef_debt > var:zz_ef_target_debt
 					var:zz_ef_sell >= scope:zz_ef_xch_d.var:zz_ef_quote_gold
 					AND = { var:zz_ef_style = flag:spread var:zz_ef_bought = 0 }
 				}
@@ -514,6 +525,11 @@ zz_ef_fund_close = {
 				limit = { var:zz_ef_lender = { has_variable = zz_ef_bk_lrate } }
 				set_variable = { name = zz_ef_rate value = { value = var:zz_ef_lender.var:zz_ef_bk_lrate min = 0 } }
 			}
+			if = {
+				limit = { scope:zz_ef_fh = { has_variable = zz_ef_bk_call } }
+				set_variable = { name = zz_ef_rate value = { value = scope:zz_ef_fh.var:zz_ef_bk_call add = zz_ef_fund_call_spread min = 0 } }
+			}
+			set_variable = { name = zz_ef_target_debt value = 0 }
 			set_variable = { name = zz_ef_bought value = 0 }
 			set_variable = { name = zz_ef_sold value = 0 }
 			if = {

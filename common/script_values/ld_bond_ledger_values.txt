@@ -28,20 +28,14 @@ zz_ef_bl_int_per_part = {
 	value = 0
 	if = {
 		limit = { zz_ef_bl_principal > 0 }
+		value = zz_ef_v_g_ipay
+		min = 0
 		if = {
-			limit = { zz_ef_v_g_ipay > 0 }
-			value = zz_ef_v_g_ipay
-			divide = zz_ef_bl_principal
-			min = 0
-			max = 0.01
-		}
-		else_if = {
 			limit = { has_variable = zz_ef_bl_hist_cons var:zz_ef_bl_hist_cons > 0 }
-			value = zz_ef_gov_rate_target
-			divide = 52
-			min = 0.0004
-			max = 0.002
+			add = { value = zz_ef_gov_rate_target divide = 52 min = 0.0004 max = 0.002 multiply = var:zz_ef_bl_hist_cons }
 		}
+		divide = zz_ef_bl_principal
+		max = 0.01
 	}
 }
 # a part is repaid evenly over this many weeks (E&F's slots were 5 or 10 years -- 7.5 on average)

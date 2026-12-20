@@ -129,6 +129,19 @@ zz_ef_metal_start_step = {
 	set_variable = { name = zz_ef_ms_s value = var:zz_ef_ms_pop }
 	change_variable = { name = zz_ef_ms_s multiply = zz_ef_metal_silver_share }
 	change_variable = { name = zz_ef_ms_s multiply = gold_to_silver_rate }
+	# A share of the inherited state stock remains with a treasury without a convertible CB.
+	if = {
+		limit = { zz_ef_cb_metal_standard = no var:zz_ef_ms_ef > 0 }
+		zz_ef_trm_init = yes
+		set_local_variable = { name = zz_ef_seed_g value = { value = var:zz_ef_ms_ef_g multiply = zz_ef_trm_ai_target_share max = var:zz_ef_ms_g min = 0 } }
+		set_local_variable = { name = zz_ef_seed_s value = { value = var:zz_ef_ms_ef_s multiply = zz_ef_trm_ai_target_share max = var:zz_ef_ms_s min = 0 } }
+		change_variable = { name = zz_ef_ms_g subtract = local_var:zz_ef_seed_g }
+		change_variable = { name = zz_ef_ms_s subtract = local_var:zz_ef_seed_s }
+		change_variable = { name = zz_ef_trm_gold add = local_var:zz_ef_seed_g }
+		change_variable = { name = zz_ef_trm_silver add = local_var:zz_ef_seed_s }
+		zz_ef_wm_add = { KEY = start_gold VALUE = local_var:zz_ef_seed_g }
+		zz_ef_wm_add = { KEY = start_silver VALUE = local_var:zz_ef_seed_s }
+	}
 	zz_ef_metal_start_add = { ACC = popm }
 	set_variable = { name = zz_ef_ms_what value = 1 }
 	zz_ef_metal_start_log = yes

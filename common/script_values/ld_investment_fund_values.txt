@@ -138,3 +138,14 @@ zz_ef_fund_margin_share = 0.35
 zz_ef_spread_risk = 0.5
 zz_ef_value_risk = 1
 zz_ef_equity_risk = 0.75
+
+# Debt/equity of 0.22 implies debt/assets of 18%; diversified trusts can finance 26%.
+zz_ef_fund_debt_equity = {
+	value = 0.22
+	if = { limit = { has_technology_researched = mutual_funds } value = 0.35 }
+}
+zz_ef_fund_call_spread = 0.01
+zz_ef_fund_yield_b = { value = zz_ef_bl_int_per_part multiply = 52 divide = zz_ef_xq_fair_b }
+zz_ef_fund_yield_s = { value = zz_ef_co_yield_v }
+zz_ef_fund_yield_m = { value = zz_ef_deposit_rate }
+zz_ef_fd_bank_weight = 0.25

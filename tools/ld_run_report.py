@@ -1079,7 +1079,7 @@ def read_run(run_arg, until, profile_arg=None):
                         last['l.' + k][mo] = sum(v for (kk, _), v in items.items() if kk == k)
             elif pre == 'EFD' and len(p) > 4 and k3 == 'xch_month':
                 d, _ = parse_kv(p[4:])
-                for k in ('to_g', 'to_m_g', 'to_b_g', 'to_s_g', 'heat', 'cap_g', 'cap_base_g', 'members',
+                for k in ('to_g', 'to_m_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_f_g', 'heat', 'cap_g', 'cap_base_g', 'members',
                           'nav', 'foreign', 'deals', 'assets', 'fee_g', 'fund_arb', 'bid_vol', 'ask_vol', 'freeze'):
                     if k in d:
                         xch[who][k][mo] = d[k]
@@ -2737,8 +2737,8 @@ function renderRates(){
 function renderExchanges(){
   const x=DATA.X[CUR_XCH]||{};
   drawChart('ch_xch_to',{title:`Оборот биржи по классам — ${CUR_XCH||'мир'}, тыс. в золоте`,unit:'тыс.',series:[
-    ['Всего (to_g)',ptsFrom(x.to_g,1e-3)],['Валюта (to_m_g)',ptsFrom(x.to_m_g,1e-3)],
-    ['Облигации (to_b_g)',ptsFrom(x.to_b_g,1e-3)],['Акции (to_s_g)',ptsFrom(x.to_s_g,1e-3)],
+    ['Всего (to_g)',ptsFrom(x.to_g,1e-3)],['Валюта',ptsFrom(x.to_fx_g||x.to_m_g,1e-3)],
+    ['Облигации (to_b_g)',ptsFrom(x.to_b_g,1e-3)],['Акции (to_s_g)',ptsFrom(x.to_s_g,1e-3)],['Паи (to_f_g)',ptsFrom(x.to_f_g,1e-3)],
     ['Арбитраж фондов (fund_arb)',ptsFrom(x.fund_arb,1e-3)]
   ]});
   drawChart('ch_xch_liq',{title:`Ликвидность стаканов (bid_vol / ask_vol) и капитализация — ${CUR_XCH||'мир'}`,unit:'тыс. зол.',series:[
