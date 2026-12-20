@@ -308,19 +308,22 @@ zz_ef_reconcile = {
 			if = { limit = { NOT = { has_variable = zz_ef_hl_def_acc } } set_variable = { name = zz_ef_hl_def_acc value = 0 } }
 			change_variable = { name = zz_ef_hl_def_acc add = var:zz_ef_f_bk_woff }
 		}
-		else_if = {
+		if = {
 			limit = {
 				in_default = yes
 				principal >= zz_ef_credit_v
 				var:zz_ef_f_other_tr > 0
 			}
-			# Engine caps principal at the credit ceiling during default, discarding the unpaid deficit.
-			set_variable = { name = zz_ef_f_bk_woff value = var:zz_ef_f_other_tr }
+			# Engine caps principal at the credit ceiling during default, discarding the unpaid deficit
+			# (runs even when principal also fell in the same step).
+			set_variable = { name = zz_ef_f_bk_woff_cap value = var:zz_ef_f_other_tr }
+			change_variable = { name = zz_ef_f_bk_woff add = var:zz_ef_f_bk_woff_cap }
 			if = { limit = { NOT = { has_variable = zz_ef_bk_woff } } set_variable = { name = zz_ef_bk_woff value = 0 } }
-			change_variable = { name = zz_ef_bk_woff add = var:zz_ef_f_bk_woff }
-			change_variable = { name = zz_ef_f_other_tr subtract = var:zz_ef_f_bk_woff }
+			change_variable = { name = zz_ef_bk_woff add = var:zz_ef_f_bk_woff_cap }
+			change_variable = { name = zz_ef_f_other_tr subtract = var:zz_ef_f_bk_woff_cap }
 			if = { limit = { NOT = { has_variable = zz_ef_hl_def_acc } } set_variable = { name = zz_ef_hl_def_acc value = 0 } }
-			change_variable = { name = zz_ef_hl_def_acc add = var:zz_ef_f_bk_woff }
+			change_variable = { name = zz_ef_hl_def_acc add = var:zz_ef_f_bk_woff_cap }
+			remove_variable = zz_ef_f_bk_woff_cap
 		}
 		# the debt of a gone country the engine handed over to its heir (zz_ef_metal_heir_world marks the heir for two
 		# steps): the principal's rise, at most the treasury part's fall -- its own line (zz_ef_heir_debt), not «прочее»
@@ -348,6 +351,32 @@ zz_ef_reconcile = {
 				scope:zz_ef_ht_c = {
 					if = { limit = { NOT = { has_variable = zz_ef_heir_tr_due } } set_variable = { name = zz_ef_heir_tr_due value = 0 } }
 					change_variable = { name = zz_ef_heir_tr_due add = prev.var:zz_ef_tr_prev }
+					if = { limit = { NOT = { has_variable = zz_ef_heir_debt_steps } } set_variable = { name = zz_ef_heir_debt_steps value = 1 } }
+				}
+			}
+		}
+		# Symmetric pre-check for inherited debt before the day-6 world pass (e.g. annexing a rebel with debt):
+		# a gone country whose capital's region we now hold marks us as heir at once so its debt goes to zz_ef_heir_debt.
+		if = {
+			limit = {
+				var:zz_ef_f_other_tr < zz_ef_other_tr_jump_min_neg
+				has_variable = zz_ef_rec_principal
+				principal > var:zz_ef_rec_principal
+				has_global_variable_list = zz_ef_mh_list
+			}
+			save_temporary_scope_as = zz_ef_ht_c
+			every_in_global_list = {
+				variable = zz_ef_mh_list
+				limit = {
+					is_country_alive = no
+					NOT = { has_variable = zz_ef_mh_debt_taken }
+					has_variable = zz_ef_tr_prev
+					var:zz_ef_tr_prev < 0
+					has_variable = zz_ef_mh_region
+					var:zz_ef_mh_region = { any_scope_state = { owner = scope:zz_ef_ht_c } }
+				}
+				set_variable = { name = zz_ef_mh_debt_taken value = yes }
+				scope:zz_ef_ht_c = {
 					if = { limit = { NOT = { has_variable = zz_ef_heir_debt_steps } } set_variable = { name = zz_ef_heir_debt_steps value = 1 } }
 				}
 			}
@@ -549,6 +578,8 @@ zz_ef_reconcile = {
 		}
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|other [THIS.GetCountry.MakeScope.Var('zz_ef_other').GetValue|0]|d_other [THIS.GetCountry.MakeScope.Var('zz_ef_f_other').GetValue|0]|pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_pool')|0]|book [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_book_v')|0]|other_pool [THIS.GetCountry.MakeScope.Var('zz_ef_other_pool').GetValue|0]|other_tr [THIS.GetCountry.MakeScope.Var('zz_ef_other_tr').GetValue|0]|lvl_pool [THIS.GetCountry.MakeScope.Var('zz_ef_lvl_buy_pool').GetValue|0]|lvl_tr [THIS.GetCountry.MakeScope.Var('zz_ef_lvl_buy_tr').GetValue|0]|bk_woff [THIS.GetCountry.MakeScope.Var('zz_ef_bk_woff').GetValue|0]|heir_debt [THIS.GetCountry.MakeScope.Var('zz_ef_heir_debt').GetValue|0]|heir_tr [THIS.GetCountry.MakeScope.Var('zz_ef_heir_tr').GetValue|0]|cw_tr [THIS.GetCountry.MakeScope.Var('zz_ef_cw_tr').GetValue|0]|d_other_tr [THIS.GetCountry.MakeScope.Var('zz_ef_f_other_tr').GetValue|0]|trnet [THIS.GetCountry.MakeScope.Var('zz_ef_tr_prev').GetValue|0]|budget [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_budget_steps_v')|0]|capital [THIS.GetCountry.MakeScope.Var('zz_ef_bank_capital').GetValue|0]|dep [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pop_deposits')|0]|weeks [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_step_weeks_v')|0]|role [THIS.GetCountry.MakeScope.Var('zz_ef_role').GetValue|0]|d_pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_pool')|0]|contrib [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_contrib')|0]|transfer [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_transfer')|0]|bc_new [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_bc_new')|0]|bc_paid [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_bc_paid')|0]|co_contrib [THIS.GetCountry.MakeScope.Var('zz_ef_f_co_contrib').GetValue|0]|co_paid [THIS.GetCountry.MakeScope.Var('zz_ef_f_co_paid').GetValue|0]|gross [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pool_gross_v')|0]|net [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pool_net_v')|0]|d_complv [THIS.GetCountry.MakeScope.Var('zz_ef_d_complv').GetValue|2]|d_privlv [THIS.GetCountry.MakeScope.Var('zz_ef_d_privlv').GetValue|2]|d_govlv [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_d_govlv')|2]|d_aown [THIS.GetCountry.MakeScope.Var('zz_ef_d_aown').GetValue|0]|d_fown [THIS.GetCountry.MakeScope.Var('zz_ef_d_fown').GetValue|0]|pmult [THIS.GetCountry.MakeScope.Var('zz_ef_t_pmult').GetValue|0]|b_nr [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_nr_dep_v')|0]|b_nrp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_nr_dep_pending_v')|0]|b_fd [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_dep_v')|0]|b_cbd [THIS.GetCountry.MakeScope.Var('zz_ef_bank_cb_debt').GetValue|0]|b_gov [THIS.GetCountry.MakeScope.Var('zz_ef_bank_gov_dep').GetValue|0]|b_cc [THIS.GetCountry.MakeScope.Var('zz_ef_cc_debt').GetValue|0]|b_bc [THIS.GetCountry.MakeScope.Var('zz_ef_bc_debt').GetValue|0]|b_bonds [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_bonds')|0]|b_gvl [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_gov_loan_v')|0]|b_inv [THIS.GetCountry.MakeScope.Var('zz_ef_bank_inv').GetValue|0]|b_priv [THIS.GetCountry.MakeScope.Var('zz_ef_bank_priv').GetValue|0]|lvl_post [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_v_f_lvl_post')|0]"
 	}
+	set_variable = { name = zz_ef_tr_budget_acc value = 0 }
+	set_variable = { name = zz_ef_tr_budget_n value = 0 }
 }
 
 # days a privatization abroad waits for its other side in the global lists below

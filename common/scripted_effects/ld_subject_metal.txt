@@ -29,7 +29,12 @@ zz_ef_metal_heir_world = {
 						debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|heir|tag [THIS.GetCountry.GetTagName]"
 						# the engine hands the gone country's debt over too (a revolt put down): the heir's next two reconciliations
 						# take a rise of its debt as inherited, not «прочее» (zz_ef_reconcile)
-						set_variable = { name = zz_ef_heir_debt_steps value = 2 }
+						if = {
+							limit = {
+								scope:zz_ef_mh_dead = { NOT = { has_variable = zz_ef_mh_debt_taken } }
+							}
+							set_variable = { name = zz_ef_heir_debt_steps value = 2 }
+						}
 						# and its treasury (a rising put down, a won revolution merged back): its last treasury net of debt, the
 						# heir's next two reconciliations take a rise of the treasury up to it as inherited (zz_ef_heir_tr)
 						if = {

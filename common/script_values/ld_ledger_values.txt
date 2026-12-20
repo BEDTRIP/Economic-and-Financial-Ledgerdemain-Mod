@@ -171,6 +171,14 @@ zz_ef_treasury_net_v = {
 zz_ef_budget_steps_v = {
 	value = zz_ef_budget_week
 	multiply = zz_ef_step_weeks_v
+	if = {
+		limit = {
+			has_variable = zz_ef_tr_budget_n
+			var:zz_ef_tr_budget_n >= 1
+			has_variable = zz_ef_tr_budget_acc
+		}
+		value = var:zz_ef_tr_budget_acc
+	}
 }
 zz_ef_tr_posted_v = {
 	value = 0

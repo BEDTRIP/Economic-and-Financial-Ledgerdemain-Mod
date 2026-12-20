@@ -402,7 +402,7 @@ zz_ef_fund_order = {
 			set_variable = { name = zz_ef_target_debt value = { value = var:zz_ef_equity multiply = scope:zz_ef_fh.zz_ef_fund_debt_equity min = 0 } }
 		}
 		if = {
-			limit = { var:zz_ef_bought = 0 OR = { var:zz_ef_qty = 0 AND = { var:zz_ef_issue = scope:zz_ef_xch_d var:zz_ef_debt < var:zz_ef_target_debt } } var:zz_ef_buy > 0 NOT = { has_variable = zz_ef_failed } }
+			limit = { var:zz_ef_bought = 0 OR = { var:zz_ef_qty = 0 AND = { exists = var:zz_ef_issue var:zz_ef_issue = scope:zz_ef_xch_d var:zz_ef_debt < var:zz_ef_target_debt } } var:zz_ef_buy > 0 NOT = { has_variable = zz_ef_failed } }
 			if = {
 				limit = {
 					OR = {

@@ -128,6 +128,15 @@ zz_ef_sched_country_day = {
 		limit = { NOT = { has_variable = zz_ef_week_phase } }
 		zz_ef_sched_slot_assign = yes
 	}
+	# Sample the weekly budget on day 6 (the engine's actual budget tick day) so zz_ef_reconcile
+	# reconciles against the exact budget applied to gold_reserves/principal rather than a snapshot 1-6 days later.
+	if = {
+		limit = { global_var:zz_ef_sched_d = 6 }
+		if = { limit = { NOT = { has_variable = zz_ef_tr_budget_acc } } set_variable = { name = zz_ef_tr_budget_acc value = 0 } }
+		if = { limit = { NOT = { has_variable = zz_ef_tr_budget_n } } set_variable = { name = zz_ef_tr_budget_n value = 0 } }
+		change_variable = { name = zz_ef_tr_budget_acc add = zz_ef_budget_week }
+		change_variable = { name = zz_ef_tr_budget_n add = 1 }
+	}
 	if = {
 		limit = {
 			OR = {

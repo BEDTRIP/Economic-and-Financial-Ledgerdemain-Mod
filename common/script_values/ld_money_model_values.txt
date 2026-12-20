@@ -1126,13 +1126,13 @@ zz_ef_cc_issue = {
 	subtract = zz_ef_cc_debt
 	multiply = zz_ef_cc_speed
 	min = 0
-	# new credit not past the banks' reserve ceiling; the rollover as it is
+	# net new credit stops at the reserve ceiling and free pool; self-funding rollover still rolls over
 	max = zz_ef_credit_room
-	add = zz_ef_cc_rollover
 	max = {
 		value = investment_pool
 		min = 0
 	}
+	add = zz_ef_cc_rollover
 	min = 0
 }
 # Repaid this week: the rollover + 5% of the gap above the target.
@@ -1243,6 +1243,15 @@ zz_ef_bc_borrowed_share = {
 		add = zz_ef_pop_deposits
 		if = { limit = { has_variable = zz_ef_bank_gov_dep } add = var:zz_ef_bank_gov_dep }
 		divide = investment_pool
+	}
+	else_if = {
+		limit = {
+			OR = {
+				zz_ef_pop_deposits > 0
+				zz_ef_bank_cb_debt > 0
+			}
+		}
+		value = 1
 	}
 	min = 0
 	max = 1

@@ -125,17 +125,34 @@ zz_ef_reserve_norm = {
 	max = 0.25
 }
 
-# The ceiling of the banks' credit (ADR-0010 а, ADR-0011 а): business credit + consumer credit <= the banks' metal at
-# parity / the reserve norm, times the cover's credit multiplier (1 at 40% cover, 0 at 20%). The room under it is
-# what the banks may lend more: the CB's credit to them and the new consumer credit stop at it.
+# The ceiling of the banks' credit (ADR-0010 а, ADR-0011 а): fractional-reserve capacity from deposits + positive
+# bank capital (at least the banks' metal vault / reserve norm), tightened by CB cover (65% at 20% cover to 100% at
+# 40% cover). Individual bank solvency and leverage are enforced in zz_ef_bk_originate (zz_ef_bk_free_v).
 zz_ef_credit_now = {
 	value = zz_ef_bc_debt
 	add = zz_ef_cc_debt
 }
 zz_ef_credit_limit = {
-	value = zz_ef_bankm_money
-	divide = zz_ef_reserve_norm
-	multiply = zz_ef_cb_cover_credit_mult
+	value = zz_ef_pop_deposits
+	multiply = {
+		value = 1
+		subtract = zz_ef_reserve_norm
+	}
+	if = {
+		limit = { zz_ef_bk_c_cap_v > 0 }
+		add = zz_ef_bk_c_cap_v
+	}
+	min = {
+		value = zz_ef_bankm_money
+		divide = zz_ef_reserve_norm
+	}
+	multiply = {
+		value = 0.65
+		add = {
+			value = zz_ef_cb_cover_credit_mult
+			multiply = 0.35
+		}
+	}
 	min = 0
 }
 zz_ef_credit_room = {
