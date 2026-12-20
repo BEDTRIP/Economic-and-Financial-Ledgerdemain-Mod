@@ -9,10 +9,10 @@ zz_ef_sec_risk_prem = 0.015
 zz_ef_sec_min_cap = 5000
 zz_ef_sec_np_months = 6
 zz_ef_sec_div_payout = 0.25
-zz_ef_xch_bid_scale_e1 = 2.0
-zz_ef_xch_bid_scale_e2 = 2.0
-zz_ef_xch_bid_scale_e3 = 2.5
-zz_ef_xch_bid_scale_e4 = 2.0
+zz_ef_xch_bid_scale_e1 = 0.85
+zz_ef_xch_bid_scale_e2 = 0.85
+zz_ef_xch_bid_scale_e3 = 1.1
+zz_ef_xch_bid_scale_e4 = 0.85
 zz_ef_xl_code_e1 = 4
 zz_ef_xl_code_e2 = 5
 zz_ef_xl_code_e3 = 6
@@ -177,47 +177,11 @@ zz_ef_xmul_e2_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e2 } va
 zz_ef_xmul_e3_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e3 } value = var:zz_ef_xmul_e3 } }
 zz_ef_xmul_e4_v = { value = 1 if = { limit = { has_variable = zz_ef_xmul_e4 } value = var:zz_ef_xmul_e4 } }
 
-# Fair price per share in domestic money (clamped [0.05, 5.0])
-zz_ef_sec_px_e1_v = {
-	value = 0
-	if = {
-		limit = { zz_ef_sec_shares_e1_v > 0 zz_ef_sec_cap_fair_e1_v > 0 }
-		value = zz_ef_sec_cap_fair_e1_v
-		divide = { value = zz_ef_sec_shares_e1_v min = 1 }
-		min = 0.05
-		max = 5
-	}
-}
-zz_ef_sec_px_e2_v = {
-	value = 0
-	if = {
-		limit = { zz_ef_sec_shares_e2_v > 0 zz_ef_sec_cap_fair_e2_v > 0 }
-		value = zz_ef_sec_cap_fair_e2_v
-		divide = { value = zz_ef_sec_shares_e2_v min = 1 }
-		min = 0.05
-		max = 5
-	}
-}
-zz_ef_sec_px_e3_v = {
-	value = 0
-	if = {
-		limit = { zz_ef_sec_shares_e3_v > 0 zz_ef_sec_cap_fair_e3_v > 0 }
-		value = zz_ef_sec_cap_fair_e3_v
-		divide = { value = zz_ef_sec_shares_e3_v min = 1 }
-		min = 0.05
-		max = 5
-	}
-}
-zz_ef_sec_px_e4_v = {
-	value = 0
-	if = {
-		limit = { zz_ef_sec_shares_e4_v > 0 zz_ef_sec_cap_fair_e4_v > 0 }
-		value = zz_ef_sec_cap_fair_e4_v
-		divide = { value = zz_ef_sec_shares_e4_v min = 1 }
-		min = 0.05
-		max = 5
-	}
-}
+# Fair price per share in domestic money (clamped [0.05, 5.0], cached monthly in zz_ef_sec_month_country)
+zz_ef_sec_px_e1_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_px_e1 } value = var:zz_ef_sec_px_e1 } }
+zz_ef_sec_px_e2_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_px_e2 } value = var:zz_ef_sec_px_e2 } }
+zz_ef_sec_px_e3_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_px_e3 } value = var:zz_ef_sec_px_e3 } }
+zz_ef_sec_px_e4_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_px_e4 } value = var:zz_ef_sec_px_e4 } }
 
 # Market price per share in gold (with multiplier) and base price in gold (without multiplier)
 zz_ef_xq_gold_e1 = { value = zz_ef_sec_px_e1_v multiply = zz_ef_xmul_e1_v multiply = zz_ef_xch_gpm_v }
@@ -235,22 +199,22 @@ zz_ef_xk_base_e2_v = { value = zz_ef_sec_px_e2_v multiply = zz_ef_xch_gpm_v }
 zz_ef_xk_base_e3_v = { value = zz_ef_sec_px_e3_v multiply = zz_ef_xch_gpm_v }
 zz_ef_xk_base_e4_v = { value = zz_ef_sec_px_e4_v multiply = zz_ef_xch_gpm_v }
 
-# Market earnings yield per sector (cap_rate / xmul): undervalued sectors yield more, driving rotation
+# Market earnings yield per sector (cached cap_rate / xmul): undervalued sectors yield more, driving rotation
 zz_ef_sec_yield_e1_v = {
 	value = 0
-	if = { limit = { zz_ef_sec_px_e1_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e1_v min = 0.25 } }
+	if = { limit = { has_variable = zz_ef_sec_px_e1 var:zz_ef_sec_px_e1 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e1_v min = 0.25 } }
 }
 zz_ef_sec_yield_e2_v = {
 	value = 0
-	if = { limit = { zz_ef_sec_px_e2_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e2_v min = 0.25 } }
+	if = { limit = { has_variable = zz_ef_sec_px_e2 var:zz_ef_sec_px_e2 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e2_v min = 0.25 } }
 }
 zz_ef_sec_yield_e3_v = {
 	value = 0
-	if = { limit = { zz_ef_sec_px_e3_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e3_v min = 0.25 } }
+	if = { limit = { has_variable = zz_ef_sec_px_e3 var:zz_ef_sec_px_e3 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e3_v min = 0.25 } }
 }
 zz_ef_sec_yield_e4_v = {
 	value = 0
-	if = { limit = { zz_ef_sec_px_e4_v > 0 } value = zz_ef_sec_cap_rate_v divide = { value = zz_ef_xmul_e4_v min = 0.25 } }
+	if = { limit = { has_variable = zz_ef_sec_px_e4 var:zz_ef_sec_px_e4 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e4_v min = 0.25 } }
 }
 
 zz_ef_fund_yield_e1 = { value = zz_ef_sec_yield_e1_v }

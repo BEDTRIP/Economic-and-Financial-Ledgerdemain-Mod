@@ -801,6 +801,8 @@ def read_run(run_arg, until, profile_arg=None):
     # funds: EFU
     fd_mo = defaultdict(lambda: defaultdict(dict))  # country -> key -> {mo: val}
     fd_last = {}
+    fd_by_date = defaultdict(dict)
+    allc_by_date = defaultdict(dict)
 
     # companies: EFJ|comp and EFJ|comp_sum
     co_sum_mo = defaultdict(lambda: defaultdict(dict))
@@ -955,7 +957,9 @@ def read_run(run_arg, until, profile_arg=None):
                         if k in d:
                             fd_mo[who][k][mo] = d[k]
                             summ['fd.' + k][mo] += d[k]
-                    fd_last[who] = dict(d, _date=dt_str)
+                    fd_rec = dict(d, _date=dt_str)
+                    fd_last[who] = fd_rec
+                    fd_by_date[dt_str][who] = fd_rec
             elif pre == 'EFV' and k3 == 'mkt':
                 summ['o.markets'][mo] += 1
                 d, _ = parse_kv(p[4:])
@@ -965,7 +969,9 @@ def read_run(run_arg, until, profile_arg=None):
             elif pre == 'EFW' and k3 == 'all':
                 summ['o.countries'][mo] += 1
                 d, st = parse_kv(p[4:])
-                allc[who] = dict(d, _date=dt_str)
+                allc_rec = dict(d, _date=dt_str)
+                allc[who] = allc_rec
+                allc_by_date[dt_str][who] = allc_rec
                 tg = st.get('tag')
                 if tg:
                     tags[who] = tg
@@ -1466,11 +1472,33 @@ def read_run(run_arg, until, profile_arg=None):
         if c in allc and parent in allc:
             allc.pop(c)
 
+    # Unified latest full-date snapshots (no mixing of disappeared funds/countries from earlier months)
+    def _latest_full_snapshot(by_date):
+        if not by_date:
+            return None, {}
+        max_n = max(len(v) for v in by_date.values())
+        thr = max(1, int(max_n * 0.5))
+        def _dt_key(dt):
+            y, m = ym(dt) or (0, 0)
+            return (y, m, day_num(dt))
+        full_dates = sorted((dt for dt, v in by_date.items() if len(v) >= thr), key=_dt_key)
+        dt = full_dates[-1] if full_dates else max(by_date.keys(), key=_dt_key)
+        return dt, dict(by_date[dt])
+
+    _, fd_last = _latest_full_snapshot(fd_by_date)
+    _, allc_final = _latest_full_snapshot(allc_by_date)
+    for c, parent in joined.items():
+        if c in allc_final and parent in allc_final:
+            allc_final.pop(c, None)
+
     # Build per-country monthly series for EVERY country with the model!
-    gdp_end = {c: d.get('gdp', 0) for c, d in allc.items()}
-    all_countries = sorted(allc.keys(), key=lambda c: -gdp_end.get(c, 0))
-    big = sorted(gdp0, key=lambda c: -gdp0[c])[:6]
-    for c in all_countries:
+    # Rank end-of-run economies and top-12 strictly on the unified final full date (allc_final).
+    gdp_end = {c: d.get('gdp', 0) for c, d in allc_final.items()}
+    live_countries = sorted(allc_final.keys(), key=lambda c: -gdp_end.get(c, 0))
+    dead_countries = sorted((c for c in allc.keys() if c not in allc_final), key=lambda c: -allc[c].get('gdp', 0))
+    all_countries = live_countries + dead_countries
+    big = [c for c in sorted(gdp0, key=lambda c: -gdp0[c]) if c in allc_final][:6]
+    for c in live_countries:
         if len(big) >= 12:
             break
         if c not in big:
@@ -1772,8 +1800,8 @@ def read_run(run_arg, until, profile_arg=None):
         'savings', 'popm', 'base_rate', 'ib_rate', 'grate', 'rate_src', 'std',
     )
     end_dict = {}
-    for c in all_countries:
-        src_d = allc[c]
+    for c in live_countries:
+        src_d = allc_final[c]
         d = {}
         for k in END_KEYS:
             if k in src_d and src_d[k] is not None:

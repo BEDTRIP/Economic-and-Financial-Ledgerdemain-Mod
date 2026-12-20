@@ -82,6 +82,18 @@ zz_ef_bk_fail_thr_v = {
 	}
 	multiply = -1
 }
+# SUBJECT scope: emergency deep-insolvency threshold that breaks quarantine (-max(50, 5% of deposits)).
+zz_ef_bk_crit_thr_v = {
+	value = 50
+	if = {
+		limit = {
+			has_variable = zz_ef_bk_dep
+			var:zz_ef_bk_dep > 0
+		}
+		min = { value = var:zz_ef_bk_dep multiply = 0.05 }
+	}
+	multiply = -1
+}
 zz_ef_bk_subj_n_v = {
 	value = 0
 	every_in_list = {

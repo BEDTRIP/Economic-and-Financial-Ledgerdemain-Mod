@@ -304,6 +304,10 @@ zz_ef_xch_sell_one_s = {
 						limit = { NOT = { local_var:zz_ef_xe_g > local_var:zz_ef_xe_fee } }
 						set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
 					}
+					else = {
+						# Active secondary float rotation (0.8%/session) so company shares maintain live liquidity
+						set_variable = { name = zz_ef_xo_frac value = 0.008 }
+					}
 					if = {
 						limit = { zz_ef_xch_dump_$T$_m = yes }
 						change_variable = { name = zz_ef_xo_frac add = zz_ef_xch_distress_$T$ }

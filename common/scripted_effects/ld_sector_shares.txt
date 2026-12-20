@@ -52,10 +52,14 @@ zz_ef_sec_month_country = {
 		}
 		save_temporary_scope_as = zz_ef_sec_c
 		set_local_variable = { name = zz_ef_sec_any value = 0 }
-		zz_ef_sec_issue_one = { K = e1 }
-		zz_ef_sec_issue_one = { K = e2 }
-		zz_ef_sec_issue_one = { K = e3 }
-		zz_ef_sec_issue_one = { K = e4 }
+		set_local_variable = { name = zz_ef_sc_inc value = zz_ef_fd_incorporation_share }
+		set_local_variable = { name = zz_ef_sc_tot value = { value = zz_ef_sec_lv_tot_v min = 1 } }
+		set_local_variable = { name = zz_ef_sc_npy value = zz_ef_sec_np_y_v }
+		set_variable = { name = zz_ef_sec_cap_rate value = zz_ef_sec_cap_rate_v }
+		zz_ef_sec_issue_one = { K = e1 N = 1 }
+		zz_ef_sec_issue_one = { K = e2 N = 2 }
+		zz_ef_sec_issue_one = { K = e3 N = 3 }
+		zz_ef_sec_issue_one = { K = e4 N = 4 }
 		if = {
 			limit = { local_var:zz_ef_sec_any > 0 }
 			set_variable = { name = zz_ef_sec_listed value = 1 }
@@ -71,28 +75,48 @@ zz_ef_sec_month_country = {
 		zz_ef_sec_div_one = { K = e3 }
 		zz_ef_sec_div_one = { K = e4 }
 	}
-	else_if = {
-		limit = { has_variable = zz_ef_sec_listed }
-		remove_variable = zz_ef_sec_listed
+	else = {
+		if = { limit = { has_variable = zz_ef_sec_listed } remove_variable = zz_ef_sec_listed }
+		if = { limit = { has_variable = zz_ef_sec_px_e1 } set_variable = { name = zz_ef_sec_px_e1 value = 0 } }
+		if = { limit = { has_variable = zz_ef_sec_px_e2 } set_variable = { name = zz_ef_sec_px_e2 value = 0 } }
+		if = { limit = { has_variable = zz_ef_sec_px_e3 } set_variable = { name = zz_ef_sec_px_e3 value = 0 } }
+		if = { limit = { has_variable = zz_ef_sec_px_e4 } set_variable = { name = zz_ef_sec_px_e4 value = 0 } }
 	}
 }
 
-# Country scope (scope:zz_ef_sec_c): initial issuance or gradual expansion of sector K shares to domestic pops (0/0).
+# Country scope (scope:zz_ef_sec_c): initial issuance or gradual expansion of sector K shares to domestic pops (0/0),
+# and monthly caching of var:zz_ef_sec_px_<K> for O(1) pricing in exchange and fund loops.
 zz_ef_sec_issue_one = {
+	set_local_variable = { name = zz_ef_sc_lv value = zz_ef_sec_lv_$N$_v }
+	set_local_variable = { name = zz_ef_sc_fair value = 0 }
 	if = {
-		limit = { zz_ef_sec_cap_fair_$K$_v >= zz_ef_sec_min_cap }
+		limit = { local_var:zz_ef_sc_lv > 0 }
+		set_local_variable = {
+			name = zz_ef_sc_fair
+			value = {
+				value = local_var:zz_ef_sc_npy
+				multiply = local_var:zz_ef_sc_lv
+				divide = local_var:zz_ef_sc_tot
+				multiply = local_var:zz_ef_sc_inc
+				divide = { value = var:zz_ef_sec_cap_rate min = 0.02 }
+				min = 0
+			}
+		}
+	}
+	if = {
+		limit = { local_var:zz_ef_sc_fair >= zz_ef_sec_min_cap }
 		set_local_variable = { name = zz_ef_sec_any value = 1 }
 		if = {
 			limit = { zz_ef_sec_shares_$K$_v <= 0 }
-			set_variable = { name = zz_ef_t_seci value = zz_ef_sec_cap_fair_$K$_v }
+			set_variable = { name = zz_ef_t_seci value = local_var:zz_ef_sc_fair }
 			zz_ef_rq_add = { H = pp K = $K$ D = scope:zz_ef_sec_c V = var:zz_ef_t_seci }
 			remove_variable = zz_ef_t_seci
 		}
 		else_if = {
-			limit = { zz_ef_sec_cap_fair_$K$_v > { value = zz_ef_sec_shares_$K$_v multiply = 2.5 } }
+			limit = { local_var:zz_ef_sc_fair > { value = zz_ef_sec_shares_$K$_v multiply = 2.5 } }
 			set_variable = {
 				name = zz_ef_t_seci
-				value = { value = zz_ef_sec_cap_fair_$K$_v subtract = zz_ef_sec_shares_$K$_v multiply = 0.20 min = 0 }
+				value = { value = local_var:zz_ef_sc_fair subtract = zz_ef_sec_shares_$K$_v multiply = 0.20 min = 0 }
 			}
 			if = {
 				limit = { var:zz_ef_t_seci > 0 }
@@ -100,6 +124,22 @@ zz_ef_sec_issue_one = {
 			}
 			remove_variable = zz_ef_t_seci
 		}
+	}
+	if = {
+		limit = { zz_ef_sec_shares_$K$_v > 0 local_var:zz_ef_sc_fair > 0 }
+		set_variable = {
+			name = zz_ef_sec_px_$K$
+			value = {
+				value = local_var:zz_ef_sc_fair
+				divide = { value = zz_ef_sec_shares_$K$_v min = 1 }
+				min = 0.05
+				max = 5
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_sec_px_$K$ }
+		set_variable = { name = zz_ef_sec_px_$K$ value = 0 }
 	}
 }
 
@@ -304,8 +344,8 @@ zz_ef_xch_sell_one_e = {
 						set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
 					}
 					else = {
-						# Active secondary float rotation (1.5%/session) so buyers always have live supply
-						set_variable = { name = zz_ef_xo_frac value = 0.015 }
+						# Active secondary float rotation (0.6%/session) so buyers have live supply without excessive churn
+						set_variable = { name = zz_ef_xo_frac value = 0.006 }
 					}
 					if = {
 						limit = { zz_ef_xch_dump_$T$_m = yes }
@@ -339,48 +379,99 @@ zz_ef_xch_sell_one_e = {
 	}
 }
 
-zz_ef_xch_post_buys_e = {
-	zz_ef_xch_post_buys_e_one = { K = e1 }
-	zz_ef_xch_post_buys_e_one = { K = e2 }
-	zz_ef_xch_post_buys_e_one = { K = e3 }
-	zz_ef_xch_post_buys_e_one = { K = e4 }
+# Single-pass buy selection across all 4 sector indices with early budget skip and per-candidate caching
+zz_ef_xch_eval_e_fast = {
+	if = {
+		limit = {
+			scope:zz_ef_xch_d = {
+				has_variable = zz_ef_sec_px_$K$
+				var:zz_ef_sec_px_$K$ > 0
+			}
+		}
+		set_local_variable = { name = zz_ef_xe_base value = scope:zz_ef_xch_d.zz_ef_sec_yield_$K$_v }
+		change_local_variable = { name = zz_ef_xe_base subtract = local_var:zz_ef_xe_prem }
+		change_local_variable = { name = zz_ef_xe_base subtract = local_var:zz_ef_xe_exit }
+		if = {
+			limit = { local_var:zz_ef_xe_can_bk = 1 }
+			zz_ef_xch_best = { T = bk K = $K$ }
+		}
+		if = {
+			limit = { local_var:zz_ef_xe_can_pp = 1 }
+			zz_ef_xch_best = { T = pp K = $K$ }
+		}
+	}
 }
 
-zz_ef_xch_post_buys_e_one = {
-	set_variable = { name = zz_ef_xo_bv_bk_$K$ value = 0 }
-	set_variable = { name = zz_ef_xo_bv_pp_$K$ value = 0 }
+zz_ef_xch_post_buys_e = {
 	if = {
 		limit = {
 			scope:zz_ef_xch_e = { has_variable_list = zz_ef_xle }
 			NOT = { has_law_or_variant = law_type:law_isolationism }
 		}
-		save_temporary_scope_as = zz_ef_xo_h
-		scope:zz_ef_xch_e = {
-			every_in_list = {
-				variable = zz_ef_xle
-				limit = {
-					exists = this
-					is_country_alive = yes
-					zz_ef_sec_shares_$K$_v > 0
-					zz_ef_sec_px_$K$_v > 0
+		set_local_variable = { name = zz_ef_xe_can_bk value = 0 }
+		if = {
+			limit = { zz_ef_xch_budget_bk > 0 }
+			set_local_variable = { name = zz_ef_xe_can_bk value = 1 }
+		}
+		set_local_variable = { name = zz_ef_xe_can_pp value = 0 }
+		if = {
+			limit = {
+				zz_ef_cl_direct_part_v > 0.01
+				zz_ef_xch_budget_pp > 0
+			}
+			set_local_variable = { name = zz_ef_xe_can_pp value = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					local_var:zz_ef_xe_can_bk = 1
+					local_var:zz_ef_xe_can_pp = 1
 				}
-				save_temporary_scope_as = zz_ef_xch_d
-				scope:zz_ef_xo_h = {
-					if = {
-						limit = { NOT = { zz_ef_xch_banned_e = yes } }
-						zz_ef_xch_eval_e = { K = $K$ }
-						zz_ef_xch_best = { T = bk K = $K$ }
+			}
+			set_variable = { name = zz_ef_xo_bv_bk_e1 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_pp_e1 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_bk_e2 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_pp_e2 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_bk_e3 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_pp_e3 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_bk_e4 value = 0 }
+			set_variable = { name = zz_ef_xo_bv_pp_e4 value = 0 }
+			set_local_variable = { name = zz_ef_xe_r value = local_var:zz_ef_xc_dep_r }
+			set_local_variable = { name = zz_ef_xe_rtr value = local_var:zz_ef_xc_mon_r }
+			set_local_variable = { name = zz_ef_xe_rcb value = local_var:zz_ef_xc_mon_r }
+			save_temporary_scope_as = zz_ef_xo_h
+			scope:zz_ef_xch_e = {
+				every_in_list = {
+					variable = zz_ef_xle
+					limit = {
+						exists = this
+						is_country_alive = yes
+					}
+					save_temporary_scope_as = zz_ef_xch_d
+					scope:zz_ef_xo_h = {
 						if = {
-							limit = { zz_ef_cl_direct_part_v > 0.01 }
-							zz_ef_xch_best = { T = pp K = $K$ }
+							limit = { NOT = { zz_ef_xch_banned_e = yes } }
+							set_local_variable = { name = zz_ef_xe_prem value = scope:zz_ef_xch_d.zz_ef_gov_rate_premium }
+							set_local_variable = { name = zz_ef_xe_exit value = zz_ef_xch_exit_v }
+							set_local_variable = { name = zz_ef_xe_fee value = zz_ef_xch_fee_buy_v }
+							zz_ef_xch_eval_e_fast = { K = e1 }
+							zz_ef_xch_eval_e_fast = { K = e2 }
+							zz_ef_xch_eval_e_fast = { K = e3 }
+							zz_ef_xch_eval_e_fast = { K = e4 }
 						}
 					}
 				}
 			}
+			zz_ef_xch_buy_put = { T = bk K = e1 }
+			zz_ef_xch_buy_put = { T = pp K = e1 }
+			zz_ef_xch_buy_put = { T = bk K = e2 }
+			zz_ef_xch_buy_put = { T = pp K = e2 }
+			zz_ef_xch_buy_put = { T = bk K = e3 }
+			zz_ef_xch_buy_put = { T = pp K = e3 }
+			zz_ef_xch_buy_put = { T = bk K = e4 }
+			zz_ef_xch_buy_put = { T = pp K = e4 }
 		}
 	}
-	zz_ef_xch_buy_put = { T = bk K = $K$ }
-	zz_ef_xch_buy_put = { T = pp K = $K$ }
 }
 
 # ---- exchange dispatch hooks for e1..e4 -----------------------------------------------------------------------------

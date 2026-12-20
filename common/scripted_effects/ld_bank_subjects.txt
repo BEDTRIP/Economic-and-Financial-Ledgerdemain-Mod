@@ -1075,23 +1075,32 @@ zz_ef_bk_fail_step = {
 				}
 			}
 		}
-		# ADR-0345: exclude dormant slots, levels = 0 gov zombie slots, and tiny dips below the insolvency threshold from bank_fail;
-		# pri_box in countries with 0 bank buildings still holds deposits and must restructure when insolvent.
+		# ADR-0345: exclude dormant/levels=0 gov zombie slots and tiny dips below the insolvency threshold from bank_fail;
+		# pri_box in countries with 0 bank buildings is marked dormant by zz_ef_bk_t <= 0 but still holds deposits and
+		# must restructure when insolvent; deep insolvency (< -5% dep) breaks the 12-month quarantine.
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
 				variable = zz_ef_bk_subj
 				limit = {
 					NOT = { has_variable = zz_ef_bk_co }
-					NOT = { has_variable = zz_ef_bk_dormant }
 					OR = {
-						AND = { has_variable = zz_ef_bk_lv var:zz_ef_bk_lv >= 0.5 }
+						AND = {
+							NOT = { has_variable = zz_ef_bk_dormant }
+							has_variable = zz_ef_bk_lv
+							var:zz_ef_bk_lv >= 0.5
+						}
 						var:zz_ef_bk_kind ?= flag:pri
 					}
 					has_variable = zz_ef_bk_cap
-					NOT = { has_variable = zz_ef_bk_restructured }
-					var:zz_ef_bk_dep >= 1
-					var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
+					OR = {
+						AND = {
+							NOT = { has_variable = zz_ef_bk_restructured }
+							var:zz_ef_bk_dep >= 1
+							var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
+						}
+						var:zz_ef_bk_cap < zz_ef_bk_crit_thr_v
+					}
 				}
 				zz_ef_bk_box_fail = yes
 			}
@@ -1186,12 +1195,18 @@ zz_ef_bk_group_add = {
 zz_ef_bk_box_fail = {
 	if = {
 		limit = {
-			NOT = { has_variable = zz_ef_bk_dormant }
 			OR = {
-				AND = { has_variable = zz_ef_bk_lv var:zz_ef_bk_lv >= 0.5 }
+				AND = {
+					NOT = { has_variable = zz_ef_bk_dormant }
+					has_variable = zz_ef_bk_lv
+					var:zz_ef_bk_lv >= 0.5
+				}
 				var:zz_ef_bk_kind ?= flag:pri
 			}
-			var:zz_ef_bk_dep >= 1
+			OR = {
+				var:zz_ef_bk_dep >= 1
+				var:zz_ef_bk_cap < -50
+			}
 			var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
 		}
 		zz_ef_bk_restructure = yes

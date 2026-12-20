@@ -149,29 +149,126 @@ zz_ef_rq_heir_holdings = {
 		}
 	}
 }
-# HOLDER (country) scope, scope:zz_ef_mh_dead and scope:zz_ef_rq_he (the heir): the holder's gone country's money in
-# map zz_ef_rq_$H$_m becomes the heir's money at the day's rate (the gold a unit of each, zz_ef_rq_gpm_v).
-zz_ef_rq_heir_debtor = {
+# HOLDER (country or fund) scope, scope:zz_ef_mh_dead and scope:zz_ef_rq_he (the heir): the holder's claim of kind K
+# on the gone country in map zz_ef_rq_$H$_$K$ moves to the heir at the day's rate (zz_ef_rq_gpm_v).
+zz_ef_rq_heir_debtor_k = {
 	if = {
-		limit = { is_key_in_variable_map = { name = zz_ef_rq_$H$_m target = scope:zz_ef_mh_dead } }
-		zz_ef_rq_get = { MAP = zz_ef_rq_$H$_m D = scope:zz_ef_mh_dead }
+		limit = { is_key_in_variable_map = { name = zz_ef_rq_$H$_$K$ target = scope:zz_ef_mh_dead } }
+		zz_ef_rq_get = { MAP = zz_ef_rq_$H$_$K$ D = scope:zz_ef_mh_dead }
 		set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_rq_h multiply = -1 } }
 		set_variable = {
 			name = zz_ef_rq_mv
 			value = {
 				value = var:zz_ef_rq_h
 				multiply = scope:zz_ef_mh_dead.zz_ef_rq_gpm_v
-				divide = scope:zz_ef_rq_he.zz_ef_rq_gpm_v
+				divide = { value = scope:zz_ef_rq_he.zz_ef_rq_gpm_v min = 0.0001 }
 			}
 		}
-		zz_ef_rq_add = { H = $H$ K = m D = scope:zz_ef_mh_dead V = var:zz_ef_rq_neg }
-		zz_ef_rq_add = { H = $H$ K = m D = scope:zz_ef_rq_he V = var:zz_ef_rq_mv }
+		zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_mh_dead V = var:zz_ef_rq_neg }
+		zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_rq_he V = var:zz_ef_rq_mv }
 		remove_variable = zz_ef_rq_mv
 	}
 }
-# HEIR scope, scope:zz_ef_mh_dead: all of it -- the gone country's every map to the heir; its money held by the world
-# (every holder's money maps) -> the heir's money. Bonds and fund shares ON the gone country stay (its bonds' engine debt
-# is gone -- R5; its exchange's fund -- R9а).
+zz_ef_rq_heir_debtor = { zz_ef_rq_heir_debtor_k = { H = $H$ K = m } }
+
+# FUND scope (scope:zz_ef_rq_df, owned by scope:zz_ef_mh_dead), scope:zz_ef_rq_he (heir country): move map zz_ef_rq_fd_$K$
+# to the heir's dealer map zz_ef_rq_fd_$K$ so a gone country's independent funds do not leave orphaned claims.
+zz_ef_rq_heir_fund_holdings = {
+	if = {
+		limit = { has_variable_map = zz_ef_rq_fd_$K$ }
+		zz_ef_rq_keys_take = { MAP = zz_ef_rq_fd_$K$ }
+		every_in_list = {
+			variable = zz_ef_rq_keys
+			save_temporary_scope_as = zz_ef_rq_d
+			scope:zz_ef_rq_df = {
+				zz_ef_rq_get = { MAP = zz_ef_rq_fd_$K$ D = scope:zz_ef_rq_d }
+				set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_rq_h multiply = -1 } }
+				scope:zz_ef_rq_he = {
+					set_variable = { name = zz_ef_rq_mv value = scope:zz_ef_rq_df.var:zz_ef_rq_h }
+					zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_rq_d V = var:zz_ef_rq_mv }
+					remove_variable = zz_ef_rq_mv
+				}
+				zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_rq_d V = var:zz_ef_rq_neg }
+			}
+		}
+		clear_variable_list = zz_ef_rq_keys
+	}
+}
+
+# HOLDER (country or fund) scope, scope:zz_ef_rq_he (heir): add holder's claim on heir in MAP to heir.var:zz_ef_rq_chk_$K$.
+zz_ef_rq_heir_sum_map = {
+	if = {
+		limit = { is_key_in_variable_map = { name = $MAP$ target = scope:zz_ef_rq_he } }
+		zz_ef_rq_get = { MAP = $MAP$ D = scope:zz_ef_rq_he }
+		set_local_variable = { name = zz_ef_rq_sm value = var:zz_ef_rq_h }
+		scope:zz_ef_rq_he = { change_variable = { name = zz_ef_rq_chk_$K$ add = local_var:zz_ef_rq_sm } }
+	}
+}
+
+# HEIR scope (scope:zz_ef_rq_he): recompute var:zz_ef_rq_out_<K> from living holders' maps (handles revolution-win
+# variable copy by the engine where out_b / out_e1..e4 were cloned onto the winning rebel before heir migration).
+zz_ef_rq_heir_reconcile_out = {
+	set_variable = { name = zz_ef_rq_chk_m value = 0 }
+	set_variable = { name = zz_ef_rq_chk_b value = 0 }
+	set_variable = { name = zz_ef_rq_chk_f value = 0 }
+	set_variable = { name = zz_ef_rq_chk_e1 value = 0 }
+	set_variable = { name = zz_ef_rq_chk_e2 value = 0 }
+	set_variable = { name = zz_ef_rq_chk_e3 value = 0 }
+	set_variable = { name = zz_ef_rq_chk_e4 value = 0 }
+	every_country = {
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_cb_m K = m }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_m K = m }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_m K = m }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_m K = m }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_tr_b K = b }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_b K = b }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_b K = b }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_cb_b K = b }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_b K = b }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_f K = f }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_f K = f }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_co_f K = f }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_e1 K = e1 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_e1 K = e1 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_e2 K = e2 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_e2 K = e2 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_e3 K = e3 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_e3 K = e3 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_pp_e4 K = e4 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_bk_e4 K = e4 }
+		zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
+		every_in_list = {
+			variable = zz_ef_funds
+			zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_m K = m }
+			zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_b K = b }
+			zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+			zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+			zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+			zz_ef_rq_heir_sum_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
+		}
+	}
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_m var:zz_ef_rq_chk_m > 0 } } set_variable = { name = zz_ef_rq_out_m value = var:zz_ef_rq_chk_m } }
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_b var:zz_ef_rq_chk_b > 0 } } set_variable = { name = zz_ef_rq_out_b value = var:zz_ef_rq_chk_b } }
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_f var:zz_ef_rq_chk_f > 0 } } set_variable = { name = zz_ef_rq_out_f value = var:zz_ef_rq_chk_f } }
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_e1 var:zz_ef_rq_chk_e1 > 0 } } set_variable = { name = zz_ef_rq_out_e1 value = var:zz_ef_rq_chk_e1 } }
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_e2 var:zz_ef_rq_chk_e2 > 0 } } set_variable = { name = zz_ef_rq_out_e2 value = var:zz_ef_rq_chk_e2 } }
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_e3 var:zz_ef_rq_chk_e3 > 0 } } set_variable = { name = zz_ef_rq_out_e3 value = var:zz_ef_rq_chk_e3 } }
+	if = { limit = { OR = { has_variable = zz_ef_rq_out_e4 var:zz_ef_rq_chk_e4 > 0 } } set_variable = { name = zz_ef_rq_out_e4 value = var:zz_ef_rq_chk_e4 } }
+	remove_variable = zz_ef_rq_chk_m
+	remove_variable = zz_ef_rq_chk_b
+	remove_variable = zz_ef_rq_chk_f
+	remove_variable = zz_ef_rq_chk_e1
+	remove_variable = zz_ef_rq_chk_e2
+	remove_variable = zz_ef_rq_chk_e3
+	remove_variable = zz_ef_rq_chk_e4
+}
+
+# HEIR scope, scope:zz_ef_mh_dead: all of it -- the gone country's every map (and its independent funds' maps) to the
+# heir; its money and sector shares held by the world -> the heir's; bonds on a defeated parent of a won revolution ->
+# the heir's; then reconcile heir's out_* totals against living holders so EFI stays 0/0.
 zz_ef_rq_heir_take = {
 	zz_ef_rq_heir_holdings = { H = cb K = m }
 	zz_ef_rq_heir_holdings = { H = bk K = m }
@@ -202,6 +299,24 @@ zz_ef_rq_heir_take = {
 	zz_ef_rq_heir_holdings = { H = bk K = e4 }
 	zz_ef_rq_heir_holdings = { H = fd K = e4 }
 	save_temporary_scope_as = zz_ef_rq_he
+	# Transfer any independent funds' holdings owned by the gone country into the heir's dealer maps
+	scope:zz_ef_mh_dead = {
+		if = {
+			limit = { has_variable_list = zz_ef_funds }
+			every_in_list = {
+				variable = zz_ef_funds
+				save_temporary_scope_as = zz_ef_rq_df
+				zz_ef_rq_heir_fund_holdings = { K = m }
+				zz_ef_rq_heir_fund_holdings = { K = b }
+				zz_ef_rq_heir_fund_holdings = { K = s }
+				zz_ef_rq_heir_fund_holdings = { K = e1 }
+				zz_ef_rq_heir_fund_holdings = { K = e2 }
+				zz_ef_rq_heir_fund_holdings = { K = e3 }
+				zz_ef_rq_heir_fund_holdings = { K = e4 }
+			}
+			clear_variable_list = zz_ef_funds
+		}
+	}
 	set_variable = { name = zz_ef_t_om0 value = zz_ef_rq_out_m_v }
 	if = {
 		limit = {
@@ -211,20 +326,72 @@ zz_ef_rq_heir_take = {
 			}
 		}
 		every_country = {
-			limit = {
-				OR = {
-					has_variable_map = zz_ef_rq_cb_m
-					has_variable_map = zz_ef_rq_bk_m
-					has_variable_map = zz_ef_rq_pp_m
-					has_variable_map = zz_ef_rq_fd_m
-				}
-			}
 			zz_ef_rq_heir_debtor = { H = cb }
 			zz_ef_rq_heir_debtor = { H = bk }
 			zz_ef_rq_heir_debtor = { H = pp }
 			zz_ef_rq_heir_debtor = { H = fd }
+			every_in_list = {
+				variable = zz_ef_funds
+				zz_ef_rq_heir_debtor = { H = fd }
+			}
 		}
 	}
+	# Sector shares (e1..e4) on the gone country move to the heir (who now owns its states/buildings)
+	if = {
+		limit = {
+			scope:zz_ef_mh_dead = {
+				OR = {
+					AND = { has_variable = zz_ef_rq_out_e1 var:zz_ef_rq_out_e1 > 0 }
+					AND = { has_variable = zz_ef_rq_out_e2 var:zz_ef_rq_out_e2 > 0 }
+					AND = { has_variable = zz_ef_rq_out_e3 var:zz_ef_rq_out_e3 > 0 }
+					AND = { has_variable = zz_ef_rq_out_e4 var:zz_ef_rq_out_e4 > 0 }
+				}
+			}
+		}
+		every_country = {
+			zz_ef_rq_heir_debtor_k = { H = pp K = e1 }
+			zz_ef_rq_heir_debtor_k = { H = bk K = e1 }
+			zz_ef_rq_heir_debtor_k = { H = fd K = e1 }
+			zz_ef_rq_heir_debtor_k = { H = pp K = e2 }
+			zz_ef_rq_heir_debtor_k = { H = bk K = e2 }
+			zz_ef_rq_heir_debtor_k = { H = fd K = e2 }
+			zz_ef_rq_heir_debtor_k = { H = pp K = e3 }
+			zz_ef_rq_heir_debtor_k = { H = bk K = e3 }
+			zz_ef_rq_heir_debtor_k = { H = fd K = e3 }
+			zz_ef_rq_heir_debtor_k = { H = pp K = e4 }
+			zz_ef_rq_heir_debtor_k = { H = bk K = e4 }
+			zz_ef_rq_heir_debtor_k = { H = fd K = e4 }
+			every_in_list = {
+				variable = zz_ef_funds
+				zz_ef_rq_heir_debtor_k = { H = fd K = e1 }
+				zz_ef_rq_heir_debtor_k = { H = fd K = e2 }
+				zz_ef_rq_heir_debtor_k = { H = fd K = e3 }
+				zz_ef_rq_heir_debtor_k = { H = fd K = e4 }
+			}
+		}
+	}
+	# Revolution win: the winning rebel inherits the defeated parent's debt and tag -> migrate bonds on the dead parent
+	if = {
+		limit = {
+			has_variable = zz_ef_rv_from
+			scope:zz_ef_mh_dead = {
+				has_variable = zz_ef_rq_out_b
+				var:zz_ef_rq_out_b > 0
+			}
+		}
+		every_country = {
+			zz_ef_rq_heir_debtor_k = { H = tr K = b }
+			zz_ef_rq_heir_debtor_k = { H = bk K = b }
+			zz_ef_rq_heir_debtor_k = { H = pp K = b }
+			zz_ef_rq_heir_debtor_k = { H = cb K = b }
+			zz_ef_rq_heir_debtor_k = { H = fd K = b }
+			every_in_list = {
+				variable = zz_ef_funds
+				zz_ef_rq_heir_debtor_k = { H = fd K = b }
+			}
+		}
+	}
+	zz_ef_rq_heir_reconcile_out = yes
 	# the gone country's money held abroad is now the heir's: its banks owe it as non-residents' deposits (the book), the
 	# gone country's pool did not come with it -- out of the heir banks' capital, so the pool's part of «прочее» does not
 	# move (Spain -1.1M the week the Carlists' country went)
@@ -478,6 +645,7 @@ zz_ef_rq_world_check = {
 		if = {
 			limit = { OR = { var:zz_ef_rq_chk_b > 1 var:zz_ef_rq_chk_b < -1 } }
 			change_global_variable = { name = zz_ef_rq_w_bad_b add = 1 }
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bad_b|diff [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_b').GetValue|0]|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_out_b_v')|0]" }
 		}
 		if = {
 			limit = { has_variable = zz_ef_rq_out_f }
@@ -487,31 +655,48 @@ zz_ef_rq_world_check = {
 		if = {
 			limit = { OR = { var:zz_ef_rq_chk_f > 1 var:zz_ef_rq_chk_f < -1 } }
 			change_global_variable = { name = zz_ef_rq_w_bad_f add = 1 }
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bad_f|diff [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_f').GetValue|0]|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_out_f_v')|0]" }
 		}
 		if = {
 			limit = { has_variable = zz_ef_rq_out_e1 }
 			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e1 }
 			change_variable = { name = zz_ef_rq_chk_e1 subtract = var:zz_ef_rq_out_e1 }
 		}
-		if = { limit = { OR = { var:zz_ef_rq_chk_e1 > 1 var:zz_ef_rq_chk_e1 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { OR = { var:zz_ef_rq_chk_e1 > 1 var:zz_ef_rq_chk_e1 < -1 } }
+			change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 }
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bad_e1|diff [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_e1').GetValue|0]|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_sec_shares_e1_v')|0]" }
+		}
 		if = {
 			limit = { has_variable = zz_ef_rq_out_e2 }
 			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e2 }
 			change_variable = { name = zz_ef_rq_chk_e2 subtract = var:zz_ef_rq_out_e2 }
 		}
-		if = { limit = { OR = { var:zz_ef_rq_chk_e2 > 1 var:zz_ef_rq_chk_e2 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { OR = { var:zz_ef_rq_chk_e2 > 1 var:zz_ef_rq_chk_e2 < -1 } }
+			change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 }
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bad_e2|diff [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_e2').GetValue|0]|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_sec_shares_e2_v')|0]" }
+		}
 		if = {
 			limit = { has_variable = zz_ef_rq_out_e3 }
 			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e3 }
 			change_variable = { name = zz_ef_rq_chk_e3 subtract = var:zz_ef_rq_out_e3 }
 		}
-		if = { limit = { OR = { var:zz_ef_rq_chk_e3 > 1 var:zz_ef_rq_chk_e3 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { OR = { var:zz_ef_rq_chk_e3 > 1 var:zz_ef_rq_chk_e3 < -1 } }
+			change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 }
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bad_e3|diff [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_e3').GetValue|0]|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_sec_shares_e3_v')|0]" }
+		}
 		if = {
 			limit = { has_variable = zz_ef_rq_out_e4 }
 			change_global_variable = { name = zz_ef_rq_w_out_e add = var:zz_ef_rq_out_e4 }
 			change_variable = { name = zz_ef_rq_chk_e4 subtract = var:zz_ef_rq_out_e4 }
 		}
-		if = { limit = { OR = { var:zz_ef_rq_chk_e4 > 1 var:zz_ef_rq_chk_e4 < -1 } } change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 } }
+		if = {
+			limit = { OR = { var:zz_ef_rq_chk_e4 > 1 var:zz_ef_rq_chk_e4 < -1 } }
+			change_global_variable = { name = zz_ef_rq_w_bad_e add = 1 }
+			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bad_e4|diff [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_e4').GetValue|0]|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_sec_shares_e4_v')|0]" }
+		}
 		remove_variable = zz_ef_rq_chk_m
 		remove_variable = zz_ef_rq_chk_b
 		remove_variable = zz_ef_rq_chk_f
