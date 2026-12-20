@@ -52,6 +52,8 @@ zz_ef_week_money_open = {
 	set_local_variable = { name = zz_step_sec_4 value = 0 }
 	set_local_variable = { name = zz_step_fd_lv value = 0 }
 	set_local_variable = { name = zz_step_fd_pub value = 0 }
+	set_local_variable = { name = zz_step_subs_mh_lv value = 0 }
+	set_local_variable = { name = zz_step_sec_2_gov value = 0 }
 	every_scope_building = {
 		change_local_variable = { name = zz_step_cash add = cash_reserves_available }
 		if = {
@@ -77,9 +79,18 @@ zz_ef_week_money_open = {
 			}
 			if = {
 				limit = { country_ownership_fraction > 0 }
-				change_local_variable = {
-					name = zz_step_gov_lv
-					add = { value = level multiply = country_ownership_fraction }
+				set_local_variable = { name = zz_step_glv value = { value = level multiply = country_ownership_fraction } }
+				change_local_variable = { name = zz_step_gov_lv add = local_var:zz_step_glv }
+				if = {
+					limit = {
+						NOT = { is_subsistence_building = yes }
+						OR = {
+							is_building_group = bg_agriculture
+							is_building_group = bg_ranching
+							is_building_group = bg_plantations
+						}
+					}
+					change_local_variable = { name = zz_step_sec_2_gov add = local_var:zz_step_glv }
 				}
 			}
 			if = {
@@ -121,6 +132,10 @@ zz_ef_week_money_open = {
 						change_local_variable = { name = zz_step_sec_4 add = local_var:zz_step_plv }
 					}
 				}
+				else_if = {
+					limit = { is_subsistence_building = yes }
+					change_local_variable = { name = zz_step_subs_mh_lv add = local_var:zz_step_plv }
+				}
 			}
 		}
 	}
@@ -135,6 +150,8 @@ zz_ef_week_money_open = {
 	set_variable = { name = zz_ef_sec_lv_4 value = local_var:zz_step_sec_4 }
 	set_variable = { name = zz_ef_fd_lv value = local_var:zz_step_fd_lv }
 	set_variable = { name = zz_ef_fd_pub value = local_var:zz_step_fd_pub }
+	set_variable = { name = zz_ef_subs_mh_lv value = local_var:zz_step_subs_mh_lv }
+	set_variable = { name = zz_ef_sec_gov_lv_2 value = local_var:zz_step_sec_2_gov }
 	# Cache gov risk premium once per step (O(1) for exchange/bond/company loops; refreshed after zz_ef_reconcile)
 	set_variable = { name = zz_ef_step_gov_prem value = zz_ef_gov_rate_premium_live }
 	# our exchange's country or our anchor may be gone (annexed, split) since the monthly choice: the variable then points

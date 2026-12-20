@@ -1,0 +1,125 @@
+﻿# Quarterly auto-evolution of building_financial_district ownership PM
+# (pm_financial_district_privately_owned <-> pm_financial_district_publicly_traded)
+# and dynamic country_financial_districts_buy_farms_likelihood modifier (ADR-0346).
+# Called quarterly (month = 0 / 3 / 6 / 9) from zz_ef_world_month_ef (ld_world_month.txt).
+
+# Any scope: world quarterly pass over living countries with financial districts.
+zz_ef_ownership_evolution_world_step = {
+	every_country = {
+		limit = {
+			is_country_alive = yes
+			OR = {
+				zz_ef_fd_lv_v > 0
+				has_modifier = zz_ef_ma_modernization_mod
+			}
+		}
+		zz_ef_ownership_evolution_country = yes
+	}
+}
+
+# COUNTRY scope: update target share, dynamic farm-buy modifier, and switch FD PMs with -10% hysteresis.
+# Every activate_production_method is strictly guarded by NOT = { has_active_production_method = ... }
+# to prevent PM duplication in saves (1.15.3 engine invariant).
+zz_ef_ownership_evolution_country = {
+	set_variable = { name = zz_ef_fd_pub_target_share value = zz_ef_fd_pub_target_share_v }
+	# 1. Dynamic country_financial_districts_buy_farms_likelihood (0.00..+0.75)
+	set_local_variable = { name = zz_ma_pts value = zz_ef_ma_farm_buy_pts_v }
+	if = {
+		limit = { local_var:zz_ma_pts >= 1 }
+		if = {
+			limit = { has_modifier = zz_ef_ma_modernization_mod }
+			remove_modifier = zz_ef_ma_modernization_mod
+		}
+		add_modifier = {
+			name = zz_ef_ma_modernization_mod
+			multiplier = local_var:zz_ma_pts
+		}
+	}
+	else_if = {
+		limit = { has_modifier = zz_ef_ma_modernization_mod }
+		remove_modifier = zz_ef_ma_modernization_mod
+	}
+	# 2. Financial district PM auto-evolution (only when country has financial districts)
+	if = {
+		limit = { zz_ef_fd_lv_v > 0 }
+		if = {
+			limit = { var:zz_ef_fd_pub_target_share <= 0 }
+			every_scope_building = {
+				limit = {
+					is_building_type = building_financial_district
+					has_active_production_method = pm_financial_district_publicly_traded
+					NOT = { has_active_production_method = pm_financial_district_privately_owned }
+				}
+				state = {
+					activate_production_method = {
+						building_type = building_financial_district
+						production_method = pm_financial_district_privately_owned
+					}
+				}
+			}
+		}
+		else = {
+			set_local_variable = {
+				name = zz_fd_tgt_lv
+				value = {
+					value = zz_ef_fd_lv_v
+					multiply = var:zz_ef_fd_pub_target_share
+				}
+			}
+			# 10% hysteresis band: existing publicly_traded districts stay public up to 1.10 * target
+			set_local_variable = {
+				name = zz_fd_keep_lv
+				value = {
+					value = local_var:zz_fd_tgt_lv
+					multiply = 1.10
+				}
+			}
+			set_local_variable = { name = zz_fd_cum value = 0 }
+			ordered_scope_building = {
+				limit = {
+					is_building_type = building_financial_district
+					level > 0
+				}
+				order_by = level
+				max = 100
+				check_range_bounds = no
+				if = {
+					limit = {
+						level >= 3
+						OR = {
+							local_var:zz_fd_cum < local_var:zz_fd_tgt_lv
+							AND = {
+								has_active_production_method = pm_financial_district_publicly_traded
+								local_var:zz_fd_cum < local_var:zz_fd_keep_lv
+							}
+						}
+					}
+					if = {
+						limit = { NOT = { has_active_production_method = pm_financial_district_publicly_traded } }
+						state = {
+							activate_production_method = {
+								building_type = building_financial_district
+								production_method = pm_financial_district_publicly_traded
+							}
+						}
+					}
+					change_local_variable = { name = zz_fd_cum add = level }
+				}
+				else = {
+					if = {
+						limit = {
+							has_active_production_method = pm_financial_district_publicly_traded
+							NOT = { has_active_production_method = pm_financial_district_privately_owned }
+						}
+						state = {
+							activate_production_method = {
+								building_type = building_financial_district
+								production_method = pm_financial_district_privately_owned
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

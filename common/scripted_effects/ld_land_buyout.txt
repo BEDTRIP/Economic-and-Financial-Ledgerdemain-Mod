@@ -1,0 +1,228 @@
+﻿# Quarterly land buyout from manor houses when commercial agriculture (e2) displaces
+# subsistence arable land (ADR-0346, strict 0/0 double-entry including bank_sum).
+# Called quarterly (month = 0 / 3 / 6 / 9) from zz_ef_world_month_ef (ld_world_month.txt).
+
+# Any scope: world quarterly pass over living countries with an active ledger.
+zz_ef_land_buyout_world_step = {
+	every_country = {
+		limit = {
+			is_country_alive = yes
+			has_variable = zz_ef_registry
+			has_variable = zz_ef_subs_mh_lv
+		}
+		zz_ef_land_buyout_country = yes
+	}
+}
+
+# COUNTRY scope: detect N_bought = min(max(0, prev_subs - curr_subs), max(0, curr_e2 - prev_e2))
+# and post 0/0 compensation to landowners' deposits (private: up to 50% cash + up to 50% mortgage
+# business loan when bc_rate < 0.12; government: treasury -> pool via zz_ef_post_eng).
+zz_ef_land_buyout_country = {
+	set_local_variable = { name = zz_lb_curr_subs value = zz_ef_subs_mh_lv_v }
+	set_local_variable = { name = zz_lb_curr_e2p value = zz_ef_sec_lv_2_v }
+	set_local_variable = { name = zz_lb_curr_e2g value = zz_ef_sec_gov_lv_2_v }
+	if = {
+		limit = {
+			has_variable = zz_ef_lb_prev_subs
+			has_variable = zz_ef_lb_prev_e2p
+			has_variable = zz_ef_lb_prev_e2g
+			has_variable = zz_ef_pop_deposits
+			var:zz_ef_pop_deposits > 0
+		}
+		set_local_variable = {
+			name = zz_lb_d_subs
+			value = {
+				value = var:zz_ef_lb_prev_subs
+				subtract = local_var:zz_lb_curr_subs
+				min = 0
+			}
+		}
+		set_local_variable = {
+			name = zz_lb_d_e2p
+			value = {
+				value = local_var:zz_lb_curr_e2p
+				subtract = var:zz_ef_lb_prev_e2p
+				min = 0
+			}
+		}
+		set_local_variable = {
+			name = zz_lb_d_e2g
+			value = {
+				value = local_var:zz_lb_curr_e2g
+				subtract = var:zz_ef_lb_prev_e2g
+				min = 0
+			}
+		}
+		set_local_variable = {
+			name = zz_lb_d_e2_tot
+			value = {
+				value = local_var:zz_lb_d_e2p
+				add = local_var:zz_lb_d_e2g
+			}
+		}
+		set_local_variable = {
+			name = zz_lb_n_bought
+			value = {
+				value = local_var:zz_lb_d_subs
+				max = local_var:zz_lb_d_e2_tot
+				min = 0
+			}
+		}
+		set_local_variable = { name = zz_lb_k value = zz_ef_lb_k_land_v }
+		if = {
+			limit = {
+				local_var:zz_lb_n_bought > 0.05
+				local_var:zz_lb_d_e2_tot > 0
+				local_var:zz_lb_k > 0
+			}
+			set_local_variable = {
+				name = zz_lb_cap
+				value = {
+					value = var:zz_ef_pop_deposits
+					multiply = 0.05
+					min = 0
+				}
+			}
+			set_local_variable = {
+				name = zz_lb_total
+				value = {
+					value = local_var:zz_lb_n_bought
+					multiply = zz_ef_lb_land_price_v
+					multiply = local_var:zz_lb_k
+					max = local_var:zz_lb_cap
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:zz_lb_total >= 1 }
+				set_local_variable = {
+					name = zz_lb_gov_share
+					value = {
+						value = local_var:zz_lb_d_e2g
+						divide = local_var:zz_lb_d_e2_tot
+						min = 0
+						max = 1
+					}
+				}
+				set_local_variable = {
+					name = zz_lb_b_gov
+					value = {
+						value = local_var:zz_lb_total
+						multiply = local_var:zz_lb_gov_share
+						min = 0
+					}
+				}
+				set_local_variable = {
+					name = zz_lb_b_priv
+					value = {
+						value = local_var:zz_lb_total
+						subtract = local_var:zz_lb_b_gov
+						min = 0
+					}
+				}
+				set_local_variable = { name = zz_lb_sync_dep value = 0 }
+				set_local_variable = { name = zz_lb_sync_bc value = 0 }
+				# 1. Private construction: up to 50% cash transfer within pop_deposits (net 0/0)
+				#    + up to 50% mortgage business loan (bc_debt += B_loan, pop_deposits += B_loan, 0/0)
+				#    when credit conditions allow (zz_ef_bc_rate_v < 0.12).
+				if = {
+					limit = {
+						local_var:zz_lb_b_priv >= 1
+						zz_ef_bc_rate_v < 0.12
+						has_variable = zz_ef_bc_debt
+						has_variable_list = zz_ef_bk_subj
+					}
+					set_local_variable = {
+						name = zz_lb_loan
+						value = {
+							value = local_var:zz_lb_b_priv
+							multiply = 0.5
+							min = 0
+						}
+					}
+					if = {
+						limit = { local_var:zz_lb_loan >= 1 }
+						change_variable = { name = zz_ef_bc_debt add = local_var:zz_lb_loan }
+						change_variable = { name = zz_ef_pop_deposits add = local_var:zz_lb_loan }
+						if = {
+							limit = { has_variable = zz_ef_pop_savings }
+							change_variable = { name = zz_ef_pop_savings add = local_var:zz_lb_loan }
+						}
+						set_local_variable = { name = zz_lb_sync_dep value = 1 }
+						set_local_variable = { name = zz_lb_sync_bc value = 1 }
+					}
+				}
+				# 2. Government construction: treasury -> pool -> pop_deposits via zz_ef_post_eng (0/0),
+				#    bounded by available gold_reserves so land buyouts never force sovereign debt.
+				if = {
+					limit = {
+						local_var:zz_lb_b_gov >= 1
+						gold_reserves > 0
+					}
+					set_variable = {
+						name = zz_ef_t_lb_gov
+						value = {
+							value = local_var:zz_lb_b_gov
+							max = { value = gold_reserves multiply = 0.25 }
+							min = 0
+						}
+					}
+					if = {
+						limit = { var:zz_ef_t_lb_gov >= 1 }
+						zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_pop_deposits V = var:zz_ef_t_lb_gov }
+						if = {
+							limit = { has_variable = zz_ef_pop_savings }
+							change_variable = { name = zz_ef_pop_savings add = var:zz_ef_t_lb_gov }
+						}
+						set_local_variable = { name = zz_lb_sync_dep value = 1 }
+					}
+					remove_variable = zz_ef_t_lb_gov
+				}
+				# Sync bank subjects' dep and bc accounts so bank_sum stays strictly 0/0.
+				if = {
+					limit = {
+						has_variable_list = zz_ef_bk_subj
+						OR = {
+							local_var:zz_lb_sync_dep = 1
+							local_var:zz_lb_sync_bc = 1
+						}
+					}
+					save_temporary_scope_as = zz_ef_bk_c
+					if = {
+						limit = { zz_ef_bk_subj_n_v = 1 }
+						every_in_list = {
+							variable = zz_ef_bk_subj
+							if = {
+								limit = { local_var:zz_lb_sync_dep = 1 }
+								zz_ef_bk_single_set = { A = dep V = scope:zz_ef_bk_c.zz_ef_ledger_deposits_v R = no }
+							}
+							if = {
+								limit = { local_var:zz_lb_sync_bc = 1 }
+								zz_ef_bk_single_set = { A = bc V = scope:zz_ef_bk_c.zz_ef_bk_c_bc_v R = no }
+							}
+						}
+					}
+					else_if = {
+						limit = { has_variable = zz_ef_bk_lev }
+						if = {
+							limit = { local_var:zz_lb_sync_dep = 1 }
+							zz_ef_bk_weights = { W = zz_ef_bk_w_dep_v }
+							zz_ef_bk_alloc = { A = dep V = zz_ef_ledger_deposits_v BYW = no }
+						}
+						if = {
+							limit = { local_var:zz_lb_sync_bc = 1 }
+							zz_ef_bk_weights = { W = zz_ef_bk_w_bc_v }
+							zz_ef_bk_alloc = { A = bc V = zz_ef_bk_c_bc_v BYW = no }
+						}
+					}
+				}
+				# Telemetry accumulator
+				if = { limit = { NOT = { has_variable = zz_ef_land_buyout_flow } } set_variable = { name = zz_ef_land_buyout_flow value = 0 } }
+				change_variable = { name = zz_ef_land_buyout_flow add = local_var:zz_lb_total }
+			}
+		}
+	}
+	set_variable = { name = zz_ef_lb_prev_subs value = local_var:zz_lb_curr_subs }
+	set_variable = { name = zz_ef_lb_prev_e2p value = local_var:zz_lb_curr_e2p }
+	set_variable = { name = zz_ef_lb_prev_e2g value = local_var:zz_lb_curr_e2g }
+}

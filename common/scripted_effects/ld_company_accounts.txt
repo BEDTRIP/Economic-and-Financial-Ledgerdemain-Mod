@@ -186,10 +186,33 @@ zz_ef_co_debt_writeoff = {
 				}
 			}
 			set_variable = { name = zz_ef_t_wact value = 0 }
+			set_variable = { name = zz_ef_t_dact value = 0 }
 			if = {
 				limit = {
 					var:zz_ef_t_wreq > 0
 					var:zz_ef_t_sbc > 0
+				}
+				# Run distress auction BEFORE writing off to bank capital: proceeds R repay bc_debt 1:1
+				# without hitting bank capital; only L_net = D_def - R is written off to bank capital (0/0).
+				set_variable = { name = zz_ef_da_d_def value = var:zz_ef_t_wreq }
+				set_variable = {
+					name = zz_ef_da_v_mkt
+					value = {
+						value = scope:zz_ef_wo_co.company_owned_levels
+						min = 1
+						multiply = zz_ef_ma_level_price_v
+					}
+				}
+				zz_ef_distress_auction_run = yes
+				set_local_variable = {
+					name = zz_co_lratio
+					value = {
+						value = var:zz_ef_t_wreq
+						subtract = var:zz_ef_da_rec
+						divide = var:zz_ef_t_wreq
+						min = 0
+						max = 1
+					}
 				}
 				every_in_list = {
 					variable = zz_ef_bk_subj
@@ -207,25 +230,62 @@ zz_ef_co_debt_writeoff = {
 							min = 0
 						}
 					}
+					set_variable = {
+						name = zz_ef_t_lbk
+						value = {
+							value = var:zz_ef_t_wbk
+							multiply = local_var:zz_co_lratio
+							max = var:zz_ef_t_wbk
+							min = 0
+						}
+					}
 					change_variable = { name = zz_ef_bk_bc subtract = var:zz_ef_t_wbk }
 					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
-					change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_t_wbk }
-					if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = woff V = var:zz_ef_t_wbk } scope:zz_ef_co_cty = { zz_ef_flow_add = { KEY = bc_woff V = prev.var:zz_ef_t_wbk } } }
-					scope:zz_ef_co_cty = { change_variable = { name = zz_ef_t_wact add = prev.var:zz_ef_t_wbk } }
+					change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_t_lbk }
+					if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = woff V = var:zz_ef_t_lbk } scope:zz_ef_co_cty = { zz_ef_flow_add = { KEY = bc_woff V = prev.var:zz_ef_t_lbk } } }
+					scope:zz_ef_co_cty = {
+						change_variable = { name = zz_ef_t_dact add = prev.var:zz_ef_t_wbk }
+						change_variable = { name = zz_ef_t_wact add = prev.var:zz_ef_t_lbk }
+					}
 					if = {
 						limit = {
 							zz_ef_logs_on = yes
 							scope:zz_ef_co_cty = { zz_ef_log_country = yes }
 						}
-						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|co_writeoff_bk|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|loss [THIS.Var('zz_ef_t_wbk').GetValue|0]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]"
+						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|co_writeoff_bk|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|loss [THIS.Var('zz_ef_t_lbk').GetValue|0]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]"
 					}
 					remove_variable = zz_ef_t_wbk
+					remove_variable = zz_ef_t_lbk
 				}
-				change_variable = { name = zz_ef_bc_debt subtract = var:zz_ef_t_wact }
+				# Absorb any sub-unit rounding dust so (dact - wact) == da_rec identically (0/0 & bank_sum = 0)
+				set_local_variable = {
+					name = zz_co_dust
+					value = {
+						value = var:zz_ef_t_dact
+						subtract = var:zz_ef_t_wact
+						subtract = var:zz_ef_da_rec
+					}
+				}
+				if = {
+					limit = {
+						NOT = { local_var:zz_co_dust = 0 }
+						exists = var:zz_ef_bk_dust_box
+					}
+					var:zz_ef_bk_dust_box = {
+						if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+						change_variable = { name = zz_ef_bk_cap subtract = local_var:zz_co_dust }
+					}
+					change_variable = { name = zz_ef_t_wact add = local_var:zz_co_dust }
+				}
+				change_variable = { name = zz_ef_bc_debt subtract = var:zz_ef_t_dact }
 				change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_t_wact }
 				if = { limit = { NOT = { has_variable = zz_ef_f_co_writeoff } } set_variable = { name = zz_ef_f_co_writeoff value = 0 } }
 				change_variable = { name = zz_ef_f_co_writeoff add = var:zz_ef_t_wact }
+				remove_variable = zz_ef_da_d_def
+				remove_variable = zz_ef_da_v_mkt
+				remove_variable = zz_ef_da_rec
 			}
+			remove_variable = zz_ef_t_dact
 			remove_variable = zz_ef_t_wreq
 			remove_variable = zz_ef_t_sbc
 		}

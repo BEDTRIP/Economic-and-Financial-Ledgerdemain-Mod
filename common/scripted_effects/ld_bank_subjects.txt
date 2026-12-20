@@ -1059,22 +1059,95 @@ zz_ef_bk_fail_step = {
 				}
 				if = {
 					limit = { local_var:zz_woff_one >= 1 }
-					change_variable = { name = zz_ef_bk_bc subtract = local_var:zz_woff_one }
-					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
-					change_variable = { name = zz_ef_bk_cap subtract = local_var:zz_woff_one }
 					change_local_variable = { name = zz_woff_tot add = local_var:zz_woff_one }
-					if = {
-						limit = { zz_ef_logs_on = yes }
-						zz_ef_flow_add = { KEY = woff V = local_var:zz_woff_one }
-						scope:zz_ef_bk_c = { zz_ef_flow_add = { KEY = bc_woff V = local_var:zz_woff_one } }
-					}
 				}
 			}
 			if = {
-				limit = { local_var:zz_woff_tot > 0 }
-				change_variable = { name = zz_ef_bc_debt subtract = local_var:zz_woff_tot }
+				limit = { local_var:zz_woff_tot >= 1 }
+				# Run distress auction BEFORE writing off to bank capital: proceeds R repay bc_debt 1:1
+				# without hitting bank capital; only L_net = D_def - R hits bank capital (0/0).
+				set_variable = { name = zz_ef_da_d_def value = local_var:zz_woff_tot }
+				set_variable = { name = zz_ef_da_v_mkt value = local_var:zz_woff_tot }
+				zz_ef_distress_auction_run = yes
+				set_local_variable = {
+					name = zz_woff_lratio
+					value = {
+						value = local_var:zz_woff_tot
+						subtract = var:zz_ef_da_rec
+						divide = local_var:zz_woff_tot
+						min = 0
+						max = 1
+					}
+				}
+				set_local_variable = { name = zz_woff_dact value = 0 }
+				set_local_variable = { name = zz_woff_cact value = 0 }
+				every_in_list = {
+					variable = zz_ef_bk_subj
+					limit = {
+						NOT = { has_variable = zz_ef_bk_dormant }
+						has_variable = zz_ef_bk_lv
+						var:zz_ef_bk_lv > 0
+						has_variable = zz_ef_bk_bc
+						var:zz_ef_bk_bc > 100
+					}
+					set_local_variable = {
+						name = zz_woff_one
+						value = {
+							value = var:zz_ef_bk_bc
+							multiply = local_var:zz_woff_r
+							max = var:zz_ef_bk_bc
+							min = 0
+						}
+					}
+					if = {
+						limit = { local_var:zz_woff_one >= 1 }
+						set_local_variable = {
+							name = zz_woff_cap
+							value = {
+								value = local_var:zz_woff_one
+								multiply = local_var:zz_woff_lratio
+								max = local_var:zz_woff_one
+								min = 0
+							}
+						}
+						change_variable = { name = zz_ef_bk_bc subtract = local_var:zz_woff_one }
+						if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+						change_variable = { name = zz_ef_bk_cap subtract = local_var:zz_woff_cap }
+						change_local_variable = { name = zz_woff_dact add = local_var:zz_woff_one }
+						change_local_variable = { name = zz_woff_cact add = local_var:zz_woff_cap }
+						if = {
+							limit = { zz_ef_logs_on = yes }
+							zz_ef_flow_add = { KEY = woff V = local_var:zz_woff_cap }
+							scope:zz_ef_bk_c = { zz_ef_flow_add = { KEY = bc_woff V = local_var:zz_woff_cap } }
+						}
+					}
+				}
+				# Absorb any sub-unit rounding dust so (dact - cact) == da_rec identically (0/0 & bank_sum = 0)
+				set_local_variable = {
+					name = zz_woff_dust
+					value = {
+						value = local_var:zz_woff_dact
+						subtract = local_var:zz_woff_cact
+						subtract = var:zz_ef_da_rec
+					}
+				}
+				if = {
+					limit = {
+						NOT = { local_var:zz_woff_dust = 0 }
+						exists = var:zz_ef_bk_dust_box
+					}
+					var:zz_ef_bk_dust_box = {
+						if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+						change_variable = { name = zz_ef_bk_cap subtract = local_var:zz_woff_dust }
+					}
+					change_local_variable = { name = zz_woff_cact add = local_var:zz_woff_dust }
+				}
+				change_variable = { name = zz_ef_bc_debt subtract = local_var:zz_woff_dact }
 				if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
-				change_variable = { name = zz_ef_bank_capital subtract = local_var:zz_woff_tot }
+				change_variable = { name = zz_ef_bank_capital subtract = local_var:zz_woff_cact }
+				remove_variable = zz_ef_da_d_def
+				remove_variable = zz_ef_da_v_mkt
+				remove_variable = zz_ef_da_rec
 			}
 		}
 		# Decrement manual 2-month restructuring cooldown on bank containers (timed variables do not expire on containers).

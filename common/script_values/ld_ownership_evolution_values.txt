@@ -1,0 +1,76 @@
+﻿# Values for financial district PM auto-evolution, dynamic farm-buy likelihood,
+# and single-pass subsistence/government-e2 caches (ADR-0346).
+
+zz_ef_subs_mh_lv_v = {
+	value = 0
+	if = {
+		limit = { has_variable = zz_ef_subs_mh_lv }
+		value = var:zz_ef_subs_mh_lv
+	}
+}
+
+zz_ef_sec_gov_lv_2_v = {
+	value = 0
+	if = {
+		limit = { has_variable = zz_ef_sec_gov_lv_2 }
+		value = var:zz_ef_sec_gov_lv_2
+	}
+}
+
+# O(1) target share [0..1] of building_financial_district levels that should be publicly_traded.
+zz_ef_fd_pub_target_share_v = {
+	value = 0
+	if = {
+		limit = {
+			has_technology_researched = stock_exchange
+			has_variable = zz_ef_xch
+			exists = var:zz_ef_xch
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			NOT = { has_law_or_variant = law_type:law_cooperative_ownership }
+			NOT = { has_law_or_variant = law_type:law_traditionalism }
+			NOT = { has_law_or_variant = law_type:law_industry_banned }
+		}
+		value = zz_ef_fd_incorporation_share
+		if = {
+			limit = { zz_ef_cap_to_gdp > 0.35 }
+			add = 0.15
+		}
+		if = {
+			limit = { zz_ef_bc_rate_v > 0.10 }
+			subtract = 0.20
+		}
+		min = 0
+		max = 1
+	}
+}
+
+# Dynamic multiplier [0..75] for zz_ef_ma_modernization_mod (0.01 per point -> 0.00..+0.75
+# country_financial_districts_buy_farms_likelihood).
+zz_ef_ma_farm_buy_pts_v = {
+	value = 0
+	if = {
+		limit = {
+			zz_ef_fd_lv_v > 0
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			NOT = { has_law_or_variant = law_type:law_cooperative_ownership }
+			NOT = { has_law_or_variant = law_type:law_traditionalism }
+			NOT = { has_law_or_variant = law_type:law_industry_banned }
+			NOT = { has_law_or_variant = law_type:law_serfdom }
+			NOT = { has_law_or_variant = law_type:law_collectivized_agriculture }
+		}
+		value = zz_ef_fd_incorporation_share
+		multiply = 80
+		if = {
+			limit = { has_law_or_variant = law_type:law_commercialized_agriculture }
+			add = 15
+		}
+		if = {
+			limit = { zz_ef_fd_pub_v > 0 }
+			add = 10
+		}
+		multiply = zz_ef_fd_depth_factor_v
+		round = yes
+		min = 0
+		max = 75
+	}
+}

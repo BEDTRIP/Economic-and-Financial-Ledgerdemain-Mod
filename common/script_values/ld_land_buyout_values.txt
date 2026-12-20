@@ -1,0 +1,55 @@
+﻿# Script values for quarterly land buyout from manor houses when commercial agriculture (e2)
+# displaces subsistence buildings (ADR-0346, strict 0/0 double-entry).
+
+# Baseline construction-cost benchmark for 1 agricultural level (200 pts * 250 = 50,000).
+zz_ef_ma_const_e2_v = 50000
+
+# Law-dependent compensation factor k_land via has_law_or_variant + fallback (ADR-0346).
+# Note: zz_ef_subs_mh_lv is already weighted by private_ownership_fraction (0.5 under homesteading),
+# so homesteading uses 1.0 here to avoid dividing by 2 twice.
+zz_ef_lb_k_land_v = {
+	value = 0.75
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_collectivized_agriculture
+				has_law_or_variant = law_type:law_command_economy
+				has_law_or_variant = law_type:law_cooperative_ownership
+			}
+		}
+		value = 0
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_serfdom
+				has_law_or_variant = law_type:law_tenant_farmers
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_law_or_variant = law_type:law_homesteading
+			}
+		}
+		value = 1
+	}
+}
+
+# Unified valuation of 1 commercial level P_level in domestic money:
+# clamp(EBITDA_year_per_level / max(0.02, cap_rate), 0.4 * P_const, 3.0 * P_const).
+zz_ef_ma_level_price_v = {
+	value = zz_ef_ma_const_e2_v
+	if = {
+		limit = { zz_ef_sec_lv_tot_v > 0 }
+		value = zz_ef_sec_np_y_v
+		divide = { value = zz_ef_sec_lv_tot_v min = 1 }
+		divide = { value = zz_ef_sec_cap_rate_v min = 0.02 }
+		min = { value = zz_ef_ma_const_e2_v multiply = 0.4 }
+		max = { value = zz_ef_ma_const_e2_v multiply = 3.0 }
+	}
+}
+
+# Land price per displaced subsistence level: clamp(0.6 * P_level, 0.3 * P_const, 1.5 * P_const).
+zz_ef_lb_land_price_v = {
+	value = zz_ef_ma_level_price_v
+	multiply = 0.6
+	min = { value = zz_ef_ma_const_e2_v multiply = 0.3 }
+	max = { value = zz_ef_ma_const_e2_v multiply = 1.5 }
+}
