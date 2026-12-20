@@ -232,11 +232,26 @@ zz_ef_week_money = {
 
 	# The budget's week, as the engine counted it at its last tick.
 	set_variable = { name = zz_ef_f_budget value = zz_ef_budget_week }
-	set_variable = { name = zz_ef_f_contrib value = investment_pool_gross_income }
-	set_variable = { name = zz_ef_f_transfer value = zz_ef_pool_transfer_week }
-	# a step after a gap -- the flows measured for one week x the weeks the step covers
-	zz_ef_sw = { F = contrib }
-	zz_ef_sw = { F = transfer }
+	if = {
+		limit = {
+			has_variable = zz_ef_pool_acc_n
+			var:zz_ef_pool_acc_n >= 1
+			has_variable = zz_ef_pool_contrib_acc
+			has_variable = zz_ef_pool_transfer_acc
+		}
+		set_variable = { name = zz_ef_f_contrib value = var:zz_ef_pool_contrib_acc }
+		set_variable = { name = zz_ef_f_transfer value = var:zz_ef_pool_transfer_acc }
+		set_variable = { name = zz_ef_pool_contrib_acc value = 0 }
+		set_variable = { name = zz_ef_pool_transfer_acc value = 0 }
+		set_variable = { name = zz_ef_pool_acc_n value = 0 }
+	}
+	else = {
+		set_variable = { name = zz_ef_f_contrib value = investment_pool_gross_income }
+		set_variable = { name = zz_ef_f_transfer value = zz_ef_pool_transfer_week }
+		# a step after a gap -- the flows measured for one week x the weeks the step covers
+		zz_ef_sw = { F = contrib }
+		zz_ef_sw = { F = transfer }
+	}
 
 	# Bank credit from the central bank: the debt goes to GDP x a share by the
 	# rate, repaid from the pool when

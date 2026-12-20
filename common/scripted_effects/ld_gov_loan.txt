@@ -32,7 +32,13 @@ zz_ef_gov_loan_step = {
 		set_variable = { name = zz_ef_t_gl_d value = { value = var:zz_ef_t_gl_p subtract = var:zz_ef_gl_prev_p } }
 		if = {
 			limit = { var:zz_ef_t_gl_d < 0 }
-			change_variable = { name = zz_ef_t_gl_d min = { value = var:zz_ef_bank_gov_loan min = 0 multiply = -1 } }
+			set_variable = {
+				name = zz_ef_t_gl_d
+				value = {
+					value = var:zz_ef_t_gl_d
+					min = { value = var:zz_ef_bank_gov_loan min = 0 multiply = -1 }
+				}
+			}
 		}
 		if = {
 			limit = {
@@ -57,7 +63,10 @@ zz_ef_gov_loan_step = {
 		else_if = {
 			limit = {
 				var:zz_ef_t_gl_d < 0
-				in_default = yes
+				OR = {
+					in_default = yes
+					has_modifier = declared_bankruptcy
+				}
 			}
 			if = {
 				limit = { zz_ef_logs_on = yes }

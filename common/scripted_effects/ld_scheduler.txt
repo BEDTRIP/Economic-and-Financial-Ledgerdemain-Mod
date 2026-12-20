@@ -128,14 +128,38 @@ zz_ef_sched_country_day = {
 		limit = { NOT = { has_variable = zz_ef_week_phase } }
 		zz_ef_sched_slot_assign = yes
 	}
+	# Sample the pool's weekly contrib and transfer on day 5 (pre-tick, before day 6 drains the pool and clamps
+	# investment_pool_net_income to -new_pool) so day 6 commits the exact pre-tick flows executed by the engine.
+	if = {
+		limit = { global_var:zz_ef_sched_d = 5 }
+		set_variable = { name = zz_ef_pool_contrib_pend value = investment_pool_gross_income }
+		set_variable = { name = zz_ef_pool_transfer_pend value = zz_ef_pool_transfer_week }
+	}
 	# Sample the weekly budget on day 6 (the engine's actual budget tick day) so zz_ef_reconcile
 	# reconciles against the exact budget applied to gold_reserves/principal rather than a snapshot 1-6 days later.
+	# Commit day 5's pre-tick pool flows on day 6 when the engine's tick actually executes.
 	if = {
 		limit = { global_var:zz_ef_sched_d = 6 }
 		if = { limit = { NOT = { has_variable = zz_ef_tr_budget_acc } } set_variable = { name = zz_ef_tr_budget_acc value = 0 } }
 		if = { limit = { NOT = { has_variable = zz_ef_tr_budget_n } } set_variable = { name = zz_ef_tr_budget_n value = 0 } }
 		change_variable = { name = zz_ef_tr_budget_acc add = zz_ef_budget_week }
 		change_variable = { name = zz_ef_tr_budget_n add = 1 }
+		if = { limit = { NOT = { has_variable = zz_ef_pool_contrib_acc } } set_variable = { name = zz_ef_pool_contrib_acc value = 0 } }
+		if = { limit = { NOT = { has_variable = zz_ef_pool_transfer_acc } } set_variable = { name = zz_ef_pool_transfer_acc value = 0 } }
+		if = { limit = { NOT = { has_variable = zz_ef_pool_acc_n } } set_variable = { name = zz_ef_pool_acc_n value = 0 } }
+		if = {
+			limit = {
+				has_variable = zz_ef_pool_contrib_pend
+				has_variable = zz_ef_pool_transfer_pend
+			}
+			change_variable = { name = zz_ef_pool_contrib_acc add = var:zz_ef_pool_contrib_pend }
+			change_variable = { name = zz_ef_pool_transfer_acc add = var:zz_ef_pool_transfer_pend }
+		}
+		else = {
+			change_variable = { name = zz_ef_pool_contrib_acc add = investment_pool_gross_income }
+			change_variable = { name = zz_ef_pool_transfer_acc add = zz_ef_pool_transfer_week }
+		}
+		change_variable = { name = zz_ef_pool_acc_n add = 1 }
 	}
 	if = {
 		limit = {
