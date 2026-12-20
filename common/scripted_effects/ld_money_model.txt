@@ -1070,58 +1070,69 @@ zz_ef_pop_deposits_step = {
 }
 
 # Weekly FX damper: initializes var:zz_ef_fx_smooth to parity on day 0 (and during start window),
-# then tracks zz_ef_metal_value_raw via EMA (alpha = 0.20) clamped to +-2.5%/week outside in_default = yes.
+# then tracks zz_ef_fx_target_raw via EMA clamped to +-2.5%/week normally and +-8%/week in default.
 zz_ef_fx_smooth_step = {
+	set_local_variable = { name = zz_fx_tgt value = zz_ef_fx_target_raw }
 	if = {
-		limit = {
-			has_variable = money_value_target_1
-			var:money_value_target_1 > 0
-		}
+		limit = { local_var:zz_fx_tgt > 0 }
 		if = {
+			limit = {
+				has_variable = zz_ef_cb_start_due
+				has_variable = money_value_target_1
+				var:money_value_target_1 > 0
+			}
+			set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
+		}
+		else_if = {
 			limit = {
 				OR = {
 					NOT = { has_variable = zz_ef_fx_smooth }
 					var:zz_ef_fx_smooth <= 0
-					has_variable = zz_ef_cb_start_due
 				}
 			}
-			set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
-		}
-		else = {
-			set_local_variable = { name = zz_fx_tgt value = zz_ef_metal_value_raw }
 			if = {
-				limit = { in_default = yes }
-				set_variable = { name = zz_ef_fx_smooth value = local_var:zz_fx_tgt }
+				limit = { has_variable = money_value_target_1 var:money_value_target_1 > 0 }
+				set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
 			}
 			else = {
-				set_local_variable = {
-					name = zz_fx_cap
-					value = {
-						value = var:zz_ef_fx_smooth
-						multiply = 0.025
-						multiply = zz_ef_step_weeks_v
-						min = 0.0001
-					}
-				}
-				set_local_variable = {
-					name = zz_fx_cap_neg
-					value = {
-						value = local_var:zz_fx_cap
-						multiply = -1
-					}
-				}
-				set_local_variable = {
-					name = zz_fx_delta
-					value = {
-						value = local_var:zz_fx_tgt
-						subtract = var:zz_ef_fx_smooth
-						multiply = 0.20
-						min = local_var:zz_fx_cap_neg
-						max = local_var:zz_fx_cap
-					}
-				}
-				change_variable = { name = zz_ef_fx_smooth add = local_var:zz_fx_delta }
+				set_variable = { name = zz_ef_fx_smooth value = local_var:zz_fx_tgt }
 			}
+		}
+		else = {
+			set_local_variable = { name = zz_fx_rate value = 0.025 }
+			set_local_variable = { name = zz_fx_alpha value = 0.20 }
+			if = {
+				limit = { in_default = yes }
+				set_local_variable = { name = zz_fx_rate value = 0.08 }
+				set_local_variable = { name = zz_fx_alpha value = 0.35 }
+			}
+			set_local_variable = {
+				name = zz_fx_cap
+				value = {
+					value = var:zz_ef_fx_smooth
+					multiply = local_var:zz_fx_rate
+					multiply = zz_ef_step_weeks_v
+					min = 0.0001
+				}
+			}
+			set_local_variable = {
+				name = zz_fx_cap_neg
+				value = {
+					value = local_var:zz_fx_cap
+					multiply = -1
+				}
+			}
+			set_local_variable = {
+				name = zz_fx_delta
+				value = {
+					value = local_var:zz_fx_tgt
+					subtract = var:zz_ef_fx_smooth
+					multiply = local_var:zz_fx_alpha
+					min = local_var:zz_fx_cap_neg
+					max = local_var:zz_fx_cap
+				}
+			}
+			change_variable = { name = zz_ef_fx_smooth add = local_var:zz_fx_delta }
 		}
 	}
 }

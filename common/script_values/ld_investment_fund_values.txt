@@ -189,7 +189,8 @@ zz_ef_fd_nav_v = {
 
 # ADR-0345 (4B, Section 5): number of active independent fund slots (0..3), NOT based on prestige/rank:
 # - Requires live exchange (zz_ef_has_exchange) and non-Command Economy.
-# - Slot 1 (spread): stock_exchange + medium/large exchange (level >= 2 or cap >= 500K).
+# - Slot 1 (spread): before mutual_funds, only early merchant/investment houses in top financial centres
+#   (joint_stock_companies + level >= 4 or cap >= 10M); once mutual_funds is researched, level >= 2 or cap >= 500K.
 # - Slot 2 (value):  mutual_funds + large financial centre (level >= 3 or cap >= 2M).
 # - Slot 3 (equity): mutual_funds + global financial centre (level >= 5 or cap >= 8M).
 zz_ef_fund_slots_target_v = {
@@ -203,8 +204,20 @@ zz_ef_fund_slots_target_v = {
 		if = {
 			limit = {
 				OR = {
-					zz_ef_xb_level_v >= 2
-					zz_ef_xlm_cap_v >= 500000
+					AND = {
+						has_technology_researched = mutual_funds
+						OR = {
+							zz_ef_xb_level_v >= 2
+							zz_ef_xlm_cap_v >= 500000
+						}
+					}
+					AND = {
+						has_technology_researched = joint_stock_companies
+						OR = {
+							zz_ef_xb_level_v >= 4
+							zz_ef_xlm_cap_v >= 10000000
+						}
+					}
 				}
 			}
 			value = 1

@@ -7,7 +7,81 @@ on_revolution_end = {
 }
 zz_ef_rv_on_revolution_end = {
 	effect = {
-		scope:target ?= { set_variable = { name = zz_ef_rv_from value = root } }
+		if = {
+			limit = { exists = scope:target }
+			scope:target = { set_variable = { name = zz_ef_rv_from value = root } }
+			# Rebel victory (target_rev = 0): engine will copy missing variables from root onto scope:target
+			# and then destroy root (along with root's child containers). Record root's exact heir, pre-initialize
+			# metal/claim/bank variables on scope:target so engine cloning never double-counts or leaks NULL_OBJ,
+			# clear root's unconsumed clearing accumulators so they never cause EFQ on scope:target, and migrate
+			# root's independent fund holdings before root's fund containers are destroyed.
+			if = {
+				limit = { scope:target = { NOT = { is_revolutionary = yes } } }
+				set_variable = { name = zz_ef_rv_heir value = scope:target }
+				if = { limit = { has_variable = zz_ef_clr_a_hume } remove_variable = zz_ef_clr_a_hume }
+				if = { limit = { has_variable = zz_ef_clr_a_hume_g } remove_variable = zz_ef_clr_a_hume_g }
+				if = { limit = { has_variable = zz_ef_clr_a_hume_s } remove_variable = zz_ef_clr_a_hume_s }
+				if = { limit = { has_variable = zz_ef_f_clr_hume_g } remove_variable = zz_ef_f_clr_hume_g }
+				if = { limit = { has_variable = zz_ef_f_clr_hume_s } remove_variable = zz_ef_f_clr_hume_s }
+				if = { limit = { has_variable = zz_ef_mt_known_g } remove_variable = zz_ef_mt_known_g }
+				if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
+				scope:target = {
+					if = { limit = { NOT = { has_variable = zz_ef_popm_gold } } set_variable = { name = zz_ef_popm_gold value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_popm_silver } } set_variable = { name = zz_ef_popm_silver value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_bankm_gold } } set_variable = { name = zz_ef_bankm_gold value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_bankm_silver } } set_variable = { name = zz_ef_bankm_silver value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_am_gold } } set_variable = { name = zz_ef_am_gold value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_am_silver } } set_variable = { name = zz_ef_am_silver value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_trm_gold } } set_variable = { name = zz_ef_trm_gold value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_trm_silver } } set_variable = { name = zz_ef_trm_silver value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_m } } set_variable = { name = zz_ef_rq_out_m value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_b } } set_variable = { name = zz_ef_rq_out_b value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_f } } set_variable = { name = zz_ef_rq_out_f value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_e1 } } set_variable = { name = zz_ef_rq_out_e1 value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_e2 } } set_variable = { name = zz_ef_rq_out_e2 value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_e3 } } set_variable = { name = zz_ef_rq_out_e3 value = 0 } }
+					if = { limit = { NOT = { has_variable = zz_ef_rq_out_e4 } } set_variable = { name = zz_ef_rq_out_e4 value = 0 } }
+				}
+				if = {
+					limit = { has_variable_list = zz_ef_funds }
+					scope:target = { save_temporary_scope_as = zz_ef_rq_he }
+					every_in_list = {
+						variable = zz_ef_funds
+						save_temporary_scope_as = zz_ef_rq_df
+						zz_ef_rq_heir_fund_holdings = { K = m }
+						zz_ef_rq_heir_fund_holdings = { K = b }
+						zz_ef_rq_heir_fund_holdings = { K = s }
+						zz_ef_rq_heir_fund_holdings = { K = e1 }
+						zz_ef_rq_heir_fund_holdings = { K = e2 }
+						zz_ef_rq_heir_fund_holdings = { K = e3 }
+						zz_ef_rq_heir_fund_holdings = { K = e4 }
+					}
+					clear_variable_list = zz_ef_funds
+				}
+			}
+			# Loyalist victory (target_rev = 1): mark root as target's exact heir and rescue target's fund holdings.
+			else = {
+				scope:target = {
+					set_variable = { name = zz_ef_rv_heir value = root }
+					if = {
+						limit = { has_variable_list = zz_ef_funds }
+						root = { save_temporary_scope_as = zz_ef_rq_he }
+						every_in_list = {
+							variable = zz_ef_funds
+							save_temporary_scope_as = zz_ef_rq_df
+							zz_ef_rq_heir_fund_holdings = { K = m }
+							zz_ef_rq_heir_fund_holdings = { K = b }
+							zz_ef_rq_heir_fund_holdings = { K = s }
+							zz_ef_rq_heir_fund_holdings = { K = e1 }
+							zz_ef_rq_heir_fund_holdings = { K = e2 }
+							zz_ef_rq_heir_fund_holdings = { K = e3 }
+							zz_ef_rq_heir_fund_holdings = { K = e4 }
+						}
+						clear_variable_list = zz_ef_funds
+					}
+				}
+			}
+		}
 		if = { limit = { zz_ef_logs_on = yes exists = scope:target } debug_log = "EFV|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|rev_end|root_rev [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rv_is_rev_v')|0]|target [SCOPE.sC('target').GetNameNoFormatting]|target_rev [SCOPE.sC('target').MakeScope.ScriptValue('zz_ef_rv_is_rev_v')|0]" }
 	}
 }

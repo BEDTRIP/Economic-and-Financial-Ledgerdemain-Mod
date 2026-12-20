@@ -18,6 +18,7 @@
 # COUNTRY scope, its weekly step (zz_ef_money_model_step, after the reconciliation).
 zz_ef_bk_subj_step = {
 	save_temporary_scope_as = zz_ef_bk_c
+	zz_ef_bk_aggregates_ensure = yes
 	# Profit and foreign ownership see every bank. Built levels exclude construction.
 	set_local_variable = { name = zz_step_levels value = 0 }
 	set_local_variable = { name = zz_step_gov value = 0 }
@@ -82,7 +83,7 @@ zz_ef_bk_subj_step = {
 		if = {
 			limit = { zz_ef_bk_company_banks = yes scope:zz_ef_bk_c = { zz_ef_bk_subj_n_v < var:zz_ef_bk_slots } }
 			if = {
-				limit = { NOT = { has_variable = zz_ef_bk_box } }
+				limit = { NOT = { exists = var:zz_ef_bk_box } }
 				zz_ef_bk_box_create = { KIND = company PARENT = this }
 				set_variable = { name = zz_ef_bk_box value = scope:zz_ef_bk_new }
 				var:zz_ef_bk_box = { set_variable = { name = zz_ef_bk_co value = prev } }
@@ -102,7 +103,7 @@ zz_ef_bk_subj_step = {
 	# gone: a company subject without "Bank" levels -- its accounts and claims to «частные банкиры», the subject closed
 	every_company = {
 		limit = {
-			has_variable = zz_ef_bk_box
+			exists = var:zz_ef_bk_box
 			NOT = { scope:zz_ef_bk_c = { is_target_in_variable_list = { name = zz_ef_bk_subj target = prev.var:zz_ef_bk_box } } }
 		}
 		var:zz_ef_bk_box = {
@@ -327,15 +328,26 @@ zz_ef_bk_local_book = {
 	remove_variable = zz_ef_bk_xl
 }
 
-# COUNTRY scope: the two aggregates' subjects, once.
+# COUNTRY scope: the two aggregates' subjects, once (also recreates if a revolution/annexation copied a dead or foreign box).
 zz_ef_bk_aggregates_ensure = {
+	save_temporary_scope_as = zz_ef_bk_c
 	if = {
-		limit = { NOT = { has_variable = zz_ef_bk_gov_box } }
+		limit = {
+			OR = {
+				NOT = { exists = var:zz_ef_bk_gov_box }
+				NOT = { var:zz_ef_bk_gov_box.var:zz_ef_bk_cty ?= this }
+			}
+		}
 		zz_ef_bk_box_create = { KIND = gov PARENT = this }
 		set_variable = { name = zz_ef_bk_gov_box value = scope:zz_ef_bk_new }
 	}
 	if = {
-		limit = { NOT = { has_variable = zz_ef_bk_pri_box } }
+		limit = {
+			OR = {
+				NOT = { exists = var:zz_ef_bk_pri_box }
+				NOT = { var:zz_ef_bk_pri_box.var:zz_ef_bk_cty ?= this }
+			}
+		}
 		zz_ef_bk_box_create = { KIND = pri PARENT = this }
 		set_variable = { name = zz_ef_bk_pri_box value = scope:zz_ef_bk_new }
 	}
@@ -766,7 +778,10 @@ zz_ef_bk_alloc = {
 			}
 		}
 		else = { set_variable = { name = zz_ef_bk_v value = var:zz_ef_bk_r } }
-		var:zz_ef_bk_dust_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_v } }
+		if = {
+			limit = { exists = var:zz_ef_bk_dust_box }
+			var:zz_ef_bk_dust_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_v } }
+		}
 	}
 }
 
@@ -1094,12 +1109,18 @@ zz_ef_bk_fail_step = {
 					}
 					has_variable = zz_ef_bk_cap
 					OR = {
+						var:zz_ef_bk_dep >= 100
+						AND = { has_variable = zz_ef_bk_cbd var:zz_ef_bk_cbd >= 100 }
+					}
+					OR = {
 						AND = {
 							NOT = { has_variable = zz_ef_bk_restructured }
-							var:zz_ef_bk_dep >= 1
 							var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
 						}
-						var:zz_ef_bk_cap < zz_ef_bk_crit_thr_v
+						AND = {
+							var:zz_ef_bk_dep >= 1000
+							var:zz_ef_bk_cap < zz_ef_bk_crit_thr_v
+						}
 					}
 				}
 				zz_ef_bk_box_fail = yes

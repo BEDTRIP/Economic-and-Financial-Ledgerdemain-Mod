@@ -4897,6 +4897,16 @@ money_value_0 = {
 		value = var:money_value_target_1
 		multiply = var:zz_ef_anchor.zz_ef_value_to_parity_own
 	}
+	# Apply weekly FX damper uniformly across all active standards (fiat, metal, exchange, anchored)
+	# so standard transitions, anchor changes, and ai_parity never bypass zz_ef_fx_smooth.
+	if = {
+		limit = {
+			value > 0
+			has_variable = zz_ef_fx_smooth
+			var:zz_ef_fx_smooth > 0
+		}
+		value = var:zz_ef_fx_smooth
+	}
 }
 # E&F's money_value_in_gold: the owner's branches as E&F has them; a customs union member converts its own
 # money_value by its own standard (silver at the silver-to-gold rate; bimetallism and gold as they are, as

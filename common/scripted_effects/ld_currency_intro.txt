@@ -35,7 +35,14 @@ zz_ef_cur_intro = {
 		}
 		zz_ef_cur_intro_par_from_market = yes
 		if = {
-			limit = { has_variable = money_value_target_1 var:money_value_target_1 > 0 }
+			limit = {
+				has_variable = money_value_target_1
+				var:money_value_target_1 > 0
+				OR = {
+					NOT = { has_variable = zz_ef_fx_smooth }
+					var:zz_ef_fx_smooth <= 0
+				}
+			}
 			set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
 		}
 		# the players' message: a new central bank and a new currency (events/00_ef_economic_events.txt)

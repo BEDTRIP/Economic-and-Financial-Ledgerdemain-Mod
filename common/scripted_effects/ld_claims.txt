@@ -370,6 +370,21 @@ zz_ef_rq_heir_take = {
 			}
 		}
 	}
+	# Fund shares (pp_f, bk_f, co_f) on the gone country move to the heir alongside its dealer fund assets
+	# so NAV (capital / out_f) does not blow up to 5.0 after revolutions/annexations and EFI bad_f stays 0.
+	if = {
+		limit = {
+			scope:zz_ef_mh_dead = {
+				has_variable = zz_ef_rq_out_f
+				var:zz_ef_rq_out_f > 0
+			}
+		}
+		every_country = {
+			zz_ef_rq_heir_debtor_k = { H = pp K = f }
+			zz_ef_rq_heir_debtor_k = { H = bk K = f }
+			zz_ef_rq_heir_debtor_k = { H = co K = f }
+		}
+	}
 	# Revolution win: the winning rebel inherits the defeated parent's debt and tag -> migrate bonds on the dead parent
 	if = {
 		limit = {
@@ -721,6 +736,101 @@ zz_ef_rq_world_check = {
 	}
 	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]" }
 }
+# HOLDER scope: each holding of MAP added to its debtor's var:zz_ef_rq_chk_<K> (zz_ef_rq_world_reconcile_out).
+zz_ef_rq_sum_map = {
+	if = {
+		limit = { has_variable_map = $MAP$ }
+		save_temporary_scope_as = zz_ef_rq_hd
+		every_key_in_variable_map = {
+			variable = $MAP$
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_rq_hd = { $MAP$_read = yes }
+			set_local_variable = { name = zz_ef_rq_sv value = scope:zz_ef_rq_hd.var:zz_ef_rq_h }
+			if = { limit = { NOT = { has_variable = zz_ef_rq_chk_$K$ } } set_variable = { name = zz_ef_rq_chk_$K$ value = 0 } }
+			change_variable = { name = zz_ef_rq_chk_$K$ add = local_var:zz_ef_rq_sv }
+		}
+	}
+}
+
+# World pass (called only when a country dies in zz_ef_metal_heir_world): recompute every living debtor's
+# denormalized zz_ef_rq_out_* totals from living holders' maps so destroyed fund containers / cloned maps
+# never leave stale out_* discrepancies in EFI.
+zz_ef_rq_world_reconcile_out = {
+	every_country = {
+		set_variable = { name = zz_ef_rq_chk_m value = 0 }
+		set_variable = { name = zz_ef_rq_chk_b value = 0 }
+		set_variable = { name = zz_ef_rq_chk_f value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e1 value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e2 value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e3 value = 0 }
+		set_variable = { name = zz_ef_rq_chk_e4 value = 0 }
+		every_company = {
+			limit = { has_variable = zz_ef_rq_out_s }
+			set_variable = { name = zz_ef_rq_chk_s value = 0 }
+		}
+	}
+	every_country = {
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_s K = s }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_s K = s }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_co_s K = s }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_cb_m K = m }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_m K = m }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_m K = m }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_tr_b K = b }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_b K = b }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_b K = b }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_cb_b K = b }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_f K = f }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_f K = f }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_co_f K = f }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_m K = m }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_b K = b }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_s K = s }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_e1 K = e1 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_e1 K = e1 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_e2 K = e2 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_e2 K = e2 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_e3 K = e3 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_e3 K = e3 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_pp_e4 K = e4 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_bk_e4 K = e4 }
+		zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
+		every_in_list = {
+			variable = zz_ef_funds
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_b K = b }
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_m K = m }
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_s K = s }
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e1 K = e1 }
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e2 K = e2 }
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e3 K = e3 }
+			zz_ef_rq_sum_map = { MAP = zz_ef_rq_fd_e4 K = e4 }
+		}
+	}
+	every_country = {
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_m var:zz_ef_rq_chk_m > 0 } } set_variable = { name = zz_ef_rq_out_m value = var:zz_ef_rq_chk_m } }
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_b var:zz_ef_rq_chk_b > 0 } } set_variable = { name = zz_ef_rq_out_b value = var:zz_ef_rq_chk_b } }
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_f var:zz_ef_rq_chk_f > 0 } } set_variable = { name = zz_ef_rq_out_f value = var:zz_ef_rq_chk_f } }
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_e1 var:zz_ef_rq_chk_e1 > 0 } } set_variable = { name = zz_ef_rq_out_e1 value = var:zz_ef_rq_chk_e1 } }
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_e2 var:zz_ef_rq_chk_e2 > 0 } } set_variable = { name = zz_ef_rq_out_e2 value = var:zz_ef_rq_chk_e2 } }
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_e3 var:zz_ef_rq_chk_e3 > 0 } } set_variable = { name = zz_ef_rq_out_e3 value = var:zz_ef_rq_chk_e3 } }
+		if = { limit = { OR = { has_variable = zz_ef_rq_out_e4 var:zz_ef_rq_chk_e4 > 0 } } set_variable = { name = zz_ef_rq_out_e4 value = var:zz_ef_rq_chk_e4 } }
+		remove_variable = zz_ef_rq_chk_m
+		remove_variable = zz_ef_rq_chk_b
+		remove_variable = zz_ef_rq_chk_f
+		remove_variable = zz_ef_rq_chk_e1
+		remove_variable = zz_ef_rq_chk_e2
+		remove_variable = zz_ef_rq_chk_e3
+		remove_variable = zz_ef_rq_chk_e4
+		every_company = {
+			limit = { has_variable = zz_ef_rq_out_s }
+			if = { limit = { has_variable = zz_ef_rq_chk_s } set_variable = { name = zz_ef_rq_out_s value = var:zz_ef_rq_chk_s } remove_variable = zz_ef_rq_chk_s }
+		}
+	}
+}
+
 # HOLDER scope: each holding of MAP added to its debtor's var:zz_ef_rq_chk_<K> (zz_ef_rq_world_check).
 zz_ef_rq_check_map = {
 	if = {

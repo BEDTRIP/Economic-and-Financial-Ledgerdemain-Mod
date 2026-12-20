@@ -759,7 +759,7 @@ zz_ef_deposit_rate_mkt = {
 	min = zz_ef_deposit_rate_floor
 }
 # Share of non-credit private construction equity drawn directly from pop deposits (keeps 0/0 ledger balance).
-zz_ef_constr_dep_draw_share = 0.65
+zz_ef_constr_dep_draw_share = 0.80
 
 # Funding reprices immediately; scaled by earning-asset utilization and hard-capped by both
 # utilization * lrate * 0.85 and actual loan yield * 0.85 so low-L/D banks never pay more than loans earn.
@@ -955,7 +955,7 @@ zz_ef_metal_value_raw = {
 	}
 }
 # Weekly damped currency value (var:zz_ef_fx_smooth updated in zz_ef_fx_smooth_step); falls back to parity during
-# day-0 start window so start-of-game reserves initialization never produces a 20x FX jump.
+# day-0 start window (including before first step) so start-of-game reserves initialization never produces a 4x FX jump.
 zz_ef_metal_value = {
 	if = {
 		limit = {
@@ -966,7 +966,10 @@ zz_ef_metal_value = {
 	}
 	else_if = {
 		limit = {
-			has_variable = zz_ef_cb_start_due
+			OR = {
+				has_variable = zz_ef_cb_start_due
+				NOT = { has_variable = zz_ef_model_started }
+			}
 			has_variable = money_value_target_1
 			var:money_value_target_1 > 0
 		}
@@ -974,6 +977,43 @@ zz_ef_metal_value = {
 	}
 	else = {
 		value = zz_ef_metal_value_raw
+	}
+}
+
+# Raw target currency value across all standards (metal, exchange, anchored, fiat) for zz_ef_fx_smooth_step.
+zz_ef_fx_target_raw = {
+	value = 0
+	if = {
+		limit = { has_law = law_type:law_fiat_standard }
+		value = 0.01
+		if = {
+			limit = {
+				has_variable = zz_ef_fiat_v0
+				var:zz_ef_fiat_v0 > 0
+			}
+			value = var:zz_ef_fiat_v0
+			multiply = zz_ef_value_to_parity_own
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				has_law = law_type:law_silver_standard
+				has_law = law_type:law_bimetallism_standard
+				has_law = law_type:law_gold_standard
+				zz_ef_exchange_std = yes
+			}
+		}
+		value = zz_ef_metal_value_raw
+	}
+	if = {
+		limit = {
+			zz_ef_anchored = yes
+			has_variable = money_value_target_1
+			var:money_value_target_1 > 0
+		}
+		value = var:money_value_target_1
+		multiply = var:zz_ef_anchor.zz_ef_value_to_parity_own
 	}
 }
 
