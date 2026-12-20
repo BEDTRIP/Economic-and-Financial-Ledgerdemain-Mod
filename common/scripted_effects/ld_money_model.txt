@@ -870,6 +870,23 @@ zz_ef_pop_savings_step = {
 		if = { limit = { NOT = { has_variable = zz_ef_bc_debt } } set_variable = { name = zz_ef_bc_debt value = 0 } }
 		change_variable = { name = zz_ef_bc_debt add = var:zz_ef_t_dep0 }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_dep0 }
+		# Seed starting bank capital cushion (10% of start deposits, matching zz_ef_bk_cap_norm)
+		# backed 1:1 by business credit so zz_ef_bank_book_v (+capital - bc_debt) stays 0/0 balanced.
+		if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
+		set_variable = {
+			name = zz_ef_t_dep0
+			value = {
+				value = var:zz_ef_pop_deposits
+				multiply = zz_ef_bk_cap_norm
+				subtract = zz_ef_bk_c_cap_v
+				min = 0
+			}
+		}
+		if = {
+			limit = { var:zz_ef_t_dep0 > 0 }
+			change_variable = { name = zz_ef_bank_capital add = var:zz_ef_t_dep0 }
+			change_variable = { name = zz_ef_bc_debt add = var:zz_ef_t_dep0 }
+		}
 		remove_variable = zz_ef_t_dep0
 		set_variable = { name = zz_ef_notes value = zz_ef_pop_start_notes }
 		set_variable = {
