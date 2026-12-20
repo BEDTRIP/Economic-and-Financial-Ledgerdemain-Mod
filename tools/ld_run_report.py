@@ -1619,7 +1619,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 cbl = d.get('cb_loss', 0.0)
                 crises.append((day_num(dt_str), dt_str, mo, who, 'bank_fail', 'bad',
                                f'Банкротство банка: остаток после списания ЦБ {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}',
-                               round(cbl, 2)))
+                               cbl))
             elif pre == 'EFK' and k3 in ('branch', 'branch_month'):
                 d, st = parse_kv(p[4:])
                 if k3 == 'branch':
@@ -1679,7 +1679,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 bk_cnt[who][mo][kind] += 1
                 lv = max(1.0, d.get('levels', 1.0))
                 for k in ('levels', 'cap', 'dep', 'cc', 'bc', 'cbd', 'inv', 'mg', 'ms', 'cash', 'inc', 'free',
-                          'bonds', 'inc_month', 'exp', 'woff'):
+                          'bonds', 'shares', 'units', 'inc_month', 'exp', 'woff'):
                     if k in d:
                         agg[k] += d[k]
                 if 'rate' in d:
@@ -1797,7 +1797,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 for k in xch_keys:
                     if k in d:
                         xch[who][k][mo] = d[k]
-                for wk in ('to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g', 'fund_arb',
+                for wk in ('cap_g', 'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g', 'fund_arb',
                            'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g'):
                     if wk in d:
                         summ['x.' + wk][mo] += d[wk]
@@ -2067,6 +2067,29 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     w_infl, w_grate, w_real, w_lrate, w_drate = {}, {}, {}, {}, {}
     w_trust, w_trust_min, w_rad, w_panic_cnt, w_co_dist, w_crunch_cnt = {}, {}, {}, {}, {}, {}
     w_inc_sh, w_sol, w_lit = {}, {}, {}
+    # Aggregate bank books by country and month before rounding for display.
+    bank_end = defaultdict(dict)
+    for c, monthly in bk_mo.items():
+        for m, books in sorted(monthly.items()):
+            for key in BANK_KEYS:
+                values = [b[key] for b in books.values() if key in b]
+                if values:
+                    bank_end[c][key] = sum(values)
+                    summ['bank.' + key][m] += sum(values)
+    for key, monthly in summ.items():
+        if key.startswith('bank.'):
+            S[key] = ser(monthly)
+    cycle = defaultdict(lambda: defaultdict(int))
+
+    def record(c, m, key, value=1):
+        for scope in (c, 'WORLD'):
+            cycle[scope][key] += value
+        summ['events.' + key][m] += value
+
+    in_crunch = set()
+    gold = defaultdict(float)
+    covered = defaultdict(float)
+    rates = {}
     big_set = set(big[:12])
     for m in months:
         g_inf_num = g_inf_den = g_gr_num = g_gr_den = 0.0
@@ -2078,7 +2101,15 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         for c in all_countries:
             cd = cty[c]
             gw = max(0.0, cd.get('gdp', {}).get(m, 0.0))
+            rate = efx_mo.get(c, {}).get('gpm', {}).get(m)
+            if rate and rate > 0:
+                rates[c] = rate
             if gw > 0:
+                gpm = rates.get(c)
+                if gpm:
+                    covered[m] += gw
+                    gold[m] += gw * gpm
+                    bank_end[c]['gdp_gold'] = gw * gpm
                 iv = cd.get('infl', {}).get(m)
                 if iv is not None and math.isfinite(iv):
                     g_inf_num += iv * gw
@@ -2117,6 +2148,11 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             has_ov = bool(ov_list and (sum(ov_list) / len(ov_list)) > 0)
             if cdi > 0 or has_ov or cd.get('panic', {}).get(m, 0) > 0:
                 cr_cnt += 1
+                if c not in in_crunch:
+                    record(c, m, 'crunch')
+                    in_crunch.add(c)
+            elif m in cd.get('gdp', {}):
+                in_crunch.discard(c)
             if c in bk_mo and m in bk_mo[c]:
                 for vals in bk_mo[c][m].values():
                     lvw = vals.get('_lv_w', 0.0)
@@ -2245,6 +2281,22 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     for c, cmap in co_last_by_cty.items():
         co_top[c] = sorted(cmap.values(), key=lambda r: -(r.get('levels', 0) * 1000 + r.get('acc', 0)))[:15]
 
+    S['a.gdp_gold'] = ser(gold)
+    S['a.fx_coverage_pct'] = ser({m: 100 * v / summ['a.gdp'][m] for m, v in covered.items()
+                                 if summ['a.gdp'].get(m)})
+    for _, _, m, c, kind, _, _, loss in crises:
+        record(c, m, kind)
+        if kind == 'panic':
+            record(c, m, 'bank_run')
+        if loss is not None:
+            record(c, m, 'cb_loss', loss)
+    for key in CYCLE_KEYS:
+        S['events.' + key] = [summ['events.' + key].get(m, 0) for m in months]
+    for c, cd in cty.items():
+        for key in ('bankm', 'bkcap', 'bonds_abroad', 'debt', 'gdp'):
+            dm = cd.get(key)
+            if dm:
+                bank_end[c][key] = dm[max(dm)]
     crises.sort(key=lambda x: x[0])
     crises_out = [[dt_s, c, kind, sev, det, cbl] for _, dt_s, _, c, kind, sev, det, cbl in crises[:300]]
 
@@ -2322,7 +2374,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         has_eff=has_eff_new,
         has_inc_share=has_inc_share,
         has_e_to_g=has_e_to_g,
-        crises=crises_out,
+        crises=crises_out, cycle=dict(cycle), bank_end=dict(bank_end),
         mu_rows=mu_rows,
         mu_events=mu_ev_out,
         profile=profile,
@@ -2387,7 +2439,7 @@ def compute_turning_points(D):
         ('a.gdp', 'ВВП мира', False),
         ('w.m2', 'M2 мира', False),
         ('a.infl_w', 'Инфляция CPI (п.п.)', True),
-        ('a.trust_w', 'Доверие к деньгам', True),
+        ('a.trust_w', 'Доверие к деньгам (п.п.)', True),
         ('a.loans', 'Кредиты мира', False),
         ('a.debt', 'Госдолг мира', False),
     ]
@@ -2415,9 +2467,9 @@ def compute_turning_points(D):
                 'date': f'{yr}.{mo:02d}',
                 't': tm,
                 'metric': lb,
-                'before': r4(v0),
-                'after': r4(v1),
-                'change': round(chg, 2),
+                'before': r4(v0 * 100 if ab else v0),
+                'after': r4(v1 * 100 if ab else v1),
+                'change': round(chg * 100 if ab else chg, 2),
                 'is_abs': ab,
             })
     pts.sort(key=lambda x: -abs(x['change']))
@@ -2448,6 +2500,92 @@ def ops_index(S):
     return res
 
 
+CYCLE_KEYS = ('bank_run', 'bank_fail', 'default', 'crunch', 'cb_loss')
+BANK_KEYS = ('bc', 'dep', 'cbd', 'cash', 'inv', 'bonds', 'shares', 'units')
+EXCHANGE_KEYS = ('to_g', 'to_fx_g', 'to_s_g', 'to_e_g', 'to_b_g', 'to_f_g',
+                 'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g')
+
+
+def ratio(a, b, scale=100):
+    return r4(scale * a / b) if a is not None and b else None
+
+
+def balance_ratios(row):
+    for name, a, b in (
+        ('cash_dep_pct', 'bankm', 'dep'), ('bkcap_dep_pct', 'bkcap', 'dep'),
+        ('ld_pct', 'bc', 'dep'), ('debt_gdp_pct', 'debt', 'gdp'),
+        ('bonds_abroad_debt_pct', 'bonds_abroad', 'debt'),
+    ):
+        row[name] = ratio(row.get(a), row.get(b))
+
+
+def audit_series(D):
+    # Annual inflation is a fraction.
+    S = D['S']
+    t = S['t']
+    out = {}
+    for prefix, keys in [('bank.', BANK_KEYS), ('events.', CYCLE_KEYS), ('x.', EXCHANGE_KEYS),
+                         ('a.', ('gdp', 'gdp_gold', 'fx_coverage_pct', 'bankm', 'bkcap', 'debt', 'bonds_abroad')),
+                         ('fd.', ('assets', 'equity', 'debt', 'units', 'arb'))]:
+        for key in keys:
+            if prefix + key in S:
+                out[('fd_' if prefix == 'fd.' else '') + key] = S[prefix + key]
+    if 'x.cap_g' in S:
+        out['market_cap'] = S['x.cap_g']
+    # Apply the report's missing-month mask to FX as well as local GDP.
+    for key in ('gdp_gold', 'fx_coverage_pct'):
+        if key in out:
+            out[key] = [v if g else None for v, g in zip(out[key], out.get('gdp', []))]
+    saves = D.get('saves') or {}
+    world = saves.get('world', {})
+    funds = world.get('funds', {})
+    si = -1
+    base = cpi = prev = None
+    derived = defaultdict(list)
+    rates = S.get('a.infl_w') or [None] * len(t)
+    for i, x in enumerate(t):
+        row = {k: v[i] for k, v in out.items() if i < len(v)}
+        balance_ratios(row)
+        gdp = row.get('gdp')
+        inflation = rates[i]
+        if gdp and base is None:
+            base, cpi = gdp, 100.0
+        elif cpi and inflation is not None and inflation > -1:
+            cpi *= (1 + inflation) ** (round((x - prev) * 12) / 12)
+        prev = x
+        while si + 1 < len(saves.get('t', [])) and saves['t'][si + 1] < x + 1/12 - 0.0005:
+            si += 1
+        pop = world['pops_tot'][si] if si >= 0 else None
+        real = gdp * 100 / cpi if gdp and cpi else None
+        row.update(cpi=r4(cpi) if gdp else None, gdp_local=gdp, real_gdp=r4(real),
+                   nominal_gdp_index=ratio(gdp, base), real_gdp_index=ratio(real, base),
+                   population=pop, real_gdp_per_capita=ratio(real, pop, 1),
+                   market_cap_gdp_pct=ratio(row.get('market_cap'), row.get('gdp_gold')),
+                   turnover_cap_pct=ratio(row.get('to_g'), row.get('market_cap')),
+                   nav_per_unit=ratio(row.get('fd_equity'), row.get('fd_units'), 1),
+                   fund_debt_equity_pct=ratio(row.get('fd_debt'), row.get('fd_equity')))
+        for key in ('bank_units', 'pop_units'):
+            row[key] = funds[key][si] if si >= 0 and funds.get(key) else None
+        for key, value in row.items():
+            if key not in out:
+                derived[key].append(value)
+    out.update(derived)
+    return out
+
+
+def audit_years(t, metrics):
+    rows = {}
+    for key, values in metrics.items():
+        flow = key in CYCLE_KEYS + EXCHANGE_KEYS + ('fd_arb',)
+        for year, value in yearly(t, values, 'sum' if flow else 'last').items():
+            rows.setdefault(year, {})[key] = round(value, 5) if key == 'cb_loss' else r4(value)
+    for row in rows.values():
+        balance_ratios(row)
+        row['market_cap_gdp_pct'] = ratio(row.get('market_cap'), row.get('gdp_gold'))
+        row['turnover_cap_pct'] = ratio(row.get('to_g'), row.get('market_cap'))
+    return rows
+
+
 def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     """Write compact machine-readable audit_facts.jsonl before HTML quantization."""
     S = D['S']
@@ -2463,7 +2601,14 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         lines.append(json.dumps({'p': p, 'v': v}, ensure_ascii=False, separators=(',', ':')))
 
     emit(['manifest'], {
-        'schema': 'ld_audit_facts.v2',
+        'schema': 'ld_audit_facts.v3',
+        'exchange_turnover_g': 'chart exchanges only, total to_g covers all exchanges',
+        'units': {'_pct': 'percent', 'rates': 'fraction unless _pct',
+                  'bank_run': 'panic starts (proxy)', 'crunch': 'distress, over-limit or panic starts (proxy)',
+                  'cash_dep_pct': '100 × bankm / dep', 'bonds_abroad': 'иностранные облигации',
+                  'gdp_gold': 'sum(gdp × gpm)', 'cpi': 'annual inflation compounded monthly',
+                  'turnover_cap_pct': 'period to_g / closing cap_g × 100',
+                  'population': 'latest save through month end'},
         'run': D.get('run'),
         'until': D.get('until'),
         'lines': chk.get('lines', 0),
@@ -2504,7 +2649,15 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         'save_reconciliation': saves['reconciliation'] if saves else [],
     })
 
+    metrics = audit_series(D)
+    annual = audit_years(t, metrics)
     world_metrics = {}
+    for key, values in metrics.items():
+        stats = series_stats(t, values)
+        if stats:
+            if key in CYCLE_KEYS + EXCHANGE_KEYS + ('fd_arb',):
+                stats['total'] = round(sum(v for v in values if v is not None), 5)
+            world_metrics[key] = stats
     for k in (
         'a.gdp', 'w.m0', 'w.m1', 'w.m2', 'w.m3', 'a.vel_w', 'a.pool', 'w.bkcap',
         'w.deposits', 'w.loans', 'a.debt', 'a.bonds_abroad', 'a.treasury', 'a.trm',
@@ -2518,6 +2671,9 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             world_metrics[k] = st
     emit(['epoch', 'world'], {
         'metrics': world_metrics,
+        'exchanges': {name: {'total_to': r4(data.get('_total')), 'cap_g': r4(data.get('cap_g'))}
+                      for name, data in D.get('xend', {}).items()},
+        'index_base_t': world_metrics.get('cpi', {}).get('start_t'),
         'turning_points': compute_turning_points(D),
     })
 
@@ -2539,6 +2695,8 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     spd_avg = {y: round(sum(vs) / len(vs), 2) for y, vs in spd_y.items()}
     all_yrs = sorted({y for m in ymap.values() for y in m} | set(spd_avg))
     y_rows = []
+    exchange_years = {name: yearly(t, data.get('to_g'), 'sum')
+                      for name, data in D.get('X', {}).items()}
     for y in all_yrs:
         row = {'year': y}
         for lbl, _, _ in y_keys:
@@ -2546,6 +2704,12 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
                 row[lbl] = r4(ymap[lbl][y])
         if y in spd_avg:
             row['spd'] = spd_avg[y]
+        row.update(annual.get(y, {}))
+        row['exchange_turnover_g'] = {name: r4(values[y]) for name, values in exchange_years.items()
+                                      if y in values}
+        for key in ('infl_w', 'lrate_w', 'drate_w', 'real_w', 'rad_w'):
+            if key in row:
+                row[key + '_pct'] = r4(row[key] * 100)
         y_rows.append(row)
     emit(['yearly'], y_rows)
 
@@ -2559,7 +2723,11 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         e = (D.get('end') or {}).get(c) or {}
         cc = (D.get('C') or {}).get(c) or {}
         tg = tags_map.get(c, c[:6])
+        balance = dict(D.get('bank_end', {}).get(c, {}))
+        balance_ratios(balance)
         emit(['top_countries', tg], {
+            **balance,
+            **{k: D['cycle'].get(c, {}).get(k, 0) for k in CYCLE_KEYS if 'cycle' in D},
             'country': c,
             'tag': tg,
             'gdp_start': e.get('_gdp0'),
@@ -2621,6 +2789,9 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         cr_counts[r[2]] += 1
         if r[5] is not None:
             cb_loss_tot += r[5]
+    if 'cycle' in D:
+        cr_counts = dict(D['cycle'].get('WORLD', {}))
+        cb_loss_tot = cr_counts.pop('cb_loss', 0)
     emit(['anomalies'], {
         'crisis_counts': dict(cr_counts),
         'cb_loss_total': round(cb_loss_tot, 2),
@@ -3156,6 +3327,10 @@ function renderEpoch(){
   document.getElementById('epochTitle').textContent='1. Эпоха: итоги периода и переломные моменты — '+lbl;
   const isW=(CUR==='WORLD'), cc=isW?{}:(DATA.C[CUR]||{}), e=isW?{}:(DATA.end[CUR]||{});
 
+  drawChart('ch_real_gdp',{title:'ВВП мира',unit:'индекс',freeY:true,series:[
+    ['Номинальный',ptsFrom(DATA.indices.nominal_gdp_index)],
+    ['Реальный',ptsFrom(DATA.indices.real_gdp_index)]
+  ]});
   if(isW){
     const g0=firstVal(S['a.gdp']), g1=lastVal(S['a.gdp']);
     const m20=firstVal(S['w.m2']||S['a.m2']), m21=lastVal(S['w.m2']||S['a.m2']);
@@ -3169,7 +3344,7 @@ function renderEpoch(){
       ['Вклады / Кредиты',fm(dep1)+' / '+fm(ln1),dep1?`L/D = ${fpct((ln1||0)/dep1)}`:''],
       ['Госдолг мира',fm(d1),g1?fpct((d1||0)/g1)+' ВВП':''],
       ['CPI / Реальная ставка',fpct(inf1,2)+' / '+fpct(r1,2),'взвешено по ВВП / банкам'],
-      ['Доверие / Шоки',fx(tr1)+' / '+DATA.crises.length,'порог паники 0,75'],
+      ['Доверие / Шоки',fx(tr1)+' / '+DATA.crisis_count,'порог паники 0,75'],
     ]);
     drawChart('ch_ep_macro',{title:'ВВП, денежная масса M2 и госдолг мира, млн',unit:'млн',series:[
       ['ВВП мира',ptsFrom(S['a.gdp'],M)],['M2 мира',ptsFrom(S['w.m2']||S['a.m2'],M)],
@@ -4012,6 +4187,17 @@ function renderBanks(){
   const lbl=getScopeLabel(), S=DATA.S, M=1e-6, isW=(CUR==='WORLD');
   const cc=isW?{}:(DATA.C[CUR]||{}), e=isW?{}:(DATA.end[CUR]||{});
   document.getElementById('banksTitle').textContent='6. Банки (L/D, капитал, ставки) и государство (долг, бюджет, кубышка) — '+lbl;
+  const ev=DATA.cycle?.[CUR], b=DATA.bank_end?.[CUR];
+  const cards=DATA.cycle?[
+    ['Набеги ≈',ev?.bank_run||0,lbl],['Банкротства',ev?.bank_fail||0,lbl],
+    ['Дефолты',ev?.default||0,lbl],['Сжатия ≈',ev?.crunch||0,lbl],
+    ['Потери ЦБ',fm(ev?.cb_loss||0),lbl]]:[];
+  if(b)cards.push(['Металл',fm(b.bankm),'bankm'],
+    ['Металл / вклады',fpct(b.dep?b.bankm/b.dep:null),'bankm / dep'],
+    ['Госдолг / ВВП',fpct(b.gdp?b.debt/b.gdp:null),lbl],
+    ['Иностранные облигации / долг',fpct(b.debt?b.bonds_abroad/b.debt:null),lbl],
+    ['ВВП в золоте',fm(b.gdp_gold),'ВВП × gpm']);
+  document.getElementById('cycleKpis').innerHTML=kpiHtml(cards);
   const metricPills=document.getElementById('ratesMetricPills');
   const ibCountries=DATA.countries.filter(c=>DATA.C[c]&&DATA.C[c].ib_rate&&DATA.C[c].ib_rate.some(v=>v!=null&&v>0));
 
@@ -4048,7 +4234,7 @@ function renderBanks(){
       ['Спред',diffPts(S['a.lrate_w'],S['a.drate_w'],100)]
     ]});
     drawChart('ch_bk_state',{title:'Государство мира: госдолг, облигации, казна и кубышка казны, млн',unit:'млн',series:[
-      ['Госдолг',ptsFrom(S['a.debt'],M)],['Облигации у держ.',ptsFrom(S['a.bonds_abroad'],M)],
+      ['Госдолг',ptsFrom(S['a.debt'],M)],['Иностранные облигации',ptsFrom(S['a.bonds_abroad'],M)],
       ['Казна',ptsFrom(S['w.treasury']||S['a.treasury'],M)],['Кубышка казны (trm)',ptsFrom(S['a.trm'],M)]
     ]});
   }else{
@@ -4082,7 +4268,7 @@ function renderBanks(){
     ]});
     drawChart('ch_bk_state',{title:`Госдолг, казна и кубышка казны (trm) — ${CUR}, млн`,unit:'млн',series:[
       ['Госдолг',ptsFrom(cc.debt,M)],['Казна',ptsFrom(cc.treasury,M)],
-      ['Облигации',ptsFrom(cc.bonds_abroad,M)],['Кубышка казны (trm)',ptsFrom(cc.trm,M)]
+      ['Иностранные облигации',ptsFrom(cc.bonds_abroad,M)],['Кубышка казны (trm)',ptsFrom(cc.trm,M)]
     ]});
   }
 
@@ -4214,6 +4400,11 @@ function renderCrises(){
   const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Дефолт',std_switch:'Смена стандарта',parity:'Девальвация',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи',je:'Дневник ld_je / FORK-40'};
   const cnts={};let totCbLoss=0;
   scopeRows.forEach(r=>{cnts[r[2]]=(cnts[r[2]]||0)+1;if(r[5]!=null&&isFinite(r[5]))totCbLoss+=r[5];});
+  if(DATA.cycle){
+    const full=DATA.cycle[CUR]||{};
+    Object.assign(cnts,full);
+    totCbLoss=full.cb_loss||0;
+  }
   const sumEl=document.getElementById('crisisSummary');
   if(sumEl){
     const keys=['bank_fail','panic','bank_loss','default','crisis_fx','std_switch','parity','je','rev','xch_freeze'];
@@ -4429,9 +4620,41 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     tp_html = ''.join(
         f'<tr><td><code>{esc(tp["date"])}</code></td><td><b>{esc(tp["metric"])}</b></td>'
         f'<td class="n">{fmt(tp["before"])}</td><td class="n">{fmt(tp["after"])}</td>'
-        f'<td class="n">{("+" if tp["change"] > 0 else "")}{tp["change"]:.2f}{" (абс.)" if tp["is_abs"] else "%"}</td></tr>'
+        f'<td class="n">{("+" if tp["change"] > 0 else "")}{tp["change"]:.2f}{" п.п." if tp["is_abs"] else "%"}</td></tr>'
         for tp in tps
     ) or '<tr><td colspan="5" class="empty">Резких переломов за период не выявлено.</td></tr>'
+
+    metrics = audit_series(D)
+    annual = audit_years(t, metrics)
+
+    def audit_table(columns):
+        head = ''.join(f'<th class="n">{esc(label)}</th>' for _, label in columns)
+        rows = []
+        for year, row in sorted(annual.items()):
+            cells = ''.join(f'<td class="n">{fmt(row.get(key))}</td>' for key, _ in columns)
+            rows.append(f'<tr><td>{year}</td>{cells}</tr>')
+        return (f'<div class="tw"><table><thead><tr><th>Год</th>{head}</tr></thead>'
+                f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+    macro_table = audit_table([
+        ('gdp_local', 'ВВП, местные валюты'), ('gdp_gold', 'ВВП в золоте'), ('fx_coverage_pct', 'Охват курса, %'),
+        ('cpi', 'CPI'), ('real_gdp', 'Реальный ВВП'), ('population', 'Население'),
+        ('real_gdp_per_capita', 'Реальный на душу')])
+    bank_table = audit_table([
+        ('bankm', 'Металл'), ('cash', 'Касса книг'), ('bc', 'Кредиты'), ('dep', 'Вклады'),
+        ('cbd', 'Долг перед ЦБ'), ('bkcap', 'Капитал'), ('bonds', 'Облигации'),
+        ('inv', 'Инвестиции'), ('cash_dep_pct', 'Металл / вклады, %'),
+        ('bkcap_dep_pct', 'Капитал / вклады, %'), ('ld_pct', 'L/D, %')])
+    stress_table = audit_table([
+        ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства'), ('default', 'Дефолты'),
+        ('crunch', 'Сжатия ≈'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
+        ('bonds_abroad_debt_pct', 'Иностранные облигации / долг, %')])
+    market_table = audit_table([
+        ('market_cap', 'Капитализация'), ('market_cap_gdp_pct', 'Кап. / ВВП, %'),
+        ('to_g', 'Оборот с FX'), ('turnover_cap_pct', 'Оборот / кап., %'), ('to_fx_g', 'FX'),
+        ('to_s_g', 'Акции'), ('to_e_g', 'Секторы'), ('to_b_g', 'Облигации'), ('to_f_g', 'Паи'),
+        ('nav_per_unit', 'NAV на пай'), ('fund_debt_equity_pct', 'Долг / капитал, %'),
+        ('bank_units', 'Паи банков'), ('pop_units', 'Паи населения')])
 
     # Yearly comparison table (Tab 1)
     y_cols = [
@@ -4570,6 +4793,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         t=t,
         S=S,
         C=c_payload,
+        indices={k: metrics.get(k) for k in ('nominal_gdp_index', 'real_gdp_index')},
         X=D['X'],
         xlist=xlist,
         big=D['big'],
@@ -4586,7 +4810,9 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         has_eff=D['has_eff'],
         has_inc_share=D.get('has_inc_share', False),
         has_e_to_g=D.get('has_e_to_g', False),
-        crises=D['crises'],
+        crisis_count=sum(v for k, v in D.get('cycle', {}).get('WORLD', {}).items()
+                         if k not in ('crunch', 'bank_run', 'cb_loss')) if 'cycle' in D else len(D['crises']),
+        crises=D['crises'], cycle=D.get('cycle'), bank_end=D.get('bank_end'),
         profile=D['profile'],
         saves=saves,
         mkt_world=D['mkt_world'],
@@ -4694,6 +4920,12 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       <div class="tw"><table><thead><tr><th>Год</th>{"".join(f'<th class="n">{esc(a)}</th>' for a, _, _ in y_cols)}</tr></thead><tbody>{yr_rows_html}</tbody></table></div>
       {yr_more}
     </div>
+    <div class="card">
+      <h3>Номинальный vs Реальный ВВП мира ({int(first_of([x for x,v in zip(t, S.get('a.gdp', [])) if v]) or 1836)} = 100)</h3>
+      <div id="ch_real_gdp" class="chart"></div>
+      <div class="note">База — первый месяц с ВВП. CPI накапливает взвешенную годовую инфляцию помесячно. Реальный ВВП = сумма местных ВВП × 100 / CPI. В золоте — сумма ВВП × gpm по последнему известному курсу каждой страны. Население — последний сейв к концу месяца.</div>
+      {macro_table}
+    </div>
   </section>
 
   <!-- TAB 2: ПРОИЗВОДСТВО И СОБСТВЕННОСТЬ -->
@@ -4767,6 +4999,9 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
   <!-- TAB 4: БИРЖИ И ФОНДЫ -->
   <section id="tab_markets" class="panel">
     <div class="card">
+      <h3>Мир по годам · капитализация и оборот в золоте</h3>
+      {market_table}
+      <div class="note">Оборот за год к капитализации на конец периода. ВВП в золоте. NAV на пай = капитал фондов / число паёв. Держатели — последний доступный сейв.</div>
       <h2 id="mktTitle">4. Биржи и фонды</h2>
       <div class="subpills" id="xchPills">{x_pills or '<span class="empty">Нет данных бирж</span>'}</div>
     </div>
@@ -4867,6 +5102,11 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
   <!-- TAB 6: БАНКИ И ГОСУДАРСТВО -->
   <section id="tab_banks" class="panel">
     <div class="card">
+      <h3>Мир по годам · баланс на конец периода</h3>
+      {bank_table}
+      {stress_table}
+      <div class="note">Металл / вклады = bankm / dep. Вклады и кредиты здесь из книг bank_book (dep, bc), ниже — общие deposits и loans. Набеги оценены по началу паники, сжатия — по началу периода паники, превышения лимита или стресса компаний. События суммируются за год. Иностранные облигации могут превышать собственный долг.</div>
+      <div class="kpis" id="cycleKpis"></div>
       <h2 id="banksTitle">6. Банки и государство</h2>
       <div id="banksKpis" class="kpis"></div>
     </div>
@@ -4952,7 +5192,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       </div>
     </div>
     <div class="card">
-      <h3>Хронология кризисов (bank_fail, panic, default_dip, crisis_fx, дневники ld_je_*)</h3>
+      <h3>Хронология кризисов · первые 300 записей (bank_fail, panic, default_dip, crisis_fx, дневники ld_je_*)</h3>
       <div id="crisisSummary" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
       <div class="subpills" id="crisisPills">
         <button type="button" class="active" data-ctype="all">Все события</button>
@@ -5114,7 +5354,7 @@ def render(D, out, base=None, title=None):
         )
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    with open(out, 'w', encoding='utf-8') as f:
+    with open(out, 'w', encoding='utf-8', newline='') as f:
         f.write(chosen_html)
     return out, chosen_bytes, chosen_mode
 
