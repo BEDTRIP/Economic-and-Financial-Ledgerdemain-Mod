@@ -7,6 +7,25 @@ zz_ef_trust_susp_rad_k = 1.5
 zz_ef_trust_susp_pen = 0.15
 zz_ef_trust_inf_thr = 0.08
 zz_ef_trust_inf_k = 1.5
+# Smooth severity (0..1) of low metal cover below zz_ef_value_floor_cover (0.25 -> 0.05); 1 on formal suspension.
+zz_ef_trust_unred_frac = {
+	value = 0
+	if = {
+		limit = { zz_ef_cb_metal_standard = yes }
+		if = {
+			limit = { has_variable = zz_ef_convertibility_suspended }
+			value = 1
+		}
+		else_if = {
+			limit = { zz_ef_cb_cover < zz_ef_value_floor_cover }
+			value = zz_ef_value_floor_cover
+			subtract = zz_ef_cb_cover
+			divide = 0.20
+			min = 0
+			max = 1
+		}
+	}
+}
 # COUNTRY scope: trust now, and as of the last month (var:zz_ef_trust; before the first month -- now)
 zz_ef_trust_now_v = {
 	value = 1
@@ -15,9 +34,22 @@ zz_ef_trust_now_v = {
 		subtract = { value = radical_fraction multiply = zz_ef_trust_fiat_rad_k }
 	}
 	else_if = {
-		limit = { zz_ef_metal_unredeemed = yes }
-		subtract = { value = radical_fraction multiply = zz_ef_trust_susp_rad_k }
-		subtract = zz_ef_trust_susp_pen
+		limit = { zz_ef_cb_metal_standard = yes }
+		subtract = {
+			value = radical_fraction
+			multiply = {
+				value = 1
+				add = {
+					value = zz_ef_trust_susp_rad_k
+					subtract = 1
+					multiply = zz_ef_trust_unred_frac
+				}
+			}
+		}
+		subtract = {
+			value = zz_ef_trust_susp_pen
+			multiply = zz_ef_trust_unred_frac
+		}
 	}
 	else = {
 		subtract = radical_fraction

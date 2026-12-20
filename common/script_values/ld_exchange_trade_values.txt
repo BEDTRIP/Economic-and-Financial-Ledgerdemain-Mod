@@ -388,6 +388,14 @@ zz_ef_xch_budget_pp = {
 		min = 0.05
 		max = 1.50
 	}
+	# Smooth bond/securities demand boost when bank utilization L/D falls below 0.65 (up to 1.5x).
+	multiply = {
+		value = 0.65
+		subtract = zz_ef_bank_util_v
+		min = 0
+		max = 0.50
+		add = 1
+	}
 	max = {
 		value = investment_pool
 		multiply = zz_ef_xch_buy_pool_cap

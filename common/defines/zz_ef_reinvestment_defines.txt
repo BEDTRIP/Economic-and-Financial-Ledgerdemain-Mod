@@ -1,19 +1,14 @@
-﻿# pops reinvest from their ownership buildings
-# without the cut for subsistence levels. Vanilla multiplies the reinvestment of
-# manor houses and financial districts by (1 - 0.5 x share of their levels that are
-# subsistence), so aristocrats, whose levels are mostly farms, put in about half --
-# and the engine picks the owner of new private construction by where the pool's
-# money came from. Run 1 of night G (1836.7 -> 1841.1, with the bank and slot fixes
-# 2c387fd / 3b41971): pops got 18% of the world's gross private construction and
-# 4-6% in Britain, France, Prussia and the USA -- under the 20% of D.1, so the cut
-# goes. Nobody else in the set sets this define.
+﻿# Pops reinvest from their ownership buildings without the subsistence cut,
+# and companies no longer receive a 90% privatization discount over financial districts / manor houses.
 NEconomy = {
 	REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION = 0
+	PRIVATIZATION_DISCOUNT_COMPANY_ONLY = 0.50
+	PRIVATIZATION_DISCOUNT_MONOPOLY = 0.65
 }
 
-# companies buy fewer levels at privatization -- vanilla 0.75 x the
-# expansion chance, here 0.4; the pops' share of construction (save_ownership.py, aim 20%) is what to
-# watch. Nobody else in the set sets this define.
+# Balance private construction and privatization between companies and ownership buildings (financial districts / manor houses).
 NAI = {
-	OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.4
+	OWNER_COMPANY_EXPANSION_CHANCE_MULTIPLIER = 0.35
+	OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.35
+	AUTONOMOUS_INVESTMENT_MIN_OWNERSHIP_BUILDING_INVESTMENT_SHARE = 0.35
 }

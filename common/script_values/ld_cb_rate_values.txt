@@ -80,17 +80,39 @@ zz_ef_infl_perceived = {
 	}
 	else = { value = zz_ef_inflation }
 }
-# the inflation from the money accounting (smoothed via zz_ef_infl_perceived) replaces E&F's consumer goods inflation x2.
-zz_ef_cb_rule_inflation = {
+# Fiat inflation term: honest inflation adjustment (1.15 * infl_perceived) with smooth hyperbolic saturation
+# above 25% hyperinflation (0.25 * excess / (excess + 0.25)), plus mild deflation relief down to -2 pp.
+zz_ef_cb_rule_inflation_raw = {
 	value = 0
 	if = {
 		limit = { zz_ef_cb_rate_is_fiat = 1 }
-		value = zz_ef_infl_perceived
-		subtract = 0.02
-		multiply = 0.5
-		add = zz_ef_infl_perceived
-		min = -0.2
-		max = 0.3
+		if = {
+			limit = { zz_ef_infl_perceived >= 0 }
+			value = zz_ef_infl_perceived
+			multiply = 1.15
+		}
+		else = {
+			value = zz_ef_infl_perceived
+			multiply = 0.5
+			min = -0.02
+		}
+	}
+}
+zz_ef_cb_rule_inflation = {
+	value = zz_ef_cb_rule_inflation_raw
+	if = {
+		limit = { zz_ef_cb_rule_inflation_raw > 0.25 }
+		value = 0.25
+		add = {
+			value = zz_ef_cb_rule_inflation_raw
+			subtract = 0.25
+			multiply = 0.25
+			divide = {
+				value = zz_ef_cb_rule_inflation_raw
+				subtract = 0.25
+				add = 0.25
+			}
+		}
 	}
 }
 # ADR-0345: moderated M2-GDP response (+0.20 pp per pp excess growth, corridor -1.0..+1.5 pp).
@@ -159,15 +181,15 @@ zz_ef_cb_rule_risk = {
 	min = 0
 	max = 0.08
 }
-# ADR-0345: metal cover rule with deadband [0.35, 0.45] (0 adjustment inside), gentle slope 0.12 below 0.35
-# (cap +5 pp) and 0.05 above 0.45 (floor -2 pp). Calm 1836 CB rate stays in 3-5%.
+# Metal cover rule with deadband [0.30, 0.45] (0 adjustment inside), slope 0.12 below 0.30
+# (cap +5 pp) and 0.05 above 0.45 (floor -2 pp). Continuous at both boundaries.
 zz_ef_cb_rule_cover = {
 	value = 0
 	if = {
 		limit = { zz_ef_cb_rate_is_fiat = 0 }
 		if = {
-			limit = { zz_ef_cb_cover < 0.35 }
-			value = 0.35
+			limit = { zz_ef_cb_cover < 0.30 }
+			value = 0.30
 			subtract = zz_ef_cb_cover
 			multiply = 0.12
 			max = 0.05
@@ -205,30 +227,62 @@ zz_ef_cb_kind_w_value = {
 # The treasury as the authority (ADR-0169) -- the same rule without the cover; the banks of a metal standard without a
 # CB -- the constant zz_ef_rate_no_authority.
 zz_ef_rate_no_authority = 0.065
+# Uncapped real policy rate before hyperbolic soft cap (metal and fiat real component).
+zz_ef_cb_rate_real_raw = {
+	value = zz_ef_cb_rule_neutral
+	add = zz_ef_cb_rule_money
+	if = {
+		limit = { has_modifier = has_central_bank }
+		add = {
+			value = zz_ef_cb_rule_cover
+			multiply = zz_ef_cb_kind_w_value
+		}
+	}
+	if = {
+		limit = { has_modifier = has_central_bank zz_ef_cb_metal_standard = yes has_variable = zz_ef_drain }
+		add = zz_ef_drain_pp
+	}
+	# Smooth inflation-alarm response above zz_ef_infl_alarm (0 at the boundary, no cliff).
+	if = {
+		limit = { has_modifier = has_central_bank zz_ef_inflation > zz_ef_infl_alarm }
+		add = {
+			value = zz_ef_inflation
+			subtract = zz_ef_infl_alarm
+			multiply = 0.18
+			divide = {
+				value = zz_ef_inflation
+				subtract = zz_ef_infl_alarm
+				add = 0.25
+			}
+		}
+	}
+}
+# O(1) hyperbolic soft cap on the real rate above 6%: r_real = min(r, 0.06) + 0.06 * x / (x + 0.06) -> 12% asymptote.
+zz_ef_cb_rate_real = {
+	value = zz_ef_cb_rate_real_raw
+	if = {
+		limit = { zz_ef_cb_rate_real_raw > 0.06 }
+		value = 0.06
+		add = {
+			value = zz_ef_cb_rate_real_raw
+			subtract = 0.06
+			multiply = 0.06
+			divide = {
+				value = zz_ef_cb_rate_real_raw
+				subtract = 0.06
+				add = 0.06
+			}
+		}
+	}
+}
 zz_ef_cb_rate_rating_target = {
 	value = zz_ef_rate_no_authority
 	if = {
 		limit = { zz_ef_am_holder = yes }
-		value = zz_ef_cb_rule_neutral
+		value = zz_ef_cb_rate_real
 		add = {
 			value = zz_ef_cb_rule_inflation
 			multiply = zz_ef_cb_kind_w_value
-		}
-		add = zz_ef_cb_rule_money
-		if = {
-			limit = { has_modifier = has_central_bank }
-			add = {
-				value = zz_ef_cb_rule_cover
-				multiply = zz_ef_cb_kind_w_value
-			}
-		}
-		if = {
-			limit = { has_modifier = has_central_bank zz_ef_cb_metal_standard = yes has_variable = zz_ef_drain }
-			add = zz_ef_drain_pp
-		}
-		if = {
-			limit = { has_modifier = has_central_bank OR = { has_variable = zz_ef_spiral zz_ef_inflation >= zz_ef_infl_alarm } }
-			add = { value = zz_ef_inflation min = 0 divide = { value = zz_ef_inflation min = 0 add = 0.25 } multiply = 0.18 }
 		}
 		min = zz_ef_cb_rate_floor
 		max = zz_ef_cb_rate_ceiling
@@ -261,8 +315,8 @@ zz_ef_cb_rate_gap = {
 	}
 }
 
-# Monthly CB rate step cap (sticky inertia: 0.25 pp/month normal, 0.5 pp/month on large gap > 5 pp,
-# 1.0 pp emergency step during acute bank panic or metal drain).
+# Monthly CB rate step cap: smooth ramp 0.25..0.50 pp/month as |gap| grows from 2 pp to 7 pp,
+# 1.0 pp emergency step during acute bank panic or metal drain.
 zz_ef_cb_rate_step_max = {
 	value = 0.0025
 	if = {
@@ -274,14 +328,15 @@ zz_ef_cb_rate_step_max = {
 		}
 		value = 0.01
 	}
-	else_if = {
-		limit = {
-			OR = {
-				zz_ef_cb_rate_gap > 0.05
-				zz_ef_cb_rate_gap < -0.05
-			}
+	else = {
+		add = {
+			value = zz_ef_cb_rate_gap
+			abs = yes
+			subtract = 0.02
+			min = 0
+			multiply = 0.05
+			max = 0.0025
 		}
-		value = 0.005
 	}
 }
 zz_ef_cb_rate_step_min = {

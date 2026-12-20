@@ -228,6 +228,22 @@ zz_ef_mp_step = {{
 		}}
 		if = {{
 			limit = {{
+				has_variable = zz_ef_mp_ai_steps_left
+				var:zz_ef_mp_ai_steps_left > 0
+			}}
+			set_variable = {{ name = zz_ef_mp_parity_before value = var:money_value_target_1 }}
+			change_variable = {{ name = money_value_target_1 multiply = zz_ef_mp_ai_parity_step }}
+			if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|ai_parity|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }}
+			change_variable = {{ name = zz_ef_mp_ai_steps_left subtract = 1 }}
+			if = {{
+				limit = {{ var:zz_ef_mp_ai_steps_left <= 0 }}
+				remove_variable = zz_ef_mp_ai_steps_left
+				set_variable = {{ name = zz_ef_mp_cooldown value = yes days = 1825 }}
+				zz_ef_risk_parity_changed = yes
+			}}
+		}}
+		else_if = {{
+			limit = {{
 				NOT = {{ has_variable = zz_ef_mp_cooldown }}
 				NOT = {{ has_law = law_type:law_isolationism }}
 				OR = {{
@@ -240,8 +256,7 @@ zz_ef_mp_step = {{
 			if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|ai_parity|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }}
 			set_variable = {{ name = zz_ef_mp_low_months value = 0 }}
 			set_variable = {{ name = zz_ef_mp_high_months value = 0 }}
-			set_variable = {{ name = zz_ef_mp_cooldown value = yes days = 1825 }}
-			zz_ef_risk_parity_changed = yes
+			set_variable = {{ name = zz_ef_mp_ai_steps_left value = 4 }}
 		}}
 	}}
 }}
@@ -253,14 +268,14 @@ VALUES = HEAD + """
 zz_ef_mp_pace_default = 2
 zz_ef_mp_pace_min = 1
 zz_ef_mp_pace_max = 5
-# The AI's rule (M.4, 4.10): two years under 25% / over 80% cover -> one parity step towards 40%,
-# at most 25%, then 5 years' pause (1825 days, in the effect). zz_ef_mp_ai_target stays for a law the AI might still get.
+# The AI's rule: two years under 25% / over 80% cover -> 5 monthly parity steps of at most +-5% towards 40%,
+# then 5 years' pause (1825 days, in the effect). zz_ef_mp_ai_target stays for a law the AI might still get.
 zz_ef_mp_ai_target = 0.4
 zz_ef_mp_ai_dev_cover = 0.25
 zz_ef_mp_ai_rev_cover = 0.8
 zz_ef_mp_ai_months = 24
-zz_ef_mp_ai_step_max = 0.25
-# The parity's multiplier: cover / 40% (the cover at the new parity is 40%), within 1 -+ 25%.
+zz_ef_mp_ai_step_max = 0.05
+# The parity's monthly multiplier: cover / 40%, clamped to 1 +- 5% per month.
 zz_ef_mp_ai_parity_step = {
 	value = zz_ef_cb_cover
 	divide = zz_ef_mp_ai_target

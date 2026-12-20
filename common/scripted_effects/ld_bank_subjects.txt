@@ -469,30 +469,67 @@ zz_ef_bk_book_step = {
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_prem value = { value = zz_ef_bk_prem_v add = { value = zz_ef_bk_risk subtract = 1 multiply = zz_ef_bk_prem_max } } }
-		# its loan rate (ADR-0240, ADR-0345): the business credit base rate + the same premium, sticky by bank type
-		set_variable = { name = zz_ef_bk_quote value = { value = local_var:zz_bk_bc_r add = var:zz_ef_bk_prem } }
+		# Loan rate with hyperbolic soft cap on spread over base_rate: 0.06 * s / (s + 0.06).
+		set_local_variable = {
+			name = zz_bk_spread_raw
+			value = {
+				value = zz_ef_bc_credit_premium
+				add = var:zz_ef_bk_prem
+				min = 0
+			}
+		}
+		set_variable = {
+			name = zz_ef_bk_quote
+			value = {
+				value = local_var:zz_bk_bc_r
+				subtract = zz_ef_bc_credit_premium
+				add = {
+					value = local_var:zz_bk_spread_raw
+					multiply = 0.06
+					divide = {
+						value = local_var:zz_bk_spread_raw
+						add = 0.06
+					}
+				}
+			}
+		}
 		if = {
 			limit = { has_variable = zz_ef_bk_lrate }
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
-		# Sticky deposit rate (ADR-0345): capped by subject earning-asset yield (util * lrate * zz_ef_dep_util_cap)
+		# Deposit rate hard-capped by subject earning-asset yield (util * lrate * zz_ef_dep_util_cap);
+		# quarantined restructured banks pay 0.5x deposit rate.
+		set_local_variable = {
+			name = zz_bk_dep_cap
+			value = {
+				value = zz_ef_bk_util_v
+				multiply = var:zz_ef_bk_lrate
+				multiply = zz_ef_dep_util_cap
+				min = 0
+			}
+		}
 		set_local_variable = {
 			name = zz_bk_dep_tgt
 			value = {
 				value = local_var:zz_bk_dep_r
 				add = var:zz_ef_bk_prem
-				max = {
-					value = zz_ef_bk_util_v
-					multiply = var:zz_ef_bk_lrate
-					multiply = zz_ef_dep_util_cap
-				}
+				max = local_var:zz_bk_dep_cap
 				min = 0
 			}
 		}
 		if = {
+			limit = { has_variable = zz_ef_bk_restructured }
+			change_local_variable = { name = zz_bk_dep_tgt multiply = 0.5 }
+			change_local_variable = { name = zz_bk_dep_cap multiply = 0.5 }
+		}
+		if = {
 			limit = { has_variable = zz_ef_bk_rate }
 			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
+			if = {
+				limit = { var:zz_ef_bk_rate > local_var:zz_bk_dep_cap }
+				set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_cap }
+			}
 		}
 		else = { set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_tgt } }
 	}
@@ -1155,14 +1192,16 @@ zz_ef_bk_box_fail = {
 				var:zz_ef_bk_kind ?= flag:pri
 			}
 			var:zz_ef_bk_dep >= 1
-			var:zz_ef_bk_cap < 0
+			var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
 		}
 		zz_ef_bk_restructure = yes
 	}
 }
 
 zz_ef_bk_restructure = {
-	set_variable = { name = zz_ef_bk_restructured value = 2 }
+	# Manual 12-month quarantine counter (timed variables do not expire on containers):
+	# blocks repeat failure, forbids dividends, and halves deposit rate.
+	set_variable = { name = zz_ef_bk_restructured value = 12 }
 	save_temporary_scope_as = zz_ef_bk_fbox
 	set_variable = { name = zz_ef_bk_hole value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_cap } set_variable = { name = zz_ef_bk_hole value = { value = 0 subtract = var:zz_ef_bk_cap min = 0 } } }
@@ -1190,7 +1229,24 @@ zz_ef_bk_restructure = {
 	set_variable = { name = zz_ef_bk_liab value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_liab add = var:zz_ef_bk_dep } }
 	if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_liab add = var:zz_ef_bk_fdd } }
-	set_variable = { name = zz_ef_bk_loss value = { value = var:zz_ef_bk_hole max = var:zz_ef_bk_liab } }
+	# Bail-in recapitalization to +5% capital buffer of remaining liabilities (strictly 0/0: converts existing deposits into equity).
+	set_local_variable = {
+		name = zz_ef_bk_buf
+		value = {
+			value = var:zz_ef_bk_liab
+			subtract = var:zz_ef_bk_hole
+			min = 0
+			multiply = 0.05
+		}
+	}
+	set_local_variable = {
+		name = zz_ef_bk_need
+		value = {
+			value = var:zz_ef_bk_hole
+			add = local_var:zz_ef_bk_buf
+		}
+	}
+	set_variable = { name = zz_ef_bk_loss value = { value = local_var:zz_ef_bk_need max = var:zz_ef_bk_liab min = 0 } }
 	set_variable = { name = zz_ef_bk_xd value = 0 }
 	set_variable = { name = zz_ef_bk_xf value = 0 }
 	if = {
@@ -1201,7 +1257,12 @@ zz_ef_bk_restructure = {
 	if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_dep subtract = var:zz_ef_bk_xd } }
 	if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_fdd subtract = var:zz_ef_bk_xf } }
 	set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
-	if = { limit = { has_variable = zz_ef_bk_cap } change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_hole } }
+	if = {
+		limit = { has_variable = zz_ef_bk_cap }
+		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xd }
+		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xf }
+		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_rescue }
+	}
 	var:zz_ef_bk_cty = {
 		set_variable = { name = zz_ef_bk_fxd value = prev.var:zz_ef_bk_xd }
 		zz_ef_crash_contagion = yes

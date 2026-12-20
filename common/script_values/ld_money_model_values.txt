@@ -292,13 +292,22 @@ zz_ef_bank_bonds = {
 
 # ---- EF.31: the rate moves private construction ---------------------------
 
+# Real policy rate for construction sensitivity (subtracts perceived inflation on fiat).
+zz_ef_real_money_rate = {
+	value = zz_ef_money_rate
+	if = {
+		limit = { zz_ef_cb_rate_is_fiat = 1 }
+		subtract = { value = zz_ef_infl_perceived min = 0 }
+	}
+	min = 0
+}
 # Multiplier of zz_ef_rate_private_construction (0.01 each): 5 per pp under
-# 6.5%, +-30.
+# 6.5% real rate, floored at -15 (-0.15 share) so rate peaks do not freeze private construction.
 zz_ef_rate_construction_mult = {
 	value = 0.065
-	subtract = zz_ef_money_rate
+	subtract = zz_ef_real_money_rate
 	multiply = 500
-	min = -30
+	min = -15
 	max = 30
 }
 
@@ -749,7 +758,11 @@ zz_ef_deposit_rate_mkt = {
 	subtract = zz_ef_deposit_margin
 	min = zz_ef_deposit_rate_floor
 }
-# Funding reprices immediately; scaled by earning-asset utilization and capped by asset income.
+# Share of non-credit private construction equity drawn directly from pop deposits (keeps 0/0 ledger balance).
+zz_ef_constr_dep_draw_share = 0.65
+
+# Funding reprices immediately; scaled by earning-asset utilization and hard-capped by both
+# utilization * lrate * 0.85 and actual loan yield * 0.85 so low-L/D banks never pay more than loans earn.
 zz_ef_deposit_rate = {
 	value = zz_ef_deposit_rate_mkt
 	subtract = zz_ef_deposit_demand_floor
@@ -764,6 +777,10 @@ zz_ef_deposit_rate = {
 	max = {
 		value = zz_ef_bank_util_v
 		multiply = zz_ef_bc_rate_v
+		multiply = zz_ef_dep_util_cap
+	}
+	max = {
+		value = zz_ef_bank_loan_yield
 		multiply = zz_ef_dep_util_cap
 	}
 	min = 0
@@ -896,7 +913,9 @@ zz_ef_convertible_v = {
 }
 zz_ef_value_band = 0.02
 
-zz_ef_metal_value = {
+# Target (raw) metal currency value before weekly FX damping.
+# Continuous at cover = zz_ef_value_floor_cover (0.25): both branches equal 0.985 * parity (0% cliff).
+zz_ef_metal_value_raw = {
 	# no parity yet (a standard just adopted, E&F sets it from the value): E&F's formula
 	value = national_capacity
 	divide = money_supply
@@ -926,11 +945,35 @@ zz_ef_metal_value = {
 		else = {
 			multiply = {
 				value = zz_ef_cb_cover
-				divide = zz_ef_cover_normal
-				min = 0.05
-				max = 1
+				divide = zz_ef_value_floor_cover
+				multiply = 0.735
+				add = 0.25
+				min = 0.25
+				max = 0.985
 			}
 		}
+	}
+}
+# Weekly damped currency value (var:zz_ef_fx_smooth updated in zz_ef_fx_smooth_step); falls back to parity during
+# day-0 start window so start-of-game reserves initialization never produces a 20x FX jump.
+zz_ef_metal_value = {
+	if = {
+		limit = {
+			has_variable = zz_ef_fx_smooth
+			var:zz_ef_fx_smooth > 0
+		}
+		value = var:zz_ef_fx_smooth
+	}
+	else_if = {
+		limit = {
+			has_variable = zz_ef_cb_start_due
+			has_variable = money_value_target_1
+			var:money_value_target_1 > 0
+		}
+		value = var:money_value_target_1
+	}
+	else = {
+		value = zz_ef_metal_value_raw
 	}
 }
 
@@ -979,10 +1022,26 @@ zz_ef_ext_net_week = {
 	# the exchange's deals with abroad (ld_exchange_trade.txt): + got, - paid
 	add = zz_ef_v_f_xch_net
 }
-# Metal cover: the metal at parity against the money in circulation (1 =
-# 100%; 40% at the start, zz_ef_cover_normal).
-# A member of a currency union -- the union's (var:zz_ef_mu_cover, monthly: the metal of all its CBs over the money of
-# all, ADR-0130).
+# Historical monetary base for CB cover (Peel's Bank Charter Act 1844): notes + 25% reserve share of deposits + FX liabilities.
+zz_ef_cover_dep_weight = 0.25
+zz_ef_cover_base = {
+	if = {
+		limit = { has_variable = zz_ef_pop_savings }
+		value = zz_ef_pop_cash
+		add = {
+			value = zz_ef_pop_deposits
+			multiply = zz_ef_cover_dep_weight
+		}
+		add = zz_ef_fx_liab_all
+		min = 1
+	}
+	else = {
+		value = money_supply
+		min = 1
+	}
+}
+# Metal cover: reserves at parity against historical monetary base (zz_ef_cover_base).
+# A member of a currency union uses the union's cover (var:zz_ef_mu_cover, ADR-0130).
 zz_ef_cb_cover = {
 	value = 0
 	if = {
@@ -996,7 +1055,7 @@ zz_ef_cb_cover = {
 		}
 		value = national_capacity
 		divide = zz_ef_capacity_per_metal
-		divide = money_supply
+		divide = zz_ef_cover_base
 		divide = zz_ef_metal_per_money
 	}
 }
@@ -2499,7 +2558,7 @@ zz_ef_gov_rate_premium = {
 	}
 	else = { value = zz_ef_gov_rate_premium_live }
 }
-zz_ef_gov_rate_premium_live = {
+zz_ef_gov_rate_premium_raw = {
 	value = zz_ef_cb_rule_risk
 	add = zz_ef_gov_rate_game
 	add = zz_ef_gov_rate_yield
@@ -2510,6 +2569,16 @@ zz_ef_gov_rate_premium_live = {
 	min = 0
 	max = 0.015
 	add = { value = zz_ef_risk_debt multiply = 0.5 }
+	min = 0
+}
+# O(1) hyperbolic soft cap on sovereign risk spread: 0.06 * s / (s + 0.06) -> +6 pp asymptote over base_rate.
+zz_ef_gov_rate_premium_live = {
+	value = zz_ef_gov_rate_premium_raw
+	multiply = 0.06
+	divide = {
+		value = zz_ef_gov_rate_premium_raw
+		add = 0.06
+	}
 }
 zz_ef_gov_rate_target = {
 	value = zz_ef_money_rate

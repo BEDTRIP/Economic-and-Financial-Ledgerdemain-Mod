@@ -229,6 +229,8 @@ zz_ef_week_money = {
 		}
 		remove_variable = zz_ef_cb_start_due
 	}
+	# Weekly FX damping toward zz_ef_metal_value_raw (initialized at parity on day 0, +-2.5%/wk outside default).
+	zz_ef_fx_smooth_step = yes
 
 	# The budget's week, as the engine counted it at its last tick.
 	set_variable = { name = zz_ef_f_budget value = zz_ef_budget_week }
@@ -885,7 +887,7 @@ zz_ef_pop_savings_step = {
 		if = { limit = { NOT = { has_variable = zz_ef_bc_debt } } set_variable = { name = zz_ef_bc_debt value = 0 } }
 		change_variable = { name = zz_ef_bc_debt add = var:zz_ef_t_dep0 }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_dep0 }
-		# Seed starting bank capital cushion (10% of start deposits, matching zz_ef_bk_cap_norm)
+		# Seed starting bank capital cushion: 10% of start deposits (at least 2000 for non-minor economies, gdp >= 100k),
 		# backed 1:1 by business credit so zz_ef_bank_book_v (+capital - bc_debt) stays 0/0 balanced.
 		if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
 		set_variable = {
@@ -893,6 +895,10 @@ zz_ef_pop_savings_step = {
 			value = {
 				value = var:zz_ef_pop_deposits
 				multiply = zz_ef_bk_cap_norm
+				if = {
+					limit = { gdp >= 100000 }
+					min = 2000
+				}
 				subtract = zz_ef_bk_c_cap_v
 				min = 0
 			}
@@ -970,16 +976,96 @@ zz_ef_pop_deposits_step = {
 			zz_ef_flow_add = { KEY = dep_bank_pop V = local_var:zz_ef_log_input }
 		}
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_dep_contrib }
-		# The engine has already paid for construction. The part outside the approved
-		# loan buys an ownership interest at cost (pool cash -> private buildings).
+		# The engine has already paid for construction. Draw zz_ef_constr_dep_draw_share of non-credit
+		# construction equity directly from pop deposits (direct owner equity, off the banks' balance sheet);
+		# only the remainder stays in zz_ef_bank_priv so zz_ef_bank_book_v (+dep - priv) stays strictly 0/0.
 		set_local_variable = { name = zz_ef_construction_equity value = {
 			value = zz_ef_v_f_transfer subtract = zz_ef_v_f_bc_new min = 0
 		} }
+		set_local_variable = {
+			name = zz_ef_constr_dep_draw
+			value = {
+				value = local_var:zz_ef_construction_equity
+				multiply = zz_ef_constr_dep_draw_share
+				max = { value = var:zz_ef_pop_deposits min = 0 }
+				min = 0
+			}
+		}
+		if = {
+			limit = { local_var:zz_ef_constr_dep_draw > 0 }
+			change_variable = { name = zz_ef_pop_deposits subtract = local_var:zz_ef_constr_dep_draw }
+			change_variable = { name = zz_ef_pop_savings subtract = local_var:zz_ef_constr_dep_draw }
+		}
+		set_local_variable = {
+			name = zz_ef_bank_priv_add
+			value = {
+				value = local_var:zz_ef_construction_equity
+				subtract = local_var:zz_ef_constr_dep_draw
+				min = 0
+			}
+		}
 		if = { limit = { NOT = { has_variable = zz_ef_bank_priv } } set_variable = { name = zz_ef_bank_priv value = 0 } }
-		change_variable = { name = zz_ef_bank_priv add = local_var:zz_ef_construction_equity }
+		change_variable = { name = zz_ef_bank_priv add = local_var:zz_ef_bank_priv_add }
 	}
 	# what entered the pops' savings this step (the cash-at-hand card: zz_ef_v_w_inflow)
 	set_variable = { name = zz_ef_f_inflow value = var:zz_ef_f_dep_contrib }
+}
+
+# Weekly FX damper: initializes var:zz_ef_fx_smooth to parity on day 0 (and during start window),
+# then tracks zz_ef_metal_value_raw via EMA (alpha = 0.20) clamped to +-2.5%/week outside in_default = yes.
+zz_ef_fx_smooth_step = {
+	if = {
+		limit = {
+			has_variable = money_value_target_1
+			var:money_value_target_1 > 0
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = zz_ef_fx_smooth }
+					var:zz_ef_fx_smooth <= 0
+					has_variable = zz_ef_cb_start_due
+				}
+			}
+			set_variable = { name = zz_ef_fx_smooth value = var:money_value_target_1 }
+		}
+		else = {
+			set_local_variable = { name = zz_fx_tgt value = zz_ef_metal_value_raw }
+			if = {
+				limit = { in_default = yes }
+				set_variable = { name = zz_ef_fx_smooth value = local_var:zz_fx_tgt }
+			}
+			else = {
+				set_local_variable = {
+					name = zz_fx_cap
+					value = {
+						value = var:zz_ef_fx_smooth
+						multiply = 0.025
+						multiply = zz_ef_step_weeks_v
+						min = 0.0001
+					}
+				}
+				set_local_variable = {
+					name = zz_fx_cap_neg
+					value = {
+						value = local_var:zz_fx_cap
+						multiply = -1
+					}
+				}
+				set_local_variable = {
+					name = zz_fx_delta
+					value = {
+						value = local_var:zz_fx_tgt
+						subtract = var:zz_ef_fx_smooth
+						multiply = 0.20
+						min = local_var:zz_fx_cap_neg
+						max = local_var:zz_fx_cap
+					}
+				}
+				change_variable = { name = zz_ef_fx_smooth add = local_var:zz_fx_delta }
+			}
+		}
+	}
 }
 
 # the CB and abroad are one account -- the CB

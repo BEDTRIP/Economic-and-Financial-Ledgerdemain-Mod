@@ -58,7 +58,7 @@ zz_ef_bk_cap_hold_v = {
 		value = var:zz_ef_bk_cap
 	}
 }
-# SUBJECT scope: insolvency threshold for bank_fail (-max(50, 3.5% of deposits)) so minor dips do not trigger false failures.
+# SUBJECT scope: insolvency threshold for bank_fail (-max(50, 1% of deposits), or 2% during the 52-week start grace).
 zz_ef_bk_fail_thr_v = {
 	value = 50
 	if = {
@@ -66,7 +66,19 @@ zz_ef_bk_fail_thr_v = {
 			has_variable = zz_ef_bk_dep
 			var:zz_ef_bk_dep > 0
 		}
-		min = { value = var:zz_ef_bk_dep multiply = 0.035 }
+		if = {
+			limit = {
+				exists = var:zz_ef_bk_cty
+				var:zz_ef_bk_cty = {
+					has_variable = zz_ef_weeks_run
+					var:zz_ef_weeks_run < 52
+				}
+			}
+			min = { value = var:zz_ef_bk_dep multiply = 0.02 }
+		}
+		else = {
+			min = { value = var:zz_ef_bk_dep multiply = 0.01 }
+		}
 	}
 	multiply = -1
 }
@@ -311,12 +323,30 @@ zz_ef_bk_free_v = {
 		if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
 	}
 	subtract = zz_ef_bk_loans_v
+	# Smooth cash-deficit throttle as cash falls from 0 toward zz_ef_bk_cash_floor_v (continuous 1 -> 0, no cliff at floor).
+	if = {
+		limit = {
+			zz_ef_bk_cash_v < 0
+			zz_ef_bk_cash_floor_v < 0
+		}
+		multiply = {
+			value = zz_ef_bk_cash_v
+			subtract = zz_ef_bk_cash_floor_v
+			divide = {
+				value = 0
+				subtract = zz_ef_bk_cash_floor_v
+				min = 1
+			}
+			min = 0
+			max = 1
+		}
+	}
 	if = {
 		limit = {
 			OR = {
 				has_variable = zz_ef_bk_dormant
 				NOT = { var:zz_ef_bk_lv >= 0.5 }
-				zz_ef_bk_cash_v < zz_ef_bk_cash_floor_v
+				zz_ef_bk_cash_v <= zz_ef_bk_cash_floor_v
 			}
 		}
 		value = 0
@@ -350,14 +380,14 @@ zz_ef_bk_cap_keep_v = {
 		}
 	}
 }
-# SUBJECT scope: its capital above the norm (zz_ef_bk_div_step); a local book abroad pays none -- its capital stays in
-# the host (one capital of the company, ADR-0259: a payout abroad would be a cross-border flow; принято ночью)
+# SUBJECT scope: its capital above the norm (zz_ef_bk_div_step); local books abroad and quarantined restructured banks pay none.
 zz_ef_bk_div_due_v = {
 	value = 0
 	if = {
 		limit = {
 			has_variable = zz_ef_bk_cap
 			NOT = { has_variable = zz_ef_bk_local }
+			NOT = { has_variable = zz_ef_bk_restructured }
 		}
 		value = var:zz_ef_bk_cap
 		subtract = zz_ef_bk_cap_keep_v

@@ -98,7 +98,27 @@ zz_ef_psc_rate_share = {
 	}
 }
 
-# The private share the country ends up with.
+# Economic law corridors [floor, cap] for private construction allocation.
+zz_ef_psc_law_floor = {
+	value = 0.10
+	if = { limit = { has_law = law_type:law_traditionalism } value = 0.15 }
+	else_if = { limit = { has_law = law_type:law_agrarianism } value = 0.30 }
+	else_if = { limit = { has_law = law_type:law_interventionism } value = 0.35 }
+	else_if = { limit = { has_law = law_type:law_laissez_faire } value = 0.60 }
+	else_if = { limit = { has_law = law_type:law_cooperative_ownership } value = 0.25 }
+	else_if = { limit = { has_law = law_type:law_command_economy } value = 0.00 }
+}
+zz_ef_psc_law_cap = {
+	value = 0.40
+	if = { limit = { has_law = law_type:law_traditionalism } value = 0.45 }
+	else_if = { limit = { has_law = law_type:law_agrarianism } value = 0.65 }
+	else_if = { limit = { has_law = law_type:law_interventionism } value = 0.70 }
+	else_if = { limit = { has_law = law_type:law_laissez_faire } value = 0.90 }
+	else_if = { limit = { has_law = law_type:law_cooperative_ownership } value = 0.50 }
+	else_if = { limit = { has_law = law_type:law_command_economy } value = 0.15 }
+}
+
+# The private share the country ends up with, bounded by its economic law corridor.
 zz_ef_psc_private_target = {
 	value = zz_ef_psc_private_income
 	divide = {
@@ -114,7 +134,7 @@ zz_ef_psc_private_target = {
 	}
 	add = zz_ef_psc_rate_share
 	multiply = zz_ef_psc_credit_f
-	min = 0
-	max = 1
+	min = zz_ef_psc_law_floor
+	max = zz_ef_psc_law_cap
 }
 

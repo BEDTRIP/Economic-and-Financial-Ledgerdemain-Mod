@@ -40,9 +40,15 @@ INJECT:building_financial_district = {
 				
 				if = {
 					limit = {
+						has_law = law_type:law_laissez_faire
+					}
+					multiply = 1.25
+				}
+				else_if = {
+					limit = {
 						has_law = law_type:law_traditionalism
 					}
-					multiply = 0.1
+					multiply = 0.35
 				}	
 				else_if = {
 					limit = {
@@ -65,9 +71,15 @@ INJECT:building_financial_district = {
 				
 				if = {
 					limit = {
+						has_law = law_type:law_laissez_faire
+					}
+					multiply = 1.25
+				}
+				else_if = {
+					limit = {
 						has_law = law_type:law_traditionalism
 					}
-					multiply = 0.1
+					multiply = 0.35
 				}	
 				else_if = {
 					limit = {
@@ -83,24 +95,28 @@ INJECT:building_financial_district = {
 				}				
 			}
 		}
-    	bg_construction_score = {
-    		group = "bg_construction"
-    		score = {
-    			value = 0.25
-    			if = {
-    				limit = { has_law = law_type:law_traditionalism }
-    				multiply = 0.1
-    			}
-    			else_if = {
-    				limit = { has_law = law_type:law_industry_banned }
-    				multiply = 0.5
-    			}
-    			else_if = {
-    				limit = { has_law = law_type:law_agrarianism }
-    				multiply = 0.75
-    			}
-    		}
-    	}
+		bg_construction_score = {
+			group = "bg_construction"
+			score = {
+				value = 0.25
+				if = {
+					limit = { has_law = law_type:law_laissez_faire }
+					multiply = 1.25
+				}
+				else_if = {
+					limit = { has_law = law_type:law_traditionalism }
+					multiply = 0.35
+				}
+				else_if = {
+					limit = { has_law = law_type:law_industry_banned }
+					multiply = 0.5
+				}
+				else_if = {
+					limit = { has_law = law_type:law_agrarianism }
+					multiply = 0.75
+				}
+			}
+		}
     }
 }
 

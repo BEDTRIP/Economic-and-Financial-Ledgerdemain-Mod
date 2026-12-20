@@ -559,7 +559,7 @@ zz_ef_cb_found_take_silver = {
 
 # ---- step 7: the CB as an account (ADR-0012 a, ADR-0345) -------------------------------
 # When cover >= 40%, CB stops buying (-100%) to prevent vacuuming world gold at shortage prices.
-# Below 40%, moderate slope (2000, cap +300%).
+# Below 40%, continuous ramp from -100% at cover = 0.40 up to +300% at cover = 0.20 (0% cliff at 0.40).
 zz_ef_cb_buy_mult = {
 	value = -100
 	if = {
@@ -570,6 +570,7 @@ zz_ef_cb_buy_mult = {
 		value = zz_ef_cover_normal
 		subtract = zz_ef_cb_cover
 		multiply = 2000
+		subtract = 100
 		min = -100
 		max = 300
 	}
@@ -587,7 +588,7 @@ zz_ef_cb_sell_units = {
 		}
 		value = zz_ef_cb_cover
 		subtract = zz_ef_cb_sell_cover
-		multiply = money_supply
+		multiply = zz_ef_cover_base
 		multiply = zz_ef_cb_valuation
 		multiply = 0.02
 		# over 100% cover another 5% of that excess a week (2% alone leaves the surplus countries at a cover of 2-3.6 --
@@ -597,12 +598,12 @@ zz_ef_cb_sell_units = {
 			add = {
 				value = zz_ef_cb_cover
 				subtract = zz_ef_cb_sell_cover_high
-				multiply = money_supply
+				multiply = zz_ef_cover_base
 				multiply = zz_ef_cb_valuation
 				multiply = 0.05
 			}
 		}
-		# the cover counts foreign currency too: never more than 2% of the standard's own metal a week (5% over
+		# the cover counts foreign currency too: never more than 2% of the standard's own metal a week (smoothly up to 5% over
 		# 100% cover)
 		max = zz_ef_cb_sell_max_units
 	}
@@ -611,11 +612,18 @@ zz_ef_cb_sell_units = {
 zz_ef_cb_sell_cover_high = 1
 zz_ef_cb_sell_max_units = {
 	value = zz_ef_cb_metal
-	multiply = 0.02
-	if = {
-		limit = { zz_ef_cb_cover > zz_ef_cb_sell_cover_high }
-		value = zz_ef_cb_metal
-		multiply = 0.05
+	multiply = {
+		value = 0.02
+		if = {
+			limit = { zz_ef_cb_cover > zz_ef_cb_sell_cover_high }
+			add = {
+				value = zz_ef_cb_cover
+				subtract = zz_ef_cb_sell_cover_high
+				multiply = 0.05
+				min = 0
+				max = 0.03
+			}
+		}
 	}
 }
 # The buy-back from pops under 40% cover: at most 1% of their metal of the standard a week, at most the gap; paid
@@ -631,7 +639,7 @@ zz_ef_cb_buyback_units = {
 		}
 		value = zz_ef_cover_normal
 		subtract = zz_ef_cb_cover
-		multiply = money_supply
+		multiply = zz_ef_cover_base
 		multiply = zz_ef_cb_valuation
 		if = {
 			limit = { zz_ef_metal_silver = yes }
