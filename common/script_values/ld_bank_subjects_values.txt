@@ -398,6 +398,19 @@ zz_ef_bk_loans_v = {
 	if = { limit = { has_variable = zz_ef_bk_cc } add = var:zz_ef_bk_cc }
 	if = { limit = { has_variable = zz_ef_bk_bc } add = var:zz_ef_bk_bc }
 }
+# SUBJECT scope: earning-asset utilization (loans + gov_loans + bonds) / deposits, in [0, 1].
+zz_ef_bk_util_v = {
+	value = 1
+	if = {
+		limit = { has_variable = zz_ef_bk_dep var:zz_ef_bk_dep > 1 }
+		value = zz_ef_bk_loans_v
+		if = { limit = { has_variable = zz_ef_bk_gvl } add = var:zz_ef_bk_gvl }
+		if = { limit = { has_variable = zz_ef_bk_bnd } add = var:zz_ef_bk_bnd }
+		divide = var:zz_ef_bk_dep
+		min = 0
+		max = 1
+	}
+}
 
 # SUBJECT scope: its share of the week's profit of the country's "Bank" buildings -- paid by the engine to the
 # owners as dividends, not into the subject's capital (ADR-0185)

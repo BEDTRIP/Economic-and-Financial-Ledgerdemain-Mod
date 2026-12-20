@@ -469,13 +469,6 @@ zz_ef_bk_book_step = {
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_prem value = { value = zz_ef_bk_prem_v add = { value = zz_ef_bk_risk subtract = 1 multiply = zz_ef_bk_prem_max } } }
-		# Sticky deposit rate (ADR-0345): gov banks adjust slower, pri/company banks faster
-		set_local_variable = { name = zz_bk_dep_tgt value = { value = local_var:zz_bk_dep_r add = var:zz_ef_bk_prem min = 0 } }
-		if = {
-			limit = { has_variable = zz_ef_bk_rate }
-			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
-		}
-		else = { set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_tgt } }
 		# its loan rate (ADR-0240, ADR-0345): the business credit base rate + the same premium, sticky by bank type
 		set_variable = { name = zz_ef_bk_quote value = { value = local_var:zz_bk_bc_r add = var:zz_ef_bk_prem } }
 		if = {
@@ -483,6 +476,25 @@ zz_ef_bk_book_step = {
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
+		# Sticky deposit rate (ADR-0345): capped by subject earning-asset yield (util * lrate * zz_ef_dep_util_cap)
+		set_local_variable = {
+			name = zz_bk_dep_tgt
+			value = {
+				value = local_var:zz_bk_dep_r
+				add = var:zz_ef_bk_prem
+				max = {
+					value = zz_ef_bk_util_v
+					multiply = var:zz_ef_bk_lrate
+					multiply = zz_ef_dep_util_cap
+				}
+				min = 0
+			}
+		}
+		if = {
+			limit = { has_variable = zz_ef_bk_rate }
+			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
+		}
+		else = { set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_tgt } }
 	}
 	# Single-bank fast-path (~85% of countries): direct 1:1 assignment without 5 weight passes + 15 alloc passes (strict 0/0)
 	if = {
@@ -1013,7 +1025,21 @@ zz_ef_bk_fail_step = {
 				change_variable = { name = zz_ef_bank_capital subtract = local_var:zz_woff_tot }
 			}
 		}
-		# ADR-0345: exclude dormant slots, levels = 0 zombie slots, and tiny dips below the insolvency threshold from bank_fail
+		# Decrement manual 2-month restructuring cooldown on bank containers (timed variables do not expire on containers).
+		if = {
+			limit = { has_variable_list = zz_ef_bk_subj }
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				limit = { has_variable = zz_ef_bk_restructured }
+				change_variable = { name = zz_ef_bk_restructured subtract = 1 }
+				if = {
+					limit = { var:zz_ef_bk_restructured <= 0 }
+					remove_variable = zz_ef_bk_restructured
+				}
+			}
+		}
+		# ADR-0345: exclude dormant slots, levels = 0 gov zombie slots, and tiny dips below the insolvency threshold from bank_fail;
+		# pri_box in countries with 0 bank buildings still holds deposits and must restructure when insolvent.
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
@@ -1021,8 +1047,10 @@ zz_ef_bk_fail_step = {
 				limit = {
 					NOT = { has_variable = zz_ef_bk_co }
 					NOT = { has_variable = zz_ef_bk_dormant }
-					has_variable = zz_ef_bk_lv
-					var:zz_ef_bk_lv >= 0.5
+					OR = {
+						AND = { has_variable = zz_ef_bk_lv var:zz_ef_bk_lv >= 0.5 }
+						var:zz_ef_bk_kind ?= flag:pri
+					}
 					has_variable = zz_ef_bk_cap
 					NOT = { has_variable = zz_ef_bk_restructured }
 					var:zz_ef_bk_dep >= 1
@@ -1122,7 +1150,10 @@ zz_ef_bk_box_fail = {
 	if = {
 		limit = {
 			NOT = { has_variable = zz_ef_bk_dormant }
-			var:zz_ef_bk_lv >= 0.5
+			OR = {
+				AND = { has_variable = zz_ef_bk_lv var:zz_ef_bk_lv >= 0.5 }
+				var:zz_ef_bk_kind ?= flag:pri
+			}
 			var:zz_ef_bk_dep >= 1
 			var:zz_ef_bk_cap < 0
 		}
@@ -1131,7 +1162,7 @@ zz_ef_bk_box_fail = {
 }
 
 zz_ef_bk_restructure = {
-	set_variable = { name = zz_ef_bk_restructured value = 1 days = 62 }
+	set_variable = { name = zz_ef_bk_restructured value = 2 }
 	save_temporary_scope_as = zz_ef_bk_fbox
 	set_variable = { name = zz_ef_bk_hole value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_cap } set_variable = { name = zz_ef_bk_hole value = { value = 0 subtract = var:zz_ef_bk_cap min = 0 } } }

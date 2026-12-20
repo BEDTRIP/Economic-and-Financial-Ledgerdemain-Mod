@@ -346,9 +346,121 @@ SCHED_SUBSYSTEM_SPEC = [
 ]
 
 
-def describe_profile_file(filename, item_name='', line=''):
-    if filename and line and (filename, str(line)) in PROFILE_LINE_DESC:
-        sub_name, cat, desc = PROFILE_LINE_DESC[(filename, str(line))]
+def _resolve_scheduler_lines():
+    """Dynamically resolve line numbers in ld_scheduler_on_actions.txt and ld_scheduler.txt."""
+    line_desc = dict(PROFILE_LINE_DESC)
+    sub_spec = [list(x) for x in SCHED_SUBSYSTEM_SPEC]
+    meta = {
+        'sched_day_lines': {'38'},
+        'world_block_start': 280,
+        'world_block_end': 300,
+        'world_stmts': [],  # list of (sub_key_or_None, start_line, inner_lines)
+    }
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    oa_path = os.path.join(repo_root, 'common', 'on_actions', 'ld_scheduler_on_actions.txt')
+    sc_path = os.path.join(repo_root, 'common', 'scripted_effects', 'ld_scheduler.txt')
+
+    sub_locs = {name: [] for name, _, _ in SCHED_SUBSYSTEM_SPEC}
+    sub_descs = {name: desc for name, _, desc in SCHED_SUBSYSTEM_SPEC}
+
+    if os.path.isfile(oa_path):
+        try:
+            with open(oa_path, encoding='utf-8-sig', errors='replace') as f:
+                oa_lines = f.readlines()
+            cur_block = None
+            for idx, ln in enumerate(oa_lines, 1):
+                s = ln.strip()
+                if s.startswith('#'):
+                    continue
+                m_blk = re.match(r'^([a-zA-Z0-9_]+)\s*=\s*\{', ln)
+                if m_blk:
+                    cur_block = m_blk.group(1)
+                m_oa = re.search(r'on_action\s*=\s*(ld_sched_[a-z0-9_]+)', s)
+                if m_oa:
+                    sub = m_oa.group(1)
+                    if sub in sub_locs:
+                        sub_locs[sub].append(('ld_scheduler_on_actions.txt', str(idx)))
+                        line_desc[('ld_scheduler_on_actions.txt', str(idx))] = (sub, 'Форк', sub_descs[sub])
+                if 'zz_ef_sched_day_step = yes' in s:
+                    line_desc[('ld_scheduler_on_actions.txt', str(idx))] = (
+                        'zz_ef_sched_day_step', 'Форк', 'Ежедневный диспетчер планировщика (вызов day_step)')
+                if cur_block == 'zz_ef_sched_step' and s == '}':
+                    line_desc[('ld_scheduler_on_actions.txt', str(idx))] = (
+                        'zz_ef_sched_step', 'Форк', 'Недельный шаг страны (корень цепочки ld_sched_*)')
+                if cur_block == 'zz_ef_sched_day' and s == '}':
+                    meta['sched_day_lines'].add(str(idx))
+                    line_desc[('ld_scheduler_on_actions.txt', str(idx))] = (
+                        'zz_ef_sched_day', 'Форк', 'Корень планировщика: ежедневный цикл всех стран и закрытие недели')
+        except OSError:
+            pass
+
+    if os.path.isfile(sc_path):
+        try:
+            with open(sc_path, encoding='utf-8-sig', errors='replace') as f:
+                sc_lines = f.readlines()
+            in_world = False
+            depth = 0
+            cur_stmt = None
+            for idx, ln in enumerate(sc_lines, 1):
+                s = ln.strip()
+                if s.startswith('#') or not s:
+                    continue
+                if re.match(r'^zz_ef_world_week_close\s*=\s*\{', ln):
+                    in_world = True
+                    depth = 1
+                    meta['world_block_start'] = idx
+                    continue
+                if 'zz_ef_sched_monthly = yes' in s:
+                    line_desc[('ld_scheduler.txt', str(idx))] = (
+                        'zz_ef_sched_monthly', 'Форк', 'Месячные шаги стран (денежная модель, банки, ставки ЦБ, капитализация)')
+                if 'on_action = zz_ef_sched_step' in s:
+                    line_desc[('ld_scheduler.txt', str(idx))] = (
+                        'zz_ef_sched_step', 'Форк', 'Запуск недельного шага страны (trigger_event zz_ef_sched_step)')
+                if not in_world:
+                    continue
+                if depth == 1 and s != '}':
+                    cur_stmt = {'start': idx, 'lines': [idx], 'sub': None}
+                    meta['world_stmts'].append(cur_stmt)
+                elif depth > 1 and cur_stmt is not None:
+                    cur_stmt['lines'].append(idx)
+                if cur_stmt is not None:
+                    if 'zz_ef_world_window_open' in s:
+                        cur_stmt['sub'] = 'ld_sched_world'
+                    elif 'ld_sched_clearing_settle' in s:
+                        cur_stmt['sub'] = 'ld_sched_clearing_settle'
+                    elif 'ld_sched_exchange_close' in s:
+                        cur_stmt['sub'] = 'ld_sched_exchange_close'
+                depth += s.count('{') - s.count('}')
+                if depth <= 0:
+                    meta['world_block_end'] = idx
+                    in_world = False
+                    cur_stmt = None
+            for st in meta['world_stmts']:
+                sub = st['sub']
+                if sub and sub in sub_locs:
+                    loc = ('ld_scheduler.txt', str(st['start']))
+                    if loc not in sub_locs[sub]:
+                        sub_locs[sub].append(loc)
+                    line_desc[loc] = (sub, 'Форк', sub_descs[sub])
+        except OSError:
+            pass
+
+    for item in sub_spec:
+        name = item[0]
+        if sub_locs.get(name):
+            # Put dynamically resolved locations first, keep static fallbacks after
+            merged = list(sub_locs[name])
+            for loc in item[1]:
+                if loc not in merged:
+                    merged.append(loc)
+            item[1] = merged
+    return line_desc, [tuple(x) for x in sub_spec], meta
+
+
+def describe_profile_file(filename, item_name='', line='', line_desc=None):
+    ld_map = line_desc if line_desc is not None else PROFILE_LINE_DESC
+    if filename and line and (filename, str(line)) in ld_map:
+        sub_name, cat, desc = ld_map[(filename, str(line))]
         return cat, f'{sub_name} — {desc}'
     if item_name and item_name in PROFILE_ON_ACTION_DESC:
         return PROFILE_ON_ACTION_DESC[item_name]
@@ -370,6 +482,7 @@ def describe_profile_file(filename, item_name='', line=''):
 def read_profile_csv(path):
     if not path or not os.path.isfile(path):
         return None
+    dyn_line_desc, dyn_sub_spec, dyn_meta = _resolve_scheduler_lines()
     raw_rows = []
     meta = {'file': os.path.basename(path), 'path': path, 'capture_s': 0.0, 'ticks': 0}
     try:
@@ -401,7 +514,7 @@ def read_profile_csv(path):
                 section = (row.get('section') or '').strip()
                 item_name = (row.get('name') or '').strip()
                 shot = (row.get('shot') or '').strip()
-                cat, desc = describe_profile_file(fname, item_name, line)
+                cat, desc = describe_profile_file(fname, item_name, line, dyn_line_desc)
                 raw_rows.append({
                     'shot': shot,
                     'section': section,
@@ -455,7 +568,7 @@ def read_profile_csv(path):
     # Find scheduler root (zz_ef_sched_day) for subsystem % denominator
     sched_root_ms = 0.0
     for r in callees:
-        if (r['file'], r['line']) == ('ld_scheduler_on_actions.txt', '38') or r['name'] == 'zz_ef_sched_day':
+        if (r['file'] == 'ld_scheduler_on_actions.txt' and r['line'] in dyn_meta['sched_day_lines']) or r['name'] == 'zz_ef_sched_day':
             sched_root_ms = max(sched_root_ms, r['incl_ms'])
     if sched_root_ms <= 0:
         sched_root_ms = fork_root_ms or total_root_ms
@@ -465,16 +578,68 @@ def read_profile_csv(path):
     for r in callers:
         r['pct'] = round(100.0 * r['excl_ms'] / total_excl_ms, 1)
 
+    # Fallback mapping for zz_ef_world_week_close callees when profile.csv comes from a commit with shifted line numbers
+    world_close_by_sub = {}
+    w_stmts = dyn_meta.get('world_stmts') or []
+    w_lo = dyn_meta.get('world_block_start', 280) - 80
+    w_hi = dyn_meta.get('world_block_end', 300) + 80
+    w_cands = {}
+    for r in raw_rows:
+        if r['section'] != 'callees' or r['file'] != 'ld_scheduler.txt' or not r['line'].isdigit():
+            continue
+        ln_i = int(r['line'])
+        shot_l = r['shot'].lower()
+        in_world_shot = ('world3' in shot_l or 'world2' in shot_l)
+        if in_world_shot or (w_lo <= ln_i <= w_hi and r['calls'] > 0 and r['calls'] <= max(200, meta['ticks'])):
+            prev = w_cands.get(ln_i)
+            if prev is None or r['incl_ms'] > prev['incl_ms']:
+                w_cands[ln_i] = r
+    w_sorted = [w_cands[k] for k in sorted(w_cands)]
+    if w_sorted and w_stmts:
+        if len(w_sorted) == len(w_stmts):
+            for st, row in zip(w_stmts, w_sorted):
+                if st['sub']:
+                    world_close_by_sub[st['sub']] = row
+        else:
+            shift = int(w_sorted[0]['line']) - w_stmts[0]['start']
+            used_lines = set()
+            for st in w_stmts:
+                if not st['sub']:
+                    continue
+                target_ln = st['start'] + shift
+                best_r = None
+                best_d = 999
+                for row in w_sorted:
+                    rl = int(row['line'])
+                    if rl in used_lines:
+                        continue
+                    dist = abs(rl - target_ln)
+                    if dist <= 5 and dist < best_d:
+                        best_d = dist
+                        best_r = row
+                if best_r is not None:
+                    used_lines.add(int(best_r['line']))
+                    world_close_by_sub[st['sub']] = best_r
+
     # 10 root scheduler subsystems (ld_sched_*)
     sched_subsystems = []
-    for sub_name, loc_list, sub_desc in SCHED_SUBSYSTEM_SPEC:
+    for sub_name, loc_list, sub_desc in dyn_sub_spec:
         matched = None
-        for r in raw_rows:
-            if r['section'] != 'callees':
-                continue
-            if r['name'] == sub_name or (r['file'], r['line']) in loc_list:
-                if matched is None or r['incl_ms'] > matched['incl_ms']:
-                    matched = r
+        # Prefer exact positional mapping for zz_ef_world_week_close when all world-close statements are present
+        if sub_name in world_close_by_sub:
+            matched = world_close_by_sub[sub_name]
+        else:
+            for r in raw_rows:
+                if r['section'] != 'callees':
+                    continue
+                if r['name'] == sub_name or (r['file'], r['line']) in loc_list:
+                    if matched is None or r['incl_ms'] > matched['incl_ms']:
+                        matched = r
+        if matched is not None and sub_name in world_close_by_sub:
+            for arr in (callees, callers):
+                for item in arr:
+                    if item['file'] == matched['file'] and item['line'] == matched['line']:
+                        item['desc'] = f'{sub_name} — {sub_desc}'
         incl_v = matched['incl_ms'] if matched else 0.0
         excl_v = matched['excl_ms'] if matched else 0.0
         calls_v = matched['calls'] if matched else 0
@@ -804,7 +969,8 @@ def read_run(run_arg, until, profile_arg=None):
                 tg = st.get('tag')
                 if tg:
                     tags[who] = tg
-                    tag_to_name[tg] = who
+                    if tg not in tag_to_name:
+                        tag_to_name[tg] = who
                 if 'leak_cum' in d:
                     mk = st.get('mkt', '?')
                     rec = (mk, d['leak_cum'], d.get('gap_cum'))
@@ -1079,7 +1245,11 @@ def read_run(run_arg, until, profile_arg=None):
                         last['l.' + k][mo] = sum(v for (kk, _), v in items.items() if kk == k)
             elif pre == 'EFD' and len(p) > 4 and k3 == 'xch_month':
                 d, _ = parse_kv(p[4:])
-                for k in ('to_g', 'to_m_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_f_g', 'heat', 'cap_g', 'cap_base_g', 'members',
+                # Normalize FX turnover to to_fx_g only (avoid legacy to_m_g duplicate)
+                if 'to_fx_g' not in d and 'to_m_g' in d:
+                    d['to_fx_g'] = d['to_m_g']
+                d.pop('to_m_g', None)
+                for k in ('to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_f_g', 'heat', 'cap_g', 'cap_base_g', 'members',
                           'nav', 'foreign', 'deals', 'assets', 'fee_g', 'fund_arb', 'bid_vol', 'ask_vol', 'freeze'):
                     if k in d:
                         xch[who][k][mo] = d[k]
@@ -1206,7 +1376,7 @@ def read_run(run_arg, until, profile_arg=None):
                         S[k][j] = None
     chk['lost'] = [f'{int(x)}.{round((x - int(x)) * 12) + 1:02d}' for x in lost]
 
-    # Join revolutions / renamed countries
+    # Join sequential renames only; NEVER merge simultaneous revolutions/rebellions sharing a tag!
     t0 = months[0] if months else None
     new = [c for c, m in first_seen.items() if t0 and m > (t0[0], t0[1] + 2 if t0[1] <= 10 else 12)]
     gone = [c for c, m in last_seen.items() if months and m < months[-1]]
@@ -1219,18 +1389,34 @@ def read_run(run_arg, until, profile_arg=None):
     def months_apart(a, b):
         return abs((a[0] - b[0]) * 12 + a[1] - b[1])
 
+    def is_sequential_rename(parent, child):
+        if parent not in gone:
+            return False
+        if months_apart(last_seen[parent], first_seen[child]) > 2:
+            return False
+        m_parent = set(cty[parent].get('gdp', {}).keys())
+        m_child = set(cty[child].get('gdp', {}).keys())
+        # Allow at most 1 boundary transition month; simultaneous civil wars overlap across months
+        return len(m_parent & m_child) <= 1
+
     for c in new:
         same = [p for p in start if tags.get(c) and tags.get(p) == tags.get(c)]
         if same:
-            joined[c] = same[0]
+            seq = [p for p in same if is_sequential_rename(p, c)]
+            if seq:
+                joined[c] = seq[0]
+            else:
+                # Coexisting country with same tag (revolution/uprising): keep separate and mark tag distinct
+                tags[c] = f'{tags[c]}#rebel'
             continue
         best, best_score = None, 0
         for p in start:
+            if not is_sequential_rename(p, c):
+                continue
             shared = sum(1 for st in stems(c) if st in p.lower())
             if not shared:
                 continue
-            renamed = p in gone and months_apart(last_seen[p], first_seen[c]) <= 2
-            score = shared + (3 if renamed else 0) + gdp0.get(p, 0) * 1e-12
+            score = shared + 3 + gdp0.get(p, 0) * 1e-12
             if score > best_score:
                 best, best_score = p, score
         if best:
@@ -2737,8 +2923,8 @@ function renderRates(){
 function renderExchanges(){
   const x=DATA.X[CUR_XCH]||{};
   drawChart('ch_xch_to',{title:`Оборот биржи по классам — ${CUR_XCH||'мир'}, тыс. в золоте`,unit:'тыс.',series:[
-    ['Всего (to_g)',ptsFrom(x.to_g,1e-3)],['Валюта',ptsFrom(x.to_fx_g||x.to_m_g,1e-3)],
-    ['Облигации (to_b_g)',ptsFrom(x.to_b_g,1e-3)],['Акции (to_s_g)',ptsFrom(x.to_s_g,1e-3)],['Паи (to_f_g)',ptsFrom(x.to_f_g,1e-3)],
+    ['Всего (to_g)',ptsFrom(x.to_g,1e-3)],['Валюта / FX (to_fx_g)',ptsFrom(x.to_fx_g,1e-3)],
+    ['Облигации (to_b_g)',ptsFrom(x.to_b_g,1e-3)],['Акции (to_s_g)',ptsFrom(x.to_s_g,1e-3)],['Паи фондов (to_f_g)',ptsFrom(x.to_f_g,1e-3)],
     ['Арбитраж фондов (fund_arb)',ptsFrom(x.fund_arb,1e-3)]
   ]});
   drawChart('ch_xch_liq',{title:`Ликвидность стаканов (bid_vol / ask_vol) и капитализация — ${CUR_XCH||'мир'}`,unit:'тыс. зол.',series:[

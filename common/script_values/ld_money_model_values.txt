@@ -711,8 +711,26 @@ zz_ef_pop_start_dep_co = {
 	min = 0
 }
 # ---- pops' deposits (the receiver) -------
-# ADR-0345: bounded idle-pool penalty (max +1.0 pp, total margin <= 2.0 pp) and non-zero deposit floor
-# >= max(1.0%, 0.35 * r_cb) so banks keep a 1.5-2.5 pp spread and depositors never get 0.00%.
+# ADR-0345: bounded idle-pool penalty (max +1.0 pp, total margin <= 2.0 pp) and market deposit floor
+# >= max(1.0%, 0.35 * r_cb) at full utilization. When earning-asset utilization (loans + gov_loans + bonds) / deposits
+# falls below zz_ef_bank_util_ref (0.80), effective deposit rate scales down toward demand-deposit floor (0.25%)
+# and is hard-capped at util * lrate * zz_ef_dep_util_cap (0.85) so banks cannot pay more than assets earn.
+zz_ef_bank_util_ref = 0.80
+zz_ef_dep_util_cap = 0.85
+zz_ef_deposit_demand_floor = 0.0025
+zz_ef_bank_util_v = {
+	value = 1
+	if = {
+		limit = { zz_ef_pop_deposits > 1 }
+		value = zz_ef_cc_debt
+		add = zz_ef_bc_debt
+		add = zz_ef_bank_gov_loan_v
+		add = zz_ef_bank_bonds
+		divide = zz_ef_pop_deposits
+		min = 0
+		max = 1
+	}
+}
 zz_ef_deposit_margin = {
 	value = zz_ef_pool_idle
 	multiply = 0.004
@@ -726,11 +744,29 @@ zz_ef_deposit_rate_floor = {
 	multiply = 0.35
 	min = 0.010
 }
-# Funding reprices immediately. Outstanding loans reset gradually.
-zz_ef_deposit_rate = {
+zz_ef_deposit_rate_mkt = {
 	value = zz_ef_money_rate
 	subtract = zz_ef_deposit_margin
 	min = zz_ef_deposit_rate_floor
+}
+# Funding reprices immediately; scaled by earning-asset utilization and capped by asset income.
+zz_ef_deposit_rate = {
+	value = zz_ef_deposit_rate_mkt
+	subtract = zz_ef_deposit_demand_floor
+	min = 0
+	multiply = {
+		value = zz_ef_bank_util_v
+		divide = zz_ef_bank_util_ref
+		min = 0
+		max = 1
+	}
+	add = zz_ef_deposit_demand_floor
+	max = {
+		value = zz_ef_bank_util_v
+		multiply = zz_ef_bc_rate_v
+		multiply = zz_ef_dep_util_cap
+	}
+	min = 0
 }
 
 # the banks' interest income a year per unit of deposits (0 without deposits -- nothing to pay then)
