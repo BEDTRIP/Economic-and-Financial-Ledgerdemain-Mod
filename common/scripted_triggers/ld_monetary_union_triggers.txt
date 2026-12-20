@@ -184,3 +184,11 @@ zz_ef_mu_scand_lost = {
 		}
 	}
 }
+
+# Compare the denominations in gold; a silver parity is silver mass per unit.
+zz_ef_mu_parity_compatible = {
+	zz_ef_mu_gold_parity > 0
+	$PARTNER$.zz_ef_mu_gold_parity > 0
+	zz_ef_mu_gold_parity >= { value = $PARTNER$.zz_ef_mu_gold_parity multiply = 0.1 }
+	$PARTNER$.zz_ef_mu_gold_parity >= { value = zz_ef_mu_gold_parity multiply = 0.1 }
+}

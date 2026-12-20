@@ -64,6 +64,11 @@ zz_ef_nr_dep_step = {
 		# capital). The book then moves as the pool does («прочее» untouched).
 		set_variable = { name = zz_ef_f_nr_short value = 0 }
 		if = {
+			limit = { has_variable = zz_ef_nr_unsettled }
+			change_variable = { name = zz_ef_f_nr_dep subtract = var:zz_ef_nr_unsettled }
+			remove_variable = zz_ef_nr_unsettled
+		}
+		if = {
 			limit = { var:zz_ef_f_nr_dep < 0 }
 			set_variable = {
 				name = zz_ef_f_nr_short
@@ -81,15 +86,16 @@ zz_ef_nr_dep_step = {
 		}
 		if = {
 			limit = { var:zz_ef_f_nr_short > 0 }
+			set_variable = { name = zz_ef_f_nr_refi value = 0 }
 			if = {
-				limit = { has_modifier = has_central_bank }
-				if = { limit = { NOT = { has_variable = zz_ef_bank_cb_debt } } set_variable = { name = zz_ef_bank_cb_debt value = 0 } }
-				zz_ef_bk_refinance = { OP = add FLOW = zz_ef_f_nr_short }
+				limit = { has_modifier = has_central_bank exists = var:zz_ef_issuer }
+				set_variable = { name = zz_ef_f_nr_refi value = {
+					value = zz_ef_refi_room max = var:zz_ef_f_nr_short
+				} }
+				zz_ef_bk_refinance = { OP = add FLOW = zz_ef_f_nr_refi }
 			}
-			else = {
-				if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
-				change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_nr_short }
-			}
+			# Carry the unpaid redemption as a payable and retry at the next settlement.
+			set_variable = { name = zz_ef_nr_unsettled value = { value = var:zz_ef_f_nr_short subtract = var:zz_ef_f_nr_refi } }
 			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|nr_short|short [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_short').GetValue|0]|paid [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_dep').GetValue|0]|cb [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_has_cb_v')|0]" }
 		}
 		add_investment_pool = var:zz_ef_f_nr_dep

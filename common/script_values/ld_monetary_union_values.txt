@@ -136,3 +136,12 @@ zz_ef_mu_scand_half_v = {
 	floor = yes
 	min = 1
 }
+
+zz_ef_mu_gold_parity = {
+	value = 0
+	if = {
+		limit = { has_variable = money_value_target_1 }
+		value = var:money_value_target_1
+		if = { limit = { zz_ef_metal_silver = yes } multiply = silver_to_gold_rate }
+	}
+}

@@ -176,11 +176,17 @@ zz_ef_cb_credit_target = {
 	multiply = zz_ef_cb_credit_gdp_max
 	multiply = zz_ef_cb_credit_share
 	multiply = zz_ef_cb_cover_credit_mult
+	max = { value = zz_ef_pop_deposits multiply = 0.25 add = { value = zz_ef_bk_c_cap_v min = 0 } multiply = { value = zz_ef_cb_cover min = 0 max = 1 } }
 	# no CB -- no refinancing; a debt left from before is repaid from the pool (zz_ef_cb_repay)
 	if = {
 		limit = { NOT = { has_modifier = has_central_bank } }
 		value = 0
 	}
+}
+zz_ef_refi_room = {
+	value = zz_ef_cb_credit_target
+	subtract = zz_ef_bank_cb_debt
+	min = 0
 }
 # What the banks need in the pool (without it the pool piles up to 0.9 GDP
 # while the banks keep borrowing from the CB): 3 months of what it
@@ -229,8 +235,7 @@ zz_ef_pool_idle = {
 # Borrowed from the central bank this week: the debt under its target, and
 # only what the pool lacks of its need -- idle deposits are lent first.
 zz_ef_cb_borrow = {
-	value = zz_ef_cb_credit_target
-	subtract = zz_ef_bank_cb_debt
+	value = zz_ef_refi_room
 	multiply = zz_ef_borrow_speed
 	if = {
 		limit = { has_variable = zz_ef_spiral NOT = { has_variable = zz_ef_panic } }
@@ -265,9 +270,13 @@ zz_ef_cb_repay = {
 }
 # Interest on the banks' debt at the key rate, a week (not more than the
 # pool); the CB remits it to the treasury.
+zz_ef_refinancing_rate = {
+	value = zz_ef_money_rate
+	add = { value = zz_ef_bank_cb_debt divide = { value = zz_ef_pop_deposits min = 1 } min = 0 max = 1 multiply = 0.04 }
+}
 zz_ef_cb_interest = {
 	value = zz_ef_bank_cb_debt
-	multiply = zz_ef_money_rate
+	multiply = zz_ef_refinancing_rate
 	divide = 52
 	max = {
 		value = investment_pool
@@ -2447,7 +2456,6 @@ zz_ef_gov_rate_premium = {
 }
 zz_ef_gov_rate_premium_live = {
 	value = zz_ef_cb_rule_risk
-	add = zz_ef_risk_debt
 	add = zz_ef_gov_rate_game
 	add = zz_ef_gov_rate_yield
 	multiply = {
@@ -2455,6 +2463,8 @@ zz_ef_gov_rate_premium_live = {
 		add = zz_ef_gov_rate_corr
 	}
 	min = 0
+	max = 0.015
+	add = { value = zz_ef_risk_debt multiply = 0.5 }
 }
 zz_ef_gov_rate_target = {
 	value = zz_ef_money_rate

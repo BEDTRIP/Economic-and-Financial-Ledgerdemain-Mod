@@ -294,8 +294,14 @@ zz_ef_bk_reserve = {
 }
 zz_ef_bk_free_v = {
 	value = zz_ef_bk_limit_v
+	max = {
+		value = 0
+		if = { limit = { has_variable = zz_ef_bk_cap } value = var:zz_ef_bk_cap multiply = 12 }
+		if = { limit = { has_variable = zz_ef_bk_gvl } subtract = var:zz_ef_bk_gvl }
+	}
 	subtract = zz_ef_bk_loans_v
-	max = { value = zz_ef_bk_cash_v subtract = zz_ef_bk_reserve }
+	if = { limit = { OR = { has_variable = zz_ef_bk_dormant NOT = { var:zz_ef_bk_lv > 0 } } } value = 0 }
+	max = { value = zz_ef_bk_cash_v subtract = { value = zz_ef_bk_reserve min = 0 } }
 	min = 0
 }
 # SUBJECT scope: the capital its norm keeps -- the larger of the norms by kind of its earning assets and its loans x

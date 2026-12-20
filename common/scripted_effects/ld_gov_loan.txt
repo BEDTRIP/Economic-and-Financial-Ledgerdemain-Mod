@@ -4,8 +4,7 @@
 # zz_ef_bl_held_v) is their asset zz_ef_bank_gov_loan, a new loan comes out of the pool, a repayment and the interest on
 # their part go into it (the interest -- their capital). The parts held abroad stay the bond ledger's (ld_bond_ledger.txt):
 # a part sold abroad is the banks' asset sold (the ledger put the price into the pool and the capital -- here the asset
-# and the capital go down), a part repaid abroad -- bought back. What the pool lacks for a new loan -- the CB's credit to
-# the banks (zz_ef_bank_cb_debt); without a CB the banks' capital (принято ночью, проверить). A fall of the principal in
+# and the capital go down), a part repaid abroad -- bought back. New bank purchases use the same headroom as business and consumer loans. A fall of the principal in
 # default is a write-off: the asset and the capital, the pool does not move. The pool and the book move together --
 # «прочее» does not.
 
@@ -26,11 +25,15 @@ zz_ef_gov_loan_step = {
 	}
 	else = {
 		# the parts held abroad grew (sold) / fell (repaid abroad, bought back): the asset and the capital follow
-		set_variable = { name = zz_ef_t_gl_d value = { value = var:zz_ef_t_gl_h subtract = var:zz_ef_gl_prev_h } }
+		set_variable = { name = zz_ef_t_gl_d value = { value = var:zz_ef_t_gl_h subtract = var:zz_ef_gl_prev_h max = { value = var:zz_ef_bank_gov_loan min = 0 } } }
 		change_variable = { name = zz_ef_bank_gov_loan subtract = var:zz_ef_t_gl_d }
 		change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_t_gl_d }
 		# the principal: a new loan, a repayment, a write-off in default
 		set_variable = { name = zz_ef_t_gl_d value = { value = var:zz_ef_t_gl_p subtract = var:zz_ef_gl_prev_p } }
+		if = {
+			limit = { var:zz_ef_t_gl_d < 0 }
+			change_variable = { name = zz_ef_t_gl_d min = { value = var:zz_ef_bank_gov_loan min = 0 multiply = -1 } }
+		}
 		if = {
 			limit = {
 				var:zz_ef_t_gl_d > 0
@@ -44,27 +47,12 @@ zz_ef_gov_loan_step = {
 		}
 		else_if = {
 			limit = { var:zz_ef_t_gl_d > 0 }
-			set_variable = {
-				name = zz_ef_f_gl_short
-				value = {
-					value = var:zz_ef_t_gl_d
-					subtract = { value = investment_pool min = 0 }
-					min = 0
-				}
-			}
-			set_variable = { name = zz_ef_f_gl_pool value = { value = var:zz_ef_f_gl_short subtract = var:zz_ef_t_gl_d } }
-			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = bond_issuer_holder V = var:zz_ef_t_gl_d } }
-			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_t_gl_d }
-			if = {
-				limit = { var:zz_ef_f_gl_short > 0 }
-				if = {
-					limit = { has_modifier = has_central_bank }
-					zz_ef_bk_refinance = { OP = add FLOW = zz_ef_f_gl_short }
-				}
-				else = {
-					change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_gl_short }
-				}
-			}
+			# Engine debt can also be held outside the banks. Only book what banks fund.
+			set_variable = { name = zz_ef_f_gl_issue value = { value = var:zz_ef_t_gl_d max = investment_pool min = 0 } }
+			zz_ef_bk_originate = { A = gvl FLOW = gl_issue }
+			set_variable = { name = zz_ef_f_gl_pool value = { value = var:zz_ef_f_gl_issue multiply = -1 } }
+			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_f_gl_issue }
+			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = bond_issuer_holder V = var:zz_ef_f_gl_issue } }
 		}
 		else_if = {
 			limit = {
@@ -94,9 +82,9 @@ zz_ef_gov_loan_step = {
 			set_variable = {
 				name = zz_ef_f_gl_int
 				value = {
-					value = zz_ef_v_g_ipay
-					multiply = var:zz_ef_bank_gov_loan
+					value = var:zz_ef_bank_gov_loan
 					divide = var:zz_ef_t_gl_p
+					multiply = zz_ef_v_g_ipay
 					multiply = zz_ef_step_weeks_v
 					min = 0
 				}

@@ -19,6 +19,21 @@ zz_ef_mu_cache_refresh = {
 
 zz_ef_mu_join = {
 	if = {
+		limit = {
+			scope:zz_ef_mu_j = {
+				zz_ef_mu_member = no
+				zz_ef_mu_parity_compatible = { PARTNER = scope:zz_ef_mu_t }
+			}
+			scope:zz_ef_mu_t = {
+				OR = { zz_ef_mu_member = no AND = { zz_ef_mu_is_head = yes var:zz_ef_mu_tier ?= $TIER$ } }
+			}
+		}
+		zz_ef_mu_join_members = { TIER = $TIER$ }
+	}
+}
+
+zz_ef_mu_join_members = {
+	if = {
 		limit = { scope:zz_ef_mu_t = { zz_ef_mu_member = yes } }
 		scope:zz_ef_mu_j = {
 			set_variable = { name = zz_ef_mu_id value = scope:zz_ef_mu_t.var:zz_ef_mu_id }
@@ -63,10 +78,11 @@ zz_ef_mu_head_pick = {
 			any_country = {
 				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
 				var:zz_ef_mu_tier ?= 1
+				is_subject = no
 			}
 		}
 		ordered_country = {
-			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id }
+			limit = { var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id is_subject = no }
 			order_by = prestige
 			max = 1
 			save_temporary_scope_as = zz_ef_mu_h
@@ -82,12 +98,14 @@ zz_ef_mu_head_pick = {
 		limit = {
 			any_country = {
 				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
+				is_subject = no
 				zz_ef_mu_cb = yes
 			}
 		}
 		ordered_country = {
 			limit = {
 				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
+				is_subject = no
 				zz_ef_mu_cb = yes
 			}
 			order_by = zz_ef_mu_head_score
@@ -324,9 +342,11 @@ zz_ef_mu_world_step = {
 	every_country = {
 		limit = {
 			zz_ef_mu_member = yes
-			NOT = { zz_ef_mu_is_head = yes }
 			OR = {
 				NOT = { exists = var:zz_ef_mu_head }
+				var:zz_ef_mu_head = { is_subject = yes }
+				NOT = { var:zz_ef_mu_head.var:zz_ef_mu_id ?= var:zz_ef_mu_id }
+				any_country = { var:zz_ef_mu_id ?= prev.var:zz_ef_mu_id NOT = { var:zz_ef_mu_head ?= prev.var:zz_ef_mu_head } }
 				var:zz_ef_mu_head = { is_country_alive = no }
 			}
 		}
@@ -410,6 +430,7 @@ zz_ef_mu_struggle = {
 			any_country = {
 				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
 				NOT = { this = scope:zz_ef_mu_h }
+				is_subject = no
 				zz_ef_mu_cb = yes
 			}
 		}
@@ -417,6 +438,7 @@ zz_ef_mu_struggle = {
 			limit = {
 				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
 				NOT = { this = scope:zz_ef_mu_h }
+				is_subject = no
 				zz_ef_mu_cb = yes
 			}
 			order_by = prestige

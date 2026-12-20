@@ -465,7 +465,7 @@ zz_ef_bk_book_step = {
 	set_local_variable = { name = zz_bk_dep_r value = zz_ef_deposit_rate }
 	set_local_variable = { name = zz_bk_bc_r value = zz_ef_bc_base_rate }
 	set_local_variable = { name = zz_bk_cc_r value = zz_ef_cc_rate }
-	set_local_variable = { name = zz_bk_mon_r value = zz_ef_money_rate }
+	set_local_variable = { name = zz_bk_mon_r value = zz_ef_refinancing_rate }
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		set_variable = { name = zz_ef_bk_prem value = { value = zz_ef_bk_prem_v add = { value = zz_ef_bk_risk subtract = 1 multiply = zz_ef_bk_prem_max } } }
@@ -693,9 +693,9 @@ zz_ef_bk_alloc = {
 				change_variable = {
 					name = zz_ef_bk_$A$
 					add = {
-						value = scope:zz_ef_bk_c.var:zz_ef_bk_r
-						multiply = var:zz_ef_bk_w
+						value = var:zz_ef_bk_w
 						divide = scope:zz_ef_bk_c.var:zz_ef_bk_sw
+						multiply = scope:zz_ef_bk_c.var:zz_ef_bk_r
 					}
 				}
 				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_v subtract = prev.var:zz_ef_bk_$A$ } }
@@ -708,9 +708,9 @@ zz_ef_bk_alloc = {
 				change_variable = {
 					name = zz_ef_bk_$A$
 					add = {
-						value = scope:zz_ef_bk_c.var:zz_ef_bk_r
-						multiply = var:zz_ef_bk_$A$
+						value = var:zz_ef_bk_$A$
 						divide = scope:zz_ef_bk_c.var:zz_ef_bk_sb
+						multiply = scope:zz_ef_bk_c.var:zz_ef_bk_r
 					}
 				}
 				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_v subtract = prev.var:zz_ef_bk_$A$ } }
@@ -781,9 +781,9 @@ zz_ef_bk_map_alloc = {
 						change_variable = {
 							name = zz_ef_bk_mv
 							add = {
-								value = scope:zz_ef_bk_c.var:zz_ef_bk_kr
-								multiply = var:zz_ef_bk_kh
+								value = var:zz_ef_bk_kh
 								divide = scope:zz_ef_bk_c.var:zz_ef_bk_ks
+								multiply = scope:zz_ef_bk_c.var:zz_ef_bk_kr
 							}
 						}
 					}
@@ -1024,6 +1024,8 @@ zz_ef_bk_fail_step = {
 					has_variable = zz_ef_bk_lv
 					var:zz_ef_bk_lv > 0
 					has_variable = zz_ef_bk_cap
+					NOT = { has_variable = zz_ef_bk_restructured }
+					var:zz_ef_bk_dep >= 1
 					var:zz_ef_bk_cap < zz_ef_bk_fail_thr_v
 				}
 				zz_ef_bk_box_fail = yes
@@ -1117,42 +1119,40 @@ zz_ef_bk_group_add = {
 # SUBJECT scope (a book of a failing company), scope:zz_ef_bk_gc -- the company: its depositors lose its hole (capital
 # below 0) pro rata, up to their deposits -- the posting in its country; log EFK|bank_fail.
 zz_ef_bk_box_fail = {
+	if = {
+		limit = {
+			NOT = { has_variable = zz_ef_bk_dormant }
+			var:zz_ef_bk_lv > 0
+			var:zz_ef_bk_dep >= 1
+			var:zz_ef_bk_cap < 0
+		}
+		zz_ef_bk_restructure = yes
+	}
+}
+
+zz_ef_bk_restructure = {
+	set_variable = { name = zz_ef_bk_restructured value = 1 days = 62 }
 	save_temporary_scope_as = zz_ef_bk_fbox
 	set_variable = { name = zz_ef_bk_hole value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_cap } set_variable = { name = zz_ef_bk_hole value = { value = 0 subtract = var:zz_ef_bk_cap min = 0 } } }
 	set_variable = { name = zz_ef_bk_cb_loss value = 0 }
 	if = {
 		limit = { has_variable = zz_ef_bk_cbd var:zz_ef_bk_cbd > 0 }
-		set_variable = { name = zz_ef_bk_cb_loss value = { value = var:zz_ef_bk_hole max = var:zz_ef_bk_cbd max = var:zz_ef_bk_cty.zz_ef_bk_c_cbd_v } }
+		set_variable = { name = zz_ef_bk_cb_loss value = { value = var:zz_ef_bk_hole max = var:zz_ef_bk_cbd max = var:zz_ef_bk_cty.zz_ef_bk_c_cbd_v min = 0 } }
 		change_variable = { name = zz_ef_bk_cbd subtract = var:zz_ef_bk_cb_loss }
 		change_variable = { name = zz_ef_bk_hole subtract = var:zz_ef_bk_cb_loss }
 		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_cb_loss }
 		var:zz_ef_bk_cty = {
 			change_variable = { name = zz_ef_bank_cb_debt subtract = prev.var:zz_ef_bk_cb_loss }
 			change_variable = { name = zz_ef_bank_capital add = prev.var:zz_ef_bk_cb_loss }
+			# The issuing department bears the write-down. Charging commercial equity again
+			# would leave the country's debt reduction unmatched in the pool ledger.
+			if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
+			change_variable = { name = zz_ef_cb_retained subtract = prev.var:zz_ef_bk_cb_loss }
 			if = {
-				# Do not charge cb_loss back to the failing bank itself when it IS the private issuer (prevents infinite monthly fail loop)
-				limit = {
-					exists = var:zz_ef_issuer
-					NOT = { has_law = law_type:law_ld_cb_state }
-					NOT = { var:zz_ef_issuer = scope:zz_ef_bk_fbox }
-				}
-				change_variable = { name = zz_ef_bank_capital subtract = prev.var:zz_ef_bk_cb_loss }
-				save_temporary_scope_as = zz_ef_loss_country
+				limit = { exists = var:zz_ef_issuer }
 				set_variable = { name = zz_ef_charge value = prev.var:zz_ef_bk_cb_loss }
-				var:zz_ef_issuer = {
-					change_variable = { name = zz_ef_bk_cap subtract = scope:zz_ef_loss_country.var:zz_ef_charge }
-					change_variable = { name = zz_ef_refi subtract = scope:zz_ef_loss_country.var:zz_ef_charge }
-				}
-			}
-			else = {
-				if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
-				change_variable = { name = zz_ef_cb_retained subtract = prev.var:zz_ef_bk_cb_loss }
-				if = {
-					limit = { exists = var:zz_ef_issuer }
-					set_variable = { name = zz_ef_charge value = prev.var:zz_ef_bk_cb_loss }
-					var:zz_ef_issuer = { change_variable = { name = zz_ef_refi subtract = prev.var:zz_ef_charge } }
-				}
+				var:zz_ef_issuer = { change_variable = { name = zz_ef_refi subtract = prev.var:zz_ef_charge } }
 			}
 		}
 	}
@@ -1164,8 +1164,8 @@ zz_ef_bk_box_fail = {
 	set_variable = { name = zz_ef_bk_xf value = 0 }
 	if = {
 		limit = { var:zz_ef_bk_liab > 0 }
-		if = { limit = { has_variable = zz_ef_bk_dep } set_variable = { name = zz_ef_bk_xd value = { value = var:zz_ef_bk_loss multiply = var:zz_ef_bk_dep divide = var:zz_ef_bk_liab } } }
-		if = { limit = { has_variable = zz_ef_bk_fdd } set_variable = { name = zz_ef_bk_xf value = { value = var:zz_ef_bk_loss multiply = var:zz_ef_bk_fdd divide = var:zz_ef_bk_liab } } }
+		if = { limit = { has_variable = zz_ef_bk_dep } set_variable = { name = zz_ef_bk_xd value = { value = var:zz_ef_bk_dep divide = var:zz_ef_bk_liab multiply = var:zz_ef_bk_loss max = var:zz_ef_bk_dep max = var:zz_ef_bk_loss min = 0 } } }
+		if = { limit = { has_variable = zz_ef_bk_fdd } set_variable = { name = zz_ef_bk_xf value = { value = var:zz_ef_bk_loss subtract = var:zz_ef_bk_xd max = var:zz_ef_bk_fdd min = 0 } } }
 	}
 	if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_dep subtract = var:zz_ef_bk_xd } }
 	if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_fdd subtract = var:zz_ef_bk_xf } }
@@ -1178,7 +1178,7 @@ zz_ef_bk_box_fail = {
 		set_variable = { name = zz_ef_bk_fres value = prev.var:zz_ef_bk_rescue }
 		set_variable = { name = zz_ef_bk_fhole value = prev.var:zz_ef_bk_hole }
 		set_variable = { name = zz_ef_bk_fdep value = 0 }
-		if = { limit = { prev = { has_variable = zz_ef_bk_dep } } set_variable = { name = zz_ef_bk_fdep value = prev.var:zz_ef_bk_dep } }
+		if = { limit = { prev = { has_variable = zz_ef_bk_dep } } set_variable = { name = zz_ef_bk_fdep value = { value = prev.var:zz_ef_bk_dep add = prev.var:zz_ef_bk_xd } } }
 		if = {
 			limit = { has_variable = zz_ef_fd_dep }
 			zz_ef_post = { FROM = zz_ef_fd_dep TO = zz_ef_bank_capital V = var:zz_ef_bk_fxf }
@@ -1327,8 +1327,10 @@ zz_ef_bk_originate = {
 			set_variable = { name = zz_ef_bk_issue_$A$ value = {
 				value = scope:zz_ef_bk_market.var:zz_ef_bk_demand
 				max = scope:zz_ef_bk_market.var:zz_ef_bk_free_cr
-				multiply = var:zz_ef_bk_free
 				divide = scope:zz_ef_bk_market.var:zz_ef_bk_free_cr
+				multiply = var:zz_ef_bk_free
+				max = zz_ef_bk_free_v
+				min = 0
 				max = var:zz_ef_bk_free
 			} }
 			change_variable = { name = zz_ef_bk_$A$ add = var:zz_ef_bk_issue_$A$ }
@@ -1506,11 +1508,20 @@ zz_ef_bk_issue_close = {
 		limit = { zz_ef_logs_on = yes exists = var:zz_ef_issuer var:zz_ef_f_cb_borrow > 0 }
 		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|refi|issued [THIS.GetCountry.MakeScope.Var('zz_ef_f_cb_borrow').GetValue|2]|claim [THIS.GetCountry.MakeScope.Var('zz_ef_issuer').Var('zz_ef_refi').GetValue|2]|debt [THIS.GetCountry.MakeScope.Var('zz_ef_bank_cb_debt').GetValue|2]"
 	}
+	set_local_variable = { name = zz_ef_call_levels value = 0 }
+	set_local_variable = { name = zz_ef_call_deposits value = 0 }
+	set_local_variable = { name = zz_ef_call_loans value = 0 }
 	set_variable = { name = zz_ef_bk_gap value = 0 }
 	set_variable = { name = zz_ef_bk_surplus value = 0 }
 	set_variable = { name = zz_ef_bk_unplaced value = zz_ef_pop_cash }
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		if = {
+			limit = { var:zz_ef_bk_lv > 0 has_variable = zz_ef_bk_rate has_variable = zz_ef_bk_lrate }
+			change_local_variable = { name = zz_ef_call_levels add = var:zz_ef_bk_lv }
+			change_local_variable = { name = zz_ef_call_deposits add = { value = var:zz_ef_bk_rate multiply = var:zz_ef_bk_lv } }
+			change_local_variable = { name = zz_ef_call_loans add = { value = var:zz_ef_bk_lrate multiply = var:zz_ef_bk_lv } }
+		}
 		set_variable = { name = zz_ef_bk_paper value = 0 }
 		if = { limit = { NOT = { has_variable = zz_ef_bk_issue_bc } } set_variable = { name = zz_ef_bk_issue_bc value = 0 } }
 		if = {
@@ -1548,6 +1559,15 @@ zz_ef_bk_issue_close = {
 			add = zz_ef_bk_prem_max
 			subtract = var:zz_ef_bk_call
 			multiply = 0.25
+		} }
+	}
+	else = { set_variable = { name = zz_ef_bk_call value = zz_ef_money_rate } }
+	if = {
+		limit = { local_var:zz_ef_call_levels > 0 }
+		set_variable = { name = zz_ef_bk_call value = {
+			value = var:zz_ef_bk_call
+			min = { value = local_var:zz_ef_call_deposits divide = local_var:zz_ef_call_levels }
+			max = { value = local_var:zz_ef_call_loans divide = local_var:zz_ef_call_levels }
 		} }
 	}
 }

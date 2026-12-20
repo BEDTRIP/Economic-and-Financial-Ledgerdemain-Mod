@@ -1462,11 +1462,11 @@ def read_run(run_arg, until, profile_arg=None):
             w_infl[m] = g_inf_num / g_inf_den
         if g_gr_den > 0:
             w_grate[m] = g_gr_num / g_gr_den
-        if m in w_grate and m in w_infl:
-            w_real[m] = w_grate[m] - w_infl[m]
         if bk_lv_den > 0:
             w_drate[m] = bk_dr_num / bk_lv_den
             w_lrate[m] = bk_lr_num / bk_lv_den
+            if m in w_infl:
+                w_real[m] = w_lrate[m] - w_infl[m]
         if tr_den > 0:
             w_trust[m] = tr_num / tr_den
         if t_min is not None:
@@ -2618,7 +2618,7 @@ function renderRates(){
     const wInf=lastVal(S['a.infl_w']), wGr=lastVal(S['a.grate_w']), wReal=lastVal(S['a.real_w']);
     const wLr=lastVal(S['a.lrate_w']), wDr=lastVal(S['a.drate_w']);
     metaEl.innerHTML=`
-      <span class="badge b-info">Мир (взв. по ВВП): Эфф. ставка ${fpct(wGr,2)} · Инфляция ${fpct(wInf,2)} · Реальная ${fpct(wReal,2)}</span>
+      <span class="badge b-info">Мир: Суверенная доходность ${fpct(wGr,2)} · Инфляция ${fpct(wInf,2)} · Реальная ${fpct(wReal,2)}</span>
       <span class="badge b-info">Банки мира: Кредит ${fpct(wLr,2)} · Депозит ${fpct(wDr,2)} · Спред ${wLr!=null&&wDr!=null?fpct(wLr-wDr,2):'—'}</span>
       <span class="badge ${ibCountries.length?'b-ok':'b-warn'}">Стран с межбанком без ЦБ (ib_rate): ${ibCountries.length} / ${DATA.countries.length}</span>
     `;
@@ -2626,22 +2626,23 @@ function renderRates(){
     const mCfg={
       base_rate:{title:'Ключевая ставка ЦБ (base_rate) — топ-6 стран, % годовых',list:DATA.big.slice(0,6),key:'base_rate',
         desc:'Показан один показатель — ключевая ставка центрального банка (<code>base_rate</code>, % годовых) по 6 крупнейшим державам.'},
-      grate:{title:'Эффективная ставка (grate) — топ-6 стран, % годовых',list:DATA.big.slice(0,6),key:'grate',
-        desc:'Показан один показатель — эффективная номинальная ставка по госдолгу и рынку (<code>grate</code>, % годовых) по 6 крупнейшим державам.'},
+      grate:{title:'Суверенная доходность (grate) — топ-6 стран, % годовых',list:DATA.big.slice(0,6),key:'grate',
+        desc:'Показан один показатель — эффективная номинальная доходность госдолга (<code>grate</code>, % годовых) по 6 крупнейшим державам.'},
       ib_rate:{title:'Межбанковская ставка (ib_rate) — топ-6 стран без ЦБ, % годовых',list:ibCountries.slice(0,6),key:'ib_rate',
         desc:`Показан один показатель — межбанковская ставка (<code>ib_rate</code>, % годовых) по топ-6 из ${ibCountries.length} стран без ЦБ (<code>law_ld_cb_none</code>).`}
     }[CUR_RATE_METRIC]||{title:'Ключевая ставка ЦБ (base_rate), %',list:DATA.big.slice(0,6),key:'base_rate',desc:''};
     drawChart('ch_rates_nom',{title:mCfg.title,unit:'% год.',series:
       mCfg.list.map(c=>[c,ptsFrom((DATA.C[c]||{})[mCfg.key],100)])
     });
-    if(noteNom)noteNom.innerHTML=`${mCfg.desc}<span class="formula">Эффективная ставка (grate) = Базовая ставка (ЦБ или межбанк) + риск-премия долга (r_load + r_yield)</span>`;
+    if(noteNom)noteNom.innerHTML=`${mCfg.desc}<span class="formula">Суверенная доходность (grate) = Базовая ставка (ЦБ или межбанк) + премия за риск</span>`;
 
     // 2. Inflation (CPI) & Real rate — world weighted averages (2 clean lines)
-    drawChart('ch_rates_real',{title:'Мировая инфляция (CPI) и реальная ставка (взв. по ВВП), % годовых',unit:'% год.',freeY:true,series:[
+    drawChart('ch_rates_real',{title:'Мировая инфляция, реальная кредитная ставка и суверенная доходность, % годовых',unit:'% год.',freeY:true,series:[
       ['Годовая инфляция (CPI)',ptsFrom(S['a.infl_w'],100)],
-      ['Реальная ставка (r_real)',ptsFrom(S['a.real_w'],100)]
+      ['Реальная кредитная ставка',ptsFrom(S['a.real_w'],100)],
+      ['Суверенная доходность',ptsFrom(S['a.grate_w'],100)]
     ]});
-    if(noteReal)noteReal.innerHTML=`Средневзвешенные по ВВП годовая инфляция индекса цен (CPI, % годовых) и реальная ставка (% годовых). При спокойной номинальной ставке реальная зеркально повторяет инфляцию (рост CPI снижает r_real, дефляция повышает).<span class="formula">Реальная ставка = Номинальная эффективная ставка − Годовая инфляция (CPI)</span>`;
+    if(noteReal)noteReal.innerHTML=`Инфляция и суверенная доходность взвешены по ВВП, кредитная ставка — по уровням банков. При спокойной номинальной ставке реальная зеркально повторяет инфляцию (рост CPI снижает r_real, дефляция повышает).<span class="formula">Реальная ставка = Кредитная ставка − Годовая инфляция (CPI)</span>`;
 
     // 3. Bank rates & spread — world level-weighted pair
     drawChart('ch_rates_banks',{title:'Банковские ставки мира (lrate vs dep_rate) и спред, % годовых',unit:'% год.',series:[
@@ -2675,7 +2676,7 @@ function renderRates(){
     const hasIb=!!(cc.ib_rate&&cc.ib_rate.some(v=>v!=null&&v>0));
     const hasCb=(e.cb!=null&&e.cb>0)||[2,3,4,5].includes(rsrcCode);
     const ibLabel=hasIb?fpct(ib,2):(hasCb?'н/д (есть ЦБ)':'0,00%');
-    const effRate=(gr!=null&&gr>0)?gr:((br!=null&&br>0)?br:(hasIb&&ib>0?ib:null));
+    const effRate=lastVal(cc.lrate);
     const realRate=(effRate!=null&&inf!=null)?(effRate-inf):null;
     const gpm=lastVal(cc.fx_gpm);
     metaEl.innerHTML=`
@@ -2688,17 +2689,17 @@ function renderRates(){
     // 1. Nominal rates (1-3 clean lines for this country)
     const nomSer=[];
     if(cc.base_rate&&cc.base_rate.some(v=>v!=null&&v>0))nomSer.push(['Ключевая ЦБ (base_rate)',ptsFrom(cc.base_rate,100)]);
-    if(cc.grate&&cc.grate.some(v=>v!=null))nomSer.push(['Эффективная ставка (grate)',ptsFrom(cc.grate,100)]);
-    if(hasIb)nomSer.push(['Межбанк без ЦБ (ib_rate)',ptsFrom(cc.ib_rate,100)]);
+    if(cc.grate&&cc.grate.some(v=>v!=null))nomSer.push(['Суверенная доходность (grate)',ptsFrom(cc.grate,100)]);
+    if(hasIb)nomSer.push(['Межбанк (ib_rate)',ptsFrom(cc.ib_rate,100)]);
     drawChart('ch_rates_nom',{title:`Номинальные ставки — ${CUR}, % годовых`,unit:'% год.',series:nomSer});
-    if(noteNom)noteNom.innerHTML=`Номинальные процентные ставки страны <b>${escH(CUR)}</b> (% годовых). ${hasIb?'У страны нет ЦБ — действует рыночная межбанковская ставка <code>ib_rate</code>.':'Базовую ставку задаёт ЦБ (<code>base_rate</code>); <code>ib_rate</code> не используется при наличии ЦБ.'}<span class="formula">Эффективная ставка (grate) = Базовая ставка (base_rate или ib_rate) + риск-премия долга (r_load + r_yield)</span>`;
+    if(noteNom)noteNom.innerHTML=`Номинальные процентные ставки страны <b>${escH(CUR)}</b> (% годовых). ${hasCb?'Базовую ставку задаёт ЦБ (<code>base_rate</code>).':'Без ЦБ ориентиром служит межбанковская ставка (<code>ib_rate</code>).'}<span class="formula">Суверенная доходность (grate) = Базовая ставка (base_rate или ib_rate) + премия за риск</span>`;
 
     // 2. Inflation (CPI) & Real rate (2 clean lines)
     const realPts=[];
-    const baseArr=(cc.grate&&cc.grate.some(v=>v!=null))?cc.grate:((cc.base_rate&&cc.base_rate.some(v=>v>0))?cc.base_rate:cc.ib_rate);
+    const baseArr=cc.lrate;
     if(baseArr&&cc.infl){
       for(let i=0;i<T.length;i++){
-        const r=baseArr[i]!=null?baseArr[i]:(cc.base_rate?cc.base_rate[i]:null);
+        const r=baseArr[i];
         if(r!=null&&cc.infl[i]!=null)realPts.push([T[i],(r-cc.infl[i])*100]);
       }
     }
@@ -2706,7 +2707,7 @@ function renderRates(){
       ['Годовая инфляция (CPI)',ptsFrom(cc.infl,100)],
       ['Реальная ставка (r_real)',realPts]
     ]});
-    if(noteReal)noteReal.innerHTML=`Годовая инфляция потребительских цен (CPI, % годовых) и реальная ставка (% годовых). При спокойной номинальной ставке реальная ставка зеркально повторяет инфляцию (рост CPI снижает r_real, дефляция повышает).<span class="formula">Реальная ставка = Номинальная эффективная ставка − Годовая инфляция (CPI)</span>`;
+    if(noteReal)noteReal.innerHTML=`Годовая инфляция потребительских цен (CPI, % годовых) и реальная ставка (% годовых). При спокойной номинальной ставке реальная ставка зеркально повторяет инфляцию (рост CPI снижает r_real, дефляция повышает).<span class="formula">Реальная ставка = Кредитная ставка − Годовая инфляция (CPI)</span>`;
 
     // 3. Bank rates & spread (clean level-weighted pair + spread)
     const bser=[];
@@ -3525,8 +3526,8 @@ def render(D, out, base=None, title=None):
         <h3>1. Номинальные ставки (Ключевая ЦБ <code>base_rate</code> / Эффективная / Межбанк <code>ib_rate</code>)</h3>
         <div class="subpills" id="ratesMetricPills">
           <button type="button" class="active" data-rmetric="base_rate">Ключевая ЦБ (base_rate)</button>
-          <button type="button" data-rmetric="grate">Эффективная (grate)</button>
-          <button type="button" data-rmetric="ib_rate">Межбанк без ЦБ (ib_rate)</button>
+          <button type="button" data-rmetric="grate">Суверенная (grate)</button>
+          <button type="button" data-rmetric="ib_rate">Межбанк (ib_rate)</button>
         </div>
         <div id="ch_rates_nom" class="chart"></div>
         <div id="note_rates_nom" class="note"></div>
@@ -3709,6 +3710,12 @@ def load_data(path):
                 D[p[0]][p[1]] = r['v']
             else:
                 D[p[0]].setdefault(p[1], {})[p[2]] = r['v']
+    # Older snapshots stored sovereign yield minus inflation under this key.
+    series = D['S']
+    series['a.real_w'] = [
+        round(loan - inflation, 4) if loan is not None and inflation is not None else None
+        for loan, inflation in zip(series.get('a.lrate_w', []), series.get('a.infl_w', []))
+    ]
     # Backfill defaults for older saved JSONL files
     D.setdefault('countries', list(D.get('end', {}).keys()))
     D.setdefault('tags', {})

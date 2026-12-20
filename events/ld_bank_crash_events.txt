@@ -61,7 +61,7 @@ ld_bank_crash.1 = {
 				add = 150 # systemic rescue, ai_chance requires a literal
 			}
 			modifier = {
-				trigger = { OR = { in_default = yes gold_reserves < var:zz_ef_bk_ev_total } }
+				trigger = { var:zz_ef_pop_deposits >= var:zz_ef_bk_ev_total OR = { in_default = yes gold_reserves < var:zz_ef_bk_ev_total } }
 				factor = 0
 			}
 			modifier = {
@@ -99,17 +99,19 @@ ld_bank_crash.1 = {
 	option = {
 		name = ld_bank_crash.1.b
 		default_option = yes
+		# A private resolution can only convert existing creditor claims into equity.
+		trigger = { var:zz_ef_pop_deposits >= var:zz_ef_bk_ev_total }
 		custom_tooltip = ld_bank_crash.1.b.tt
 		if = {
 			limit = {
 				has_variable = zz_ef_pop_deposits
-				has_variable = zz_ef_bk_pend_xd
-				var:zz_ef_bk_pend_xd > 0
+				has_variable = zz_ef_bk_ev_total
+				var:zz_ef_bk_ev_total > 0
 			}
 			set_variable = {
 				name = zz_ef_bk_ev_xd
 				value = {
-					value = var:zz_ef_bk_pend_xd
+					value = var:zz_ef_bk_ev_total
 					max = { value = var:zz_ef_pop_deposits min = 0 }
 					min = 0
 				}

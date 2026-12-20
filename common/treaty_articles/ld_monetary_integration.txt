@@ -38,6 +38,7 @@ ld_coinage_union = {
 
 	can_ratify = {
 		scope:source_country = {
+			zz_ef_mu_parity_compatible = { PARTNER = scope:target_country }
 			custom_tooltip = {
 				text = zz_ef_mu_tt_tier1_tech
 				zz_ef_mu_tier1_tech = yes
@@ -132,7 +133,11 @@ ld_coinage_union = {
 					}
 				}
 				if = {
-					limit = { market = scope:target_country.market }
+					limit = {
+						exists = market
+						scope:target_country = { exists = market }
+						market = scope:target_country.market
+					}
 					add = {
 						desc = "zz_ef_mu_acc_market"
 						value = 10
@@ -216,6 +221,7 @@ ld_monetary_integration = {
 
 	can_ratify = {
 		scope:source_country = {
+			zz_ef_mu_parity_compatible = { PARTNER = scope:target_country }
 			custom_tooltip = {
 				text = zz_ef_mu_tt_tier2_member_tech
 				zz_ef_mu_tier2_member_tech = yes
@@ -322,7 +328,11 @@ ld_monetary_integration = {
 					}
 				}
 				if = {
-					limit = { market = scope:target_country.market }
+					limit = {
+						exists = market
+						scope:target_country = { exists = market }
+						market = scope:target_country.market
+					}
 					add = {
 						desc = "zz_ef_mu_acc_market"
 						value = 10
@@ -417,13 +427,18 @@ ld_supranational_union = {
 		trigger = {
 			custom_tooltip = {
 				text = zz_ef_mu_tt_same_market
-				scope:source_country = { market = scope:target_country.market }
+				scope:source_country = {
+					exists = market
+					scope:target_country = { exists = market }
+					market = scope:target_country.market
+				}
 			}
 		}
 	}
 
 	can_ratify = {
 		scope:source_country = {
+			zz_ef_mu_parity_compatible = { PARTNER = scope:target_country }
 			custom_tooltip = {
 				text = zz_ef_mu_tt_tier3_tech
 				zz_ef_mu_tier3_tech = yes
@@ -434,6 +449,8 @@ ld_supranational_union = {
 			}
 			custom_tooltip = {
 				text = zz_ef_mu_tt_same_market
+				exists = market
+				scope:target_country = { exists = market }
 				market = scope:target_country.market
 			}
 		}
@@ -533,7 +550,11 @@ ld_supranational_union = {
 					min = -20
 				}
 				if = {
-					limit = { market = scope:target_country.market }
+					limit = {
+						exists = market
+						scope:target_country = { exists = market }
+						market = scope:target_country.market
+					}
 					add = {
 						desc = "zz_ef_mu_acc_market"
 						value = 15

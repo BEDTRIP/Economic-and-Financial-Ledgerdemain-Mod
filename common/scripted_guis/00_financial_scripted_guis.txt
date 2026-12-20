@@ -290,6 +290,9 @@ transfert_currency_to_investement_pool_reduce = {
 }
 transfert_currency_to_investement_pool_button = {
 	is_valid = {
+		exists = var:zz_ef_issuer
+		var:transfert_currency_to_investement_pool_percentage > 0
+		var:transfert_currency_to_investement_pool_percentage <= zz_ef_refi_room
 		money_supply_state > var:transfert_currency_to_investement_pool_percentage
 	}
 	effect = {
@@ -299,7 +302,7 @@ transfert_currency_to_investement_pool_button = {
 			add = var:transfert_currency_to_investement_pool_percentage
 		}
 		if = { limit = { NOT = { has_variable = zz_ef_bank_cb_debt } } set_variable = { name = zz_ef_bank_cb_debt value = 0 } }
-		change_variable = { name = zz_ef_bank_cb_debt add = var:transfert_currency_to_investement_pool_percentage }
+		zz_ef_bk_refinance = { OP = add FLOW = transfert_currency_to_investement_pool_percentage }
 		every_scope_state = {
 			if = {
 				limit = {

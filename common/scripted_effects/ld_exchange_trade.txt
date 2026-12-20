@@ -71,8 +71,6 @@ zz_ef_xch_step = {
 			NOT = { has_modifier = has_central_bank }
 			NOT = { has_variable_map = zz_ef_clr_debt }
 		}
-		set_variable = { name = zz_ef_f_mt_arb_g value = 0 }
-		set_variable = { name = zz_ef_f_mt_arb_s value = 0 }
 	}
 	else = {
 		if = {
@@ -82,17 +80,6 @@ zz_ef_xch_step = {
 		if = {
 			limit = { has_variable = zz_ef_xch_fee_acc }
 			zz_ef_xch_fee_pay = yes
-		}
-		if = {
-			limit = {
-				has_modifier = has_central_bank
-				zz_ef_metal_bimet_law = yes
-			}
-			zz_ef_xch_bimet_arb = yes
-		}
-		else = {
-			set_variable = { name = zz_ef_f_mt_arb_g value = 0 }
-			set_variable = { name = zz_ef_f_mt_arb_s value = 0 }
 		}
 		# the orders: A (player/GP/exchange) weekly, B every 2nd week, C (small minors) skipped
 		if = {
@@ -1362,82 +1349,6 @@ zz_ef_xch_fee_pay = {
 		set_variable = { name = zz_ef_t_xfee value = { value = var:zz_ef_f_xch_fee multiply = zz_ef_xch_gpm_v } }
 		zz_ef_xmo_add = { N = fee V = var:zz_ef_t_xfee }
 		remove_variable = zz_ef_t_xfee
-	}
-}
-
-# ---- the metal: the arbitrage of bimetallism (R8б, шаг 9; понятия «Биметаллизм», «Цена серебра к золоту»; ADR-0070) --
-
-# Country scope (a CB of its own bimetallic standard), weekly from zz_ef_xch_step: the legal ratio of its standard
-# (bimetallic_rate_gold_to_silver) against the world's price of gold in silver (gold_to_silver_rate). The metal the law
-# overvalues comes into the CB, the other goes out to the world's market (Gresham's law) -- the investment fund of our
-# exchange does it and earns the gap less the exchange's fee on both legs (to the exchange's owners). The week's share of
-# the CB's undervalued metal: (the gap - the fees) x zz_ef_xch_arb_speed, at most zz_ef_xch_arb_cap and the fund's room.
-# The CB's metal moved -- var:zz_ef_f_mt_arb_g / _s (the metal's reconciliation; the world's line: sold / bought).
-zz_ef_xch_bimet_arb = {
-	set_variable = { name = zz_ef_f_mt_arb_g value = 0 }
-	set_variable = { name = zz_ef_f_mt_arb_s value = 0 }
-	if = {
-		limit = {
-			has_modifier = has_central_bank
-			zz_ef_metal_bimet_law = yes
-			zz_ef_venue_open = { E = var:zz_ef_xch }
-			has_variable = zz_ef_xch
-			var:zz_ef_xch = {
-				zz_ef_has_exchange = yes
-				zz_ef_xch_fund_room_v > 0
-			}
-			zz_ef_xch_arb_net_v > 0
-		}
-		var:zz_ef_xch = { save_temporary_scope_as = zz_ef_xch_e }
-		set_variable = { name = zz_ef_t_arb_share value = { value = zz_ef_xch_arb_net_v multiply = zz_ef_xch_arb_speed max = zz_ef_xch_arb_cap } }
-		set_variable = { name = zz_ef_t_arb_room value = { value = scope:zz_ef_xch_e.zz_ef_xch_fund_room_v multiply = scope:zz_ef_xch_e.zz_ef_xch_gpm_v } }
-		# the gold value of the metal that leaves: gold if silver is overvalued, silver (at the world's price) if gold is
-		if = {
-			limit = { zz_ef_xch_arb_gap_v > 0 }
-			set_variable = { name = zz_ef_t_arb_out value = { value = gold_state_native_for_stockpile multiply = var:zz_ef_t_arb_share max = var:zz_ef_t_arb_room min = 0 } }
-			set_variable = { name = zz_ef_f_mt_arb_g value = { value = var:zz_ef_t_arb_out multiply = -1 } }
-			set_variable = { name = zz_ef_f_mt_arb_s value = { value = var:zz_ef_t_arb_out multiply = bimetallic_rate_gold_to_silver } }
-			zz_ef_wm_add = { KEY = sell_gold VALUE = var:zz_ef_t_arb_out }
-			zz_ef_wm_add = { KEY = buy_silver VALUE = var:zz_ef_f_mt_arb_s }
-		}
-		else = {
-			set_variable = { name = zz_ef_t_arb_out value = { value = silver_state_native_for_stockpile multiply = var:zz_ef_t_arb_share multiply = silver_to_gold_rate max = var:zz_ef_t_arb_room min = 0 } }
-			set_variable = { name = zz_ef_f_mt_arb_s value = { value = var:zz_ef_t_arb_out multiply = gold_to_silver_rate multiply = -1 } }
-			set_variable = { name = zz_ef_f_mt_arb_g value = { value = var:zz_ef_f_mt_arb_s multiply = -1 divide = bimetallic_rate_gold_to_silver } }
-			set_variable = { name = zz_ef_t_arb_s value = { value = var:zz_ef_f_mt_arb_s multiply = -1 } }
-			zz_ef_wm_add = { KEY = buy_gold VALUE = var:zz_ef_f_mt_arb_g }
-			zz_ef_wm_add = { KEY = sell_silver VALUE = var:zz_ef_t_arb_s }
-			remove_variable = zz_ef_t_arb_s
-		}
-		if = {
-			limit = { var:zz_ef_t_arb_out > 0 }
-			zz_ef_am_init = yes
-			change_variable = { name = zz_ef_am_gold add = var:zz_ef_f_mt_arb_g }
-			change_variable = { name = zz_ef_am_silver add = var:zz_ef_f_mt_arb_s }
-			# the fund's profit -- the gap, less the fees (to the exchange's owners), in its country's money
-			set_variable = { name = zz_ef_t_arb_fee value = { value = var:zz_ef_t_arb_out multiply = 2 multiply = scope:zz_ef_xch_e.zz_ef_xch_fee_v } }
-			set_variable = { name = zz_ef_t_arb_profit value = { value = var:zz_ef_t_arb_out multiply = zz_ef_xch_arb_net_v } }
-			save_temporary_scope_as = zz_ef_xo_h
-			scope:zz_ef_xch_e = {
-				set_variable = { name = zz_ef_xd_xe value = { value = scope:zz_ef_xo_h.var:zz_ef_t_arb_profit divide = zz_ef_xch_gpm_v } }
-				zz_ef_fd_dep_add = { V = var:zz_ef_xd_xe }
-				zz_ef_eng_add_pool = { V = var:zz_ef_xd_xe }
-				if = { limit = { NOT = { has_variable = zz_ef_xch_pool_acc } } set_variable = { name = zz_ef_xch_pool_acc value = 0 } }
-				change_variable = { name = zz_ef_xch_pool_acc add = var:zz_ef_xd_xe }
-				if = { limit = { NOT = { has_variable = zz_ef_xch_fee_acc } } set_variable = { name = zz_ef_xch_fee_acc value = 0 } }
-				change_variable = { name = zz_ef_xch_fee_acc add = { value = scope:zz_ef_xo_h.var:zz_ef_t_arb_fee divide = zz_ef_xch_gpm_v } }
-			}
-			if = {
-				limit = { zz_ef_logs_on = yes }
-				debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|arb|legal [THIS.GetCountry.MakeScope.ScriptValue('bimetallic_rate_gold_to_silver')|2]|world [THIS.GetCountry.MakeScope.ScriptValue('gold_to_silver_rate')|2]|gold [THIS.GetCountry.MakeScope.Var('zz_ef_f_mt_arb_g').GetValue|0]|silver [THIS.GetCountry.MakeScope.Var('zz_ef_f_mt_arb_s').GetValue|0]|profit_g [THIS.GetCountry.MakeScope.Var('zz_ef_t_arb_profit').GetValue|0]|fee_g [THIS.GetCountry.MakeScope.Var('zz_ef_t_arb_fee').GetValue|0]"
-				zz_ef_xw_add = { N = arb V = var:zz_ef_t_arb_out }
-			}
-			remove_variable = zz_ef_t_arb_fee
-			remove_variable = zz_ef_t_arb_profit
-		}
-		remove_variable = zz_ef_t_arb_share
-		remove_variable = zz_ef_t_arb_room
-		remove_variable = zz_ef_t_arb_out
 	}
 }
 
