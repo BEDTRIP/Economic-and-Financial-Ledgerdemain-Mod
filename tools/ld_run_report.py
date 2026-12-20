@@ -459,6 +459,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
     n_sl = len(slices)
 
     own_cats = ('manor_house', 'financial_district', 'company', 'state', 'self_owned', 'other_building', 'total')
+    sub_cats = ('manor_house', 'self_owned', 'state', 'other_building', 'total')
     q_owners = ('manor_house', 'financial_district', 'company', 'state', 'other')
     sec_keys = ('e1', 'e2', 'e3', 'e4')
     cls_keys = ('U', 'M', 'L', 'P')
@@ -466,6 +467,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
     reconciliation = []
     w_own_all = {k: [] for k in own_cats}
     w_own_sme = {k: [] for k in own_cats}
+    w_own_sub = {k: [] for k in sub_cats}
     w_own_excl = []
     w_own_med = {k: [] for k in ('manor_house', 'financial_district', 'company', 'state', 'self_owned')}
     w_const = {
@@ -518,10 +520,13 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
         ow = own.get('world') or {}
         oa = ow.get('all_levels') or {}
         osme = ow.get('sme_sectors_levels') or {}
+        osub = (ow.get('by_sector') or {}).get('subsistence') or {}
         omed = ow.get('country_medians_sme') or {}
         for k in own_cats:
             w_own_all[k].append(oa.get(k, 0))
             w_own_sme[k].append(osme.get(k, 0))
+        for k in sub_cats:
+            w_own_sub[k].append(osub.get(k, 0))
         w_own_excl.append(ow.get('excluded_non_sme_levels', 0))
         for k in w_own_med:
             w_own_med[k].append(omed.get(k))
@@ -641,8 +646,8 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
 
         out = {'tag': tag}
         if ob:
-            out['own_sme'] = ob.get('sme_sectors_levels') or {}
-            out['own_all'] = ob.get('all_levels') or {}
+            out['own_sme'] = ob.get('sme_sectors_levels') or ob.get('sme') or {}
+            out['own_all'] = ob.get('all_levels') or ob.get('all') or {}
             if ob.get('foreign_owned_sme_levels'):
                 out['own_for'] = ob.get('foreign_owned_sme_levels')
         if cb:
@@ -691,10 +696,12 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
                 'pop_sh': {c: [] for c in cls_keys},
                 'pop_sol': {c: [] for c in cls_keys},
                 'pop_wm': {c: [] for c in cls_keys},
+                'pop_lit': {c: [] for c in cls_keys},
                 'ntech': [],
             }
             for sl in slices:
-                ob = (((sl.get('ownership') or {}).get('by_country') or {}).get(tag) or {}).get('sme_sectors_levels') or {}
+                ob_c = ((sl.get('ownership') or {}).get('by_country') or {}).get(tag) or {}
+                ob = ob_c.get('sme_sectors_levels') or ob_c.get('sme') or {}
                 for k in cs['own_sme']:
                     cs['own_sme'][k].append(ob.get(k, 0))
                 cb = ((sl.get('construction') or {}).get('by_country') or {}).get(tag) or {}
@@ -713,6 +720,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
                     cs['pop_sh'][c].append(cd.get('share', 0))
                     cs['pop_sol'][c].append(cd.get('sol_mean'))
                     cs['pop_wm'][c].append(cd.get('wealth_mean'))
+                    cs['pop_lit'][c].append(cd.get('literacy'))
                 lb = ((sl.get('laws_and_tech') or {}).get('by_country') or {}).get(tag) or {}
                 cs['ntech'].append(lb.get('acquired_techs_count', 0))
             by_country_series[cname] = cs
@@ -725,6 +733,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
         'world': {
             'own_all': w_own_all,
             'own_sme': w_own_sme,
+            'own_sub': w_own_sub,
             'own_excl': w_own_excl,
             'own_med': w_own_med,
             'const': w_const,
@@ -3276,12 +3285,14 @@ function renderProd(){
 
   // Ownership & Construction from saves
   const ownEl=document.getElementById('prodOwnBox');
+  const ownDynEl=document.getElementById('prodOwnDynBox');
   const secEl=document.getElementById('prodSecBox');
   const conEl=document.getElementById('prodConstBox');
 
   if(!saves){
     const msg='<div class="empty">Сейвы не подключены. Передайте <code>--saves saves/</code> или положите <code>*.v3</code> в <code>&lt;run_dir&gt;/saves/</code>.</div>';
     ownEl.innerHTML=msg; secEl.innerHTML=msg; conEl.innerHTML=msg;
+    if(ownDynEl)ownDynEl.innerHTML='';
     return;
   }
 
@@ -3308,17 +3319,90 @@ function renderProd(){
     oTbl+=`<tr><td><span style="color:var(${ownCols[i]})">■</span> ${escH(OWN_LABELS[k]||k)}</td><td class="n">${fm(vs)}</td><td class="n">${totS?fpct(vs/totS,1):'—'}</td><td class="n">${fm(va)}</td><td class="n">${totA?fpct(va/totA,1):'—'}</td></tr>`;
   });
   oTbl+=`<tr><td><b>Итого</b></td><td class="n"><b>${fm(totS)}</b></td><td class="n">100%</td><td class="n"><b>${fm(totA)}</b></td><td class="n">100%</td></tr></tbody></table></div>`;
-  if(saves.count>1){
-    oTbl+='<div id="ch_prod_own_ts" class="chart" style="margin-top:10px"></div>';
+  if(saves.count===1){
+    oTbl+=`<div class="note" style="margin-top:8px">Передан 1 срез сейва (<b>${escH(dt)}</b>). Для временных графиков динамики собственности МСБ и сжатия <code>subsistence</code> по годам передайте &ge; 2 сейвов (например, <code>-SnapshotEveryYears 2 -FetchSaves</code>).</div>`;
   }
   ownEl.innerHTML=oTbl;
-  if(saves.count>1){
-    const srcO=isW?saves.world.own_sme:(scSer?scSer.own_sme:null);
-    if(srcO){
-      drawChart('ch_prod_own_ts',{title:`Динамика собственности МСБ (${lbl}), уровни`,unit:'ур.',series:[
-        ['Поместья',ptsFrom(srcO.manor_house,1,saves.t)],['Финцентры',ptsFrom(srcO.financial_district,1,saves.t)],
-        ['Компании',ptsFrom(srcO.company,1,saves.t)],['Государство',ptsFrom(srcO.state,1,saves.t)]
-      ]});
+
+  // Multi-year ownership dynamics (levels + %) and dedicated subsistence chart
+  if(ownDynEl){
+    const wSub=saves.world.own_sub;
+    if(saves.count>=2){
+      const srcO=isW?saves.world.own_sme:(scSer?scSer.own_sme:null);
+      const dt0=saves.dates[0];
+      let subSummary='';
+      if(wSub&&wSub.total&&wSub.total.length>=2){
+        const mh0=wSub.manor_house[0]||0, mh1=wSub.manor_house[si]||0;
+        const sf0=wSub.self_owned[0]||0, sf1=wSub.self_owned[si]||0;
+        const tt0=wSub.total[0]||0, tt1=wSub.total[si]||0;
+        const mhD=mh0>0?(((mh1-mh0)/mh0)*100):null;
+        const sfD=sf0>0?(((sf1-sf0)/sf0)*100):null;
+        subSummary=`<p class="lead">Срез <b>${escH(dt0)} &rarr; ${escH(dt)}</b> (${saves.count} снимков, Мир): поместья в <code>subsistence</code> <b>${fm(mh0)} &rarr; ${fm(mh1)}</b>${mhD!=null?` (${mhD>=0?'+':''}${mhD.toFixed(1)}%)`:''}, свободные крестьяне <code>self_owned</code> <b>${fm(sf0)} &rarr; ${fm(sf1)}</b>${sfD!=null?` (${sfD>=0?'+':''}${sfD.toFixed(1)}%)`:''}, всего <b>${fm(tt0)} &rarr; ${fm(tt1)}</b>.</p>`;
+      }
+      ownDynEl.innerHTML=`
+        <div class="grid2">
+          <div class="card">
+            <h3>Динамика рыночной собственности МСБ (e1..e4) по годам — уровни (${escH(lbl)})</h3>
+            <div id="ch_prod_own_ts" class="chart"></div>
+            <div class="note">Поместья (<code>manor_house</code>), финцентры (<code>financial_district</code>), компании (<code>company</code>), государство (<code>state</code>), самоуправление (<code>self_owned</code>) по ${saves.count} срезам сейвов (${escH(dt0)}–${escH(dt)}).</div>
+          </div>
+          <div class="card">
+            <h3>Динамика рыночной собственности МСБ (e1..e4) по годам — доли (%) (${escH(lbl)})</h3>
+            <div id="ch_prod_own_pct" class="chart"></div>
+            <div class="note">Нормированная структура владения 4 рыночными секторами <code>e1..e4</code> (в % от суммарных уровней МСБ на дату каждого сейва).</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Натуральное хозяйство (<code>subsistence</code>): поместья (<code>manor_house</code>) vs свободные крестьяне (<code>self_owned</code>)${isW?'':' — Мир'}</h3>
+          ${subSummary}
+          <div id="ch_prod_sub_ts" class="chart"></div>
+          <div class="note">Источник: <code>ownership.world.by_sector.subsistence</code> по ${saves.count} срезам сейвов. Показывает сжатие феодального натурального хозяйства и переход земли к свободным крестьянам или рыночным секторам.</div>
+        </div>`;
+      if(srcO){
+        const own5=[
+          ['Поместья (manor_house)','manor_house'],
+          ['Финцентры (financial_district)','financial_district'],
+          ['Компании (company)','company'],
+          ['Государство (state)','state'],
+          ['Самоуправление (self_owned)','self_owned'],
+        ];
+        drawChart('ch_prod_own_ts',{
+          title:`Собственность МСБ e1..e4 (${lbl}), уровни`,unit:'ур.',
+          series:own5.map(([nm,k])=>[nm,ptsFrom(srcO[k],1,saves.t)])
+        });
+        const pctArr=(k)=>saves.t.map((_,i)=>{
+          const tot=(srcO.total&&srcO.total[i])||0;
+          return tot>0?(100*(srcO[k][i]||0)/tot):null;
+        });
+        drawChart('ch_prod_own_pct',{
+          title:`Доли собственности МСБ e1..e4 (${lbl}), %`,unit:'%',yMin:0,yMax:100,
+          series:own5.map(([nm,k])=>[nm,ptsFrom(pctArr(k),1,saves.t)])
+        });
+      }else{
+        document.getElementById('ch_prod_own_ts').innerHTML='<div class="empty">Нет мульти-срезового ряда собственности для этой страны (страна вне когорты).</div>';
+        document.getElementById('ch_prod_own_pct').innerHTML='<div class="empty">Нет мульти-срезового ряда собственности для этой страны (страна вне когорты).</div>';
+      }
+      if(wSub&&wSub.total&&wSub.total.some(v=>v>0)){
+        drawChart('ch_prod_sub_ts',{
+          title:`Натуральное хозяйство (subsistence): поместья vs свободные крестьяне, уровни`,unit:'ур.',
+          series:[
+            ['Поместья (manor_house)',ptsFrom(wSub.manor_house,1,saves.t)],
+            ['Свободные крестьяне (self_owned)',ptsFrom(wSub.self_owned,1,saves.t)],
+            ['Всего subsistence',ptsFrom(wSub.total,1,saves.t)]
+          ]
+        });
+      }else{
+        document.getElementById('ch_prod_sub_ts').innerHTML='<div class="empty">Нет данных <code>subsistence</code> в срезах сейвов.</div>';
+      }
+    }else if(wSub&&wSub.total&&(wSub.total[si]||0)>0){
+      const mh=wSub.manor_house[si]||0, sf=wSub.self_owned[si]||0, tt=wSub.total[si]||1;
+      const wMh=100*mh/tt, wSf=100*sf/tt;
+      ownDynEl.innerHTML=`<div class="card"><h3>Натуральное хозяйство (<code>subsistence</code>) на ${escH(dt)} (Мир)</h3>
+        <p class="lead">Всего уровней <code>subsistence</code>: <b>${fm(tt)}</b> — поместья (<code>manor_house</code>): <b>${fm(mh)}</b> (${wMh.toFixed(1)}%), свободные крестьяне (<code>self_owned</code>): <b>${fm(sf)}</b> (${wSf.toFixed(1)}%).</p>
+        <div class="sbar"><span style="width:${wMh.toFixed(2)}%;background:var(--s4)" title="Поместья: ${wMh.toFixed(1)}%"></span><span style="width:${wSf.toFixed(2)}%;background:var(--s7)" title="Свободные крестьяне: ${wSf.toFixed(1)}%"></span></div>
+        <div class="note" style="margin-top:8px">Передан 1 срез сейва — для динамики сжатия <code>subsistence</code> по годам передайте &ge; 2 сейвов.</div></div>`;
+    }else{
+      ownDynEl.innerHTML='';
     }
   }
 
@@ -3434,10 +3518,18 @@ function renderPops(){
       tbl+=`<tr><td><b>${escH(CLS_LABELS[ck])}</b></td><td class="n">${fm(pop)}</td><td class="n">${fpct(sh,1)}</td><td class="n">${fx(wm)}</td><td class="n">${fx(wmd)}</td><td class="n">${fx(sol)}</td><td class="n">${fpct(lit,1)}</td><td style="font-size:11.8px;color:var(--mut)">${accessNote[ck]}</td></tr>`;
     });
     tbl+='</tbody></table></div>';
-    if(saves.count>1)tbl+='<div id="ch_pops_cls_ts" class="chart" style="margin-top:10px"></div>';
+    if(saves.count>=2){
+      tbl+='<div class="grid2" style="margin-top:10px"><div><div id="ch_pops_sh_ts" class="chart"></div></div><div><div id="ch_pops_cls_ts" class="chart"></div></div></div>';
+    }else{
+      tbl+=`<div class="note" style="margin-top:8px">Передан 1 срез сейва (<b>${escH(dt)}</b>). Для временных графиков изменения долей численности и SoL 4 классов по годам передайте &ge; 2 сейвов.</div>`;
+    }
     clsEl.innerHTML=tbl;
-    if(saves.count>1){
+    if(saves.count>=2){
       const scSer=isW?null:getSaveCountrySeries();
+      const shSer=isW
+        ?['U','M','L','P'].map(k=>[CLS_LABELS[k],ptsFrom(saves.world.pops[k].share,100,saves.t)])
+        :(scSer?['U','M','L','P'].map(k=>[CLS_LABELS[k],ptsFrom(scSer.pop_sh[k],100,saves.t)]):[]);
+      drawChart('ch_pops_sh_ts',{title:`Доли численности 4 классов (U / M / L / P) по годам — ${lbl}, %`,unit:'%',yMin:0,yMax:100,series:shSer});
       const sSer=isW
         ?['U','M','L','P'].map(k=>[CLS_LABELS[k],ptsFrom(saves.world.pops[k].sol,1,saves.t)])
         :(scSer?['U','M','L','P'].map(k=>[CLS_LABELS[k],ptsFrom(scSer.pop_sol[k],1,saves.t)]):[]);
@@ -3599,7 +3691,83 @@ function renderPops(){
         +`<td class="n"><b>${fm(grandTot)}</b></td><td class="n"><b>100%</b></td>`
         +(hasSavePops?`<td class="n"><b>${avgPerCap!=null?fx(avgPerCap):'—'}</b></td><td class="n">×1,00</td><td class="n">100%</td>`:'')
         +'</tr></tbody></table></div>';
+      const scSerA=isW?null:getSaveCountrySeries();
+      const canAssetTs=Boolean(saves&&saves.count>=2&&(isW||scSerA));
+      if(canAssetTs){
+        h+='<div id="ch_pops_asset_sh_ts" class="chart" style="margin-top:12px"></div>';
+      }else if(saves&&saves.count===1){
+        h+=`<div class="note" style="margin-top:8px">Передан 1 срез сейва — для временного графика динамики долей активов 4 классов по годам передайте &ge; 2 сейвов.</div>`;
+      }
       cmpEl.innerHTML=h;
+      if(canAssetTs){
+        const valAtT=(arr,tVal)=>{
+          if(!arr||!arr.length||!DATA.t||!DATA.t.length)return null;
+          let bi=0, bd=Infinity;
+          for(let i=0;i<DATA.t.length;i++){
+            const d=Math.abs(DATA.t[i]-tVal);
+            if(d<bd){bd=d;bi=i;}
+          }
+          for(let j=bi;j>=0;j--){if(arr[j]!=null)return arr[j];}
+          for(let j=bi+1;j<arr.length;j++){if(arr[j]!=null)return arr[j];}
+          return null;
+        };
+        const assetShTs={U:[],M:[],L:[],P:[]};
+        for(let idx=0;idx<saves.count;idx++){
+          const tv=saves.t[idx];
+          const savT=isW?valAtT(S['a.savings'],tv):valAtT(cc.savings,tv);
+          const depT=Math.max(0,(isW?valAtT(S['a.deposits'],tv):valAtT(cc.deposits,tv))||0);
+          const popmT=Math.max(0,(isW?valAtT(S['a.popm'],tv):valAtT(cc.popm,tv))||0);
+          const m0T=isW?valAtT(S['w.m0'],tv):valAtT(cc.m0||cc.m0_est,tv);
+          const cashT=((m0T!=null)?Math.max(0,m0T):Math.max(0,(savT||0)-depT))+popmT;
+          let eqT=0;
+          if(isW){
+            (DATA.xlist||[]).forEach(xn=>{const v=valAtT((DATA.X[xn]||{}).cap_g,tv);if(v&&v>0)eqT+=v;});
+          }else{
+            const v=valAtT((DATA.X[CUR]||{}).cap_g,tv);if(v&&v>0)eqT=v;
+          }
+          let fundT=0;
+          if(isW){
+            const pu=(saves.world.funds.pop_units&&saves.world.funds.pop_units[idx])||0;
+            const bu=(saves.world.funds.bank_units&&saves.world.funds.bank_units[idx])||0;
+            const feq=(saves.world.funds.equity&&saves.world.funds.equity[idx])||valAtT(S['fd.equity'],tv)||0;
+            const psh=(pu+bu>0)?(pu/(pu+bu)):0.5;
+            fundT=Math.max(0,feq>0?feq*psh:pu);
+          }else{
+            const fdeq=valAtT((cc._fd||{}).equity,tv)||0;
+            fundT=Math.max(0,fdeq*0.5);
+          }
+          const wmT={}, ltT={};
+          let totWMT=0;
+          clsKeys.forEach(ck=>{
+            const pWeight=isW?(saves.world.pops[ck].pop[idx]||0):(scSerA.pop_sh[ck][idx]||0);
+            const wmV=isW?(saves.world.pops[ck].w_mean[idx]||0):(scSerA.pop_wm[ck][idx]||0);
+            const ltV=isW?(saves.world.pops[ck].lit[idx]||0):((scSerA.pop_lit&&scSerA.pop_lit[ck]&&scSerA.pop_lit[ck][idx])||0);
+            wmT[ck]=pWeight*Math.max(1,wmV);
+            ltT[ck]=ltV;
+            totWMT+=wmT[ck];
+          });
+          if(totWMT<=0||(depT+cashT+eqT+fundT)<=0){
+            clsKeys.forEach(ck=>assetShTs[ck].push(null));
+            continue;
+          }
+          const mLitT=Math.max(0.15,Math.min(1,ltT.M||0.4));
+          const wD=normWeights({U:wmT.U*0.75,M:wmT.M*1.00,L:wmT.L*0.25,P:wmT.P*0.05});
+          const wC=normWeights({U:wmT.U*0.50,M:wmT.M*1.00,L:wmT.L*1.00,P:wmT.P*0.85});
+          const wE=normWeights({U:wmT.U*1.00,M:wmT.M*0.35*mLitT,L:0,P:0});
+          const wF=normWeights({U:wmT.U*1.00,M:wmT.M*0.50,L:wmT.L*0.05,P:0});
+          const cTots={};
+          let gT=0;
+          clsKeys.forEach(ck=>{
+            cTots[ck]=depT*wD[ck]+cashT*wC[ck]+eqT*wE[ck]+fundT*wF[ck];
+            gT+=cTots[ck];
+          });
+          clsKeys.forEach(ck=>{assetShTs[ck].push(gT>0?(100*cTots[ck]/gT):null);});
+        }
+        drawChart('ch_pops_asset_sh_ts',{
+          title:`Динамика долей активов 4 классов (U / M / L / P) по годам — ${lbl}, %`,unit:'%',yMin:0,yMax:100,
+          series:clsKeys.map(ck=>[CLS_LABELS[ck],ptsFrom(assetShTs[ck],1,saves.t)])
+        });
+      }
     }
   }
 
@@ -3629,13 +3797,17 @@ function renderMarkets(){
   const cc=isW?{}:(DATA.C[CUR]||{});
   document.getElementById('mktTitle').textContent='4. Биржи (1-й/2-й эшелон, облигации, FX) и инвестиционные фонды — '+lbl;
 
-  // World or selected exchange turnover breakdown
+  // World or selected exchange turnover breakdown: securities vs FX separated into honest scales
   const x=DATA.X[CUR_XCH]||{};
-  drawChart('ch_xch_to',{title:`Оборот биржи ${CUR_XCH||'—'} по классам активов, тыс. зол.`,unit:'тыс. зол.',series:[
-    ['Всего (to_g)',ptsFrom(x.to_g,1e-3)],['1-й эшелон (to_s_g)',ptsFrom(x.to_s_g,1e-3)],
-    ['2-й эшелон (to_e_g)',ptsFrom(x.to_e_g,1e-3)],['Облигации (to_b_g)',ptsFrom(x.to_b_g,1e-3)],
-    ['Паи фондов (to_f_g)',ptsFrom(x.to_f_g,1e-3)],['Валюта FX (to_fx_g)',ptsFrom(x.to_fx_g,1e-3)],
-    ['Арбитраж фондов',ptsFrom(x.fund_arb,1e-3)]
+  drawChart('ch_xch_to',{title:`Фондовый оборот биржи ${CUR_XCH||'—'} (акции, облигации, паи), тыс. зол.`,unit:'тыс. зол.',series:[
+    ['1-й эшелон — компании (to_s_g)',ptsFrom(x.to_s_g,1e-3)],
+    ['2-й эшелон — сектора (to_e_g)',ptsFrom(x.to_e_g,1e-3)],
+    ['Облигации (to_b_g)',ptsFrom(x.to_b_g,1e-3)],
+    ['Паи фондов (to_f_g)',ptsFrom(x.to_f_g,1e-3)]
+  ]});
+  drawChart('ch_xch_fx',{title:`Валютный оборот FX биржи ${CUR_XCH||'—'} (to_fx_g), тыс. зол.`,unit:'тыс. зол.',series:[
+    ['Валюта FX (to_fx_g)',ptsFrom(x.to_fx_g,1e-3)],
+    ['Всего оборот биржи (to_g)',ptsFrom(x.to_g,1e-3)]
   ]});
   drawChart('ch_xch_liq',{title:`Ликвидность стакана (bid/ask), капитализация и NAV/heat — ${CUR_XCH||'—'}`,unit:'тыс. зол.',series:[
     ['Заявки покупки (bid_vol)',ptsFrom(x.bid_vol,1e-3)],['Заявки продажи (ask_vol)',ptsFrom(x.ask_vol,1e-3)],
@@ -4522,6 +4694,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         <div class="note">Источник: <code>building_manager</code> + <code>zz_ef_sec_px_e1..4</code> сейва. Классификация нативная через <code>building_groups</code> (ADR-0346).</div>
       </div>
     </div>
+    <div id="prodOwnDynBox"></div>
     <div class="card">
       <h3>Очереди строительства (кто реально строит)</h3>
       <div id="prodConstBox"></div>
@@ -4567,32 +4740,39 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     </div>
     <div class="grid2">
       <div class="card">
-        <h3>Обороты биржи по классам (1-й/2-й эшелон, облигации, паи, FX)</h3>
+        <h3>Фондовый оборот биржи (акции, облигации, паи)</h3>
         <div id="ch_xch_to" class="chart"></div>
-        <div class="note">Источник: <code>EFD|xch_month</code> (в золотых ед.). <code>to_s_g</code> — 1-й эшелон, <code>to_e_g</code> — 2-й эшелон, <code>to_b_g</code> — облигации, <code>to_f_g</code> — паи, <code>to_fx_g</code> — FX.</div>
+        <div class="note">Источник: <code>EFD|xch_month</code> (в тыс. зол., честный масштаб без FX). <code>to_s_g</code> — компании (1-й эшелон), <code>to_e_g</code> — акции секторов (2-й эшелон), <code>to_b_g</code> — облигации, <code>to_f_g</code> — паи фондов.</div>
       </div>
+      <div class="card">
+        <h3>Валютный оборот FX (<code>to_fx_g</code>)</h3>
+        <div id="ch_xch_fx" class="chart"></div>
+        <div class="note">Источник: <code>EFD|xch_month</code> (в тыс. зол.). Валютный обмен вынесен на отдельный график, чтобы не подавлять фондовые классы активов.</div>
+      </div>
+    </div>
+    <div class="grid2">
       <div class="card">
         <h3>Ликвидность стакана (bid_vol / ask_vol) и капитализация</h3>
         <div id="ch_xch_liq" class="chart"></div>
         <div class="note">Источник: <code>EFD|xch_month</code>. Баланс заявок покупки и продажи в агрегатном стакане O(1).</div>
       </div>
-    </div>
-    <div class="grid2">
       <div class="card">
         <h3>Перегрев (heat) и NAV биржи</h3>
         <div id="ch_xch_heat" class="chart"></div>
         <div class="note"><code>heat &gt; 1,05</code> запускает фиксацию прибыли в стакане; <code>NAV</code> защищён от деления на пыль.</div>
       </div>
+    </div>
+    <div class="grid2">
       <div class="card">
         <h3>Инвестиционные фонды (EFU): активы, капитал и плечо (debt)</h3>
         <div id="ch_mkt_funds" class="chart"></div>
-        <div class="note">Источник: <code>EFU|dep</code>. Плечо (<code>debt</code> / <code>equity</code>). Арбитраж вынесен в отдельный график ниже в реальном масштабе, чтобы не сплющивать ряды активов и капитала.</div>
+        <div class="note">Источник: <code>EFU|dep</code>. Плечо (<code>debt</code> / <code>equity</code>). Арбитраж вынесен в отдельный график в реальном масштабе, чтобы не сплющивать ряды активов и капитала.</div>
       </div>
-    </div>
-    <div class="card">
-      <h3>Межбиржевой арбитраж фондов (fd.arb) в реальном масштабе</h3>
-      <div id="ch_mkt_arb" class="chart"></div>
-      <div class="note">Источник: <code>EFU|dep</code> (<code>fd.arb</code>) и <code>EFD|xch_month</code> (<code>fund_arb</code>), в тыс. зол. без искусственного множителя <code>×100</code>.</div>
+      <div class="card">
+        <h3>Межбиржевой арбитраж фондов (fd.arb) в реальном масштабе</h3>
+        <div id="ch_mkt_arb" class="chart"></div>
+        <div class="note">Источник: <code>EFU|dep</code> (<code>fd.arb</code>) и <code>EFD|xch_month</code> (<code>fund_arb</code>), в тыс. зол. без искусственного множителя <code>×100</code>.</div>
+      </div>
     </div>
     <div class="card">
       <h3>Сводная таблица всех бирж (последний месяц, в золоте)</h3>
