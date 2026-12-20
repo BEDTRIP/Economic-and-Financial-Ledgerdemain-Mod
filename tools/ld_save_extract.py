@@ -74,6 +74,7 @@ KEY_TECHNOLOGIES = (
     "currency_standards",
     "international_exchange_standards",
     "railways",
+    "bessemer_process",
     "electric_telegraph",
 )
 KEY_TECH_SET = frozenset(KEY_TECHNOLOGIES)
@@ -287,7 +288,7 @@ class PlaysetDefs:
         cached = self._company_hq_cache.get(btype)
         if cached is not None:
             return cached
-        if btype in PILLAR_COMPANY_HQS or btype.startswith("building_company_"):
+        if btype in PILLAR_COMPANY_HQS or btype.startswith(("building_company_", "building_regional_company_")):
             res = True
         else:
             bg = self.building_group.get(btype, "")
@@ -303,7 +304,7 @@ class PlaysetDefs:
         bg = self.building_group.get(btype)
         if not bg:
             # Check base pillars even if game_dir wasn't loaded
-            if btype in (PILLAR_FD, PILLAR_MH) or btype in PILLAR_COMPANY_HQS or btype.startswith("building_company_"):
+            if btype in (PILLAR_FD, PILLAR_MH) or btype in PILLAR_COMPANY_HQS or btype.startswith(("building_company_", "building_regional_company_")):
                 res = "owner_buildings"
             else:
                 res = "unknown"
@@ -1568,11 +1569,14 @@ def extract_save(
     total_building_levels = 0
     world_sectors: dict[str, dict[str, Any]] = {}
     country_sectors: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    railway_levels = Counter()
     building_sector_map: dict[int, str] = {}
 
     for bid, b in buildings.items():
         lvl = b["levels"]
         total_building_levels += lvl
+        if b["type"] == "building_railway":
+            railway_levels[state_country.get(b["state"])] += lvl
         sec_key = defs.classify_building_sector(b["type"])
         building_sector_map[bid] = sec_key
 
@@ -1621,6 +1625,7 @@ def extract_save(
 
     sme_sector_keys = frozenset({"e1", "e2", "e3", "e4"})
     total_ownership_levels = 0
+    missing_owner_levels = 0
 
     for target_b, lvl, okind, oid in ownership_recs:
         total_ownership_levels += lvl
@@ -1640,6 +1645,8 @@ def extract_save(
         elif okind == "building":
             cat = _classify_owner_building(oid, target_b, buildings, company_hq_ids, defs)
             ob = buildings.get(oid)
+            if ob is None:
+                missing_owner_levels += lvl
             owner_cid = state_country.get(ob["state"], -1) if ob else -1
         else:
             cat = "other_building"
@@ -1686,9 +1693,9 @@ def extract_save(
     for bid, b in buildings.items():
         if own_sum_by_building.get(bid, 0) != b["levels"]:
             mismatch_buildings += 1
-    for bid in own_sum_by_building:
-        if bid not in buildings:
-            mismatch_buildings += 1
+    # Preserve the raw ledger discrepancy separately from the live building check.
+    orphan_ids = own_sum_by_building.keys() - buildings.keys()
+    orphan_levels = sum(own_sum_by_building[i] for i in orphan_ids)
 
     # Median ownership shares across alive countries with SME levels > 0
     owner_cats = ("manor_house", "financial_district", "company", "state", "self_owned", "other_building")
@@ -1857,6 +1864,10 @@ def extract_save(
     def _finalize_pop_map(pmap: dict[str, list[Any]]) -> dict[str, Any]:
         tot_pop = sum(acc[0] for acc in pmap.values())
         out: dict[str, Any] = {"total_pop": tot_pop, "classes": {}}
+        literate = sum(acc[3] for acc in pmap.values())
+        workforce = sum(acc[1] for acc in pmap.values())
+        out["literacy"] = round(literate / tot_pop, 6) if tot_pop else None
+        out["literacy_workforce"] = round(literate / workforce, 6) if workforce else None
         for cls in ("U", "M", "L", "P", "unknown"):
             acc = pmap.get(cls)
             if acc is None:
@@ -2041,7 +2052,12 @@ def extract_save(
                 "total_building_levels": total_building_levels,
                 "total_ownership_levels": total_ownership_levels,
                 "diff": total_ownership_levels - total_building_levels,
-                "mismatch_buildings": mismatch_buildings,
+                "mismatch_buildings": mismatch_buildings + len(orphan_ids),
+                "missing_target_buildings": len(orphan_ids),
+                "missing_target_levels": orphan_levels,
+                "missing_owner_levels": missing_owner_levels,
+                "matched_diff": total_ownership_levels - orphan_levels - total_building_levels,
+                "matched_mismatch_buildings": mismatch_buildings,
                 "buildings_count": len(buildings),
                 "ownership_records_count": len(ownership_recs),
             },
@@ -2080,6 +2096,11 @@ def extract_save(
             },
             "by_country": q_by_country,
         },
+        "railway_levels": {
+            "world": sum(railway_levels.values()),
+            "by_country": {key: railway_levels[cid] for cid, key in cid_to_key.items()},
+        },
+        "gdp_by_country": {key: countries_raw.get(cid, {}).get("gdp") for cid, key in cid_to_key.items()},
         "sectors": {
             "world": {k: _round_sector(v) for k, v in sorted(world_sectors.items())},
             "by_country": sectors_by_country,

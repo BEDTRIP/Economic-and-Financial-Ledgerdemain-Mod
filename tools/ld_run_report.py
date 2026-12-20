@@ -440,6 +440,39 @@ def load_raw_saves(saves_path):
     return []
 
 
+def save_diff_start_end(first, last):
+    """Rank both endpoints independently and retain both observations for the union."""
+    def snapshot(sl):
+        meta = sl['meta']
+        pops = sl['pops']
+        laws = sl['laws_and_tech']
+        rail = sl['railway_levels']
+        sectors = sl['sectors']['world']
+        world = dict(gdp=meta['world_gdp'], railway_levels=rail['world'],
+                     levels={k: sectors.get(k, {}).get('levels', 0)
+                             for k in ('e1', 'e2', 'e3', 'e4', 'subsistence', 'unknown')},
+                     **pops['world'], **laws['world'])
+        rows = {}
+        for tag, gdp in sl['gdp_by_country'].items():
+            pop = pops['by_country'].get(tag, {})
+            rows[tag] = dict(gdp=gdp, population=pop.get('total_pop'), literacy=pop.get('literacy'),
+                             literacy_workforce=pop.get('literacy_workforce'),
+                             railway_levels=rail['by_country'][tag],
+                             **laws['by_country'].get(tag, {}))
+        top = {}
+        for key in ('gdp', 'population', 'literacy', 'railway_levels', 'acquired_techs_count'):
+            eligible = (tag for tag, row in rows.items() if row.get(key) is not None)
+            top[key] = sorted(eligible, key=lambda tag: (-rows[tag][key], tag))[:10]
+        return dict(date=meta['game_date'], world=world, top10=top, countries=rows)
+
+    start, end = snapshot(first), snapshot(last)
+    tags = sorted({tag for side in (start, end) for ranking in side['top10'].values() for tag in ranking})
+    for side in (start, end):
+        side['countries'] = {tag: side['countries'].get(tag) for tag in tags}
+    return dict(start=start, end=end, literacy='num_literate / total_pop',
+                literacy_workforce='num_literate / workforce', railway_levels='building_railway')
+
+
 def build_saves_model(raw_slices, tag_to_name, cohort_names):
     """Normalize 1..N save slices into a compact, UI- & auditor-ready structure."""
     if not raw_slices:
@@ -514,6 +547,8 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
             'total_ownership_levels': rec.get('total_ownership_levels', 0),
             'diff': rec.get('diff', 0),
             'mismatch_buildings': rec.get('mismatch_buildings', 0),
+            **{k: rec[k] for k in ('missing_target_buildings', 'missing_target_levels', 'missing_owner_levels',
+                                   'matched_diff', 'matched_mismatch_buildings') if k in rec},
             'alive_countries': meta.get('alive_countries', 0),
             'world_gdp': meta.get('world_gdp', 0),
         })
@@ -726,6 +761,8 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
             by_country_series[cname] = cs
 
     return {
+        'save_diff_start_end': (save_diff_start_end(slices[0], slices[-1])
+                                if all('gdp_by_country' in s for s in (slices[0], slices[-1])) else None),
         'count': n_sl,
         'dates': dates,
         't': t_arr,
@@ -2615,6 +2652,8 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
 
     # Save slices
     if saves:
+        if saves.get('save_diff_start_end'):
+            emit(['save_diff_start_end'], saves['save_diff_start_end'])
         for si, dt in enumerate(saves['dates']):
             w = saves['world']
             emit(['save_slice', dt], {
@@ -3660,21 +3699,21 @@ function renderPops(){
       const aCols=[['dep','Вклады','--s1'],['cash','Наличные + металл','--s2'],['eq','Прямой рынок акций','--s3'],['fund','Паи фондов','--s4']];
       h+='<div style="margin:10px 0 12px"><div style="font-size:12px;font-weight:700;margin-bottom:6px">Абсолютные активы 4 классов и структура портфеля</div>';
       rows.forEach(r=>{
-        const barW=Math.max(1.5,100*r.tot/maxClsTot);
+        const barW=100*r.tot/maxClsTot;
         const segs=aCols.map(([k,nm,col])=>{
           const w=r.tot>0?(100*r[k]/r.tot):0;
-          return w>0.2?`<span style="width:${w.toFixed(2)}%;background:var(${col})" title="${nm}: ${fm(r[k])} (${w.toFixed(1)}% портфеля ${r.ck})"></span>`:'';
+          return w>0?`<span style="min-width:3px;width:${w}%;background:var(${col})" title="${nm}: ${fm(r[k])} (${w.toFixed(1)}% портфеля ${r.ck})"></span>`:'';
         }).join('');
         h+=`<div style="display:grid;grid-template-columns:138px 1fr 142px;align-items:center;gap:8px;margin:5px 0">
           <div style="font-size:12px;font-weight:600">${escH(CLS_LABELS[r.ck])}</div>
-          <div style="background:var(--grid);border-radius:5px;height:18px;overflow:hidden"><div style="display:flex;height:100%;width:${barW.toFixed(2)}%">${segs}</div></div>
+          <div style="display:flex;height:18px;width:${barW}%">${segs}</div>
           <div style="font:600 11.8px var(--mono);text-align:right">${fm(r.tot)} <span style="color:var(--mut)">(${fpct(r.tot/grandTot,1)})</span></div>
         </div>`;
       });
       h+='<div class="leg" style="margin-top:4px">'+aCols.map(([,nm,col])=>`<span><i style="background:var(${col})"></i>${nm}</span>`).join('')+'</div></div>';
 
       // 3) Comparison table: per-capita vs share of total assets
-      h+=`<div class="tw"><table><thead><tr><th>Класс</th>${hasSavePops?'<th class="n">Население (%)</th>':''}<th class="n">Вклады</th><th class="n">Нал. + металл</th><th class="n">Акции (прям.)</th><th class="n">Паи фондов</th><th class="n">Всего активов</th><th class="n">Доля в ${scopeTag} активах</th>${hasSavePops?'<th class="n">На душу (£/чел.)</th><th class="n">К среднему</th><th class="n">Доля Wealth×Pop</th>':''}</tr></thead><tbody>`;
+      h+=`<div class="tw"><table><thead><tr><th>Класс</th>${hasSavePops?'<th class="n">Население (%)</th>':''}<th class="n">Вклады</th><th class="n">Нал. + металл</th><th class="n">Акции</th><th class="n">Паи фондов</th><th class="n">Всего активов</th><th class="n">Доля в ${scopeTag} активах</th>${hasSavePops?'<th class="n">На душу (£/чел.)</th><th class="n">К среднему</th><th class="n">Доля Wealth×Pop</th>':''}</tr></thead><tbody>`;
       rows.forEach(r=>{
         const pc=(hasSavePops&&r.pop>0)?(r.tot/r.pop):null;
         const mult=(pc!=null&&avgPerCap&&avgPerCap>0)?(pc/avgPerCap):null;
@@ -5020,6 +5059,8 @@ const DATA_C_Z={json.dumps(c_z)};
 
 def render(D, out, base=None, title=None):
     """Render HTML with strict < 4,000,000 byte Paseo budget guard."""
+    if D.get('saves'):
+        D = dict(D, saves={k: v for k, v in D['saves'].items() if k != 'save_diff_start_end'})
     months_n = len(D['S'].get('t') or [])
     tags_map = D.get('tags') or {}
     cohort = set(D.get('big') or [])
