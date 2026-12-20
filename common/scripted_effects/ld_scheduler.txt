@@ -128,16 +128,18 @@ zz_ef_sched_country_day = {
 		limit = { NOT = { has_variable = zz_ef_week_phase } }
 		zz_ef_sched_slot_assign = yes
 	}
-	# Sample the pool's weekly contrib and transfer on day 5 (pre-tick, before day 6 drains the pool and clamps
-	# investment_pool_net_income to -new_pool) so day 6 commits the exact pre-tick flows executed by the engine.
+	# Record pre-tick pool balance and transfer on day 5 as fallback for day 6 when the engine drains the pool
+	# and clamps investment_pool_net_income to -new_pool.
 	if = {
 		limit = { global_var:zz_ef_sched_d = 5 }
-		set_variable = { name = zz_ef_pool_contrib_pend value = investment_pool_gross_income }
 		set_variable = { name = zz_ef_pool_transfer_pend value = zz_ef_pool_transfer_week }
+		set_variable = { name = zz_ef_pool_prev_d5 value = investment_pool }
 	}
-	# Sample the weekly budget on day 6 (the engine's actual budget tick day) so zz_ef_reconcile
-	# reconciles against the exact budget applied to gold_reserves/principal rather than a snapshot 1-6 days later.
-	# Commit day 5's pre-tick pool flows on day 6 when the engine's tick actually executes.
+	# Sample the weekly budget and pool flows on day 6 (the engine's actual tick day) so zz_ef_reconcile and
+	# zz_ef_money_model_step use the exact weekly flows (summed over all ticks for 4-week Role B/C countries).
+	# When the pool is depleted on day 6 (investment_pool + investment_pool_net_income <= 1), the engine clamps
+	# investment_pool_net_income to -new_pool; recover the actual transfer from day 5's pre-tick transfer (or
+	# pre-tick pool drop when below one privatization unit so level purchases stay with zz_ef_lvl_buy_pool).
 	if = {
 		limit = { global_var:zz_ef_sched_d = 6 }
 		if = { limit = { NOT = { has_variable = zz_ef_tr_budget_acc } } set_variable = { name = zz_ef_tr_budget_acc value = 0 } }
@@ -147,18 +149,39 @@ zz_ef_sched_country_day = {
 		if = { limit = { NOT = { has_variable = zz_ef_pool_contrib_acc } } set_variable = { name = zz_ef_pool_contrib_acc value = 0 } }
 		if = { limit = { NOT = { has_variable = zz_ef_pool_transfer_acc } } set_variable = { name = zz_ef_pool_transfer_acc value = 0 } }
 		if = { limit = { NOT = { has_variable = zz_ef_pool_acc_n } } set_variable = { name = zz_ef_pool_acc_n value = 0 } }
+		change_variable = { name = zz_ef_pool_contrib_acc add = investment_pool_gross_income }
+		set_local_variable = { name = zz_t_trf value = zz_ef_pool_transfer_week }
 		if = {
 			limit = {
-				has_variable = zz_ef_pool_contrib_pend
-				has_variable = zz_ef_pool_transfer_pend
+				zz_ef_pool_clamped_v <= 1
 			}
-			change_variable = { name = zz_ef_pool_contrib_acc add = var:zz_ef_pool_contrib_pend }
-			change_variable = { name = zz_ef_pool_transfer_acc add = var:zz_ef_pool_transfer_pend }
+			if = {
+				limit = {
+					has_variable = zz_ef_pool_transfer_pend
+					var:zz_ef_pool_transfer_pend > local_var:zz_t_trf
+				}
+				set_local_variable = { name = zz_t_trf value = var:zz_ef_pool_transfer_pend }
+			}
+			else_if = {
+				limit = { has_variable = zz_ef_pool_prev_d5 }
+				set_local_variable = {
+					name = zz_t_trf_imp
+					value = {
+						value = var:zz_ef_pool_prev_d5
+						subtract = investment_pool
+						add = investment_pool_gross_income
+					}
+				}
+				if = {
+					limit = {
+						local_var:zz_t_trf_imp > local_var:zz_t_trf
+						local_var:zz_t_trf_imp < zz_ef_lvl_unit
+					}
+					set_local_variable = { name = zz_t_trf value = local_var:zz_t_trf_imp }
+				}
+			}
 		}
-		else = {
-			change_variable = { name = zz_ef_pool_contrib_acc add = investment_pool_gross_income }
-			change_variable = { name = zz_ef_pool_transfer_acc add = zz_ef_pool_transfer_week }
-		}
+		change_variable = { name = zz_ef_pool_transfer_acc add = local_var:zz_t_trf }
 		change_variable = { name = zz_ef_pool_acc_n add = 1 }
 	}
 	if = {
