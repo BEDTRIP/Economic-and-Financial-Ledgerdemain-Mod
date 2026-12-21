@@ -99,35 +99,60 @@ zz_ef_xch_step = {
 			set_local_variable = { name = zz_ef_xc_fee_e_nr value = { value = zz_ef_xch_fee_e_v add = zz_ef_xch_nonres_v } }
 			set_variable = { name = zz_ef_xo_e value = var:zz_ef_xch }
 			set_variable = { name = zz_ef_xo_week value = global_var:zz_ef_sched_week }
-			zz_ef_xch_post_player = yes
 			if = {
-				limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-				zz_ef_xch_post_sells = { T = cb K = m }
-				zz_ef_xch_post_sells = { T = bk K = m }
-				zz_ef_xch_post_sells = { T = pp K = m }
+				limit = {
+					OR = {
+						has_variable_map = zz_ef_xpl_buy_m
+						has_variable_map = zz_ef_xpl_buy_b
+						has_variable_map = zz_ef_xpl_sell_m
+						has_variable_map = zz_ef_xpl_sell_b
+					}
+				}
+				zz_ef_xch_post_player = yes
 			}
-			zz_ef_xch_post_sells = { T = tr K = b }
-			zz_ef_xch_post_sells = { T = bk K = b }
-			zz_ef_xch_post_sells = { T = pp K = b }
+			if = {
+				limit = { NOT = { has_law_or_variant = law_type:law_isolationism } }
+				if = {
+					limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
+					zz_ef_xch_post_sells = { T = cb K = m }
+					zz_ef_xch_post_sells = { T = bk K = m }
+					zz_ef_xch_post_sells = { T = pp K = m }
+				}
+				zz_ef_xch_post_sells = { T = tr K = b }
+				zz_ef_xch_post_sells = { T = bk K = b }
+				zz_ef_xch_post_sells = { T = pp K = b }
+			}
 			# the companies' shares (ADR-0228, ld_company_shares.txt): the IPO's offer, the holders' sells and buys
 			zz_ef_xch_post_sells_co = yes
-			# the banks' part of our own debt (ADR-0224)
-			zz_ef_xch_post_sells_ob = yes
-			zz_ef_xch_post_sells_s = { T = pp }
-			zz_ef_xch_post_sells_s = { T = bk }
 			if = {
-				limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-				zz_ef_xch_post_sells_e = { T = pp K = e1 }
-				zz_ef_xch_post_sells_e = { T = bk K = e1 }
-				zz_ef_xch_post_sells_e = { T = pp K = e2 }
-				zz_ef_xch_post_sells_e = { T = bk K = e2 }
-				zz_ef_xch_post_sells_e = { T = pp K = e3 }
-				zz_ef_xch_post_sells_e = { T = bk K = e3 }
-				zz_ef_xch_post_sells_e = { T = pp K = e4 }
-				zz_ef_xch_post_sells_e = { T = bk K = e4 }
+				limit = { NOT = { has_law_or_variant = law_type:law_isolationism } }
+				# the banks' part of our own debt (ADR-0224)
+				zz_ef_xch_post_sells_ob = yes
+				zz_ef_xch_post_sells_s = { T = pp }
+				zz_ef_xch_post_sells_s = { T = bk }
+				if = {
+					limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
+					zz_ef_xch_post_sells_e = { T = pp K = e1 }
+					zz_ef_xch_post_sells_e = { T = bk K = e1 }
+					zz_ef_xch_post_sells_e = { T = pp K = e2 }
+					zz_ef_xch_post_sells_e = { T = bk K = e2 }
+					zz_ef_xch_post_sells_e = { T = pp K = e3 }
+					zz_ef_xch_post_sells_e = { T = bk K = e3 }
+					zz_ef_xch_post_sells_e = { T = pp K = e4 }
+					zz_ef_xch_post_sells_e = { T = bk K = e4 }
+				}
 			}
 			zz_ef_xch_post_buys = yes
-			zz_ef_xch_post_buys_s = yes
+			if = {
+				limit = {
+					OR = {
+						scope:zz_ef_xch_e = { has_variable_list = zz_ef_xls }
+						has_variable = zz_ef_xo_bd_bk_s
+						has_variable = zz_ef_xo_bd_pp_s
+					}
+				}
+				zz_ef_xch_post_buys_s = yes
+			}
 			if = {
 				limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
 				zz_ef_xch_post_buys_e = yes
@@ -340,6 +365,7 @@ zz_ef_xch_order_put = {
 		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = orders_$SIDE$ V = scope:zz_ef_xo_h.zz_ef_xch_order_gold_$K$ } }
 		if = {
 			limit = { NOT = { is_target_in_variable_list = { name = zz_ef_xk_$K$ target = scope:zz_ef_xch_d } } }
+			# First order on either side records one pair. Transpose at close in country order.
 			add_to_variable_list = { name = zz_ef_xk_$K$ target = scope:zz_ef_xch_d }
 			if = { limit = { NOT = { has_variable = zz_ef_xk_n_$K$ } } set_variable = { name = zz_ef_xk_n_$K$ value = 0 } }
 			change_variable = { name = zz_ef_xk_n_$K$ add = 1 }
@@ -749,43 +775,94 @@ zz_ef_xwin_row_add = {
 	}
 }
 
-# Holder scope, scope:zz_ef_xch_e: the buy orders -- for each buyer and kind the best of a short list of debtors (our
-# market's owner, our bloc's leader, the reference currency's country, the three deepest markets) by the gain over the
-# costs of buying, if over 0; the amount -- the week's budget at the bid.
-zz_ef_xch_post_buys = {
-	clear_variable_list = zz_ef_xo_cand
+# Venue scope. Only the reference and the depth ranking are frozen between closes.
+# Monetary laws, war, rates and outstanding debt can change between holders' steps.
+zz_ef_xch_candidates = {
+	clear_variable_list = zz_ef_xissues
+	set_variable = { name = zz_ef_xissues_week value = global_var:zz_ef_sched_week }
 	if = {
-		limit = {
-			exists = market
-			NOT = { market.owner = this }
-		}
-		add_to_variable_list = { name = zz_ef_xo_cand target = market.owner }
+		limit = { has_global_variable = zz_ef_xref }
+		add_to_variable_list = { name = zz_ef_xissues target = global_var:zz_ef_xref }
 	}
-	if = {
-		limit = {
-			is_in_power_bloc = yes
-			NOT = { power_bloc.power_bloc_leader = this }
-		}
-		add_to_variable_list = { name = zz_ef_xo_cand target = power_bloc.power_bloc_leader }
-	}
-	if = {
-		limit = {
-			has_global_variable = zz_ef_xref
-			NOT = { global_var:zz_ef_xref = this }
-			NOT = { is_target_in_variable_list = { name = zz_ef_xo_cand target = global_var:zz_ef_xref } }
-		}
-		add_to_variable_list = { name = zz_ef_xo_cand target = global_var:zz_ef_xref }
-	}
-	save_temporary_scope_as = zz_ef_xo_h
 	every_in_global_list = {
 		variable = zz_ef_xdeep
-		limit = {
-			NOT = { this = scope:zz_ef_xo_h }
-			NOT = { scope:zz_ef_xo_h = { is_target_in_variable_list = { name = zz_ef_xo_cand target = prev } } }
-		}
+		limit = { NOT = { AND = { has_global_variable = zz_ef_xref this = global_var:zz_ef_xref } } }
 		save_temporary_scope_as = zz_ef_xo_k
-		scope:zz_ef_xo_h = { add_to_variable_list = { name = zz_ef_xo_cand target = scope:zz_ef_xo_k } }
+		scope:zz_ef_xch_e = { add_to_variable_list = { name = zz_ef_xissues target = scope:zz_ef_xo_k } }
 	}
+}
+
+# Holder scope. Keep the personal prefix before the shared list: strict gains break ties by first visit.
+zz_ef_xch_foreign_bids = {
+	save_temporary_scope_as = zz_ef_xo_h
+	# Missing prefix entries default to self, already excluded from the shared list.
+	save_temporary_scope_as = zz_ef_xo_market
+	save_temporary_scope_as = zz_ef_xo_bloc
+	if = {
+		limit = { exists = market NOT = { market.owner = this } }
+		market.owner = { save_temporary_scope_as = zz_ef_xo_market save_temporary_scope_as = zz_ef_xch_d }
+		zz_ef_xch_weigh_issue = yes
+	}
+	if = {
+		limit = { is_in_power_bloc = yes NOT = { power_bloc.power_bloc_leader = this } }
+		power_bloc.power_bloc_leader = { save_temporary_scope_as = zz_ef_xo_bloc save_temporary_scope_as = zz_ef_xch_d }
+		zz_ef_xch_weigh_issue = yes
+	}
+	scope:zz_ef_xch_e = {
+		if = {
+			limit = {
+				NOT = { AND = { has_variable = zz_ef_xissues_week var:zz_ef_xissues_week = global_var:zz_ef_sched_week } }
+			}
+			zz_ef_xch_candidates = yes
+		}
+		every_in_list = {
+			variable = zz_ef_xissues
+			limit = {
+				NOT = { this = scope:zz_ef_xo_h }
+				NOT = { this = scope:zz_ef_xo_market }
+				NOT = { this = scope:zz_ef_xo_bloc }
+			}
+			save_temporary_scope_as = zz_ef_xch_d
+			scope:zz_ef_xo_h = { zz_ef_xch_weigh_issue = yes }
+		}
+	}
+}
+
+zz_ef_xch_weigh_issue = {
+	if = {
+		limit = {
+			scope:zz_ef_xch_d = {
+				zz_ef_has_currency_value = yes
+				NOT = { is_country_type = decentralized }
+			}
+			NOT = { zz_ef_xch_banned = yes }
+		}
+		if = {
+			limit = { NOT = { scope:zz_ef_xch_d = this } }
+			zz_ef_xch_eval_y_m = yes
+			if = {
+				limit = { local_var:zz_ef_xe_base > var:zz_ef_xo_rmin }
+				zz_ef_xch_eval = { K = m }
+				zz_ef_xch_best = { T = cb K = m }
+				zz_ef_xch_best = { T = bk K = m }
+				zz_ef_xch_keep_best = { T = pp K = m }
+			}
+		}
+		if = {
+			limit = { scope:zz_ef_xch_d = { zz_ef_bl_principal > 0 } }
+			zz_ef_xch_eval_y_b = yes
+			if = {
+				limit = { local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r }
+				zz_ef_xch_eval = { K = b }
+				zz_ef_xch_best = { T = bk K = b }
+				zz_ef_xch_keep_best = { T = pp K = b }
+			}
+		}
+	}
+}
+
+# Holder scope. A zero budget can leave a best debtor for a later step.
+zz_ef_xch_post_buys = {
 	set_variable = { name = zz_ef_xo_bv_cb_m value = 0 }
 	set_variable = { name = zz_ef_xo_bv_bk_m value = 0 }
 	set_variable = { name = zz_ef_xo_bv_pp_m value = 0 }
@@ -800,7 +877,7 @@ zz_ef_xch_post_buys = {
 			limit = { local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r }
 			zz_ef_xch_eval = { K = b }
 			zz_ef_xch_best = { T = bk K = b }
-			zz_ef_xch_best = { T = pp K = b }
+			zz_ef_xch_keep_best = { T = pp K = b }
 		}
 	}
 	# the lowest rate to beat: 0 for a CB of an exchange standard (a claim in its cover), else our deposit rate (the
@@ -814,44 +891,11 @@ zz_ef_xch_post_buys = {
 		}
 		set_variable = { name = zz_ef_xo_rmin value = 0 }
 	}
-	every_in_list = {
-		variable = zz_ef_xo_cand
-		save_temporary_scope_as = zz_ef_xch_d
-		scope:zz_ef_xo_h = {
-			if = {
-				limit = {
-					scope:zz_ef_xch_d = {
-						zz_ef_has_currency_value = yes
-						NOT = { is_country_type = decentralized }
-					}
-					NOT = { zz_ef_xch_banned = yes }
-				}
-				if = {
-					limit = { NOT = { scope:zz_ef_xch_d = this } }
-					zz_ef_xch_eval_y_m = yes
-					if = {
-						limit = { local_var:zz_ef_xe_base > var:zz_ef_xo_rmin }
-						zz_ef_xch_eval = { K = m }
-						zz_ef_xch_best = { T = cb K = m }
-						zz_ef_xch_best = { T = bk K = m }
-						zz_ef_xch_best = { T = pp K = m }
-					}
-				}
-				if = {
-					limit = { scope:zz_ef_xch_d = { zz_ef_bl_principal > 0 } }
-					zz_ef_xch_eval_y_b = yes
-					if = {
-						limit = { local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r }
-						zz_ef_xch_eval = { K = b }
-						zz_ef_xch_best = { T = bk K = b }
-						zz_ef_xch_best = { T = pp K = b }
-					}
-				}
-			}
-		}
+	if = {
+		limit = { NOT = { has_law_or_variant = law_type:law_isolationism } }
+		zz_ef_xch_foreign_bids = yes
 	}
 	remove_variable = zz_ef_xo_rmin
-	clear_variable_list = zz_ef_xo_cand
 	if = {
 		limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
 		zz_ef_xch_buy_put = { T = cb K = m }
@@ -912,6 +956,10 @@ zz_ef_xch_buyback = {
 zz_ef_xch_best = {
 	zz_ef_xch_g_$T$ = yes
 	set_variable = { name = zz_ef_xo_net value = { value = local_var:zz_ef_xe_g subtract = local_var:zz_ef_xe_fee } }
+	zz_ef_xch_keep_best = { T = $T$ K = $K$ }
+}
+# Banks and households have the same hurdle rate. Their order maps and maxima remain separate.
+zz_ef_xch_keep_best = {
 	if = {
 		limit = { var:zz_ef_xo_net > var:zz_ef_xo_bv_$T$_$K$ NOT = { is_key_in_variable_map = { name = zz_ef_xa_$T$_$K$ target = scope:zz_ef_xch_d } } }
 		set_variable = { name = zz_ef_xo_bv_$T$_$K$ value = var:zz_ef_xo_net }
@@ -1534,8 +1582,7 @@ zz_ef_xch_week_close = {
 		}
 		zz_ef_xch_clear_exchange = yes
 	}
-	# the exchanges cleared this week -- one list for the world's passes over them (zz_ef_xch_cross: an every_country
-	# with this filter per asset is a profile leaf)
+	# The dealer with the most room may have posted no order for this currency.
 	clear_global_variable_list = zz_ef_xr_list
 	every_country = {
 		limit = { has_variable = zz_ef_xr_on }
@@ -1554,7 +1601,18 @@ zz_ef_xch_week_close = {
 	}
 }
 
-# Global Walrasian Call Auction across exchanges at the week's close (O(A*E), order-independent, strict 0/0 in gold):
+# Debtor scope. The order of first submissions differs from every_country at close.
+# Transpose xk in that pass, including one-sided books, before any residual filter.
+# Track even fully filled pairs for cleanup; only positive rests determine xcross order.
+zz_ef_xch_index_pair = {
+	if = {
+		limit = { NOT = { has_variable_list = zz_ef_xvenues_$K$ } }
+		add_to_global_variable_list = { name = zz_ef_xindexed_$K$ target = this }
+	}
+	add_to_variable_list = { name = zz_ef_xvenues_$K$ target = scope:zz_ef_xc_e }
+}
+
+# Global Walrasian Call Auction across exchanges at the week's close (sparse pairs, strict 0/0 in gold):
 # for each asset of kind K in global list zz_ef_xcross_<K>, aggregate ask_total = sum(ls) and bid_total = sum(lb) across
 # exchanges, compute one equilibrium price multiplier xpx = clamp(1 + impact*(bid-ask)/(bid+ask), px_lo, px_hi) in gold
 # equivalent (NAV * xpx, converted to each participant's currency by fx at settlement), and pro-rata shares xs / xb.
@@ -1565,8 +1623,8 @@ zz_ef_xch_cross = {
 		save_temporary_scope_as = zz_ef_xc_d
 		set_local_variable = { name = zz_ef_t_xs value = 0 }
 		set_local_variable = { name = zz_ef_t_xb value = 0 }
-		every_in_global_list = {
-			variable = zz_ef_xr_list
+		every_in_list = {
+			variable = zz_ef_xvenues_$K$
 			zz_ef_xr_$K$_ls_read = yes
 			if = {
 				limit = { var:zz_ef_rq_h > 0 }
@@ -1603,8 +1661,8 @@ zz_ef_xch_cross = {
 			set_local_variable = { name = zz_ef_t_xs value = 0 }
 			set_local_variable = { name = zz_ef_t_xb value = 0 }
 		}
-		every_in_global_list = {
-			variable = zz_ef_xr_list
+		every_in_list = {
+			variable = zz_ef_xvenues_$K$
 			limit = {
 				OR = {
 					has_variable = zz_ef_t_ls0
@@ -1637,6 +1695,11 @@ zz_ef_xch_cross = {
 		zz_ef_xch_cross_fund_$K$ = yes
 	}
 	clear_global_variable_list = zz_ef_xcross_$K$
+	every_in_global_list = {
+		variable = zz_ef_xindexed_$K$
+		clear_variable_list = zz_ef_xvenues_$K$
+	}
+	clear_global_variable_list = zz_ef_xindexed_$K$
 }
 
 # Debtor scope (scope:zz_ef_rq_key = scope:zz_ef_xc_d), the asset of kind $K$ (zz_ef_xch_cross): the linked exchanges
@@ -1796,8 +1859,8 @@ zz_ef_xch_cross_fund_m = {
 	if = { limit = { has_variable = zz_ef_xcf_m } remove_variable = zz_ef_xcf_m }
 	set_variable = { name = zz_ef_t_xc value = 0 }
 	save_temporary_scope_as = zz_ef_xc_d
-	every_in_global_list = {
-		variable = zz_ef_xr_list
+	every_in_list = {
+		variable = zz_ef_xvenues_m
 		zz_ef_xr_m_lc_read = yes
 		if = {
 			limit = { var:zz_ef_rq_h > 0 }
@@ -1850,13 +1913,15 @@ zz_ef_xch_cross_fund_m = {
 					}
 				}
 				save_temporary_scope_as = zz_ef_xc_f
-				every_in_global_list = {
-					variable = zz_ef_xr_list
-					zz_ef_xr_m_lc_read = yes
-					if = {
-						limit = { var:zz_ef_rq_h > 0 }
-						set_variable = { name = zz_ef_xm_v value = scope:zz_ef_xc_f.var:zz_ef_t_xf }
-						zz_ef_xmap_set = { MAP = zz_ef_xr_m_xf }
+				scope:zz_ef_xc_d = {
+					every_in_list = {
+						variable = zz_ef_xvenues_m
+						zz_ef_xr_m_lc_read = yes
+						if = {
+							limit = { var:zz_ef_rq_h > 0 }
+							set_variable = { name = zz_ef_xm_v value = scope:zz_ef_xc_f.var:zz_ef_t_xf }
+							zz_ef_xmap_set = { MAP = zz_ef_xr_m_xf }
+						}
 					}
 				}
 			}
@@ -1893,6 +1958,7 @@ zz_ef_xch_clear_exchange = {
 				is_country_alive = yes
 			}
 			save_temporary_scope_as = zz_ef_rq_key
+			zz_ef_xch_index_pair = { K = m }
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_m = yes }
 		}
 		every_in_list = {
@@ -1903,6 +1969,7 @@ zz_ef_xch_clear_exchange = {
 				is_country_alive = yes
 			}
 			save_temporary_scope_as = zz_ef_rq_key
+			zz_ef_xch_index_pair = { K = b }
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_b = yes }
 		}
 		# the companies' shares (a gone company drops out of the list's pass by itself)
@@ -1915,24 +1982,28 @@ zz_ef_xch_clear_exchange = {
 			variable = zz_ef_xk_e1
 			limit = { exists = this is_country_alive = yes }
 			save_temporary_scope_as = zz_ef_rq_key
+			zz_ef_xch_index_pair = { K = e1 }
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e1 = yes }
 		}
 		every_in_list = {
 			variable = zz_ef_xk_e2
 			limit = { exists = this is_country_alive = yes }
 			save_temporary_scope_as = zz_ef_rq_key
+			zz_ef_xch_index_pair = { K = e2 }
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e2 = yes }
 		}
 		every_in_list = {
 			variable = zz_ef_xk_e3
 			limit = { exists = this is_country_alive = yes }
 			save_temporary_scope_as = zz_ef_rq_key
+			zz_ef_xch_index_pair = { K = e3 }
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e3 = yes }
 		}
 		every_in_list = {
 			variable = zz_ef_xk_e4
 			limit = { exists = this is_country_alive = yes }
 			save_temporary_scope_as = zz_ef_rq_key
+			zz_ef_xch_index_pair = { K = e4 }
 			scope:zz_ef_xc_e = { zz_ef_xch_clear_asset_e4 = yes }
 		}
 		clear_variable_list = zz_ef_xk_m

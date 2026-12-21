@@ -258,9 +258,9 @@ zz_ef_xch_eval_s = {
 	change_local_variable = { name = zz_ef_xe_base subtract = scope:zz_ef_xch_d.zz_ef_gov_rate_premium }
 	change_local_variable = { name = zz_ef_xe_base subtract = zz_ef_xch_exit_v }
 	set_local_variable = { name = zz_ef_xe_fee value = zz_ef_xch_fee_buy_v }
-	set_local_variable = { name = zz_ef_xe_r value = zz_ef_deposit_rate }
-	set_local_variable = { name = zz_ef_xe_rtr value = zz_ef_money_rate }
-	set_local_variable = { name = zz_ef_xe_rcb value = zz_ef_money_rate }
+	set_local_variable = { name = zz_ef_xe_r value = local_var:zz_ef_xc_dep_r }
+	set_local_variable = { name = zz_ef_xe_rtr value = local_var:zz_ef_xc_mon_r }
+	set_local_variable = { name = zz_ef_xe_rcb value = local_var:zz_ef_xc_mon_r }
 	scope:zz_ef_xch_dco = { save_temporary_scope_as = zz_ef_xch_d }
 }
 
@@ -378,6 +378,8 @@ zz_ef_xch_post_buys_s = {
 			NOT = { has_law_or_variant = law_type:law_isolationism }
 		}
 		save_temporary_scope_as = zz_ef_xo_h
+		# Participation is constant for this holder throughout the listing scan.
+		set_local_variable = { name = zz_ef_xo_direct value = zz_ef_cl_direct_part_v }
 		scope:zz_ef_xch_e = {
 			every_in_list = {
 				variable = zz_ef_xls
@@ -389,8 +391,8 @@ zz_ef_xch_post_buys_s = {
 						zz_ef_xch_eval_s = yes
 						zz_ef_xch_best = { T = bk K = s }
 						if = {
-							limit = { zz_ef_cl_direct_part_v > 0.01 }
-							zz_ef_xch_best = { T = pp K = s }
+							limit = { local_var:zz_ef_xo_direct > 0.01 }
+							zz_ef_xch_keep_best = { T = pp K = s }
 						}
 					}
 				}
