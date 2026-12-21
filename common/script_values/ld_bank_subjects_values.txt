@@ -259,8 +259,7 @@ zz_ef_bk_w_cap_v = {
 zz_ef_bk_lev_v = {
 	value = zz_ef_bk_lev_ref
 	divide = {
-		value = zz_ef_cc_rate
-		subtract = zz_ef_cc_credit_premium
+		value = zz_ef_money_rate
 		min = zz_ef_bk_lev_rate_floor
 	}
 	multiply = zz_ef_bk_lev_base
@@ -316,7 +315,16 @@ zz_ef_bk_reserve = {
 	multiply = zz_ef_bk_cap_norm
 	divide = zz_ef_bk_risk
 }
-# Cash-deficit floor below which a bank stops originating new credit (-1.5x reserve norm of deposits).
+# Four weeks of projected withdrawals and funding costs. Discount government collateral by half.
+zz_ef_bk_cash_need_v = {
+	value = zz_ef_bk_deposits_v
+	multiply = 0.025
+	if = { limit = { var:zz_ef_bk_cty = { has_variable = zz_ef_panic } } multiply = zz_ef_panic_mult }
+	if = { limit = { has_variable = zz_ef_bk_rate } add = { value = zz_ef_bk_deposits_v multiply = var:zz_ef_bk_rate divide = 52 } }
+	multiply = 4
+	if = { limit = { has_variable = zz_ef_bk_gvl } subtract = { value = var:zz_ef_bk_gvl min = 0 multiply = 0.5 } }
+	min = { value = zz_ef_bk_deposits_v multiply = 0.08 }
+}
 zz_ef_bk_cash_floor_v = {
 	value = zz_ef_bk_reserve
 	min = 0
@@ -338,23 +346,10 @@ zz_ef_bk_free_v = {
 			if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
 		}
 		subtract = zz_ef_bk_loans_v
-		# Smooth cash-deficit throttle as cash falls from 0 toward zz_ef_bk_cash_floor_v (continuous 1 -> 0, no cliff at floor).
+		# Taper originations before cash exhaustion. Repayments rebuild liquidity.
 		if = {
-			limit = {
-				zz_ef_bk_cash_v < 0
-				zz_ef_bk_cash_floor_v < 0
-			}
-			multiply = {
-				value = zz_ef_bk_cash_v
-				subtract = zz_ef_bk_cash_floor_v
-				divide = {
-					value = 0
-					subtract = zz_ef_bk_cash_floor_v
-					min = 1
-				}
-				min = 0
-				max = 1
-			}
+			limit = { zz_ef_bk_cash_v < zz_ef_bk_cash_need_v }
+			multiply = { value = zz_ef_bk_cash_v divide = { value = zz_ef_bk_cash_need_v min = 1 } min = 0 max = 1 }
 		}
 		if = {
 			limit = {
@@ -403,6 +398,7 @@ zz_ef_bk_div_due_v = {
 		limit = {
 			has_variable = zz_ef_bk_cap
 			NOT = { has_variable = zz_ef_bk_local }
+			zz_ef_bk_cash_v >= zz_ef_bk_cash_need_v
 			NOT = { has_variable = zz_ef_bk_restructured }
 		}
 		value = var:zz_ef_bk_cap

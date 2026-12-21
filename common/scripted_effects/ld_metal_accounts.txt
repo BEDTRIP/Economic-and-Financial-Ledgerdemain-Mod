@@ -2,6 +2,34 @@
 # The metal accounts (Ф1 + Ф2): the start, the purchases, the world line.
 # Values and units: script_values/ld_metal_accounts_values.txt. Called from the money model's weekly step
 # (scripted_effects/ld_money_model.txt).
+# Move the losing CB's physical stock before engine retirement. The normal
+# heir pass later sees zero. Leave the winner's own pending flows untouched.
+zz_ef_rv_retire_snapshot = {
+	if = {
+		limit = { exists = var:zz_ef_rv_heir NOT = { this = var:zz_ef_rv_heir } }
+		save_temporary_scope_as = zz_ef_mh_dead
+		var:zz_ef_rv_heir = {
+			if = {
+				limit = { scope:zz_ef_mh_dead = { has_variable = zz_ef_am_gold } }
+				zz_ef_mt_known_add = { M = g V = scope:zz_ef_mh_dead.var:zz_ef_am_gold }
+				zz_ef_metal_heir_take = { V = am_gold }
+			}
+			if = {
+				limit = { scope:zz_ef_mh_dead = { has_variable = zz_ef_am_silver } }
+				zz_ef_mt_known_add = { M = s V = scope:zz_ef_mh_dead.var:zz_ef_am_silver }
+				zz_ef_metal_heir_take = { V = am_silver }
+			}
+		}
+	}
+	if = { limit = { has_variable = zz_ef_mt_prev_g } remove_variable = zz_ef_mt_prev_g }
+	if = { limit = { has_variable = zz_ef_mt_prev_s } remove_variable = zz_ef_mt_prev_s }
+	if = { limit = { has_variable = zz_ef_mt_known_g } remove_variable = zz_ef_mt_known_g }
+	if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
+	if = { limit = { has_variable = zz_ef_mt_start_adj_g } remove_variable = zz_ef_mt_start_adj_g }
+	if = { limit = { has_variable = zz_ef_mt_start_adj_s } remove_variable = zz_ef_mt_start_adj_s }
+	if = { limit = { has_variable = zz_ef_gold_tick } remove_variable = zz_ef_gold_tick }
+	if = { limit = { has_variable = zz_ef_gold_room } remove_variable = zz_ef_gold_room }
+}
 #############################################
 
 # ---- the monetary authority's accounts (ADR-0148) -------------------------------------
@@ -581,6 +609,60 @@ zz_ef_metal_week_step = {
 		limit = { var:zz_ef_f_mt_cb_out_s > silver_state_native_for_stockpile }
 		set_variable = { name = zz_ef_f_mt_cb_out_s value = silver_state_native_for_stockpile }
 	}
+	# One physical budget per market, shared across staggered country steps.
+	# Only a debited authority sale adds secondary supply. Avoid counting trade orders.
+	set_local_variable = { name = zz_gold_want value = {
+		value = var:zz_ef_f_mt_pop_in_g
+		add = var:zz_ef_f_mt_bank_in_g
+		add = var:zz_ef_f_mt_tr_in_g
+		add = var:zz_ef_f_mt_cb_in_g
+	} }
+	set_local_variable = { name = zz_gold_fill value = 0 }
+	if = {
+		limit = { exists = market exists = market.owner }
+		market.owner = {
+			if = {
+				limit = { NOT = { has_variable = zz_ef_gold_tick } }
+				set_variable = { name = zz_ef_gold_tick value = { value = global_var:zz_ef_sched_week subtract = 1 } }
+				set_variable = { name = zz_ef_gold_room value = 0 }
+			}
+			if = {
+				limit = { var:zz_ef_gold_tick < global_var:zz_ef_sched_week }
+				set_variable = { name = zz_ef_gold_room value = {
+					value = global_var:zz_ef_sched_week
+					subtract = var:zz_ef_gold_tick
+					max = 4
+					multiply = market.mg:gold.market_goods_production
+					multiply = zz_ef_gold_units_per_good
+					min = 0
+				} }
+				set_variable = { name = zz_ef_gold_tick value = global_var:zz_ef_sched_week }
+			}
+		}
+		if = {
+			limit = { zz_ef_am_holder = yes }
+			set_local_variable = { name = zz_sale_g value = var:zz_ef_f_mt_cb_out_g }
+			market.owner = { change_variable = { name = zz_ef_gold_room add = local_var:zz_sale_g } }
+		}
+		if = {
+			limit = { local_var:zz_gold_want > 0 }
+			set_local_variable = { name = zz_gold_fill value = { value = market.owner.var:zz_ef_gold_room divide = local_var:zz_gold_want min = 0 max = 1 } }
+		}
+	}
+	change_variable = { name = zz_ef_f_mt_pop_in_g multiply = local_var:zz_gold_fill }
+	change_variable = { name = zz_ef_f_mt_bank_in_g multiply = local_var:zz_gold_fill }
+	change_variable = { name = zz_ef_f_mt_tr_in_g multiply = local_var:zz_gold_fill }
+	change_variable = { name = zz_ef_f_mt_cb_in_g multiply = local_var:zz_gold_fill }
+	if = {
+		limit = { exists = market exists = market.owner }
+		set_local_variable = { name = zz_gold_used value = {
+			value = var:zz_ef_f_mt_pop_in_g
+			add = var:zz_ef_f_mt_bank_in_g
+			add = var:zz_ef_f_mt_tr_in_g
+			add = var:zz_ef_f_mt_cb_in_g
+		} }
+		market.owner = { change_variable = { name = zz_ef_gold_room subtract = local_var:zz_gold_used } }
+	}
 	set_variable = { name = zz_ef_cb_stock_before value = central_bank_reserves }
 	if = {
 		limit = { zz_ef_am_holder = yes }
@@ -973,12 +1055,10 @@ zz_ef_metal_reconcile = {
 		if = {
 			limit = { has_variable = zz_ef_mt_known_g }
 			change_variable = { name = zz_ef_f_mt_oth_g subtract = var:zz_ef_mt_known_g }
-			remove_variable = zz_ef_mt_known_g
 		}
 		if = {
 			limit = { has_variable = zz_ef_mt_known_s }
 			change_variable = { name = zz_ef_f_mt_oth_s subtract = var:zz_ef_mt_known_s }
-			remove_variable = zz_ef_mt_known_s
 		}
 		zz_ef_wm_add = { KEY = oth_gold VALUE = var:zz_ef_f_mt_oth_g }
 		zz_ef_wm_add = { KEY = oth_silver VALUE = var:zz_ef_f_mt_oth_s }
@@ -987,6 +1067,9 @@ zz_ef_metal_reconcile = {
 			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFQ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|oth_g [THIS.GetCountry.MakeScope.Var('zz_ef_f_mt_oth_g').GetValue|0]|oth_s [THIS.GetCountry.MakeScope.Var('zz_ef_f_mt_oth_s').GetValue|0]|cbg [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cbm_gold')|0]|cbs [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cbm_silver')|0]|hume [THIS.GetCountry.MakeScope.Var('zz_ef_f_hume').GetValue|0]|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]|cb [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_has_cb')|0]|subj [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_is_subject')|0]" }
 		}
 	}
+	# A first snapshot already contains pre-start transfers. Never subtract them next week.
+	if = { limit = { has_variable = zz_ef_mt_known_g } remove_variable = zz_ef_mt_known_g }
+	if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
 	set_variable = { name = zz_ef_mt_start_adj_g value = 0 }
 	set_variable = { name = zz_ef_mt_start_adj_s value = 0 }
 }

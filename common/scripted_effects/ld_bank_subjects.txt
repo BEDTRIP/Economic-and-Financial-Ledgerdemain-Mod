@@ -506,12 +506,15 @@ zz_ef_bk_book_step = {
 			}
 		}
 		if = {
+			limit = { scope:zz_ef_bk_c = { zz_ef_credit_calm = yes } }
+			set_variable = { name = zz_ef_bk_quote value = { value = var:zz_ef_bk_quote min = 0.05 max = 0.07 } }
+		}
+		if = {
 			limit = { has_variable = zz_ef_bk_lrate }
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
-		# Deposit rate hard-capped by subject earning-asset yield (util * lrate * zz_ef_dep_util_cap);
-		# quarantined restructured banks pay 0.5x deposit rate.
+		# Yield caps only the discretionary premium above the contractual floor.
 		set_local_variable = {
 			name = zz_bk_dep_cap
 			value = {
@@ -544,6 +547,10 @@ zz_ef_bk_book_step = {
 			}
 		}
 		else = { set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_tgt } }
+		if = {
+			limit = { var:zz_ef_bk_rate < scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
+			set_variable = { name = zz_ef_bk_rate value = scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
+		}
 	}
 	# Single-bank fast-path (~85% of countries): direct 1:1 assignment without 5 weight passes + 15 alloc passes (strict 0/0)
 	if = {
@@ -1355,6 +1362,7 @@ zz_ef_bk_box_fail = {
 }
 
 zz_ef_bk_restructure = {
+	var:zz_ef_bk_cty = { zz_ef_panic_shock = yes }
 	# Manual 12-month quarantine counter (timed variables do not expire on containers):
 	# blocks repeat failure, forbids dividends, and halves deposit rate.
 	set_variable = { name = zz_ef_bk_restructured value = 12 }
@@ -1494,6 +1502,12 @@ zz_ef_bk_div_step = {
 		# (var:zz_ef_bk_dv_k = (capital - the norms) / the dues, 0..1)
 		set_variable = { name = zz_ef_bk_dv_due value = 0 }
 		set_variable = { name = zz_ef_bk_dv_k value = var:zz_ef_bank_capital }
+		# The reserve already belongs to capital. Losses can consume it.
+		if = {
+			limit = { has_variable = zz_ef_bk_nr_writeoff_res }
+			set_variable = { name = zz_ef_bk_nr_writeoff_res value = { value = var:zz_ef_bk_nr_writeoff_res max = var:zz_ef_bank_capital min = 0 } }
+			change_variable = { name = zz_ef_bk_dv_k subtract = var:zz_ef_bk_nr_writeoff_res }
+		}
 		every_in_list = {
 			variable = zz_ef_bk_subj
 			scope:zz_ef_bk_c = {

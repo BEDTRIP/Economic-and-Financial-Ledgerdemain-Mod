@@ -18,13 +18,12 @@ zz_ef_rv_on_revolution_end = {
 			if = {
 				limit = { scope:target = { NOT = { is_revolutionary = yes } } }
 				set_variable = { name = zz_ef_rv_heir value = scope:target }
+				zz_ef_rv_retire_snapshot = yes
 				if = { limit = { has_variable = zz_ef_clr_a_hume } remove_variable = zz_ef_clr_a_hume }
 				if = { limit = { has_variable = zz_ef_clr_a_hume_g } remove_variable = zz_ef_clr_a_hume_g }
 				if = { limit = { has_variable = zz_ef_clr_a_hume_s } remove_variable = zz_ef_clr_a_hume_s }
 				if = { limit = { has_variable = zz_ef_f_clr_hume_g } remove_variable = zz_ef_f_clr_hume_g }
 				if = { limit = { has_variable = zz_ef_f_clr_hume_s } remove_variable = zz_ef_f_clr_hume_s }
-				if = { limit = { has_variable = zz_ef_mt_known_g } remove_variable = zz_ef_mt_known_g }
-				if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
 				scope:target = {
 					# Reserve missing slots before engine inheritance. Keep the winner's own pending settlement.
 					if = { limit = { NOT = { has_variable = zz_ef_clr_a_hume } } set_variable = { name = zz_ef_clr_a_hume value = 0 } }
@@ -69,6 +68,7 @@ zz_ef_rv_on_revolution_end = {
 			else = {
 				scope:target = {
 					set_variable = { name = zz_ef_rv_heir value = root }
+					zz_ef_rv_retire_snapshot = yes
 					if = {
 						limit = { has_variable_list = zz_ef_funds }
 						root = { save_temporary_scope_as = zz_ef_rq_he }

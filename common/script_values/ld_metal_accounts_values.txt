@@ -362,17 +362,15 @@ zz_ef_bank_base_silver_goods = {
 	}
 	min = 0
 }
-# ADR-0188: the share of the metal ordered on the country's market that the market really sold -- its sell orders over
-# its buy orders, at most 1. The engine gives a buyer the whole order at a shortage price; the accounts take only what
-# was there, so the world's accounts grow with the mines, not with the orders.
+# Gold supply is rationed after actual CB sales are known. Market orders constrain demand only.
 zz_ef_metal_fill_gold = {
-	value = 1
+	value = 0
 	if = {
 		limit = {
 			exists = market
 			market.mg:gold.market_goods_buy_orders > 0
 		}
-		value = market.mg:gold.market_goods_sell_orders
+		value = market.mg:gold.market_goods_consumption
 		divide = market.mg:gold.market_goods_buy_orders
 		max = 1
 	}

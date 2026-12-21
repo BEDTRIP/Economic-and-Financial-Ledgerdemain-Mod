@@ -192,6 +192,19 @@ zz_ef_refi_room = {
 # while the banks keep borrowing from the CB): 3 months of what it
 # pays out -- the transfer for private construction or the contributions,
 # whichever is larger, at least 0.1% of GDP a week.
+zz_ef_cash_buffer = {
+	value = zz_ef_ledger_deposits_v
+	add = zz_ef_bk_c_gvd_v
+	add = zz_ef_fd_dep_v
+	add = zz_ef_nr_dep_v
+	if = { limit = { has_variable = zz_ef_comp_dep } add = var:zz_ef_comp_dep }
+	multiply = 0.10
+	# Stress the buffer with actual withdrawals, normalized for staggered steps.
+	if = {
+		limit = { has_variable = zz_ef_f_cash_dep var:zz_ef_f_cash_dep < 0 }
+		min = { value = var:zz_ef_f_cash_dep multiply = -4 divide = zz_ef_step_weeks_v }
+	}
+}
 zz_ef_pool_need = {
 	value = zz_ef_v_f_transfer
 	min = zz_ef_v_f_contrib
@@ -200,6 +213,8 @@ zz_ef_pool_need = {
 		divide = 1000
 	}
 	multiply = 13
+	# Keep a cash buffer even when construction is idle.
+	min = zz_ef_cash_buffer
 }
 # The pool's free money (ADR-0248, ADR-0252; понятие «Банки»): the pool less the banks' need and less the free credit
 # limit within zz_ef_psc_credit_weeks of the new business credit (the private construction's lever, ADR-0241,
@@ -265,6 +280,7 @@ zz_ef_cb_repay = {
 	max = zz_ef_bank_cb_debt
 	max = {
 		value = investment_pool
+		subtract = zz_ef_cash_buffer
 		min = 0
 	}
 }
@@ -757,8 +773,7 @@ zz_ef_deposit_rate_mkt = {
 # Share of non-credit private construction equity drawn directly from pop deposits (keeps 0/0 ledger balance).
 zz_ef_constr_dep_draw_share = 0.80
 
-# Funding reprices immediately; scaled by earning-asset utilization and hard-capped by both
-# utilization * lrate * 0.85 and actual loan yield * 0.85 so low-L/D banks never pay more than loans earn.
+# Yield limits constrain only the premium. The floor is a cost even at low utilization.
 zz_ef_deposit_rate = {
 	value = zz_ef_deposit_rate_mkt
 	subtract = zz_ef_deposit_demand_floor
@@ -779,7 +794,7 @@ zz_ef_deposit_rate = {
 		value = zz_ef_bank_loan_yield
 		multiply = zz_ef_dep_util_cap
 	}
-	min = 0
+	min = zz_ef_deposit_rate_floor
 }
 
 # Annual loan income per unit of interest-bearing funding (unit divisor floor).
@@ -1219,6 +1234,7 @@ zz_ef_cc_debt = {
 zz_ef_cc_rate = {
 	value = zz_ef_money_rate
 	add = zz_ef_cc_credit_premium
+	if = { limit = { zz_ef_credit_calm = yes } min = 0.05 max = 0.07 }
 }
 # ADR-0345: consumer credit premium 1.8 pp (was 3.0 pp), business credit base premium 1.2 pp
 zz_ef_cc_credit_premium = 0.018
@@ -1226,6 +1242,7 @@ zz_ef_bc_credit_premium = 0.012
 zz_ef_bc_base_rate = {
 	value = zz_ef_money_rate
 	add = zz_ef_bc_credit_premium
+	if = { limit = { zz_ef_credit_calm = yes } min = 0.05 max = 0.07 }
 }
 zz_ef_cc_share = {
 	value = 0.12

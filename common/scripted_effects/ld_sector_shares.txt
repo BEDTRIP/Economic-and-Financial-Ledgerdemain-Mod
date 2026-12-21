@@ -207,7 +207,11 @@ zz_ef_sec_div_pay_list = {
 # Holder scope (scope:zz_ef_sec_x), issuer scope:zz_ef_sec_c, var:zz_ef_t_dv in issuer's money.
 zz_ef_sec_div_to_pp = {
 	if = {
-		limit = { NOT = { this = scope:zz_ef_sec_c } }
+		limit = {
+			NOT = { this = scope:zz_ef_sec_c }
+			has_variable = zz_ef_pop_deposits
+			has_variable = zz_ef_pop_savings
+		}
 		scope:zz_ef_sec_c = {
 			change_variable = { name = zz_ef_pop_deposits subtract = scope:zz_ef_sec_x.var:zz_ef_t_dv }
 			change_variable = { name = zz_ef_pop_savings subtract = scope:zz_ef_sec_x.var:zz_ef_t_dv }

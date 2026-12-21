@@ -1,4 +1,13 @@
-﻿# Subjects-banks (ADR-0173, scripted_effects/ld_bank_subjects.txt).
+﻿zz_ef_credit_calm = {
+	NOT = { has_variable = zz_ef_panic }
+	NOT = { has_variable = zz_ef_free_run }
+	NOT = { has_variable = zz_ef_convertibility_suspended }
+	in_default = no
+	zz_ef_crisis_flag = 0
+	zz_ef_inflation < 0.08
+	OR = { NOT = { zz_ef_cb_metal_standard = yes } zz_ef_cb_cover >= 0.25 }
+}
+# Subjects-banks (ADR-0173, scripted_effects/ld_bank_subjects.txt).
 
 # COMPANY scope: it owns "Bank" levels at home (as the window last read them, gui/ld_bank_hook.gui, less its local
 # books' abroad -- var:zz_ef_bk_lvh, zz_ef_bk_home_levels) and has not gone bankrupt lately (zz_ef_bk_fail_step).

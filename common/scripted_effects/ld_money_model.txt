@@ -40,6 +40,7 @@ zz_ef_refresh_gov_premium = {
 zz_ef_week_money_open = {
 	# Country only. Release before the banks update the call rate.
 	set_variable = { name = zz_ef_step_rate value = zz_ef_money_rate_live }
+	zz_ef_panic_week = yes
 	# the banks' capital: last step's change and its known lines, before this step moves them (the log only, EFJ|bank_cap)
 	if = {
 		limit = {
@@ -232,6 +233,7 @@ zz_ef_week_clearing = {
 		# the issuer pays the period's interest to the treasuries holding its bonds
 		# bonds as parts of the engine's debt (generated, scripted_effects/ld_bond_ledger.txt); replaces
 		# Е.5's issuer-pays expense line (zz_ef_bond_interest_step)
+		zz_ef_term_refinance = yes
 		zz_ef_bond_ledger_step = yes
 		# the engine's debt at home -- the banks' loan to the government (ADR-0194, ld_gov_loan.txt)
 		zz_ef_gov_loan_step = yes
@@ -376,10 +378,7 @@ zz_ef_week_money = {
 		zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_capital V = var:zz_ef_f_cb_interest }
 	}
 
-	# R2 closing: the treasury's surplus over the engine's limit no longer goes into the pool by itself
-	# (ADR-0003 removed): the private sector builds on its own and the banks' money; the state adds to
-	# the pool by its own decision (E&F's transfert_currency_to_investement_pool_button -- the CB's credit to the banks).
-	# The flow stays 0.
+	# Prefund scheduled redemptions only from observed principal repayments.
 	set_variable = { name = zz_ef_f_tr_pool value = 0 }
 	# EF.48 item 5.
 	zz_ef_business_credit_step = yes
@@ -1110,6 +1109,30 @@ zz_ef_pop_deposits_step = {
 
 zz_ef_fx_record_quote = {
 	set_variable = { name = zz_ef_fx_smooth value = { value = var:zz_ef_fx_smooth min = zz_ef_fx_floor_v } }
+	# Quote in the standard's native unit. Keep the existing parity through ordinary reserve pressure.
+	if = {
+		limit = {
+			zz_ef_cb_metal_standard = yes
+			NOT = { zz_ef_anchored = yes }
+			NOT = { has_variable = zz_ef_convertibility_suspended }
+			zz_ef_crisis_flag = 0
+			in_default = no
+			has_variable = money_value_target_1
+			var:money_value_target_1 > 0
+			zz_ef_cb_cover >= 0.25
+		}
+		set_local_variable = { name = zz_point value = 0.03 }
+		if = { limit = { zz_ef_cb_cover >= 0.40 } set_local_variable = { name = zz_point value = 0.015 } }
+		change_local_variable = { name = zz_point multiply = var:money_value_target_1 }
+		set_variable = {
+			name = zz_ef_fx_smooth
+			value = {
+				value = var:zz_ef_fx_smooth
+				min = { value = var:money_value_target_1 subtract = local_var:zz_point }
+				max = { value = var:money_value_target_1 add = local_var:zz_point }
+			}
+		}
+	}
 	if = {
 		limit = { zz_ef_metal_silver = yes }
 		set_variable = { name = zz_ef_fx_in_silver value = 1 }
@@ -1589,7 +1612,24 @@ zz_ef_money_model_monthly_step = {
 	# devaluation / revaluation towards a cover target
 	# (generated, scripted_effects/ld_monetary_policy.txt)
 	zz_ef_crisis_watch = yes
-	zz_ef_mp_step = yes
+	# Explicit policies still run. Do not ratchet parity automatically during convertibility.
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					is_ai = yes
+					has_law_or_variant = law_type:law_no_monetary_policy
+					zz_ef_cb_metal_standard = yes
+					NOT = { has_variable = zz_ef_convertibility_suspended }
+					zz_ef_crisis_flag = 0
+					zz_ef_cb_cover >= 0.25
+					in_default = no
+				}
+			}
+		}
+		zz_ef_mp_step = yes
+	}
+	if = { limit = { has_variable = zz_ef_fx_smooth zz_ef_cb_metal_standard = yes } zz_ef_fx_record_quote = yes }
 
 	# СТР.5 (CB company dividends -> treasury) removed 5.10: the central bank is the state's again.
 

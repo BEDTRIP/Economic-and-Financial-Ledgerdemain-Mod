@@ -508,6 +508,7 @@ zz_ef_rq_crisis_resell = {
 			is_key_in_variable_map = { name = zz_ef_rq_cb_m target = scope:target_country }
 		}
 		save_scope_as = seller_root
+		set_local_variable = { name = zz_nr_unpaid value = 1 }
 		# both monetary authorities hold metal on their country's accounts (ADR-0148)
 		if = {
 			limit = {
@@ -524,6 +525,10 @@ zz_ef_rq_crisis_resell = {
 				}
 			}
 			zz_ef_crisis_redeem = yes
+		if = {
+			limit = { var:zz_ef_crisis_due > 0 }
+			change_local_variable = { name = zz_nr_unpaid subtract = { value = var:zz_ef_crisis_paid divide = var:zz_ef_crisis_due } }
+		}
 		}
 		zz_ef_rq_get = { MAP = zz_ef_rq_cb_m D = scope:target_country }
 		set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_rq_h multiply = -1 } }
@@ -532,6 +537,17 @@ zz_ef_rq_crisis_resell = {
 		scope:target_country = {
 			if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
 			change_variable = { name = zz_ef_bank_capital subtract = scope:seller_root.var:zz_ef_rq_dlt }
+			# Memo within equity only. Apply the unpaid fraction to the actual cancellation in issuer money.
+			if = {
+				limit = { NOT = { has_variable = zz_ef_bk_nr_writeoff_res } }
+				set_variable = { name = zz_ef_bk_nr_writeoff_res value = 0 }
+			}
+			change_variable = { name = zz_ef_bk_nr_writeoff_res add = {
+				value = scope:seller_root.var:zz_ef_rq_dlt
+				multiply = -1
+				multiply = local_var:zz_nr_unpaid
+				min = 0
+			} }
 		}
 	}
 }

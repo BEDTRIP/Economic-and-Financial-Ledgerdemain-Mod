@@ -2,9 +2,46 @@
 # into loyalists, neutrals and radicals. Trust = 1 - the radicals' share + zz_ef_trust_loyalist_k x the loyalists' share
 # (shares of the population, the game's radical_fraction / loyalist_fraction), monthly into var:zz_ef_trust. Read by:
 # the pops' metal share (zz_ef_popm_share_v), the cash target (ld_pop_cash.txt).
-# The panic (ADR-0236): trust under zz_ef_panic_trust or down by more than zz_ef_panic_drop in a month -- var:zz_ef_panic,
-# the event ld_panic.1 (a message); the deposits go into banknotes zz_ef_panic_mult times faster (zz_ef_pop_cash_move_v)
-# until trust is back at zz_ef_panic_trust_end and not falling (ld_panic.2).
+# Country shocks bypass the monthly confirmation window.
+zz_ef_panic_shock = {
+	if = {
+		limit = { NOT = { has_variable = zz_ef_panic } }
+		set_variable = zz_ef_panic
+		trigger_event = { id = ld_panic.1 }
+	}
+	if = { limit = { has_variable = zz_ef_panic_watch } remove_variable = zz_ef_panic_watch }
+	if = { limit = { has_variable = zz_ef_calm_since } remove_variable = zz_ef_calm_since }
+}
+
+zz_ef_panic_week = {
+	if = {
+		limit = {
+			OR = {
+				has_variable = zz_ef_free_run
+				in_default = yes
+				AND = { has_variable = zz_ef_bank_capital var:zz_ef_bank_capital < 0 }
+			}
+		}
+		zz_ef_panic_shock = yes
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_panic }
+		if = {
+			limit = { zz_ef_trust_v < zz_ef_panic_trust_end }
+			if = { limit = { has_variable = zz_ef_calm_since } remove_variable = zz_ef_calm_since }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = zz_ef_calm_since } }
+			set_variable = { name = zz_ef_calm_since value = global_var:zz_ef_sched_week }
+		}
+		else_if = {
+			limit = { global_var:zz_ef_sched_week >= { value = var:zz_ef_calm_since add = 4 } }
+			remove_variable = zz_ef_calm_since
+			remove_variable = zz_ef_panic
+			trigger_event = { id = ld_panic.2 }
+		}
+	}
+}
 
 # COUNTRY scope, monthly (zz_ef_money_model_monthly_step).
 zz_ef_trust_month_step = {
@@ -13,30 +50,37 @@ zz_ef_trust_month_step = {
 	set_variable = { name = zz_ef_t_tr_drop value = { value = var:zz_ef_t_tr_prev subtract = var:zz_ef_trust } }
 	if = {
 		limit = {
-			NOT = { has_variable = zz_ef_panic }
-			has_variable = zz_ef_weeks_run
-			var:zz_ef_weeks_run >= 52
 			OR = {
 				var:zz_ef_trust < zz_ef_panic_trust
-				AND = {
-					var:zz_ef_trust < 0.75
-					var:zz_ef_t_tr_drop > zz_ef_panic_drop
-				}
+				has_variable = zz_ef_free_run
+				in_default = yes
+				AND = { has_variable = zz_ef_panic var:zz_ef_t_tr_drop > 0.02 }
 			}
 		}
-		set_variable = zz_ef_panic
-		trigger_event = { id = ld_panic.1 }
+		zz_ef_panic_shock = yes
 	}
 	else_if = {
 		limit = {
-			has_variable = zz_ef_panic
-			NOT = { has_variable = zz_ef_free_run }
-			var:zz_ef_trust >= zz_ef_panic_trust_end
-			var:zz_ef_t_tr_drop <= 0.02
+			NOT = { has_variable = zz_ef_panic }
+			has_variable = zz_ef_weeks_run
+			var:zz_ef_weeks_run >= 52
+			var:zz_ef_trust < 0.75
 		}
-		remove_variable = zz_ef_panic
-		trigger_event = { id = ld_panic.2 }
+		if = {
+			limit = { has_variable = zz_ef_panic_watch }
+			# Compare to the pre-shock month, so a sustained plateau also confirms.
+			if = {
+				limit = { var:zz_ef_panic_watch > { value = var:zz_ef_trust add = zz_ef_panic_drop } }
+				zz_ef_panic_shock = yes
+			}
+			else = { remove_variable = zz_ef_panic_watch }
+		}
+		else_if = {
+			limit = { var:zz_ef_t_tr_drop > zz_ef_panic_drop }
+			set_variable = { name = zz_ef_panic_watch value = var:zz_ef_t_tr_prev }
+		}
 	}
+	else_if = { limit = { has_variable = zz_ef_panic_watch } remove_variable = zz_ef_panic_watch }
 	remove_variable = zz_ef_t_tr_prev
 	remove_variable = zz_ef_t_tr_drop
 }

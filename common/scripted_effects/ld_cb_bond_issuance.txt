@@ -15,6 +15,53 @@
 # fetch variable" in error.log.
 #############################################
 
+# The engine nets the entire surplus against principal. Roll part of that repayment
+# into a matching restricted treasury deposit. Amortize each addition at 1/520 per week.
+zz_ef_term_refinance = {
+	set_local_variable = { name = zz_paid_down value = 0 }
+	if = { limit = { has_variable = zz_ef_gl_prev_p } set_local_variable = { name = zz_paid_down value = { value = var:zz_ef_gl_prev_p subtract = principal } } }
+	if = {
+		limit = { NOT = { has_variable = zz_ef_term_amort } }
+		set_variable = { name = zz_ef_term_fund value = 0 }
+		set_variable = { name = zz_ef_term_amort value = 0 }
+	}
+	if = {
+		limit = { var:zz_ef_term_fund > 0 has_variable = zz_ef_bank_gov_dep }
+		set_local_variable = { name = zz_release value = {
+			value = var:zz_ef_term_amort
+			multiply = zz_ef_step_weeks_v
+			min = 1
+			if = { limit = { OR = { in_default = yes zz_ef_budget_week < 0 } } value = var:zz_ef_term_fund }
+			max = var:zz_ef_term_fund
+			max = var:zz_ef_bank_gov_dep
+			max = investment_pool
+			min = 0
+		} }
+		zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_gov_dep V = local_var:zz_release }
+		change_variable = { name = zz_ef_term_fund subtract = local_var:zz_release }
+		if = { limit = { var:zz_ef_term_fund <= 0 } set_variable = { name = zz_ef_term_amort value = 0 } }
+	}
+	if = {
+		limit = {
+			has_variable = zz_ef_gl_prev_p
+			local_var:zz_paid_down > 0
+			zz_ef_budget_week > 0
+			in_default = no
+			NOT = { has_modifier = declared_bankruptcy }
+			has_variable = zz_ef_bank_gov_dep
+		}
+		set_local_variable = { name = zz_roll value = {
+			value = local_var:zz_paid_down
+			max = { value = zz_ef_budget_week multiply = zz_ef_step_weeks_v }
+			multiply = 0.75
+			max = { value = gdp multiply = 0.15 subtract = principal }
+			min = 0
+		} }
+		zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_gov_dep V = local_var:zz_roll }
+		change_variable = { name = zz_ef_term_fund add = local_var:zz_roll }
+		change_variable = { name = zz_ef_term_amort add = { value = local_var:zz_roll divide = 520 } }
+	}
+}
 zz_ef_cb_bond_issuance_update = {
 	set_variable = { name = zz_ef_cb_bond_pts value = 0 }
 	if = {
