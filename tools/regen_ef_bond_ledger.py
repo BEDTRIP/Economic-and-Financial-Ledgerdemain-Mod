@@ -95,9 +95,9 @@ zz_ef_bond_ledger_step = {{
 				in_default = yes
 			}}
 			set_variable = {{ name = zz_ef_bl_woff_now value = yes }}
-			ld_default_dip_check = yes
 		}}
 	}}
+	ld_sovereign_step = yes
 	set_variable = {{ name = zz_ef_bl_prev_principal value = zz_ef_bl_principal }}
 	# --- as a holder ---
 	set_variable = {{ name = zz_ef_f_bl_buy value = 0 }}

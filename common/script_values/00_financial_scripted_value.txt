@@ -2527,14 +2527,7 @@ total_debt_80 = {
 ############
 #mutual_fund
 ############
-bond_price_by_demand_fc = {
-	value = target_demand_bond_ajusted
-	if = {
-		limit = { has_variable = base_demande_bond_fix }
-		max = { value = var:base_demande_bond_fix multiply = 251 min = 0 }
-	}
-	multiply = bond_price_brut
-}
+bond_price_by_demand_fc = 0
 total_cost_fcc = {
 	value = 0
 	add = bond_price_by_demand_fc
@@ -2554,27 +2547,7 @@ total_gain_mf = {
     value = target_supply_mutual_fund
     multiply = 250
 }
-target_supply_mutual_fund_for_modifier = {
-	value = 0
-	if = {
-		limit = { exists = this has_variable = base_demande_bond_fix base_supply_mutual_fund_fix > 0 }
-		value = target_supply_mutual_fund
-		subtract = base_supply_mutual_fund_fix
-		divide = base_supply_mutual_fund_fix
-		multiply = 100
-	}
-	if = {
-		limit = {
-			exists = this
-			or = {
-				is_subject = yes
-				not = { market.owner = this }
-			}
-		}
-		multiply = 0.1
-	}
-	max = 25000
-}
+target_supply_mutual_fund_for_modifier = 0
 
 fiancial_center_week_balance = {
     value = total_gain_mf
@@ -2594,9 +2567,7 @@ fiancial_center_week_balance_in_ratio = {
 ############
 #bond
 ############
-base_demande_bond = {
-	value = scope:financial_center_scope.modifier:goods_input_bond_add
-}
+base_demande_bond = 0
 base_demande_bond_fix = {
 	value = var:base_demande_bond_fix
 }
@@ -2621,17 +2592,7 @@ target_demand_bond_ajusted = {
 
 	min = 0
 }
-target_demand_bond_for_modifier = {
-	value = 0
-	if = {
-		limit = { exists = this has_variable = base_demande_bond_fix base_demande_bond_fix > 0 }
-		value = target_demand_bond_ajusted
-		subtract = base_demande_bond_fix
-		divide = base_demande_bond_fix
-		multiply = 100
-	}
-	max = 25000
-}
+target_demand_bond_for_modifier = 0
 bond_market_goods_sell_orders_ratio = {
     value = bond_market_goods_sell_orders
 	multiply = financial_product_by_trade_route

@@ -34,7 +34,7 @@ zz_ef_term_refinance = {
 					in_default = yes
 					has_modifier = declared_bankruptcy
 					zz_ef_budget_week < 0
-					zz_ef_gov_load > zz_ef_term_exit
+					zz_ef_gov_guard_load > zz_ef_term_exit
 				}
 			}
 			set_local_variable = { name = zz_recall value = 1 }
@@ -74,7 +74,7 @@ zz_ef_term_refinance = {
 			has_variable = zz_ef_gl_prev_p
 			local_var:zz_paid_down > 0
 			zz_ef_budget_week > 0
-			zz_ef_gov_load < zz_ef_term_entry
+			zz_ef_gov_guard_load < zz_ef_term_entry
 			in_default = no
 			NOT = { has_modifier = declared_bankruptcy }
 			has_variable = zz_ef_bank_gov_dep
@@ -84,6 +84,7 @@ zz_ef_term_refinance = {
 			max = { value = zz_ef_budget_week multiply = zz_ef_step_weeks_v }
 			multiply = 0.75
 			max = { value = zz_ef_real_credit_limit multiply = zz_ef_term_entry subtract = principal }
+			if = { limit = { credit > 0 } max = { value = credit multiply = zz_ef_term_entry subtract = principal } }
 			max = { value = gdp multiply = 0.15 subtract = principal }
 			min = 0
 		} }

@@ -83,18 +83,6 @@ zz_ef_cl_p_banked_v = {
 	}
 }
 
-# Peasants' credit/mortgage participation (0% before reforms, 15% after -> sensitive to rates & deflation)
-zz_ef_cl_p_credit_v = {
-	value = 0
-	if = {
-		limit = {
-			NOT = { has_law_or_variant = law_type:law_serfdom }
-			has_law_or_variant = law_type:law_commercialized_agriculture
-		}
-		value = 0.15
-	}
-}
-
 # Lower urban/wage class (L): 15% base, +15 pp with Postal Savings, +10 pp under Cooperative Ownership
 zz_ef_cl_l_banked_v = {
 	value = 0.15
@@ -201,7 +189,7 @@ zz_ef_cl_direct_part_v = {
 
 # Channel 2 — Investment-fund / broker channel (fund shares pp -> f):
 # - Upper class (U): auxiliary channel / early 1836-1860s investment houses (0.30 base, 0.40 with investment_banks).
-# - Middle class (M): primary fund client (0.10 with stock_exchange+banking -> 0.35 mutual_funds -> 0.50 investment_banks),
+# - Middle class (M): primary fund client (0.35 with stock_exchange+banking+mutual_funds -> 0.50 investment_banks),
 #   scaled continuously by literacy_rate.
 # - Lower urban (L): late mass entry after postal_savings + mutual_funds (0.10), or 0.25 under cooperative_ownership.
 # - Peasants (P): latest entry after abolishing serfdom + commercialized_agriculture + postal_savings (0.05).
@@ -222,49 +210,50 @@ zz_ef_cl_fund_part_v = {
 			multiply = 0.30
 		}
 	}
-	# Middle class (M)
 	if = {
-		limit = {
-			has_technology_researched = stock_exchange
-			has_technology_researched = banking
-		}
-		add = {
-			value = zz_ef_cl_m_v
-			multiply = {
-				value = 0.10
-				if = { limit = { has_technology_researched = mutual_funds } add = 0.25 }
-				if = { limit = { has_technology_researched = investment_banks } add = 0.15 }
+		limit = { has_technology_researched = mutual_funds }
+		# Middle class (M)
+		if = {
+			limit = {
+				has_technology_researched = stock_exchange
+				has_technology_researched = banking
 			}
-			multiply = { value = literacy_rate multiply = 0.60 add = 0.40 }
+			add = {
+				value = zz_ef_cl_m_v
+				multiply = {
+					value = 0.35
+					if = { limit = { has_technology_researched = investment_banks } add = 0.15 }
+				}
+				multiply = { value = literacy_rate multiply = 0.60 add = 0.40 }
+			}
 		}
-	}
-	# Lower urban class (L)
-	if = {
-		limit = { has_law_or_variant = law_type:law_cooperative_ownership }
-		add = { value = zz_ef_cl_l_v multiply = 0.25 }
-	}
-	else_if = {
-		limit = {
-			has_technology_researched = postal_savings
-			has_technology_researched = mutual_funds
+		# Lower urban class (L)
+		if = {
+			limit = { has_law_or_variant = law_type:law_cooperative_ownership }
+			add = { value = zz_ef_cl_l_v multiply = 0.25 }
 		}
-		add = {
-			value = zz_ef_cl_l_v
-			multiply = 0.10
-			multiply = { value = literacy_rate multiply = 0.50 add = 0.50 }
+		else_if = {
+			limit = {
+				has_technology_researched = postal_savings
+			}
+			add = {
+				value = zz_ef_cl_l_v
+				multiply = 0.10
+				multiply = { value = literacy_rate multiply = 0.50 add = 0.50 }
+			}
 		}
-	}
-	# Peasants (P)
-	if = {
-		limit = {
-			NOT = { has_law_or_variant = law_type:law_serfdom }
-			has_law_or_variant = law_type:law_commercialized_agriculture
-			has_technology_researched = postal_savings
-		}
-		add = {
-			value = zz_ef_cl_p_v
-			multiply = 0.05
-			multiply = { value = literacy_rate multiply = 0.60 add = 0.40 }
+		# Peasants (P)
+		if = {
+			limit = {
+				NOT = { has_law_or_variant = law_type:law_serfdom }
+				has_law_or_variant = law_type:law_commercialized_agriculture
+				has_technology_researched = postal_savings
+			}
+			add = {
+				value = zz_ef_cl_p_v
+				multiply = 0.05
+				multiply = { value = literacy_rate multiply = 0.60 add = 0.40 }
+			}
 		}
 	}
 	# Law multiplier (with meaningful fallback = 1.0)

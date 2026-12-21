@@ -384,6 +384,7 @@ def find_profile_csv(run_dir, explicit=None):
         os.path.join(run_dir, 'profile.csv'),
         os.path.join(run_dir, 'profile_after', 'profile.csv'),
         os.path.join(run_dir, 'profile', 'profile.csv'),
+        *sorted(glob.glob(os.path.join(run_dir, 'profile_[0-9]*', 'profile.csv')), reverse=True),
         os.path.join(os.path.dirname(run_dir), 'profile.csv'),
         os.path.join(os.path.dirname(run_dir), 'profile_after', 'profile.csv'),
     ]
@@ -493,6 +494,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
     cls_keys = ('U', 'M', 'L', 'P')
 
     reconciliation = []
+    fc_budget = []
     w_own_all = {k: [] for k in own_cats}
     w_own_sme = {k: [] for k in own_cats}
     w_own_sub = {k: [] for k in sub_cats}
@@ -535,7 +537,10 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
         meta = sl.get('meta') or {}
         own = sl.get('ownership') or {}
         rec = own.get('reconciliation') or {}
+        fc_budget.append(sl.get('fc_budget_summary'))
         reconciliation.append({
+            **{k: v for k, v in rec.items() if k.startswith('orphan_')},
+            'orphan_details': own.get('orphan_details'),
             'date': dates[si],
             't': t_arr[si],
             'total_building_levels': rec.get('total_building_levels', 0),
@@ -782,7 +787,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
         'count': n_sl,
         'dates': dates,
         't': t_arr,
-        'reconciliation': reconciliation,
+        'reconciliation': reconciliation, 'fc_budget': fc_budget,
         'world': {
             'own_all': w_own_all,
             'own_sme': w_own_sme,
@@ -955,8 +960,8 @@ def read_profile_csv(path):
                         meta['ticks'] = ticks
                     incl_s = float(row.get('incl_s') or 0)
                     excl_s = float(row.get('excl_s') or 0)
-                    raw_incl_ms = (row.get('incl_ms_per_tick') or '').strip()
-                    raw_excl_ms = (row.get('excl_ms_per_tick') or '').strip()
+                    raw_incl_ms = (row.get('incl_ms_per_tick') or '').strip() if ticks else ''
+                    raw_excl_ms = (row.get('excl_ms_per_tick') or '').strip() if ticks else ''
                     incl_ms = float(raw_incl_ms) if raw_incl_ms else ((incl_s * 1000.0 / ticks) if ticks > 0 else 0.0)
                     excl_ms = float(raw_excl_ms) if raw_excl_ms else ((excl_s * 1000.0 / ticks) if ticks > 0 else 0.0)
                     if incl_ms == 0.0 and incl_s > 0.0 and ticks > 0:
@@ -973,14 +978,14 @@ def read_profile_csv(path):
                 shot = (row.get('shot') or '').strip()
                 cat, desc = describe_profile_file(fname, item_name, line, dyn_line_desc)
                 raw_rows.append({
-                    'shot': shot,
+                    'shot': shot, 'ticks': ticks,
                     'section': section,
                     'kind': (row.get('kind') or '').strip(),
                     'name': item_name,
                     'file': fname,
                     'line': line,
-                    'incl_s': round(incl_s, 3),
-                    'excl_s': round(excl_s, 3),
+                    'incl_s': incl_s,
+                    'excl_s': excl_s,
                     'calls': calls,
                     'incl_ms': round(incl_ms, 4),
                     'excl_ms': round(excl_ms, 4),
@@ -994,11 +999,17 @@ def read_profile_csv(path):
         return None
 
     # Drill-down shots share the root capture and often omit its tick count.
-    if meta['ticks']:
-        for row in raw_rows:
+    if not meta['ticks']:
+        days = max((r['calls'] for r in raw_rows if r['name'] == 'zz_ef_sched_day' or
+                    (r['file'] == 'ld_scheduler_on_actions.txt' and r['line'] in dyn_meta['sched_day_lines'])),
+                   default=0)
+        if days:
+            meta.update(ticks=days * 4, ticks_estimated=True)
+    for row in raw_rows:
+        if not row['ticks']:
             for field in ('incl', 'excl'):
-                if not row[field + '_ms'] and row[field + '_s']:
-                    row[field + '_ms'] = round(row[field + '_s'] * 1000 / meta['ticks'], 4)
+                row[field + '_ms'] = (round(row[field + '_s'] * 1000 / meta['ticks'], 4)
+                                      if meta['ticks'] else 0)
 
     callees_map = {}
     callers_map = {}
@@ -1298,7 +1309,13 @@ def bank_liquidity(book, panic):
     # share of undrawn CB capacity. Fund investments are a separate book.
     cash = book.get('cash')
     collateral = max(0, book.get('inv', 0)) / 2
-    return dict(cash_4w_cov=cash / need if cash is not None and need > 0 else None,
+    mask = int(book.get('bind_r', 0))
+    reasons = [name for bit, name in enumerate(('LOW_LD', 'ZERO_YIELD', 'YIELD_CAP', 'RESTRUCTURED', 'PANIC'))
+               if mask & (1 << bit)]
+    rates = {k: book.get(k) for k in ('dep_cap', 'bind_r', 'l4w_u', 'bc_new_m', 'lrate', 'calm', 'dep', 'cash')}
+    if 'rate' in book and 'lrate' in book:
+        rates.update(drate=book['rate'], spread_pp=round(100*(book['lrate']-book['rate']), 4))
+    return dict(**rates, binding_reason=reasons if 'bind_r' in book else None, cash_4w_cov=cash / need if cash is not None and need > 0 else None,
                 liquid_4w_cov=(assets + collateral) / need if need > 0 else None,
                 inv_collateral_proxy=collateral, liquid_assets=assets, **{'4w_outflow': need},
                 coverage_4w=assets / need if need > 0 else None, proxy=legacy)
@@ -1373,6 +1390,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
 
     # Crisis timeline events
     crises = []
+    sovereign_events, gaps = [], []
     prev_panic = {}
     prev_crisis = {}
 
@@ -1659,7 +1677,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         crises.append((day_num(dt_str), dt_str, mo, who, 'parity', 'warn',
                                        f'Девальвация/паритет: {d.get("parity_before", 0):.3f} → {d.get("parity", 0):.3f} (cover {d.get("cover", 0):.2f})', None))
                     elif k3 == 'default_dip':
-                        crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'bad',
+                        crises.append((day_num(dt_str), dt_str, mo, who, 'default_dip', 'bad',
                                        f'Дипломатический дефолт (облигации у держателей: {fmt(d.get("held", 0))})', None))
                     else:
                         crises.append((day_num(dt_str), dt_str, mo, who, 'je', 'warn',
@@ -1670,6 +1688,9 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                     mkt_of[(who, dt_str)] = mk
                     if 'bal' in d:
                         summ['r.mkt_gap'][mo] += d['bal']
+                        if all(k in d for k in ('gap', 'gap_fin', 'gap_psc', 'gap_metal')):
+                            gaps.append(dict(country=who, date=dt_str, gap_vanilla=d['bal'] - d['gap_fin']
+                                             - d['gap_psc'] - d['gap_metal'], cpi_gap_used=d.get('cpi_gap', d['gap'])))
                         mkt_gap[mk] += d['bal']
                         for g in ('fin', 'psc', 'metal'):
                             v = d.get('gap_' + g)
@@ -1765,10 +1786,16 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 if d.get('m0', 0) > 0 and 'm2' in d:
                     opening[who] = dict(date=dt_str, month='%04d.%02d' % mo, m0=d['m0'], m2=d['m2'],
                                         m2_m0=d['m2'] / d['m0'])
+            elif pre == 'EFJ' and k3 == 'sovereign_event':
+                d, st = parse_kv(p[4:])
+                event = st.get('event')
+                sovereign_events.append(dict(country=who, date=dt_str, event=event, **d))
+                if event == 'default_enter':
+                    crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'bad', 'Начало дефолта', None))
             elif pre == 'EFJ' and k3 == 'early_subscription':
                 d, st = parse_kv(p[4:])
                 subscriptions.append(dict(country=who, date=dt_str, pop_units=d.get('pop_units'),
-                                          subscriber_class=st.get('class')))
+                                          pre_mutual=d.get('pre_mutual'), subscriber_class=st.get('class')))
             elif pre == 'EFJ' and k3 == 'bank_book':
                 d, st = parse_kv(p[4:])
                 kind = st.get('kind', 'other')
@@ -2474,7 +2501,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         exchanges[name] = dict(
             heat=dict(months=len(heat), max=heat[-1], p95=heat[math.ceil(.95 * len(heat)) - 1],
                       above_1_05_pct=100 * sum(h > 1.05 for h in heat) / len(heat)) if heat else None,
-            fund_arb=dict(months=len(arb), total=sum(arb), max=max(arb)) if arb else None)
+            spread_fund_turnover=dict(months=len(arb), total=sum(arb), max=max(arb)) if arb else None)
     for c, row in opening.items():
         row['tag'] = tags.get(c, c)
         if row['m2_m0'] is not None:
@@ -2488,7 +2515,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     points = {c: gold_points(list(rows.values())) for c, rows in fx_points.items()}
     points['WORLD'] = gold_points([r for rows in fx_points.values() for r in rows.values()])
     return dict(
-        audit_detail=dict(opening=opening, liquidity=liquidity, failures=failures, convertible=points,
+        audit_detail=dict(other=leak, sovereign_events=sovereign_events, gaps=gaps, opening=opening, liquidity=liquidity, failures=failures, convertible=points,
                           breaches=list(fx_breaches.values()), exchanges=exchanges,
                           subscriptions=subscriptions, debt_stress=debt_stress),
         run=run_name,
@@ -2675,7 +2702,12 @@ def gdp_outliers(S, C):
     for country, values in series.items():
         if not values:
             continue
-        for i in range(1, min(len(values), len(t)) - 1):
+        n = min(len(values), len(t))
+        for i, j in ((0, 1), (n-1, n-2)):
+            if (n >= 2 and abs(months[i]-months[j]) == 1 and values[i] and values[j]
+                    and values[i] > 2.5 * values[j] > 0):
+                result.setdefault(country, []).append(i)
+        for i in range(1, n - 1):
             if months[i-1] + 1 != months[i] or months[i] + 1 != months[i+1]:
                 continue
             left, current, right = values[i-1:i+2]
@@ -2695,6 +2727,8 @@ def audit_series(D):
         for key in keys:
             if prefix + key in S:
                 out[('fd_' if prefix == 'fd.' else '') + key] = S[prefix + key]
+    if 'fd_arb' in out:
+        out['spread_fund_turnover'] = out.pop('fd_arb')
     if 'x.cap_g' in S:
         out['market_cap'] = S['x.cap_g']
     # Apply the report's missing-month mask to FX as well as local GDP.
@@ -2705,6 +2739,15 @@ def audit_series(D):
     world = saves.get('world', {})
     funds = world.get('funds', {})
     si = -1
+    clean = list(out.get('gdp', []))
+    for country, indices in D.get('gdp_outlier', {}).items():
+        if country == 'WORLD':
+            continue
+        values = D['C'][country]['gdp']
+        for i in indices:
+            near = [values[j] for j in (i-1, i+1) if 0 <= j < len(values) and j not in indices and values[j]]
+            if near and i < len(clean) and clean[i]:
+                clean[i] += sum(near)/len(near) - values[i]
     base = cpi = prev = None
     derived = defaultdict(list)
     rates = S.get('a.infl_w') or [None] * len(t)
@@ -2722,6 +2765,9 @@ def audit_series(D):
             si += 1
         pop = world['pops_tot'][si] if si >= 0 else None
         real = gdp * 100 / cpi if gdp and cpi else None
+        adjusted = clean[i] if gdp else None
+        row.update(gdp_clean=adjusted, debt_gdp_pct_clean=ratio(row.get('debt'), adjusted),
+                   real_gdp_clean=r4(adjusted * 100 / cpi) if adjusted and cpi else None)
         row.update(cpi=r4(cpi) if gdp else None, gdp_local=gdp, real_gdp=r4(real),
                    nominal_gdp_index=ratio(gdp, base), real_gdp_index=ratio(real, base),
                    population=pop, real_gdp_per_capita=ratio(real, pop, 1),
@@ -2741,7 +2787,7 @@ def audit_series(D):
 def audit_years(t, metrics):
     rows = {}
     for key, values in metrics.items():
-        flow = key in CYCLE_KEYS + EXCHANGE_KEYS + ('fd_arb',)
+        flow = key in CYCLE_KEYS + EXCHANGE_KEYS + ('spread_fund_turnover',)
         for year, value in yearly(t, values, 'sum' if flow else 'last').items():
             rows.setdefault(year, {})[key] = round(value, 5) if key == 'cb_loss' else r4(value)
     for row in rows.values():
@@ -2806,10 +2852,10 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         lines.append(json.dumps({'p': p, 'v': v}, ensure_ascii=False, separators=(',', ':')))
 
     emit(['manifest'], {
-        'schema': 'ld_audit_facts.v4',
+        'schema': 'ld_audit_facts.v5',
         'liquid_4w_cov': 'EFJ liquid_assets plus 50% of inv (proxy), divided by 4w_outflow',
         'class_portfolios': 'world estimates at saves, tab 3 weights, asset values',
-        'default': 'default_dip notifications, including bankruptcy or write-off, 730-day cooldown',
+        'default': 'default_enter only, unavailable before v12',
         'exchange_turnover_g': 'chart exchanges only, total to_g covers all exchanges',
         'units': {'_pct': 'percent', 'rates': 'fraction unless _pct',
                   'bank_run': 'panic starts (proxy)', 'crunch': 'distress, over-limit or panic starts (proxy)',
@@ -2863,7 +2909,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     for key, values in metrics.items():
         stats = series_stats(t, values)
         if stats:
-            if key in CYCLE_KEYS + EXCHANGE_KEYS + ('fd_arb',):
+            if key in CYCLE_KEYS + EXCHANGE_KEYS + ('spread_fund_turnover',):
                 stats['total'] = round(sum(v for v in values if v is not None), 5)
             world_metrics[key] = stats
     for k in (
@@ -2981,7 +3027,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             'to_e2_g': r4(xd.get('to_e2_g')),
             'to_e3_g': r4(xd.get('to_e3_g')),
             'to_e4_g': r4(xd.get('to_e4_g')),
-            'fund_arb': r4(xd.get('fund_arb')),
+            'spread_fund_turnover': r4(xd.get('fund_arb')),
             'bid_vol': r4(xd.get('bid_vol')),
             'ask_vol': r4(xd.get('ask_vol')),
             'freeze': xd.get('freeze'),
@@ -3006,6 +3052,12 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             emit(['gdp_outlier', country, f'{year}.{month+1:02}'], True)
 
     detail = D.get('audit_detail', {})
+    for row in detail.get('sovereign_events', []):
+        emit(['sovereign_event', row['country'], row['date'], row['event']], row)
+    for row in detail.get('gaps', []):
+        emit(['market_gap', row['country'], row['date']], row)
+    for country, row in detail.get('other', D.get('leak', {})).items():
+        emit(['other', country], {k: row.get(k) for k in ('other_pool', 'other_tr', 'last_at')})
     for row in detail.get('breaches', []):
         emit(['gold_point_breach', row['country'], row['date']], row)
     for name, row in detail.get('exchanges', {}).items():
@@ -3018,6 +3070,14 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         emit(['sovereign', i], row)
     for i, row in enumerate(detail.get('liquidity', [])):
         emit(['bank_liquidity', i], row)
+    groups = defaultdict(list)
+    for row in detail.get('liquidity', []):
+        if row.get('calm') and (row.get('dep') or 0) > 0 and 'spread_pp' in row:
+            groups[tuple(row['binding_reason'] or ['NONE'])].append(row)
+    for reasons, rows in groups.items():
+        weight = sum(r['dep'] for r in rows)
+        emit(['calm_banks', '+'.join(reasons)], dict(books=len(rows), deposits=weight,
+             **{k: sum(r[k]*r['dep'] for r in rows)/weight for k in ('drate', 'lrate', 'spread_pp')}))
     emit(['early_finance_houses'], {
         'before': 'mutual_funds', 'pop_units_class': 'U',
         'subscriptions': detail.get('subscriptions', []),
@@ -3038,7 +3098,9 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             emit(['save_diff_start_end'], saves['save_diff_start_end'])
         for si, dt in enumerate(saves['dates']):
             w = saves['world']
-            emit(['class_portfolios', 'WORLD', dt], world_portfolios(D, si))
+            emit(['class_portfolios', 'WORLD', dt], dict(world_portfolios(D, si), allocation_method='estimated'))
+            if saves.get('fc_budget'):
+                emit(['fc_budget_summary', dt], saves['fc_budget'][si])
             emit(['save_slice', dt], {
                 'reconciliation': saves['reconciliation'][si],
                 'world_own_sme': {k: v[si] for k, v in w['own_sme'].items()},
@@ -4268,7 +4330,7 @@ function renderMarkets(){
       ['Долг / плечо (debt)',ptsFrom(S['fd.debt'],M)]
     ]});
     drawChart('ch_mkt_arb',{title:'Межбиржевой арбитраж фондов мира (fd.arb), тыс. зол. (реальный масштаб)',unit:'тыс. зол.',series:[
-      ['Арбитраж фондов (fd.arb)',ptsFrom(S['fd.arb'],1e-3)],
+      ['Оборот спред-фонда (fd.arb)',ptsFrom(S['fd.arb'],1e-3)],
       [`Арбитраж на бирже ${CUR_XCH||'—'} (fund_arb)`,ptsFrom(x.fund_arb,1e-3)]
     ]});
   }else{
@@ -4277,8 +4339,8 @@ function renderMarkets(){
       ['Активы',ptsFrom(fd.assets,1e-3)],['Капитал (equity)',ptsFrom(fd.equity,1e-3)],
       ['Долг / плечо',ptsFrom(fd.debt,1e-3)],['PnL',ptsFrom(fd.pnl,1e-3)]
     ]});
-    drawChart('ch_mkt_arb',{title:`Арбитраж фондов (fd.arb) — ${CUR}, тыс. зол. (реальный масштаб)`,unit:'тыс. зол.',series:[
-      ['Арбитраж фондов (fd.arb)',ptsFrom(fd.arb,1e-3)]
+    drawChart('ch_mkt_arb',{title:`Оборот спред-фонда (fd.arb) — ${CUR}, тыс. зол. (реальный масштаб)`,unit:'тыс. зол.',series:[
+      ['Оборот спред-фонда (fd.arb)',ptsFrom(fd.arb,1e-3)]
     ]});
   }
 
@@ -4701,7 +4763,7 @@ function renderProfile(){
   }
   const P=DATA.profile, M=P.meta||{};
   let html=`<div class="kpis">
-    <div class="kpi"><div class="kl">Файл профиля</div><div class="kv" style="font-size:.9rem">${escH(M.file||'profile.csv')}</div><div class="ks">${M.capture_s} с · ${M.ticks} тиков</div></div>
+    <div class="kpi"><div class="kl">Файл профиля</div><div class="kv" style="font-size:.9rem">${escH(M.file||'profile.csv')}</div><div class="ks">${M.ticks_estimated?'~'+M.ticks+' тиков (из '+M.ticks/4+' дн.)':M.capture_s+' с · '+M.ticks+' тиков'}</div></div>
     <div class="kpi"><div class="kl">Планировщик (zz_ef_sched_day)</div><div class="kv">${fms(M.sched_root_ms)} мс/тик</div><div class="ks">корень цикла форка</div></div>
     <div class="kpi"><div class="kl">Форк в корне (ld_*)</div><div class="kv">${fms(M.fork_root_ms)} мс/тик</div><div class="ks">${fx(M.fork_pct)}% от всех скриптов (${fms(M.total_incl_ms)} мс/тик)</div></div>
     <div class="kpi"><div class="kl">Ваниль / PSC в корне</div><div class="kv">${fms(M.vanilla_root_ms)} / ${fms(M.psc_root_ms)} мс/тик</div><div class="ks">inclusive по корневым вызовам</div></div>
@@ -5283,7 +5345,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         <div class="note">Источник: <code>EFU|dep</code>. Плечо (<code>debt</code> / <code>equity</code>). Арбитраж вынесен в отдельный график в реальном масштабе, чтобы не сплющивать ряды активов и капитала.</div>
       </div>
       <div class="card">
-        <h3>Межбиржевой арбитраж фондов (fd.arb) в реальном масштабе</h3>
+        <h3>Оборот спред-фонда (fd.arb) в реальном масштабе</h3>
         <div id="ch_mkt_arb" class="chart"></div>
         <div class="note">Источник: <code>EFU|dep</code> (<code>fd.arb</code>) и <code>EFD|xch_month</code> (<code>fund_arb</code>), в тыс. зол. без искусственного множителя <code>×100</code>.</div>
       </div>

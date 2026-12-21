@@ -22316,25 +22316,9 @@ financial_center_modifier = {
 			limit = {
 				is_building_group = bg_financial_centre
 			}
-			save_scope_as = financial_center_scope
-
-			scope:financial_center_country = {
-				financial_center_modifier_fixed_var = yes
-				set_local_variable = { name = ld_fc_bonds value = target_demand_bond_for_modifier }
-				set_local_variable = { name = ld_fc_funds value = target_supply_mutual_fund_for_modifier }
-			}
-
+			# Retire saved modifiers without creating new goods orders.
 			if = { limit = { has_modifier = bond_deemande } remove_modifier = bond_deemande }
-			add_modifier = {
-				name = bond_deemande
-				multiplier = local_var:ld_fc_bonds
-			}
-
 			if = { limit = { has_modifier = mutual_fund_supply } remove_modifier = mutual_fund_supply }
-			add_modifier = {
-				name = mutual_fund_supply
-				multiplier = local_var:ld_fc_funds
-			}
 
 			if = {
 				limit = {
@@ -22374,25 +22358,9 @@ financial_center_modifier = {
 			limit = {
 				is_building_group = bg_financial_centre
 			}
-			save_scope_as = financial_center_scope
-
-			scope:financial_center_country = {
-				financial_center_modifier_fixed_var = yes
-				set_local_variable = { name = ld_fc_bonds value = target_demand_bond_for_modifier }
-				set_local_variable = { name = ld_fc_funds value = target_supply_mutual_fund_for_modifier }
-			}
-
+			# Retire saved modifiers without creating new goods orders.
 			if = { limit = { has_modifier = bond_deemande } remove_modifier = bond_deemande }
-			add_modifier = {
-				name = bond_deemande
-				multiplier = local_var:ld_fc_bonds
-			}
-
 			if = { limit = { has_modifier = mutual_fund_supply } remove_modifier = mutual_fund_supply }
-			add_modifier = {
-				name = mutual_fund_supply
-				multiplier = local_var:ld_fc_funds
-			}
 
 			if = {
 				limit = {
@@ -22553,13 +22521,6 @@ destroy_building_not_allowed = {
             }
             remove_building = building_financial_centre
         }
-	}
-}
-
-financial_center_modifier_fixed_var = {
-	set_variable = {
-		name = base_demande_bond_fix
-		value = base_demande_bond
 	}
 }
 

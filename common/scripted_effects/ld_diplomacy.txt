@@ -1,5 +1,5 @@
 ﻿# Diplomatic links for foreign-held sovereign debt, default, currency anchor/zones, and foreign CB charters (FORK-39, ADR-0342, ADR-0344).
-# Updated once per month in zz_ef_world_month_ef (ld_world_month.txt) to protect FPS; default fallout also hooks into zz_ef_bond_ledger_step before write-offs clear the claim maps.
+# Updated quarterly in zz_ef_world_month_ef (ld_world_month.txt) to protect FPS; default fallout also hooks into zz_ef_bond_ledger_step before write-offs clear the claim maps.
 
 # HOLDER scope: sums all bond holdings (treasury, banks, CB, pops, fund) of debtor $D$ into var:ld_dip_bond_sum.
 ld_creditor_bond_sum = {
@@ -31,6 +31,45 @@ ld_creditor_bond_sum = {
 	}
 }
 
+# Sample before the register clears claims. A cooldown expiry is never an event.
+ld_sovereign_step = {
+	if = {
+		limit = { in_default = yes NOT = { has_variable = ld_in_default } }
+		set_variable = ld_in_default
+		ld_sovereign_log = { EVENT = default_enter }
+		ld_default_dip_check = yes
+	}
+	else_if = {
+		limit = { has_variable = ld_in_default in_default = no }
+		remove_variable = ld_in_default
+		ld_sovereign_log = { EVENT = default_exit }
+	}
+	if = {
+		limit = { has_modifier = declared_bankruptcy NOT = { has_variable = ld_bankrupt } }
+		set_variable = ld_bankrupt
+		ld_sovereign_log = { EVENT = bankruptcy_declared }
+		ld_default_dip_check = yes
+	}
+	else_if = {
+		limit = { has_variable = ld_bankrupt NOT = { has_modifier = declared_bankruptcy } }
+		remove_variable = ld_bankrupt
+	}
+	if = {
+		limit = { has_variable = zz_ef_bl_woff_now }
+		ld_sovereign_log = { EVENT = principal_writeoff }
+		ld_default_dip_check = yes
+	}
+}
+
+ld_sovereign_log = {
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		set_variable = { name = ld_event_kind value = flag:$EVENT$ }
+		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|sovereign_event|event [THIS.GetCountry.MakeScope.Var('ld_event_kind').GetFlagName]|in_def [THIS.GetCountry.MakeScope.ScriptValue('ld_in_def_v')|0]|bankr [THIS.GetCountry.MakeScope.ScriptValue('ld_bankr_v')|0]|woff [THIS.GetCountry.MakeScope.ScriptValue('ld_woff_v')|0]|debt [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_debt_principal')|0]|credit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_credit')|0]|rlimit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_real_credit_limit')|0]|grate [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gov_rate_target')|4]|inc [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_total_income')|0]|exp [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_total_expenses')|0]|at_war [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_at_war_v')|0]|held [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bl_held_v')|0]"
+		remove_variable = ld_event_kind
+	}
+}
+
 # DEBTOR scope: diplomatic fallout when defaulting with foreign bondholders (FORK-39).
 # Proportional relations drop with major creditors, prestige penalty, and diplomatic collection event for the largest creditor.
 ld_default_dip_check = {
@@ -39,11 +78,6 @@ ld_default_dip_check = {
 			NOT = { is_country_type = decentralized }
 			NOT = { has_variable = ld_default_dip_cd }
 			zz_ef_bl_held_v > 0
-			OR = {
-				in_default = yes
-				has_modifier = declared_bankruptcy
-				has_variable = zz_ef_bl_woff_now
-			}
 		}
 		save_temporary_scope_as = ld_def_debtor
 		if = { limit = { has_local_variable = ld_def_main_creditor } remove_local_variable = ld_def_main_creditor }
@@ -111,6 +145,7 @@ ld_default_dip_check = {
 		}
 		if = {
 			limit = { zz_ef_logs_on = yes }
+			ld_sovereign_log = { EVENT = default_dip }
 			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|default_dip|held [THIS.GetCountry.MakeScope.Var('ld_def_held_tot').GetValue|0]|creditors [THIS.GetCountry.MakeScope.Var('ld_def_hit_n').GetValue|0]"
 		}
 		remove_variable = ld_def_held_tot
@@ -544,7 +579,6 @@ ld_debt_leverage_step = {
 ld_diplomacy_world_step = {
 	every_country = {
 		limit = { NOT = { is_country_type = decentralized } }
-		ld_default_dip_check = yes
 		ld_cb_charter_leverage_step = yes
 		ld_currency_leverage_step = yes
 		ld_debt_leverage_step = yes

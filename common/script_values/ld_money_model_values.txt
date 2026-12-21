@@ -778,7 +778,25 @@ zz_ef_deposit_margin = {
 	add = 0.008
 	max = 0.020
 }
-zz_ef_current_account_ld = 0.20
+zz_ef_current_account_ld = 0.10
+zz_ef_ld_ramp_width = 0.15
+# Annualize domestic interest and positive portfolio revaluation for pricing only.
+# Cap volatile mark-to-market gains at the business lending rate. Idle cash earns nothing.
+ld_gvl_yield = {
+	value = 0
+	if = { limit = { principal > 0 } value = zz_ef_v_g_ipay multiply = 52 divide = principal min = 0 }
+}
+ld_inv_yield = {
+	value = 0
+	if = {
+		limit = { has_variable = zz_ef_f_bank_reval var:zz_ef_f_bank_reval > 0 zz_ef_bk_c_inv_v > 0 }
+		value = var:zz_ef_f_bank_reval
+		divide = zz_ef_bk_c_inv_v
+		multiply = 52
+		divide = { value = zz_ef_step_weeks_v min = 1 }
+		max = zz_ef_bc_base_rate
+	}
+}
 zz_ef_deposit_rate_floor = {
 	value = zz_ef_money_rate
 	multiply = 0.20
@@ -801,6 +819,7 @@ zz_ef_deposit_rate = {
 			zz_ef_bank_ld_v >= zz_ef_current_account_ld
 		}
 		value = zz_ef_active_deposit_rate
+		multiply = { value = zz_ef_bank_ld_v subtract = zz_ef_current_account_ld divide = zz_ef_ld_ramp_width min = 0 max = 1 }
 	}
 }
 zz_ef_active_deposit_rate = {
@@ -842,6 +861,8 @@ zz_ef_bank_loan_yield = {
 		multiply = zz_ef_bc_rate_v
 	}
 	add = { value = zz_ef_bank_bonds multiply = zz_ef_bank_coupon_rate }
+	add = { value = zz_ef_bank_gov_loan_v multiply = ld_gvl_yield }
+	add = { value = zz_ef_bk_c_inv_v multiply = ld_inv_yield }
 	divide = { value = zz_ef_interest_base min = 1 }
 }
 

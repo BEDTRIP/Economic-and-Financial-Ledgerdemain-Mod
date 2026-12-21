@@ -812,6 +812,12 @@ zz_ef_bridge_apply = {
 			}
 		}
 		set_local_variable = { name = zz_mg_w value = zz_ef_mkt_gap_week }
+		set_variable = { name = zz_ef_cpi_gap_used value = {
+			value = local_var:zz_mg_w
+			subtract = zz_ef_mkt_gap_fin_v
+			subtract = zz_ef_mkt_gap_psc_v
+			subtract = zz_ef_mkt_gap_metal_v
+		} }
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			if = { limit = { NOT = { has_variable = zz_ef_mkt_gap_cum } } set_variable = { name = zz_ef_mkt_gap_cum value = 0 } }
@@ -827,7 +833,7 @@ zz_ef_bridge_apply = {
 		set_local_variable = {
 			name = zz_mg_tgt
 			value = {
-				value = local_var:zz_mg_w
+				value = var:zz_ef_cpi_gap_used
 				multiply = -1
 				divide = {
 					value = gdp
@@ -1490,7 +1496,7 @@ zz_ef_consumer_credit_step = {
 		set_variable = { name = zz_ef_f_cc_repay value = zz_ef_cc_repay }
 		set_variable = { name = zz_ef_f_cc_int value = zz_ef_cc_interest }
 		zz_ef_sw = { F = cc_issue }
-		zz_ef_bk_originate = { A = cc FLOW = cc_issue }
+		zz_ef_bk_originate = { A = cc CONSUMER = yes BUSINESS = no FLOW = cc_issue }
 		zz_ef_sw = { F = cc_repay }
 		zz_ef_sw = { F = cc_int }
 		# the interest due is the banks' income (paid now, or added to the debt below) -- their capital
@@ -1980,7 +1986,7 @@ zz_ef_business_credit_step = {
 		set_variable = { name = zz_ef_bc_svc value = 0 }
 	}
 	set_variable = { name = zz_ef_f_bc_new value = zz_ef_bc_new }
-	zz_ef_bk_originate = { A = bc FLOW = bc_new }
+	zz_ef_bk_originate = { A = bc CONSUMER = no BUSINESS = yes FLOW = bc_new }
 	set_variable = { name = zz_ef_f_bc_int value = zz_ef_bc_interest }
 	# Reuse this step's interest and due before posting either leg.
 	set_variable = { name = zz_ef_f_bc_due value = { value = zz_ef_bc_debt divide = zz_ef_bc_term_weeks add = var:zz_ef_f_bc_int } }

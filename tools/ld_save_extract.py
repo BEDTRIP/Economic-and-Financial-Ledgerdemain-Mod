@@ -1125,12 +1125,12 @@ def _parse_buildings(stream: BinaryIO) -> dict[int, dict[str, Any]]:
     return buildings
 
 
-def _parse_ownership(stream: BinaryIO) -> list[tuple[int, int, str, int]]:
-    """Return list of (target_building_id, levels, owner_kind, owner_id).
+def _parse_ownership(stream: BinaryIO) -> list[tuple[int, int, str, int, int, bool]]:
+    """Return list of (target_building_id, levels, owner_kind, owner_id, ownership_id, privatization).
 
     owner_kind is 'country' or 'building'.
     """
-    records: list[tuple[int, int, str, int]] = []
+    records: list[tuple[int, int, str, int, int, bool]] = []
     depth = 1
     in_rec = False
     target_b = -1
@@ -1145,13 +1145,17 @@ def _parse_ownership(stream: BinaryIO) -> list[tuple[int, int, str, int]]:
                 eq = line.find(b"=")
                 if eq > 0 and line[eq + 1:eq + 2] == b"{":
                     in_rec = True
+                    rec_id = int(line[:eq])
+                    privatization = False
                     target_b = -1
                     levels = 0
                     owner_kind = ""
                     owner_id = -1
         elif in_rec:
             if depth == 3:
-                if line.startswith(b"\tlevels="):
+                if line.strip() == b"privatization=yes":
+                    privatization = True
+                elif line.startswith(b"\tlevels="):
                     try:
                         levels = int(line[8:].strip())
                     except ValueError:
@@ -1180,7 +1184,7 @@ def _parse_ownership(stream: BinaryIO) -> list[tuple[int, int, str, int]]:
         if depth == 2 and in_rec:
             in_rec = False
             if target_b >= 0 and levels > 0:
-                records.append((target_b, levels, owner_kind, owner_id))
+                records.append((target_b, levels, owner_kind, owner_id, rec_id, privatization))
         if depth <= 0:
             break
 
@@ -1481,7 +1485,7 @@ def extract_save(
     laws_raw: dict[int, list[tuple[str, str | None]]] = {}
     tech_raw: dict[int, list[str]] = {}
     buildings: dict[int, dict[str, Any]] = {}
-    ownership_recs: list[tuple[int, int, str, int]] = []
+    ownership_recs: list[tuple[int, int, str, int, int, bool]] = []
     companies_raw: list[dict[str, Any]] = []
     containers_raw: dict[int, dict[str, Any]] = {}
     all_fund_ids: set[int] = set()
@@ -1570,11 +1574,18 @@ def extract_save(
     world_sectors: dict[str, dict[str, Any]] = {}
     country_sectors: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
     railway_levels = Counter()
+    fc_types = {k for k, group in defs.building_group.items()
+                if "bg_financial_centre" in defs.group_ancestors(group)}
+    fc = defaultdict(Counter)
     building_sector_map: dict[int, str] = {}
 
     for bid, b in buildings.items():
         lvl = b["levels"]
         total_building_levels += lvl
+        if b["type"] in fc_types or b["type"].startswith("building_financial_centre"):
+            key = cid_to_key.get(state_country.get(b["state"]))
+            if key:
+                fc[key].update(fc_goods_cost=b["cost"], fc_goods_sales=b["sales"], fc_gov_dividends=b["gov_divs"])
         if b["type"] == "building_railway":
             railway_levels[state_country.get(b["state"])] += lvl
         sec_key = defs.classify_building_sector(b["type"])
@@ -1627,7 +1638,14 @@ def extract_save(
     total_ownership_levels = 0
     missing_owner_levels = 0
 
-    for target_b, lvl, okind, oid in ownership_recs:
+    orphan_details = []
+    for target_b, lvl, okind, oid, rec_id, private in ownership_recs:
+        missing_owner = ((okind == "building" and oid not in buildings)
+                         or (okind == "country" and oid not in countries_raw) or not okind)
+        if target_b not in buildings or missing_owner:
+            orphan_details.append(dict(ownership_id=rec_id, target_id=target_b, owner_id=oid,
+                                       owner_kind=okind, privatization=private, levels=lvl,
+                                       missing_owner=missing_owner, missing_target=target_b not in buildings))
         total_ownership_levels += lvl
         own_sum_by_building[target_b] += lvl
         tb = buildings.get(target_b)
@@ -2047,8 +2065,16 @@ def extract_save(
             "elapsed_sec": elapsed,
             "diagnostics": diagnostics,
         },
+        "fc_budget_summary": [dict(country=k, **fc[k]) for k in
+                              sorted(fc, key=lambda k: -fc[k]["fc_goods_cost"])[:5]],
         "ownership": {
+            "orphan_details": orphan_details,
             "reconciliation": {
+                "orphan_target_levels": orphan_levels,
+                "orphan_owner_levels": sum(r["levels"] for r in orphan_details if r["missing_owner"]),
+                "orphan_self_owned_levels": sum(r["levels"] for r in orphan_details
+                                                if r["owner_kind"] == "building" and r["target_id"] == r["owner_id"]),
+                "orphan_privatization_levels": sum(r["levels"] for r in orphan_details if r["privatization"]),
                 "total_building_levels": total_building_levels,
                 "total_ownership_levels": total_ownership_levels,
                 "diff": total_ownership_levels - total_building_levels,

@@ -77,6 +77,11 @@ zz_ef_gov_load = {
 	divide = zz_ef_real_credit_limit
 	min = 0
 }
+# Liquidity actions also respect the engine ceiling. Ratings retain the economic denominator.
+zz_ef_gov_guard_load = {
+	value = zz_ef_gov_load
+	if = { limit = { credit > 0 } min = { value = principal divide = credit } }
+}
 # the engine's debt to GDP (principal: the treasury's loans) -- the log's debt_gdp
 zz_ef_risk_debt_to_gdp = {
 	value = principal
