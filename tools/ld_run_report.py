@@ -1675,7 +1675,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                                        f'Смена стандарта: {STD_LABELS.get(int(d.get("old", 0)), "?")} → {STD_LABELS.get(int(d.get("new", d.get("std", 0))), "?")}', None))
                     elif k3 == 'ai_parity':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'parity', 'warn',
-                                       f'Девальвация/паритет: {d.get("parity_before", 0):.3f} → {d.get("parity", 0):.3f} (cover {d.get("cover", 0):.2f})', None))
+                                       f'Шаг паритета: {d.get("parity_before", 0):.3f} → {d.get("parity", 0):.3f} (cover {d.get("cover", 0):.2f})', None))
                     elif k3 == 'default_dip':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'default_dip', 'bad',
                                        f'Дипломатический дефолт (облигации у держателей: {fmt(d.get("held", 0))})', None))
@@ -1791,7 +1791,9 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 event = st.get('event')
                 sovereign_events.append(dict(country=who, date=dt_str, event=event, **d))
                 if event == 'default_enter':
-                    crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'bad', 'Начало дефолта', None))
+                    crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'warn', 'Касание лимита кредита', None))
+                elif event == 'bankruptcy_declared':
+                    crises.append((day_num(dt_str), dt_str, mo, who, event, 'bad', 'Объявлено банкротство страны', None))
             elif pre == 'EFJ' and k3 == 'early_subscription':
                 d, st = parse_kv(p[4:])
                 subscriptions.append(dict(country=who, date=dt_str, pop_units=d.get('pop_units'),
@@ -1994,6 +1996,23 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         | {m for s in summ.values() for m in s}
         | {m for cc in cty.values() for dm in cc.values() for m in dm}
     )
+    # A rotated log can lose the start of the country dump including EFI.
+    # Exclude incomplete snapshots before building *any* aligned series. Keep
+    # dated events and the calendar gap. GDP alone is not evidence of loss.
+    counts = summ.get('o.countries', {})
+    claims = last.get('o.claims', {})
+    sizes = sorted(x for x in counts.values() if x)
+    median_size = sizes[len(sizes) // 2] if sizes else 0
+    lost = set()
+    for j, m in enumerate(months):
+        n = counts.get(m, 0)
+        neighbors = [months[i] for i in (j - 1, j + 1) if 0 <= i < len(months)]
+        missing_dump = (neighbors and m not in claims and
+                        all(k in claims and n < counts.get(k, 0) for k in neighbors))
+        if (n and n < 0.8 * median_size) or missing_dump:
+            lost.add(m)
+    chk['lost'] = ['%04d.%02d' % m for m in sorted(lost)]
+    months = [m for m in months if m not in lost]
     idx = {m: j for j, m in enumerate(months)}
 
     def ser(dm, nd=None):
@@ -2041,26 +2060,6 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             m: sum(1 for f, _ in fills[m][metal] if f < 0.99)
             for m in fills if fills[m][metal]
         })
-
-    # Lost months detection
-    oc = [x for x in S.get('o.countries') or [] if x]
-    lost = []
-    if oc:
-        med = sorted(oc)[len(oc) // 2]
-        g = S.get('a.gdp') or []
-
-        def gdp_dip(j):
-            if j <= 0 or j + 1 >= len(g) or not g[j] or not g[j - 1] or not g[j + 1]:
-                return False
-            return g[j] < 0.9 * min(g[j - 1], g[j + 1])
-
-        for j, x in enumerate(S['o.countries']):
-            if x is not None and (x < 0.8 * med or gdp_dip(j)):
-                lost.append(S['t'][j])
-                for k in list(S):
-                    if k.startswith('a.') or k in ('o.countries', 'o.markets'):
-                        S[k][j] = None
-    chk['lost'] = [f'{int(x)}.{round((x - int(x)) * 12) + 1:02d}' for x in lost]
 
     def _latest_full_snapshot(by_date):
         if not by_date:
@@ -2665,7 +2664,7 @@ def ops_index(S):
     return res
 
 
-CYCLE_KEYS = ('bank_run', 'bank_fail', 'default', 'crunch', 'cb_loss')
+CYCLE_KEYS = ('bank_run', 'bank_fail', 'default', 'bankruptcy_declared', 'crunch', 'cb_loss')
 BANK_KEYS = ('bc', 'cc', 'dep', 'cbd', 'cash', 'inv', 'bonds', 'shares', 'units')
 EXCHANGE_KEYS = ('to_g', 'to_fx_g', 'to_s_g', 'to_e_g', 'to_b_g', 'to_f_g',
                  'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g')
@@ -4495,8 +4494,8 @@ function renderBanks(){
   document.getElementById('banksTitle').textContent='6. Банки (L/D, капитал, ставки) и государство (долг, бюджет, кубышка) — '+lbl;
   const ev=DATA.cycle?.[CUR], b=DATA.bank_end?.[CUR];
   const cards=DATA.cycle?[
-    ['Набеги ≈',ev?.bank_run||0,lbl],['Банкротства',ev?.bank_fail||0,lbl],
-    ['Дефолты',ev?.default||0,lbl],['Сжатия ≈',ev?.crunch||0,lbl],
+    ['Набеги ≈',ev?.bank_run||0,lbl],['Банкротства банков',ev?.bank_fail||0,lbl],
+    ['Касания лимита кредита',ev?.default||0,lbl],['Банкротства стран',ev?.bankruptcy_declared||0,lbl],['Кредитные сжатия ≈',ev?.crunch||0,lbl],
     ['Потери ЦБ',fm(ev?.cb_loss||0),lbl]]:[];
   if(b)cards.push(['Металл',fm(b.bankm),'bankm'],
     ['Металл / вклады',fpct(b.dep?b.bankm/b.dep:null),'bankm / dep'],
@@ -4705,7 +4704,7 @@ function renderCrises(){
   }
 
   const scopeRows=DATA.crises.filter(r=>isW||r[1]===CUR);
-  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Дефолт',std_switch:'Смена стандарта',parity:'Девальвация',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи',je:'Дневник ld_je / FORK-40'};
+  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Касание лимита кредита',bankruptcy_declared:'Банкротство страны',std_switch:'Смена стандарта',parity:'Шаг изменения паритета',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи',je:'Дневник ld_je / FORK-40'};
   const cnts={};let totCbLoss=0;
   scopeRows.forEach(r=>{cnts[r[2]]=(cnts[r[2]]||0)+1;if(r[5]!=null&&isFinite(r[5]))totCbLoss+=r[5];});
   if(DATA.cycle){
@@ -4715,8 +4714,8 @@ function renderCrises(){
   }
   const sumEl=document.getElementById('crisisSummary');
   if(sumEl){
-    const keys=['bank_fail','panic','bank_loss','default','crisis_fx','std_switch','parity','je','rev','xch_freeze'];
-    const parts=keys.filter(k=>cnts[k]).map(k=>`<span class="badge ${['bank_fail','bank_loss','default','crisis_fx'].includes(k)?'b-bad':'b-warn'}">${escH(labels[k]||k)}: ${cnts[k]}</span>`);
+    const keys=['bank_fail','panic','bank_loss','bankruptcy_declared','default','crisis_fx','std_switch','parity','je','rev','xch_freeze'];
+    const parts=keys.filter(k=>cnts[k]).map(k=>`<span class="badge ${['bank_fail','bank_loss','bankruptcy_declared','crisis_fx'].includes(k)?'b-bad':'b-warn'}">${escH(labels[k]||k)}: ${cnts[k]}</span>`);
     if(cnts.bank_fail)parts.push(`<span class="badge b-info">Убыток ЦБ (cb_loss): ${fm(totCbLoss)}</span>`);
     sumEl.innerHTML=parts.length?parts.join(' '):'<span class="badge b-ok">Шоков за период не зафиксировано</span>';
   }
@@ -4954,8 +4953,8 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         ('inv', 'Инвестиции'), ('cash_dep_pct', 'Металл / вклады, %'),
         ('bkcap_dep_pct', 'Капитал / вклады, %'), ('ld_total_pct', '(BC + CC) / dep, %'), ('ld_bc_pct', 'BC / dep, %')])
     stress_table = audit_table([
-        ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства'), ('default', 'Дефолты'),
-        ('crunch', 'Сжатия ≈'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
+        ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства банков'), ('default', 'Касания лимита кредита'), ('bankruptcy_declared', 'Банкротства стран'),
+        ('crunch', 'Кредитные сжатия ≈'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
         ('bonds_abroad_debt_pct', 'Иностранные облигации / долг, %')])
     market_table = audit_table([
         ('market_cap', 'Капитализация'), ('market_cap_gdp_pct', 'Кап. / ВВП, %'),
@@ -5501,17 +5500,19 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       </div>
     </div>
     <div class="card">
-      <h3>Хронология кризисов · первые 300 записей (bank_fail, panic, default_dip, crisis_fx, дневники ld_je_*)</h3>
+      <p>Касание лимита кредита фиксируется при входе в in_default. Банкротство учитывается отдельно по объявлению. Одна корректировка паритета ИИ может включать пять ежемесячных шагов до 5 % каждый.</p>
+      <h3>Хронология кризисов · первые 300 записей (bank_fail, panic, default_enter, bankruptcy_declared, default_dip, crisis_fx, дневники ld_je_*)</h3>
       <div id="crisisSummary" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
       <div class="subpills" id="crisisPills">
         <button type="button" class="active" data-ctype="all">Все события</button>
-        <button type="button" data-ctype="bank_fail">Банкротства</button>
+        <button type="button" data-ctype="bank_fail">Банкротства банков</button>
         <button type="button" data-ctype="panic">Паники</button>
         <button type="button" data-ctype="bank_loss">Потери вкладчиков</button>
-        <button type="button" data-ctype="default">Дефолты</button>
+        <button type="button" data-ctype="default">Касание лимита кредита</button>
+        <button type="button" data-ctype="bankruptcy_declared">Банкротство страны</button>
         <button type="button" data-ctype="crisis_fx">Валютный кризис</button>
         <button type="button" data-ctype="std_switch">Смены стандарта</button>
-        <button type="button" data-ctype="parity">Девальвации</button>
+        <button type="button" data-ctype="parity">Шаги паритета</button>
         <button type="button" data-ctype="je">Дневники</button>
         <button type="button" data-ctype="rev">Революции</button>
       </div>

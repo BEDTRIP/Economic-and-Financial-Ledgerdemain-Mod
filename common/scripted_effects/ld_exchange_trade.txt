@@ -43,6 +43,12 @@ zz_ef_xmap_set = {
 # the exchange's country), last week's orders settled, this week's put into the book of our exchange (a B country --
 # every 4th week, its phase).
 zz_ef_xch_step = {
+	# Replace the previous auction's reservation with actual fills, including fees.
+	if = {
+		limit = { has_variable = ld_bid_hold }
+		change_variable = { name = ld_cash_committed subtract = var:ld_bid_hold }
+		remove_variable = ld_bid_hold
+	}
 	set_variable = { name = zz_ef_f_xch_net value = 0 }
 	set_variable = { name = zz_ef_f_xch_pool value = 0 }
 	set_variable = { name = zz_ef_f_xch_pp value = 0 }
@@ -970,6 +976,33 @@ zz_ef_xch_buy_put = {
 	zz_ef_xch_buy_budgeted = { T = $T$ K = $K$ BUDGET = zz_ef_xch_budget_$T$ }
 }
 
+# Reserve before matching so the auction never loses the buyer's leg.
+# Use the same free-cash share as the bank budget for quote and fee headroom.
+ld_size_bid_cb = { }
+ld_size_bid_pp = { }
+ld_size_bid_bk = {
+	set_local_variable = { name = ld_bid_limit value = ld_cash_available }
+	set_variable = { name = zz_ef_xo_a value = {
+		value = local_var:ld_bid_limit
+		multiply = zz_ef_xch_bk_free_share
+		multiply = local_var:zz_xo_holder_gpm
+		divide = { value = local_var:zz_order_quote min = 0.001 }
+		max = var:zz_ef_xo_a
+	} }
+}
+ld_hold_bid_cb = { }
+ld_hold_bid_pp = { }
+ld_hold_bid_bk = {
+	set_local_variable = { name = ld_hold value = {
+		value = local_var:zz_order_gold
+		divide = local_var:zz_xo_holder_gpm
+		divide = zz_ef_xch_bk_free_share
+		max = local_var:ld_bid_limit
+	} }
+	if = { limit = { NOT = { has_variable = ld_bid_hold } } set_variable = { name = ld_bid_hold value = 0 } }
+	change_variable = { name = ld_bid_hold add = local_var:ld_hold }
+	change_variable = { name = ld_cash_committed add = local_var:ld_hold }
+}
 zz_ef_xch_buy_budgeted = {
 	if = {
 		limit = {
@@ -996,9 +1029,11 @@ zz_ef_xch_buy_budgeted = {
 				}
 			}
 		}
+		ld_size_bid_$T$ = yes
 		set_local_variable = { name = zz_order_gold value = { value = var:zz_ef_xo_a multiply = local_var:zz_order_quote } }
 		if = {
 			limit = { local_var:zz_order_gold >= zz_ef_xch_min_gold }
+			ld_hold_bid_$T$ = yes
 			zz_ef_xch_order_put = { T = $T$ K = $K$ SIDE = b }
 		}
 		remove_variable = zz_ef_xo_bd_$T$_$K$
@@ -1251,6 +1286,48 @@ zz_ef_xch_settle_cheap_m = {
 # the pool of its country); a side abroad -- a flow abroad of both.
 zz_ef_xch_deal = {
 	save_temporary_scope_as = zz_ef_xo_h
+	# the side that settles the price: the exchange's country (0, 1), the issuer (2), another exchange's fund (4);
+	# between the exchanges (3) -- the buyers' and the sellers' flows abroad meet in the clearing
+	if = {
+		limit = { var:zz_ef_xd_f = 2 }
+		scope:zz_ef_xch_d = { save_temporary_scope_as = zz_ef_xd_o }
+	}
+	else_if = {
+		limit = { var:zz_ef_xd_f = 4 }
+		zz_ef_xch_deal_fund_o_$K$ = yes
+	}
+	else_if = {
+		limit = { NOT = { var:zz_ef_xd_f = 3 } }
+		scope:zz_ef_xch_e = { save_temporary_scope_as = zz_ef_xd_o }
+	}
+	# Dealer bids share one deposit. Size the sale before either claim moves.
+	if = {
+		limit = { var:zz_ef_xd_a < 0 OR = { var:zz_ef_xd_f = 1 var:zz_ef_xd_f = 4 } }
+		set_local_variable = { name = ld_dealer_cash value = { value = scope:zz_ef_xd_o.zz_ef_fd_dep_v min = 0 } }
+		set_local_variable = { name = ld_dealer_fx value = scope:zz_ef_xd_o.zz_ef_xch_gpm_v }
+		set_local_variable = { name = ld_quote value = scope:zz_ef_xch_d.zz_ef_xq_gold_$K$ }
+		set_local_variable = { name = ld_ratio value = zz_ef_xd_ratio_v }
+		if = {
+			limit = { local_var:ld_quote > 0 local_var:ld_ratio > 0 }
+			set_variable = { name = zz_ef_xd_a value = {
+				value = local_var:ld_dealer_cash
+				multiply = local_var:ld_dealer_fx
+				divide = local_var:ld_quote
+				divide = local_var:ld_ratio
+				multiply = -1
+				min = var:zz_ef_xd_a
+			} }
+			# Reject a fixed-point overshoot using the settlement operation order.
+			if = {
+				limit = { local_var:ld_dealer_cash < {
+					value = var:zz_ef_xd_a multiply = local_var:ld_ratio multiply = local_var:ld_quote
+					divide = local_var:ld_dealer_fx multiply = -1
+				} }
+				set_variable = { name = zz_ef_xd_a value = 0 }
+			}
+		}
+		else = { set_variable = { name = zz_ef_xd_a value = 0 } }
+	}
 	zz_ef_xch_nr_before_$K$ = yes
 	# the fund sells: out of its stock first (it may hold less)
 	if = {
@@ -1335,20 +1412,6 @@ zz_ef_xch_deal = {
 				var:zz_ef_xd_a > 0
 			}
 			zz_ef_xpl_paid = { K = $K$ }
-		}
-		# the side that settles the price: the exchange's country (0, 1), the issuer (2), another exchange's fund (4);
-		# between the exchanges (3) -- the buyers' and the sellers' flows abroad meet in the clearing
-		if = {
-			limit = { var:zz_ef_xd_f = 2 }
-			scope:zz_ef_xch_d = { save_temporary_scope_as = zz_ef_xd_o }
-		}
-		else_if = {
-			limit = { var:zz_ef_xd_f = 4 }
-			zz_ef_xch_deal_fund_o_$K$ = yes
-		}
-		else_if = {
-			limit = { NOT = { var:zz_ef_xd_f = 3 } }
-			scope:zz_ef_xch_e = { save_temporary_scope_as = zz_ef_xd_o }
 		}
 		if = {
 			limit = { var:zz_ef_xd_f = 3 }
@@ -1498,12 +1561,20 @@ zz_ef_xch_pay_pp_m = {
 	change_variable = { name = zz_ef_f_xch_pp subtract = var:zz_ef_xd_x }
 	zz_ef_xch_pool_pay = yes
 }
+ld_book_purchase = {
+	if = {
+		limit = { var:zz_ef_xd_x > 0 has_variable = ld_cash_committed }
+		change_variable = { name = ld_cash_committed add = var:zz_ef_xd_x }
+	}
+}
 zz_ef_xch_pay_bk_m = {
+	ld_book_purchase = yes
 	# the foreign money is the banks' asset (ADR-0170): the capital moves by its revaluation
 	zz_ef_bank_inv_add = { V = var:zz_ef_xd_x }
 	zz_ef_xch_pool_pay = yes
 }
 zz_ef_xch_pay_bk_b = {
+	ld_book_purchase = yes
 	change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_xd_x }
 	change_variable = { name = zz_ef_bank_capital add = var:zz_ef_xd_a }
 	zz_ef_xch_pool_pay = yes

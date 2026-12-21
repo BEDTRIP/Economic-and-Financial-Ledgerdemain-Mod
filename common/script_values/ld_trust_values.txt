@@ -67,13 +67,16 @@ zz_ef_trust_now_v = {
 	min = 0
 }
 zz_ef_trust_v = {
-	value = zz_ef_trust_now_v
+	value = 0
 	if = { limit = { has_variable = zz_ef_trust } value = var:zz_ef_trust }
+	else = { value = zz_ef_trust_now_v }
 }
 # Immediate collapse or two consecutive weak monthly readings.
 zz_ef_panic_trust = 0.35
 zz_ef_panic_watch_trust = 0.50
 zz_ef_panic_trust_end = 0.6
+zz_ef_panic_default_trust = 0.75
+zz_ef_panic_confirm_weeks = 4
 zz_ef_panic_mult = 3
 # Material aggregate capital shortfall relative to deposits.
 zz_ef_panic_capital_threshold = {

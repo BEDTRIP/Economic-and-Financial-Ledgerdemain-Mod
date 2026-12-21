@@ -362,20 +362,37 @@ zz_ef_bk_coverage_v = {
 	min = 0
 	max = 1
 }
-zz_ef_bk_cash_floor_v = {
-	value = zz_ef_bk_reserve
-	min = 0
-	multiply = -1.5
-}
-# Closing uses the same liquidity snapshot for the floor and coverage.
-# Origination always evaluates the live floor after intervening postings.
+# Undrawn credit and collateral cover outflows but cannot settle a cash payment.
+# Recheck the live balance after other loans and national commitments.
 zz_ef_bk_free_v = {
+	value = ld_book_spare
+	max = zz_ef_bk_room_v
+}
+ld_book_spare = {
+	value = zz_ef_bk_cash_v
+	subtract = {
+		value = zz_ef_bk_reserve
+		if = { limit = { has_variable = ld_soft_reserve } multiply = zz_ef_bk_reserve_keep }
+		min = { value = zz_ef_bk_cash_need_v subtract = zz_ef_bk_liquid_backing_v }
+		min = 0
+	}
+	if = {
+		limit = { var:zz_ef_bk_cty = { has_variable = ld_cash_committed } }
+		subtract = var:zz_ef_bk_cty.var:ld_cash_committed
+	}
+	min = 0
+}
+# COUNTRY scope. Both repayment and bids draw on the same uncommitted cash.
+ld_cash_available = {
 	value = 0
 	if = {
-		limit = { zz_ef_bk_liquid_v > zz_ef_bk_cash_floor_v }
-		value = zz_ef_bk_room_v
+		limit = { has_variable = ld_cash_budget }
+		value = var:ld_cash_budget
+		subtract = var:ld_cash_committed
+		min = 0
 	}
 }
+zz_ef_bk_reserve_keep = { value = 1 subtract = zz_ef_bk_recovery_step }
 zz_ef_bk_room_v = {
 	value = 0
 	if = {
@@ -441,11 +458,11 @@ zz_ef_bk_div_due_v = {
 			has_variable = zz_ef_bk_cap
 			NOT = { has_variable = zz_ef_bk_local }
 			NOT = { has_variable = zz_ef_bk_dormant }
-			zz_ef_bk_liquid_v >= zz_ef_bk_cash_need_v
 			NOT = { has_variable = zz_ef_bk_restructured }
 		}
 		value = var:zz_ef_bk_cap
 		subtract = zz_ef_bk_cap_keep_v
+		max = ld_book_spare
 		min = 0
 	}
 }

@@ -362,7 +362,11 @@ zz_ef_week_money = {
 	set_variable = { name = zz_ef_f_cb_interest value = zz_ef_cb_interest }
 	zz_ef_sw = { F = cb_interest }
 	set_variable = { name = zz_ef_f_cb_borrow value = zz_ef_cb_borrow }
-	set_variable = { name = zz_ef_f_cb_repay value = zz_ef_cb_repay }
+	set_variable = { name = zz_ef_f_cb_repay value = { value = zz_ef_cb_repay max = ld_cash_available } }
+	if = {
+		limit = { var:zz_ef_f_cb_repay > 0 }
+		change_variable = { name = ld_cash_committed add = var:zz_ef_f_cb_repay }
+	}
 	if = {
 		limit = { NOT = { exists = var:zz_ef_issuer } }
 		set_variable = { name = zz_ef_f_cb_borrow value = 0 }

@@ -486,8 +486,24 @@ zz_ef_fund_order = {
 				}
 			}
 			var:zz_ef_dest = { save_temporary_scope_as = zz_ef_xch_e }
-			set_variable = { name = zz_ef_q value = { value = scope:zz_ef_xch_e.var:zz_ef_room multiply = scope:zz_ef_xch_e.zz_ef_xch_gpm_v divide = scope:zz_ef_xch_e.var:zz_ef_bid max = var:zz_ef_qty multiply = -1 } }
-			zz_ef_fund_fill = { K = $K$ PRICE = bid NET = sell }
+			set_variable = { name = zz_ef_q value = { value = scope:zz_ef_xch_e.var:zz_ef_room
+				max = scope:zz_ef_xch_e.zz_ef_fd_dep_v
+				min = 0
+				multiply = scope:zz_ef_xch_e.zz_ef_xch_gpm_v
+				divide = scope:zz_ef_xch_e.var:zz_ef_bid
+				max = var:zz_ef_qty
+				multiply = -1 } }
+			if = {
+				limit = {
+					var:zz_ef_q < 0
+					scope:zz_ef_xch_e.zz_ef_fd_dep_v >= {
+						value = var:zz_ef_q multiply = scope:zz_ef_xch_e.var:zz_ef_bid
+						divide = scope:zz_ef_xch_e.zz_ef_xch_gpm_v multiply = -1
+					}
+				}
+				zz_ef_fund_fill = { K = $K$ PRICE = bid NET = sell }
+			}
+			else = { set_variable = { name = zz_ef_q value = 0 } }
 			set_variable = { name = zz_ef_sold value = { value = var:zz_ef_q multiply = -1 } }
 		}
 	}

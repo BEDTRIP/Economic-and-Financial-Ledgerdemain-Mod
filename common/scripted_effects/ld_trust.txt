@@ -14,11 +14,26 @@ zz_ef_panic_shock = {
 }
 
 zz_ef_panic_week = {
+	# Elapsed scheduler weeks, including countries sampled less often than weekly.
+	if = {
+		limit = { in_default = yes }
+		if = {
+			limit = { NOT = { has_variable = ld_default_since } }
+			set_variable = { name = ld_default_since value = global_var:zz_ef_sched_week }
+		}
+	}
+	else_if = { limit = { has_variable = ld_default_since } remove_variable = ld_default_since }
 	if = {
 		limit = {
 			OR = {
 				has_variable = zz_ef_free_run
-				in_default = yes
+				AND = {
+					has_variable = ld_default_since
+					OR = {
+						global_var:zz_ef_sched_week >= { value = var:ld_default_since add = zz_ef_panic_confirm_weeks }
+						zz_ef_trust_v < zz_ef_panic_default_trust
+					}
+				}
 				AND = {
 					has_variable = zz_ef_bank_capital
 					zz_ef_ledger_deposits_v >= 1000
@@ -39,7 +54,7 @@ zz_ef_panic_week = {
 			set_variable = { name = zz_ef_calm_since value = global_var:zz_ef_sched_week }
 		}
 		else_if = {
-			limit = { global_var:zz_ef_sched_week >= { value = var:zz_ef_calm_since add = 4 } }
+			limit = { global_var:zz_ef_sched_week >= { value = var:zz_ef_calm_since add = zz_ef_panic_confirm_weeks } }
 			remove_variable = zz_ef_calm_since
 			remove_variable = zz_ef_panic
 			trigger_event = { id = ld_panic.2 }
@@ -57,8 +72,7 @@ zz_ef_trust_month_step = {
 			OR = {
 				var:zz_ef_trust < zz_ef_panic_trust
 				has_variable = zz_ef_free_run
-				in_default = yes
-				AND = { has_variable = zz_ef_panic var:zz_ef_t_tr_drop > 0.02 }
+				AND = { has_variable = zz_ef_panic var:zz_ef_trust < zz_ef_panic_default_trust var:zz_ef_t_tr_drop > 0.02 }
 			}
 		}
 		zz_ef_panic_shock = yes
