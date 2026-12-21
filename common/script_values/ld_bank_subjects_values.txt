@@ -67,15 +67,16 @@ zz_ef_bk_fail_thr_v = {
 	min = 5000
 	multiply = -1
 }
-zz_ef_bk_calm_spread = 0.024
-zz_ef_bk_calm_dep_min = 0.026
-zz_ef_bk_calm_dep_max = 0.035
+zz_ef_bk_calm_spread = 0.020
+zz_ef_bk_calm_dep_min = 0.030
+zz_ef_bk_calm_dep_max = 0.036
+zz_ef_bk_calm_loan_max = 0.058
 zz_ef_bk_calm_quote = {
 	value = local_var:zz_bk_dep_r
 	add = var:zz_ef_bk_prem
 	min = zz_ef_bk_calm_dep_min
-	max = zz_ef_bk_calm_dep_max
 	add = zz_ef_bk_calm_spread
+	max = zz_ef_bk_calm_loan_max
 }
 zz_ef_bk_competitive_rate = {
 	value = 0.03
@@ -94,6 +95,14 @@ zz_ef_bk_crit_thr_v = {
 		min = { value = var:zz_ef_bk_dep multiply = 0.15 }
 	}
 	multiply = -1
+}
+# Same books and posting phase as the failed subject, before its haircut.
+zz_ef_bk_home_dep_v = {
+	value = 0
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		if = { limit = { has_variable = zz_ef_bk_dep } add = var:zz_ef_bk_dep }
+	}
 }
 zz_ef_bk_subj_n_v = {
 	value = 0

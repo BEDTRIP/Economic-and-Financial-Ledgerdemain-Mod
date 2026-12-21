@@ -109,7 +109,7 @@ zz_ef_xch_point_steps_v = {
 	value = 0
 	if = {
 		limit = {
-			zz_ef_rq_conv_v > 0
+			zz_ef_convertible_v > 0
 			zz_ef_am_holder = yes
 		}
 		value = zz_ef_xch_point_v
@@ -121,6 +121,12 @@ zz_ef_xch_point_steps_v = {
 zz_ef_xmul_m_v = {
 	value = 1
 	if = { limit = { has_variable = zz_ef_xmul_m } value = var:zz_ef_xmul_m }
+	# Redemption may resume between trades, before the next order book update.
+	if = {
+		limit = { zz_ef_convertible_v > 0 }
+		max = { value = 1 add = zz_ef_xch_point_v }
+		min = { value = 1 subtract = zz_ef_xch_point_v }
+	}
 }
 zz_ef_xmul_b_v = {
 	value = 1

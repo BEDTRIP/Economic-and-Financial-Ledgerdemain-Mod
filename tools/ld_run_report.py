@@ -1284,7 +1284,13 @@ def bank_liquidity(book, panic):
         # Legacy books omit government loans, refi room and non-household deposits.
         assets = book.get('cash', 0) + max(0, book.get('bonds', 0)) / 2
         need = 4 * book.get('dep', 0) * (0.025 * (3 if panic else 1) + book.get('rate', 0) / 52)
-    return dict(liquid_assets=assets, **{'4w_outflow': need},
+    # EFJ already counts discounted bonds, government loans and each bank's
+    # share of undrawn CB capacity. Fund investments are a separate book.
+    cash = book.get('cash')
+    collateral = max(0, book.get('inv', 0)) / 2
+    return dict(cash_4w_cov=cash / need if cash is not None and need > 0 else None,
+                liquid_4w_cov=(assets + collateral) / need if need > 0 else None,
+                inv_collateral_proxy=collateral, liquid_assets=assets, **{'4w_outflow': need},
                 coverage_4w=assets / need if need > 0 else None, proxy=legacy)
 
 
@@ -1391,6 +1397,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     other = other_tr = 0.0
     opening, liquidity, failures, subscriptions = {}, [], [], []
     fx_points = defaultdict(dict)
+    fx_breaches, bank_counts, deposit_snapshot = {}, {}, {}
     debt_stress = []
     mo0 = None
     items = {}
@@ -1399,7 +1406,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     prev_wall_sec = None
 
     with open(log_path, encoding='utf-8', errors='replace') as fh:
-        for raw_ln in fh:
+        for line_no, raw_ln in enumerate(fh, 1):
             if len(raw_ln) >= 6 and raw_ln[0] == 'E' and raw_ln[1] == 'F' and raw_ln[3] == '|':
                 ln = raw_ln.rstrip('\r\n')
                 tm = None
@@ -1487,6 +1494,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         last['o.' + k][mo] = d[k]
             elif pre == 'EFJ' and k3 == 'bank_subj':
                 d, _ = parse_kv(p[4:])
+                bank_counts[who] = d.get('n')
                 bsub[dt_str] += d.get('n', 0)
             elif pre == 'EFU':
                 summ['o.funds_l'][mo] += 1
@@ -1559,6 +1567,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 prev_panic[who] = pv
             elif pre == 'EFW' and len(p) > 4 and k3 == 'acc':
                 d, _ = parse_kv(p[4:])
+                if 'deposits' in d:
+                    deposit_snapshot[who] = (d['deposits'], dt_str)
                 if mo == mo0 and 'm0' in d and 'm2' in d:
                     # Preserve the first observation even when notes have not been seeded.
                     opening.setdefault(who, dict(date=dt_str, month='%04d.%02d' % mo,
@@ -1581,6 +1591,12 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 active = (d.get('cb') and d.get('std') in (1, 2, 3, 4)
                           and d.get('cover', 0) > 0 and not d.get('crisis'))
                 fx_points[who][mo] = (d.get('convertible', active), d.get('vtp', d.get('strength')), legacy)
+                enabled, vtp, _ = fx_points[who][mo]
+                if enabled and vtp is not None and abs(vtp - 1) > .0300000001:
+                    fx_breaches[who, mo] = dict(country=who, date=dt_str, line=line_no,
+                                                vtp=vtp, cover=d.get('cover'), std=d.get('std'))
+                else:
+                    fx_breaches.pop((who, mo), None)
                 for k in ('std', 'mv0', 'target1', 'strength', 'gpm', 'crisis',
                           'clr_hume', 'clr_paid', 'clr_got', 'clr_debt', 'clr_unm', 'clr_metal', 'clr_cur_out', 'clr_fx_in', 'clr_back'):
                     if k in d:
@@ -1657,7 +1673,26 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             elif pre == 'EFK' and k3 == 'bank_fail':
                 chk['fails'].append(p[1:])
                 d, _ = parse_kv(p[4:])
-                failures.append((who, dt_str, mo, d.get('dep'), d.get('home_dep')))
+                dep = d.get('dep')
+                home, basis = d.get('home_dep'), 'event'
+                if home is None:
+                    home, basis = deposit_snapshot.get(who, (None, None))
+                # Older logs compare the prior bank allocation to a newer
+                # household ledger. A sole book is the entire allocated base.
+                if dep is not None and home is not None and dep > home + .00001:
+                    if bank_counts.get(who) == 1:
+                        home, basis = dep, 'single_bank_book'
+                    else:
+                        home, basis = None, 'inconsistent'
+                world, world_date = deposit_snapshot.get('WORLD', (None, None))
+                world_pct = 100 * dep / world if world and dep is not None else None
+                failures.append(dict(country=who, date=dt_str, dep=dep, home_dep=home,
+                                     logged_home_dep=d.get('home_dep'), home_basis=basis,
+                                     world_dep=world, world_basis=world_date,
+                                     affected_dep_share_pct=100 * min(dep, home) / home
+                                     if home and dep is not None else None,
+                                     world_affected_dep_pct=world_pct,
+                                     world_affected_dep_share_pct=world_pct))
                 cbl = d.get('cb_loss', 0.0)
                 crises.append((day_num(dt_str), dt_str, mo, who, 'bank_fail', 'bad',
                                f'Банкротство банка: остаток после списания ЦБ {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}',
@@ -2407,17 +2442,14 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     if run_name in ('normalized', 'full_10yr'):
         run_name = os.path.basename(os.path.dirname(run_dir))
 
-    # Use the preceding close so write-offs cannot shrink the denominator.
-    events = []
-    for c, date, (y, m), dep, home_now in failures:
-        prev = (y, m - 1) if m > 1 else (y - 1, 12)
-        home = home_now if home_now is not None else cty[c]['deposits'].get(prev)
-        world = last['w.deposits'].get(prev)
-        events.append(dict(country=c, date=date, dep=dep, home_dep=home, world_dep=world,
-                           home_basis='event' if home_now is not None else 'previous_month',
-                           world_basis='previous_month',
-                           affected_dep_share_pct=100 * dep / home if home and dep is not None else None,
-                           world_affected_dep_share_pct=100 * dep / world if world and dep is not None else None))
+    exchanges = {}
+    for name, series in xch.items():
+        heat = sorted(series.get('heat', {}).values())
+        arb = list(series.get('fund_arb', {}).values())
+        exchanges[name] = dict(
+            heat=dict(months=len(heat), max=heat[-1], p95=heat[math.ceil(.95 * len(heat)) - 1],
+                      above_1_05_pct=100 * sum(h > 1.05 for h in heat) / len(heat)) if heat else None,
+            fund_arb=dict(months=len(arb), total=sum(arb), max=max(arb)) if arb else None)
     for c, row in opening.items():
         row['tag'] = tags.get(c, c)
         if row['m2_m0'] is not None:
@@ -2431,7 +2463,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     points = {c: gold_points(list(rows.values())) for c, rows in fx_points.items()}
     points['WORLD'] = gold_points([r for rows in fx_points.values() for r in rows.values()])
     return dict(
-        audit_detail=dict(opening=opening, liquidity=liquidity, failures=events, convertible=points,
+        audit_detail=dict(opening=opening, liquidity=liquidity, failures=failures, convertible=points,
+                          breaches=list(fx_breaches.values()), exchanges=exchanges,
                           subscriptions=subscriptions, debt_stress=debt_stress),
         run=run_name,
         gdp_outlier=gdp_outliers(S, C),
@@ -2690,6 +2723,41 @@ def audit_years(t, metrics):
     return rows
 
 
+def world_portfolios(D, si):
+    """Match tab 3's world estimate at the save date, including its missing-data fallback."""
+    s, saves = D['S'], D['saves']
+    w = saves['world']
+    i = min(range(len(s['t'])), key=lambda j: abs(s['t'][j] - saves['t'][si]))
+
+    def at(series):
+        a = series or []
+        return next((v for v in reversed(a[:i+1]) if v is not None),
+                    next((v for v in a[i+1:] if v is not None), None))
+
+    dep = max(0, at(s.get('a.deposits')) or 0)
+    base = at(s.get('w.m0'))
+    cash = max(0, base if base is not None else (at(s.get('a.savings')) or 0) - dep)
+    cash += max(0, at(s.get('a.popm')) or 0)
+    shares = sum(max(0, at(x.get('cap_g')) or 0) for x in D['X'].values())
+    pu, bu, eq = (w['funds'][k][si] or 0 for k in ('pop_units', 'bank_units', 'equity'))
+    eq = eq or at(s.get('fd.equity')) or 0
+    funds = max(0, eq * (pu / (pu + bu) if pu + bu else .5) if eq > 0 else pu)
+    classes = 'UMLP'
+    pops = w['pops']
+    wealth = [pops[c]['pop'][si] * max(1, pops[c]['w_mean'][si] or 0) for c in classes]
+    lit = max(.15, min(1, pops['M']['lit'][si] or .4))
+    result = {c: {} for c in classes}
+    for key, amount, access in (
+        ('cash', cash, (.5, 1, 1, .85)), ('deposits', dep, (.75, 1, .25, .05)),
+        ('direct_shares', shares, (1, .35 * lit, 0, 0)), ('fund_units', funds, (1, .5, .05, 0)),
+    ):
+        weights = [x * y for x, y in zip(wealth, access)]
+        total = sum(weights)
+        for c, weight in zip(classes, weights):
+            result[c][key] = amount * weight / total if total else None
+    return result
+
+
 def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     """Write compact machine-readable audit_facts.jsonl before HTML quantization."""
     S = D['S']
@@ -2706,6 +2774,9 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
 
     emit(['manifest'], {
         'schema': 'ld_audit_facts.v4',
+        'liquid_4w_cov': 'EFJ liquid_assets plus 50% of inv (proxy), divided by 4w_outflow',
+        'class_portfolios': 'world estimates at saves, tab 3 weights, asset values',
+        'default': 'default_dip notifications, including bankruptcy or write-off, 730-day cooldown',
         'exchange_turnover_g': 'chart exchanges only, total to_g covers all exchanges',
         'units': {'_pct': 'percent', 'rates': 'fraction unless _pct',
                   'bank_run': 'panic starts (proxy)', 'crunch': 'distress, over-limit or panic starts (proxy)',
@@ -2902,6 +2973,10 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             emit(['gdp_outlier', country, f'{year}.{month+1:02}'], True)
 
     detail = D.get('audit_detail', {})
+    for row in detail.get('breaches', []):
+        emit(['gold_point_breach', row['country'], row['date']], row)
+    for name, row in detail.get('exchanges', {}).items():
+        emit(['exchange_summary', name], row)
     for c, row in detail.get('opening', {}).items():
         emit(['opening', row['tag'], c], row)
     for c, row in detail.get('convertible', {}).items():
@@ -2930,6 +3005,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             emit(['save_diff_start_end'], saves['save_diff_start_end'])
         for si, dt in enumerate(saves['dates']):
             w = saves['world']
+            emit(['class_portfolios', 'WORLD', dt], world_portfolios(D, si))
             emit(['save_slice', dt], {
                 'reconciliation': saves['reconciliation'][si],
                 'world_own_sme': {k: v[si] for k, v in w['own_sme'].items()},
