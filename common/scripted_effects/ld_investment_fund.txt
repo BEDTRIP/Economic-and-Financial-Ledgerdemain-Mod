@@ -26,6 +26,41 @@ zz_ef_fund_shares_step = {
 	set_variable = { name = zz_ef_f_fd_out value = 0 }
 	if = {
 		limit = {
+			has_variable = zz_ef_pop_savings
+			has_variable_list = zz_ef_funds
+			NOT = { has_technology_researched = mutual_funds }
+		}
+		# Private placement: no dealer claim or foreign pool leg.
+		set_variable = { name = zz_ef_f_fd_pp value = zz_ef_closed_order }
+		if = {
+			limit = { var:zz_ef_f_fd_pp > 0 }
+			save_temporary_scope_as = zz_ef_fh
+			set_variable = { name = zz_ef_sub value = var:zz_ef_f_fd_pp }
+			change_variable = { name = zz_ef_pop_deposits subtract = var:zz_ef_sub }
+			change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_sub }
+			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_bank_pop V = var:zz_ef_sub } }
+			var:zz_ef_fund_spread = { zz_ef_fund_issue_units = yes }
+			set_local_variable = { name = zz_ef_fd_to_g value = { value = var:zz_ef_sub multiply = zz_ef_xch_gpm_v } }
+			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+			zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
+		}
+		else_if = {
+			limit = {
+				exists = var:zz_ef_fund_spread
+				OR = { has_variable = zz_ef_panic var:zz_ef_fund_spread.var:zz_ef_nav < zz_ef_fund_nav_floor }
+			}
+			set_local_variable = { name = zz_fd_redeem value = {
+				value = var:zz_ef_fund_spread.var:zz_ef_pop_units
+				multiply = var:zz_ef_fund_spread.var:zz_ef_nav
+				multiply = zz_ef_fund_redeem_rate
+				multiply = zz_ef_step_weeks_v
+			} }
+			save_temporary_scope_as = zz_ef_fd_c
+			zz_ef_fund_redeem_step = yes
+		}
+	}
+	else_if = {
+		limit = {
 			has_variable = zz_ef_xch
 			has_variable = zz_ef_pop_savings
 			OR = {
@@ -90,6 +125,7 @@ zz_ef_fund_orders = {
 	set_local_variable = { name = zz_fd_redeem value = zz_ef_fund_redeem_week }
 	if = {
 		limit = { local_var:zz_fd_redeem > 0 }
+		var:zz_ef_xch = { save_temporary_scope_as = zz_ef_fd_c }
 		zz_ef_fund_redeem_step = yes
 	}
 }
@@ -97,7 +133,6 @@ zz_ef_fund_orders = {
 # Country scope: panic or NAV-distress redemption of pop fund shares back into pop deposits (strict 0/0).
 zz_ef_fund_redeem_step = {
 	save_temporary_scope_as = zz_ef_fd_h
-	var:zz_ef_xch = { save_temporary_scope_as = zz_ef_fd_c }
 	set_variable = { name = zz_ef_t_red value = local_var:zz_fd_redeem }
 	# 1) Redeem from domestic independent funds first (up to available fund cash & pop_units)
 	if = {
@@ -139,7 +174,7 @@ zz_ef_fund_redeem_step = {
 	}
 	# 2) Redeem remainder from domestic dealer fund deposit
 	if = {
-		limit = { scope:zz_ef_fd_c = this var:zz_ef_t_red > 0 has_variable = zz_ef_fd_dep var:zz_ef_fd_dep > 0 }
+		limit = { has_technology_researched = mutual_funds scope:zz_ef_fd_c = this var:zz_ef_t_red > 0 has_variable = zz_ef_fd_dep var:zz_ef_fd_dep > 0 }
 		save_temporary_scope_as = zz_ef_rq_key
 		zz_ef_rq_pp_f_read = yes
 		set_local_variable = {

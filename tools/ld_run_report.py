@@ -2355,6 +2355,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
 
     return dict(
         run=run_name,
+        gdp_outlier=gdp_outliers(S, C),
         until=until,
         chk=chk,
         S=S,
@@ -2375,7 +2376,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         has_inc_share=has_inc_share,
         has_e_to_g=has_e_to_g,
         crises=crises_out, cycle=dict(cycle), bank_end=dict(bank_end),
-        mu_rows=mu_rows,
+        mu_rows=latest_mu(mu_rows),
         mu_events=mu_ev_out,
         profile=profile,
         saves=saves_model,
@@ -2517,6 +2518,30 @@ def balance_ratios(row):
         ('bonds_abroad_debt_pct', 'bonds_abroad', 'debt'),
     ):
         row[name] = ratio(row.get(a), row.get(b))
+
+
+def latest_mu(rows):
+    latest = max((day_num(row['date']) for row in rows), default=0)
+    return [row for row in rows if day_num(row['date']) == latest]
+
+
+def gdp_outliers(S, C):
+    """Indices of isolated spikes in raw monthly observations, before decimation."""
+    t = S['t']
+    months = [round(x * 12) for x in t]
+    series = {c: cc.get('gdp') for c, cc in C.items()}
+    series['WORLD'] = S.get('w.gdp') or S.get('a.gdp')
+    result = {}
+    for country, values in series.items():
+        if not values:
+            continue
+        for i in range(1, min(len(values), len(t)) - 1):
+            if months[i-1] + 1 != months[i] or months[i] + 1 != months[i+1]:
+                continue
+            left, current, right = values[i-1:i+2]
+            if None not in (left, current, right) and current > 2.5 * (left + right) / 2 > 0:
+                result.setdefault(country, []).append(i)
+    return result
 
 
 def audit_series(D):
@@ -2792,6 +2817,11 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     if 'cycle' in D:
         cr_counts = dict(D['cycle'].get('WORLD', {}))
         cb_loss_tot = cr_counts.pop('cb_loss', 0)
+    for country, indices in D['gdp_outlier'].items():
+        for i in indices:
+            year, month = divmod(round(t[i] * 12), 12)
+            emit(['gdp_outlier', country, f'{year}.{month+1:02}'], True)
+
     emit(['anomalies'], {
         'crisis_counts': dict(cr_counts),
         'cb_loss_total': round(cb_loss_tot, 2),
@@ -3223,7 +3253,10 @@ function drawChart(id,cfg){
       const rows=ser.map(sr=>{
         const p=sr.pts.reduce((a,b)=>Math.abs(b[0]-t)<Math.abs(a[0]-t)?b:a);
         if(Math.abs(p[0]-t)>Math.max(0.15,(sr.step||0.1)*0.75))return '';
-        return `<span style="color:var(${sr.col})">■</span> ${escH(sr.name)}: <b>${fx(p[1])}</b>`;
+        const key=id==='ch_real_gdp'?'WORLD':CUR;
+        const spike=(id==='ch_real_gdp'||(id==='ch_ep_macro'&&sr.name.startsWith('ВВП')))
+          && DATA.gdp_outlier[key]?.includes(T.indexOf(p[0]));
+        return `<span style="color:var(${sr.col})">■</span> ${escH(sr.name)}: <b>${fx(p[1])}</b>${spike?' ⚠ gdp_outlier':''}`;
       }).filter(Boolean);
       xl.setAttribute('x1',X(t));xl.setAttribute('x2',X(t));
       if(!rows.length){tip.hidden=true;return;}
@@ -4793,6 +4826,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         t=t,
         S=S,
         C=c_payload,
+        gdp_outlier=D['gdp_outlier'],
         indices={k: metrics.get(k) for k in ('nominal_gdp_index', 'real_gdp_index')},
         X=D['X'],
         xlist=xlist,
@@ -5411,7 +5445,9 @@ def load_data(path):
     D.setdefault('has_inc_share', False)
     D.setdefault('has_e_to_g', False)
     D.setdefault('crises', [])
-    D.setdefault('mu_rows', [])
+    if 'gdp_outlier' not in D:
+        D['gdp_outlier'] = gdp_outliers(D['S'], D['C'])
+    D['mu_rows'] = latest_mu(D.get('mu_rows') or [])
     D.setdefault('mu_events', [])
     D.setdefault('profile', None)
     D.setdefault('saves', None)

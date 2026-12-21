@@ -14,6 +14,10 @@ paths: ["common/history/*", "common/on_actions/00_ef_on_action.txt", "common/on_
 on_action, `ld_*` и PSC добавляют свои. Недельного пульса страны в движке нет: недельную цепочку модели денег ведёт
 самовозобновляемый on_action (`trigger_event = { on_action = ... days = 7 }`).
 
+В отчёте `tools/ld_run_report.py` состав валютных союзов берётся на последнюю общую дату записей `mu`.
+В `audit_facts.jsonl` и подсказках графиков `gdp_outlier` отмечает ВВП выше 2,5 медианы двух соседних
+месяцев. Пропуски не заполняются, исходные значения сохраняются.
+
 ## Файлы
 - `common/on_actions/00_ef_on_action.txt` — корневые on_action E&F (`ef_on_*_pulse_country`, `ef_on_battle_ended`,
   `com_topbar_setup_ef`).

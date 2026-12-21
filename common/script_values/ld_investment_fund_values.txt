@@ -5,6 +5,37 @@ zz_ef_fund_sub_rate = 0.012
 zz_ef_fund_sub_cap_share = 0.03
 zz_ef_fund_redeem_rate = 0.04
 
+# The closed house quotes its own NAV independently of the exchange dealer.
+zz_ef_closed_literacy = 0.45
+zz_ef_closed_u_share = 0.10
+zz_ef_closed_order = {
+	value = 0
+	if = {
+		limit = {
+			has_technology_researched = joint_stock_companies
+			literacy_rate >= zz_ef_closed_literacy
+			zz_ef_has_exchange = yes
+			NOT = { has_law_or_variant = law_type:law_command_economy }
+			NOT = { has_variable = zz_ef_panic }
+			exists = var:zz_ef_fund_spread
+			var:zz_ef_fund_spread = {
+				NOT = { has_variable = zz_ef_failed }
+				exists = var:zz_ef_lender
+				var:zz_ef_nav >= zz_ef_fund_nav_floor
+			}
+		}
+		value = zz_ef_pop_deposits
+		max = zz_ef_pop_savings
+		min = 0
+		multiply = zz_ef_cl_u_v
+		multiply = zz_ef_closed_u_share
+		subtract = { value = var:zz_ef_fund_spread.var:zz_ef_pop_units multiply = var:zz_ef_fund_spread.var:zz_ef_nav }
+		min = 0
+		multiply = zz_ef_fund_sub_rate
+		multiply = zz_ef_step_weeks_v
+	}
+}
+
 # Target stock of pop fund holdings relative to current pop deposits (prevents draining deposits to zero)
 zz_ef_fund_pop_target_v = {
 	value = zz_ef_pop_deposits
@@ -45,6 +76,7 @@ zz_ef_fund_bought_week = {
 			zz_ef_panic_v = 0
 			zz_ef_pop_deposits > 0
 			has_technology_researched = joint_stock_companies
+			has_technology_researched = mutual_funds
 			var:zz_ef_xch = { has_variable_list = zz_ef_funds zz_ef_fund_slots_target_v > 0 }
 			NOT = { has_law_or_variant = law_type:law_command_economy }
 		}
@@ -227,7 +259,7 @@ zz_ef_fund_slots_target_v = {
 		}
 		else_if = {
 			limit = {
-				literacy_rate >= 0.45
+				literacy_rate >= zz_ef_closed_literacy
 				OR = { zz_ef_xb_level_v >= 4 zz_ef_xlm_cap_v >= 10000000 }
 			}
 			value = 1

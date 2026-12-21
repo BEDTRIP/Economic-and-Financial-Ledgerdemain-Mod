@@ -578,7 +578,6 @@ zz_ef_metal_week_step = {
 		name = zz_ef_f_mt_pop_in_g
 		value = {
 			value = local_var:zz_st_g_cons
-			multiply = local_var:zz_t_fill_g
 			multiply = zz_ef_step_weeks_v
 			subtract = local_var:zz_t_cb_in_g
 			subtract = local_var:zz_t_tr_in_g
@@ -609,60 +608,38 @@ zz_ef_metal_week_step = {
 		limit = { var:zz_ef_f_mt_cb_out_s > silver_state_native_for_stockpile }
 		set_variable = { name = zz_ef_f_mt_cb_out_s value = silver_state_native_for_stockpile }
 	}
-	# One physical budget per market, shared across staggered country steps.
-	# Only a debited authority sale adds secondary supply. Avoid counting trade orders.
+	# Staggered clearing: reserve actual sales once and enforce the remaining physical stock.
+	if = {
+		limit = { zz_ef_am_holder = yes }
+		change_global_variable = { name = zz_ef_gold_stock add = var:zz_ef_f_mt_cb_out_g }
+	}
 	set_local_variable = { name = zz_gold_want value = {
 		value = var:zz_ef_f_mt_pop_in_g
 		add = var:zz_ef_f_mt_bank_in_g
 		add = var:zz_ef_f_mt_tr_in_g
 		add = var:zz_ef_f_mt_cb_in_g
 	} }
+	change_global_variable = { name = zz_ef_gold_orders add = local_var:zz_gold_want }
 	set_local_variable = { name = zz_gold_fill value = 0 }
 	if = {
-		limit = { exists = market exists = market.owner }
-		market.owner = {
-			if = {
-				limit = { NOT = { has_variable = zz_ef_gold_tick } }
-				set_variable = { name = zz_ef_gold_tick value = { value = global_var:zz_ef_sched_week subtract = 1 } }
-				set_variable = { name = zz_ef_gold_room value = 0 }
-			}
-			if = {
-				limit = { var:zz_ef_gold_tick < global_var:zz_ef_sched_week }
-				set_variable = { name = zz_ef_gold_room value = {
-					value = global_var:zz_ef_sched_week
-					subtract = var:zz_ef_gold_tick
-					max = 4
-					multiply = market.mg:gold.market_goods_production
-					multiply = zz_ef_gold_units_per_good
-					min = 0
-				} }
-				set_variable = { name = zz_ef_gold_tick value = global_var:zz_ef_sched_week }
-			}
-		}
-		if = {
-			limit = { zz_ef_am_holder = yes }
-			set_local_variable = { name = zz_sale_g value = var:zz_ef_f_mt_cb_out_g }
-			market.owner = { change_variable = { name = zz_ef_gold_room add = local_var:zz_sale_g } }
-		}
-		if = {
-			limit = { local_var:zz_gold_want > 0 }
-			set_local_variable = { name = zz_gold_fill value = { value = market.owner.var:zz_ef_gold_room divide = local_var:zz_gold_want min = 0 max = 1 } }
-		}
+		limit = { local_var:zz_gold_want > 0 }
+		set_local_variable = { name = zz_gold_fill value = {
+			value = global_var:zz_ef_gold_stock
+			divide = local_var:zz_gold_want
+			max = global_var:zz_ef_gold_ratio
+			min = 0
+		} }
 	}
 	change_variable = { name = zz_ef_f_mt_pop_in_g multiply = local_var:zz_gold_fill }
 	change_variable = { name = zz_ef_f_mt_bank_in_g multiply = local_var:zz_gold_fill }
 	change_variable = { name = zz_ef_f_mt_tr_in_g multiply = local_var:zz_gold_fill }
 	change_variable = { name = zz_ef_f_mt_cb_in_g multiply = local_var:zz_gold_fill }
-	if = {
-		limit = { exists = market exists = market.owner }
-		set_local_variable = { name = zz_gold_used value = {
-			value = var:zz_ef_f_mt_pop_in_g
-			add = var:zz_ef_f_mt_bank_in_g
-			add = var:zz_ef_f_mt_tr_in_g
-			add = var:zz_ef_f_mt_cb_in_g
-		} }
-		market.owner = { change_variable = { name = zz_ef_gold_room subtract = local_var:zz_gold_used } }
-	}
+	change_global_variable = { name = zz_ef_gold_stock subtract = {
+		value = var:zz_ef_f_mt_pop_in_g
+		add = var:zz_ef_f_mt_bank_in_g
+		add = var:zz_ef_f_mt_tr_in_g
+		add = var:zz_ef_f_mt_cb_in_g
+	} }
 	set_variable = { name = zz_ef_cb_stock_before value = central_bank_reserves }
 	if = {
 		limit = { zz_ef_am_holder = yes }
@@ -1072,4 +1049,32 @@ zz_ef_metal_reconcile = {
 	if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
 	set_variable = { name = zz_ef_mt_start_adj_g value = 0 }
 	set_variable = { name = zz_ef_mt_start_adj_s value = 0 }
+}
+
+# Once per week. Previous gross demand sets a common provisional fill because countries
+# settle on different days. Unsold metal and debited sales roll into the next opening.
+zz_ef_gold_world_open = {
+	if = {
+		limit = { NOT = { has_global_variable = zz_ef_gold_stock } }
+		set_global_variable = { name = zz_ef_gold_stock value = 0 }
+		set_global_variable = { name = zz_ef_gold_orders value = 0 }
+	}
+	every_country = {
+		limit = { exists = market market.owner = this }
+		change_global_variable = { name = zz_ef_gold_stock add = {
+			value = market.mg:gold.market_goods_production
+			min = 0
+			multiply = zz_ef_gold_units_per_good
+		} }
+	}
+	set_global_variable = { name = zz_ef_gold_ratio value = 1 }
+	if = {
+		limit = { global_var:zz_ef_gold_orders > global_var:zz_ef_gold_stock global_var:zz_ef_gold_orders > 0 }
+		set_global_variable = { name = zz_ef_gold_ratio value = {
+			value = global_var:zz_ef_gold_stock
+			divide = global_var:zz_ef_gold_orders
+			min = 0
+		} }
+	}
+	set_global_variable = { name = zz_ef_gold_orders value = 0 }
 }

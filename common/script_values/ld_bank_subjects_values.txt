@@ -315,15 +315,34 @@ zz_ef_bk_reserve = {
 	multiply = zz_ef_bk_cap_norm
 	divide = zz_ef_bk_risk
 }
-# Four weeks of projected withdrawals and funding costs. Discount government collateral by half.
+zz_ef_bk_recovery_step = 0.25
+zz_ef_bk_low_ld = 0.45
+zz_ef_bk_ld_v = {
+	value = zz_ef_bk_loans_v
+	divide = { value = zz_ef_bk_deposits_v min = 1 }
+}
+# Count the undrawn national line only once, split by normalized bank weights.
+zz_ef_bk_liquid_v = {
+	value = zz_ef_bk_cash_v
+	if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl min = 0 multiply = 0.5 } }
+	if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd min = 0 multiply = 0.5 } }
+	if = {
+		limit = { has_variable = zz_ef_bk_sh var:zz_ef_bk_cty = { has_modifier = has_central_bank exists = var:zz_ef_issuer } }
+		add = { value = var:zz_ef_bk_cty.zz_ef_refi_room multiply = var:zz_ef_bk_sh }
+	}
+}
 zz_ef_bk_cash_need_v = {
 	value = zz_ef_bk_deposits_v
 	multiply = 0.025
 	if = { limit = { var:zz_ef_bk_cty = { has_variable = zz_ef_panic } } multiply = zz_ef_panic_mult }
 	if = { limit = { has_variable = zz_ef_bk_rate } add = { value = zz_ef_bk_deposits_v multiply = var:zz_ef_bk_rate divide = 52 } }
 	multiply = 4
-	if = { limit = { has_variable = zz_ef_bk_gvl } subtract = { value = var:zz_ef_bk_gvl min = 0 multiply = 0.5 } }
-	min = { value = zz_ef_bk_deposits_v multiply = 0.08 }
+}
+zz_ef_bk_coverage_v = {
+	value = zz_ef_bk_liquid_v
+	divide = { value = zz_ef_bk_cash_need_v min = 1 }
+	min = 0
+	max = 1
 }
 zz_ef_bk_cash_floor_v = {
 	value = zz_ef_bk_reserve
@@ -346,17 +365,14 @@ zz_ef_bk_free_v = {
 			if = { limit = { has_variable = zz_ef_bk_cap } add = var:zz_ef_bk_cap }
 		}
 		subtract = zz_ef_bk_loans_v
-		# Taper originations before cash exhaustion. Repayments rebuild liquidity.
-		if = {
-			limit = { zz_ef_bk_cash_v < zz_ef_bk_cash_need_v }
-			multiply = { value = zz_ef_bk_cash_v divide = { value = zz_ef_bk_cash_need_v min = 1 } min = 0 max = 1 }
-		}
+		if = { limit = { has_variable = zz_ef_bk_release } multiply = var:zz_ef_bk_release }
+		else = { multiply = zz_ef_bk_coverage_v }
 		if = {
 			limit = {
 				OR = {
 					has_variable = zz_ef_bk_dormant
 					NOT = { var:zz_ef_bk_lv >= 0.5 }
-					zz_ef_bk_cash_v <= zz_ef_bk_cash_floor_v
+					zz_ef_bk_liquid_v <= zz_ef_bk_cash_floor_v
 				}
 			}
 			value = 0
@@ -398,7 +414,7 @@ zz_ef_bk_div_due_v = {
 		limit = {
 			has_variable = zz_ef_bk_cap
 			NOT = { has_variable = zz_ef_bk_local }
-			zz_ef_bk_cash_v >= zz_ef_bk_cash_need_v
+			zz_ef_bk_liquid_v >= zz_ef_bk_cash_need_v
 			NOT = { has_variable = zz_ef_bk_restructured }
 		}
 		value = var:zz_ef_bk_cap

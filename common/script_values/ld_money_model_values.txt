@@ -729,10 +729,7 @@ zz_ef_pop_start_dep_co = {
 	min = 0
 }
 # ---- pops' deposits (the receiver) -------
-# ADR-0345: bounded idle-pool penalty (max +1.0 pp, total margin <= 2.0 pp) and market deposit floor
-# >= max(1.0%, 0.35 * r_cb) at full utilization. When earning-asset utilization (loans + gov_loans + bonds) / deposits
-# falls below zz_ef_bank_util_ref (0.80), effective deposit rate scales down toward demand-deposit floor (0.25%)
-# and is hard-capped at util * lrate * zz_ef_dep_util_cap (0.85) so banks cannot pay more than assets earn.
+# The deposit quote scales with earning assets. Current accounts may pay zero.
 zz_ef_bank_util_ref = 0.80
 zz_ef_dep_util_cap = 0.85
 zz_ef_deposit_demand_floor = 0.0025
@@ -760,10 +757,11 @@ zz_ef_deposit_margin = {
 	add = 0.008
 	max = 0.020
 }
+zz_ef_current_account_ld = 0.20
 zz_ef_deposit_rate_floor = {
 	value = zz_ef_money_rate
-	multiply = 0.35
-	min = 0.010
+	multiply = 0.20
+	min = 0.005
 }
 zz_ef_deposit_rate_mkt = {
 	value = zz_ef_money_rate
@@ -773,7 +771,7 @@ zz_ef_deposit_rate_mkt = {
 # Share of non-credit private construction equity drawn directly from pop deposits (keeps 0/0 ledger balance).
 zz_ef_constr_dep_draw_share = 0.80
 
-# Yield limits constrain only the premium. The floor is a cost even at low utilization.
+# Apply the quoted minimum before both income limits.
 zz_ef_deposit_rate = {
 	value = zz_ef_deposit_rate_mkt
 	subtract = zz_ef_deposit_demand_floor
@@ -785,6 +783,7 @@ zz_ef_deposit_rate = {
 		max = 1
 	}
 	add = zz_ef_deposit_demand_floor
+	min = zz_ef_deposit_rate_floor
 	max = {
 		value = zz_ef_bank_util_v
 		multiply = zz_ef_bc_rate_v
@@ -794,7 +793,15 @@ zz_ef_deposit_rate = {
 		value = zz_ef_bank_loan_yield
 		multiply = zz_ef_dep_util_cap
 	}
-	min = zz_ef_deposit_rate_floor
+	if = {
+		limit = { zz_ef_bank_ld_v < zz_ef_current_account_ld }
+		value = 0
+	}
+}
+zz_ef_bank_ld_v = {
+	value = zz_ef_cc_debt
+	add = zz_ef_bc_debt
+	divide = { value = zz_ef_ledger_deposits_v min = 1 }
 }
 
 # Annual loan income per unit of interest-bearing funding (unit divisor floor).

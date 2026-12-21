@@ -19,7 +19,11 @@ zz_ef_panic_week = {
 			OR = {
 				has_variable = zz_ef_free_run
 				in_default = yes
-				AND = { has_variable = zz_ef_bank_capital var:zz_ef_bank_capital < 0 }
+				AND = {
+					has_variable = zz_ef_bank_capital
+					zz_ef_ledger_deposits_v >= 1000
+					var:zz_ef_bank_capital < zz_ef_panic_capital_threshold
+				}
 			}
 		}
 		zz_ef_panic_shock = yes

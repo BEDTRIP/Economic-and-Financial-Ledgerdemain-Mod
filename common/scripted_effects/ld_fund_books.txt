@@ -113,6 +113,20 @@ zz_ef_fund_slots_sync = {
 	}
 }
 
+zz_ef_fund_issue_units = {
+	change_variable = { name = zz_ef_pop_units add = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
+	change_variable = { name = zz_ef_cash add = scope:zz_ef_fh.var:zz_ef_sub }
+	change_variable = { name = zz_ef_equity add = scope:zz_ef_fh.var:zz_ef_sub }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		set_local_variable = { name = zz_ef_flog_qty value = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
+		scope:zz_ef_fh = {
+			zz_ef_flow_add = { KEY = units_fund_pop V = local_var:zz_ef_flog_qty }
+		}
+	}
+	var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_fh.var:zz_ef_sub } }
+}
+
 # Resident subscriptions at last NAV (75% split across active independent funds, 25% to dealer). Foreign subscriptions stay with the dealer.
 zz_ef_fund_subscribe = {
 	save_temporary_scope_as = zz_ef_fh
@@ -132,17 +146,7 @@ zz_ef_fund_subscribe = {
 				NOT = { has_variable = zz_ef_failed }
 				scope:zz_ef_fh.var:zz_ef_dealer_sub >= scope:zz_ef_fh.var:zz_ef_sub
 			}
-			change_variable = { name = zz_ef_pop_units add = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
-			change_variable = { name = zz_ef_cash add = scope:zz_ef_fh.var:zz_ef_sub }
-			change_variable = { name = zz_ef_equity add = scope:zz_ef_fh.var:zz_ef_sub }
-			if = {
-				limit = { zz_ef_logs_on = yes }
-				set_local_variable = { name = zz_ef_flog_qty value = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
-				scope:zz_ef_fh = {
-					zz_ef_flow_add = { KEY = units_fund_pop V = local_var:zz_ef_flog_qty }
-				}
-			}
-			var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_fh.var:zz_ef_sub } }
+			zz_ef_fund_issue_units = yes
 			scope:zz_ef_fh = { change_variable = { name = zz_ef_dealer_sub subtract = var:zz_ef_sub } }
 		}
 	}

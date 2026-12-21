@@ -362,15 +362,12 @@ zz_ef_bank_base_silver_goods = {
 	}
 	min = 0
 }
-# Gold supply is rationed after actual CB sales are known. Market orders constrain demand only.
+# Building orders use traded supply. Actual household consumption is already filled.
 zz_ef_metal_fill_gold = {
-	value = 0
+	value = 1
 	if = {
-		limit = {
-			exists = market
-			market.mg:gold.market_goods_buy_orders > 0
-		}
-		value = market.mg:gold.market_goods_consumption
+		limit = { exists = market market.mg:gold.market_goods_buy_orders > 0 }
+		value = market.mg:gold.market_goods_sell_orders
 		divide = market.mg:gold.market_goods_buy_orders
 		max = 1
 	}

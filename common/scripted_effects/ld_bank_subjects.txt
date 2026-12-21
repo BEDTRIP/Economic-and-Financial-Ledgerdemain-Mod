@@ -514,21 +514,30 @@ zz_ef_bk_book_step = {
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
-		# Yield caps only the discretionary premium above the contractual floor.
-		set_local_variable = {
-			name = zz_bk_dep_cap
-			value = {
-				value = zz_ef_bk_util_v
+		# Only realized loan rates support interest on the deposit book.
+		set_local_variable = { name = zz_bk_dep_cap value = 0 }
+		if = {
+			limit = {
+				has_variable = zz_ef_bk_bc
+				has_variable = zz_ef_bk_cc
+				has_variable = zz_ef_bk_dep
+				zz_ef_bk_ld_v >= zz_ef_current_account_ld
+			}
+			set_local_variable = { name = zz_bk_dep_cap value = {
+				value = var:zz_ef_bk_bc
 				multiply = var:zz_ef_bk_lrate
+				add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
+				divide = { value = var:zz_ef_bk_dep min = 1 }
 				multiply = zz_ef_dep_util_cap
 				min = 0
-			}
+			} }
 		}
 		set_local_variable = {
 			name = zz_bk_dep_tgt
 			value = {
 				value = local_var:zz_bk_dep_r
 				add = var:zz_ef_bk_prem
+				min = scope:zz_ef_bk_c.zz_ef_deposit_rate_floor
 				max = local_var:zz_bk_dep_cap
 				min = 0
 			}
@@ -542,15 +551,15 @@ zz_ef_bk_book_step = {
 			limit = { has_variable = zz_ef_bk_rate }
 			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
 			if = {
+				limit = { var:zz_ef_bk_rate < scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
+				set_variable = { name = zz_ef_bk_rate value = scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
+			}
+			if = {
 				limit = { var:zz_ef_bk_rate > local_var:zz_bk_dep_cap }
 				set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_cap }
 			}
 		}
 		else = { set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_dep_tgt } }
-		if = {
-			limit = { var:zz_ef_bk_rate < scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
-			set_variable = { name = zz_ef_bk_rate value = scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
-		}
 	}
 	# Single-bank fast-path (~85% of countries): direct 1:1 assignment without 5 weight passes + 15 alloc passes (strict 0/0)
 	if = {
@@ -657,6 +666,28 @@ zz_ef_bk_book_step = {
 			limit = { has_variable = zz_ef_bk_local exists = var:zz_ef_parent_bank has_variable = zz_ef_bk_margin }
 			zz_ef_bk_branch_settle = yes
 		}
+		# Tighten immediately and restore at most a quarter per elapsed week.
+		set_local_variable = { name = zz_release value = zz_ef_bk_coverage_v }
+		if = {
+			limit = {
+				zz_ef_bk_ld_v < zz_ef_bk_low_ld
+				var:zz_ef_bk_cap > 0
+				var:zz_ef_bk_cap >= zz_ef_bk_cap_keep_v
+				NOT = { scope:zz_ef_bk_c = { has_variable = zz_ef_panic } }
+				local_var:zz_release < zz_ef_bk_recovery_step
+			}
+			set_local_variable = { name = zz_release value = zz_ef_bk_recovery_step }
+		}
+		if = {
+			limit = { has_variable = zz_ef_bk_release }
+			set_local_variable = { name = zz_release value = {
+				value = zz_ef_bk_recovery_step
+				multiply = scope:zz_ef_bk_c.zz_ef_step_weeks_v
+				add = var:zz_ef_bk_release
+				max = local_var:zz_release
+			} }
+		}
+		set_variable = { name = zz_ef_bk_release value = local_var:zz_release }
 		set_variable = { name = zz_ef_bk_free value = zz_ef_bk_free_v }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
@@ -1362,7 +1393,7 @@ zz_ef_bk_box_fail = {
 }
 
 zz_ef_bk_restructure = {
-	var:zz_ef_bk_cty = { zz_ef_panic_shock = yes }
+	# Country-wide stress is assessed separately by zz_ef_panic_week.
 	# Manual 12-month quarantine counter (timed variables do not expire on containers):
 	# blocks repeat failure, forbids dividends, and halves deposit rate.
 	set_variable = { name = zz_ef_bk_restructured value = 12 }
