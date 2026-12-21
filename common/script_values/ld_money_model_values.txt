@@ -792,8 +792,18 @@ zz_ef_deposit_rate_mkt = {
 # Share of non-credit private construction equity drawn directly from pop deposits (keeps 0/0 ledger balance).
 zz_ef_constr_dep_draw_share = 0.80
 
-# Apply the quoted minimum before both income limits.
+# Settlement accounts do not bid for deposits. Skip pricing on low utilization.
 zz_ef_deposit_rate = {
+	value = 0
+	if = {
+		limit = {
+			OR = { NOT = { has_variable = zz_ef_bk_t } var:zz_ef_bk_t > 0 }
+			zz_ef_bank_ld_v >= zz_ef_current_account_ld
+		}
+		value = zz_ef_active_deposit_rate
+	}
+}
+zz_ef_active_deposit_rate = {
 	value = zz_ef_deposit_rate_mkt
 	subtract = zz_ef_deposit_demand_floor
 	min = 0
@@ -810,19 +820,12 @@ zz_ef_deposit_rate = {
 		min = zz_ef_bk_calm_dep_min
 		max = zz_ef_bk_calm_dep_max
 	}
-	max = {
-		value = zz_ef_bank_util_v
-		multiply = zz_ef_bc_rate_v
-		multiply = zz_ef_dep_util_cap
-	}
-	max = {
-		value = zz_ef_bank_loan_yield
-		multiply = zz_ef_dep_util_cap
-	}
-	if = {
-		limit = { zz_ef_bank_ld_v < zz_ef_current_account_ld }
-		value = 0
-	}
+	# One blended ceiling. A second BC-only ceiling would discard the CC premium.
+	max = { value = zz_ef_bank_loan_yield multiply = zz_ef_dep_util_cap }
+}
+zz_ef_bank_coupon_rate = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_pb_yield } value = var:zz_ef_pb_yield }
 }
 zz_ef_bank_ld_v = {
 	value = zz_ef_cc_debt
@@ -838,6 +841,7 @@ zz_ef_bank_loan_yield = {
 		value = zz_ef_bc_debt
 		multiply = zz_ef_bc_rate_v
 	}
+	add = { value = zz_ef_bank_bonds multiply = zz_ef_bank_coupon_rate }
 	divide = { value = zz_ef_interest_base min = 1 }
 }
 
@@ -1289,6 +1293,8 @@ zz_ef_cc_limit = {
 	divide = 3
 	min = 0
 }
+# Reserve construction capacity before rationing, including when room is exhausted.
+zz_ef_cc_limit_share = 0.40
 zz_ef_cc_target = {
 	value = zz_ef_cc_limit
 	multiply = zz_ef_cc_share
@@ -1296,6 +1302,10 @@ zz_ef_cc_target = {
 	multiply = zz_ef_cb_cover_credit_mult
 	# the marginals get no credit (ADR-0237, ld_pop_cash_values.txt)
 	multiply = { value = 1 subtract = zz_ef_marg_v }
+	if = {
+		limit = { zz_ef_v_f_transfer > 0 zz_ef_bc_borrowed_share > 0 }
+		max = { value = zz_ef_credit_limit multiply = zz_ef_cc_limit_share }
+	}
 }
 # Rollover of a year's term.
 zz_ef_cc_rollover = {
@@ -1305,7 +1315,7 @@ zz_ef_cc_rollover = {
 # Lent this week: the rollover + 5% of the gap below the target, from the
 # free pool only.
 zz_ef_cc_issue = {
-	value = zz_ef_cc_target
+	value = local_var:zz_cc_target
 	subtract = zz_ef_cc_debt
 	multiply = zz_ef_cc_speed
 	min = 0
@@ -1321,7 +1331,7 @@ zz_ef_cc_issue = {
 # Repaid this week: the rollover + 5% of the gap above the target.
 zz_ef_cc_repay = {
 	value = zz_ef_cc_debt
-	subtract = zz_ef_cc_target
+	subtract = local_var:zz_cc_target
 	multiply = zz_ef_cc_speed
 	min = 0
 	add = zz_ef_cc_rollover

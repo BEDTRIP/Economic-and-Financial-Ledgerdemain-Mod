@@ -511,7 +511,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
     w_techs = defaultdict(lambda: [0] * n_sl)
     w_laws = defaultdict(lambda: [0] * n_sl)
     w_funds = {
-        'fund_count': [], 'stress_funds': [], 'company_count': [],
+        'early_share': [], 'fund_count': [], 'stress_funds': [], 'company_count': [],
         'equity': [], 'debt': [], 'cash': [], 'bank_units': [], 'pop_units': [],
     }
 
@@ -603,6 +603,15 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
                 w_laws[lk][si] = cnt
 
         fcw = (sl.get('funds_and_companies') or {}).get('world') or {}
+        tech = sl.get('laws_and_tech') or {}
+        countries = tech.get('by_country') or {}
+        holders = (sl.get('funds_and_companies') or {}).get('by_country') or {}
+        early = sum(f.get('pop_units', 0) for tag, data in holders.items()
+                    if tag in countries and 'mutual_funds' not in countries[tag].get('key_techs', ['mutual_funds'])
+                    for f in data.get('funds', []))
+        units = fcw.get('total_pop_units', 0)
+        none_researched = (ltw.get('key_tech_counts') or {}).get('mutual_funds') == 0
+        w_funds['early_share'].append(1 if none_researched else min(1, early / units) if units else 0)
         w_funds['fund_count'].append(fcw.get('fund_count', 0))
         w_funds['stress_funds'].append(fcw.get('stress_funds', 0))
         w_funds['company_count'].append(fcw.get('company_count', 0))
@@ -738,7 +747,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
                 'pop_sol': {c: [] for c in cls_keys},
                 'pop_wm': {c: [] for c in cls_keys},
                 'pop_lit': {c: [] for c in cls_keys},
-                'ntech': [],
+                'mutual': [], 'ntech': [],
             }
             for sl in slices:
                 ob_c = ((sl.get('ownership') or {}).get('by_country') or {}).get(tag) or {}
@@ -763,6 +772,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
                     cs['pop_wm'][c].append(cd.get('wealth_mean'))
                     cs['pop_lit'][c].append(cd.get('literacy'))
                 lb = ((sl.get('laws_and_tech') or {}).get('by_country') or {}).get(tag) or {}
+                cs['mutual'].append(int('mutual_funds' in lb['key_techs']) if 'key_techs' in lb else None)
                 cs['ntech'].append(lb.get('acquired_techs_count', 0))
             by_country_series[cname] = cs
 
@@ -1307,6 +1317,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     lim = (int(until), round((until - int(until)) * 100) or 12)
 
     last = defaultdict(dict)
+    metal_day = {}
     avg = defaultdict(lambda: defaultdict(list))
     summ = defaultdict(lambda: defaultdict(float))
     cty = defaultdict(lambda: defaultdict(dict))
@@ -1818,10 +1829,17 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         cavg[who]['psc_' + k][mo].append(d[k])
             elif pre == 'EFV' and who == 'WORLD':
                 d, _ = parse_kv(p[3:])
+                # Victoria uses a 365-day year, including 1840.
+                day = int(DATE_RE.match(dt_str).group(2))
+                try:
+                    close_day = mo[0]*365 + _date(2001, mo[1], day).timetuple().tm_yday
+                except ValueError:
+                    close_day = None
                 for k, v in d.items():
                     avg['m.' + k][mo].append(v)
                     if k in ('buy_g', 'sell_g', 'buy_s', 'sell_s'):
                         last['m.last_' + k][mo] = v
+                        metal_day[k, mo] = close_day
                 chk['mrest_g'] = max(chk['mrest_g'], abs(d.get('rest_g', 0)))
                 chk['mrest_s'] = max(chk['mrest_s'], abs(d.get('rest_s', 0)))
             elif pre == 'EFV' and k3 in ('rev_start', 'sec_start'):
@@ -1976,10 +1994,17 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             ms = sorted(dm)
             wk = {}
             for j in range(1, len(ms)):
-                # EFV samples each weekly close. Calendar months have four or five.
-                weeks = len(avg[f'm.{side}_{metal}'][ms[j]])
-                if weeks and (ms[j][0] - ms[j-1][0]) * 12 + ms[j][1] - ms[j-1][1] == 1:
-                    wk[ms[j]] = (dm[ms[j]] - dm[ms[j - 1]]) / weeks / u
+                key = f'{side}_{metal}'
+                prev, cur = ms[j-1:j+1]
+                end = metal_day[key, cur]
+                begin = metal_day[key, prev]
+                if begin is None or end is None:
+                    continue
+                weeks, rem = divmod(end - begin, 7)
+                start = cur[0]*365 + _date(2001, cur[1], 1).timetuple().tm_yday
+                delta = dm[cur] - dm[prev]
+                if weeks > 0 and not rem and delta >= 0 and begin + 7 >= start:
+                    wk[cur] = delta / weeks / u
             S[f'm.{side}w_{metal}'] = ser(wk)
         S[f'k.fill_{metal}'] = ser({
             m: sum(f * b for f, b in fills[m][metal]) / sum(b for _, b in fills[m][metal])
@@ -2614,7 +2639,7 @@ def ops_index(S):
 
 
 CYCLE_KEYS = ('bank_run', 'bank_fail', 'default', 'crunch', 'cb_loss')
-BANK_KEYS = ('bc', 'dep', 'cbd', 'cash', 'inv', 'bonds', 'shares', 'units')
+BANK_KEYS = ('bc', 'cc', 'dep', 'cbd', 'cash', 'inv', 'bonds', 'shares', 'units')
 EXCHANGE_KEYS = ('to_g', 'to_fx_g', 'to_s_g', 'to_e_g', 'to_b_g', 'to_f_g',
                  'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g')
 
@@ -2624,6 +2649,9 @@ def ratio(a, b, scale=100):
 
 
 def balance_ratios(row):
+    bc, cc = row.get('bc'), row.get('cc')
+    row['ld_bc_pct'] = ratio(bc, row.get('dep'))
+    row['ld_total_pct'] = ratio(bc + cc if None not in (bc, cc) else None, row.get('dep'))
     for name, a, b in (
         ('cash_dep_pct', 'bankm', 'dep'), ('bkcap_dep_pct', 'bkcap', 'dep'),
         ('ld_pct', 'bc', 'dep'), ('debt_gdp_pct', 'debt', 'gdp'),
@@ -2755,6 +2783,11 @@ def world_portfolios(D, si):
         total = sum(weights)
         for c, weight in zip(classes, weights):
             result[c][key] = amount * weight / total if total else None
+    early = (w['funds'].get('early_share') or [0] * saves['count'])[si]
+    if w.get('techs', {}).get('mutual_funds', [None] * saves['count'])[si] == 0:
+        early = 1
+    for c in classes:
+        result[c]['fund_units'] = (result[c]['fund_units'] or 0) * (1 - early) + (funds * early if c == 'U' else 0)
     return result
 
 
@@ -4024,6 +4057,13 @@ function renderPops(){
       wFund={U:0.65,M:0.32,L:0.03,P:0};
     }
 
+    function fundAccess(weights,i,mutual){
+      if(!saves)return weights;
+      const early=saves.world.techs?.mutual_funds?.[i]===0||mutual===0?1:
+        (isW?saves.world.funds.early_share?.[i]||0:0);
+      return Object.fromEntries(clsKeys.map(k=>[k,weights[k]*(1-early)+(k==='U'?early:0)]));
+    }
+    if(saves)wFund=fundAccess(wFund,saves.count-1,sc?.laws?.techs?.includes('mutual_funds')===false?0:null);
     const rows=clsKeys.map(ck=>{
       const d=depVal*wDep[ck], c=cashMetalVal*wCash[ck], q=eqVal*wEq[ck], f=fundVal*wFund[ck];
       const tot=d+c+q+f;
@@ -4158,7 +4198,7 @@ function renderPops(){
           const wD=normWeights({U:wmT.U*0.75,M:wmT.M*1.00,L:wmT.L*0.25,P:wmT.P*0.05});
           const wC=normWeights({U:wmT.U*0.50,M:wmT.M*1.00,L:wmT.L*1.00,P:wmT.P*0.85});
           const wE=normWeights({U:wmT.U*1.00,M:wmT.M*0.35*mLitT,L:0,P:0});
-          const wF=normWeights({U:wmT.U*1.00,M:wmT.M*0.50,L:wmT.L*0.05,P:0});
+          const wF=fundAccess(normWeights({U:wmT.U*1.00,M:wmT.M*0.50,L:wmT.L*0.05,P:0}),idx,scSerA?.mutual?.[idx]);
           const cTots={};
           let gT=0;
           clsKeys.forEach(ck=>{
@@ -4424,7 +4464,9 @@ function renderBanks(){
       ['Капитал банков',ptsFrom(S['w.bkcap']||S['a.bkcap'],M)],['Долг ЦБ (cbdebt)',ptsFrom(S['w.cbdebt'],M)]
     ]});
     drawChart('ch_bk_ratios',{title:'Банковские коэффициенты мира: L/D и Капитал/Вклады, %',unit:'%',series:[
-      ['L/D (Кредиты / Вклады, %)',ratioPts(S['w.loans']||S['a.loans'],S['w.deposits']||S['a.deposits'],100)],
+      ['EFJ (BC + CC) / dep',ptsFrom(DATA.indices.ld_total_pct)],
+      ['EFJ BC / dep',ptsFrom(DATA.indices.ld_bc_pct)],
+      ['EFW L/D (Кредиты / Вклады, %)',ratioPts(S['w.loans']||S['a.loans'],S['w.deposits']||S['a.deposits'],100)],
       ['Капитал / Вклады (bkcap/dep, %)',ratioPts(S['w.bkcap']||S['a.bkcap'],S['w.deposits']||S['a.deposits'],100)]
     ]});
     const mCfg={
@@ -4845,10 +4887,10 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         ('cpi', 'CPI'), ('real_gdp', 'Реальный ВВП'), ('population', 'Население'),
         ('real_gdp_per_capita', 'Реальный на душу')])
     bank_table = audit_table([
-        ('bankm', 'Металл'), ('cash', 'Касса книг'), ('bc', 'Кредиты'), ('dep', 'Вклады'),
+        ('bankm', 'Металл'), ('cash', 'Касса книг'), ('bc', 'BC'), ('cc', 'CC'), ('dep', 'Вклады'),
         ('cbd', 'Долг перед ЦБ'), ('bkcap', 'Капитал'), ('bonds', 'Облигации'),
         ('inv', 'Инвестиции'), ('cash_dep_pct', 'Металл / вклады, %'),
-        ('bkcap_dep_pct', 'Капитал / вклады, %'), ('ld_pct', 'L/D, %')])
+        ('bkcap_dep_pct', 'Капитал / вклады, %'), ('ld_total_pct', '(BC + CC) / dep, %'), ('ld_bc_pct', 'BC / dep, %')])
     stress_table = audit_table([
         ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства'), ('default', 'Дефолты'),
         ('crunch', 'Сжатия ≈'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
@@ -4998,7 +5040,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         S=S,
         C=c_payload,
         gdp_outlier=D['gdp_outlier'],
-        indices={k: metrics.get(k) for k in ('nominal_gdp_index', 'real_gdp_index')},
+        indices={k: metrics.get(k) for k in ('ld_total_pct', 'ld_bc_pct', 'nominal_gdp_index', 'real_gdp_index')},
         X=D['X'],
         xlist=xlist,
         big=D['big'],
@@ -5185,7 +5227,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     <div class="card">
       <h3>Сравнение активов 4 классов (U / M / L / P) между собой: абсолютные величины, доли и «на душу населения»</h3>
       <div id="popsAssetCompareBox"></div>
-      <div class="note">Методика оценки распределения финансовых активов между классами (как отдельными экономическими субъектами): база — <code>pop × wealth</code> из сейва и агрегаты прогона (<code>deposits</code>, <code>M0 + popm</code>, капитализация бирж <code>cap_g</code>, паи фондов <code>pop_units / equity</code>); веса доступа по классам из <code>ld_holder_losses_values.txt</code> и ADR-0346 (вклады: U=0.75, M=1.0, L=0.25, P=0.05; наличные+металл: U=0.5, M=1.0, L=1.0, P=0.85; прямой рынок акций: U=1.0, M=0.35×грамот., L=0, P=0; паи фондов: U=1.0, M=0.5, L=0.05, P=0).</div>
+      <div class="note">Методика оценки распределения финансовых активов между классами (как отдельными экономическими субъектами): база — <code>pop × wealth</code> из сейва и агрегаты прогона (<code>deposits</code>, <code>M0 + popm</code>, капитализация бирж <code>cap_g</code>, паи фондов <code>pop_units / equity</code>); веса доступа по классам из <code>ld_holder_losses_values.txt</code> и ADR-0346 (вклады: U=0.75, M=1.0, L=0.25, P=0.05; наличные+металл: U=0.5, M=1.0, L=1.0, P=0.85; прямой рынок акций: U=1.0, M=0.35×грамот., L=0, P=0; паи фондов до mutual_funds целиком у U, после исследования или при неизвестной технологии оценка по весам U=1.0, M=0.5, L=0.05, P=0).</div>
     </div>
     <div class="grid2">
       <div class="card">
@@ -5310,7 +5352,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       <h3>Мир по годам · баланс на конец периода</h3>
       {bank_table}
       {stress_table}
-      <div class="note">Металл / вклады = bankm / dep. Вклады и кредиты здесь из книг bank_book (dep, bc), ниже — общие deposits и loans. Набеги оценены по началу паники, сжатия — по началу периода паники, превышения лимита или стресса компаний. События суммируются за год. Иностранные облигации могут превышать собственный долг.</div>
+      <div class="note">Металл / вклады = bankm / dep. Вклады и кредиты здесь из книг bank_book (выборка EFJ, dep, bc, cc), ниже — общие deposits и loans. Набеги оценены по началу паники, сжатия — по началу периода паники, превышения лимита или стресса компаний. События суммируются за год. Иностранные облигации могут превышать собственный долг.</div>
       <div class="kpis" id="cycleKpis"></div>
       <h2 id="banksTitle">6. Банки и государство</h2>
       <div id="banksKpis" class="kpis"></div>

@@ -474,6 +474,10 @@ zz_ef_bk_book_step = {
 	# the leverage at the key rate (ADR-0241)
 	set_variable = { name = zz_ef_bk_lev value = zz_ef_bk_lev_v }
 	# Cache country-level rates once before iterating bank subjects
+	set_local_variable = { name = zz_bk_floor value = zz_ef_deposit_rate_floor }
+	set_local_variable = { name = zz_bk_calm value = 0 }
+	if = { limit = { zz_ef_credit_calm = yes } set_local_variable = { name = zz_bk_calm value = 1 } }
+	set_local_variable = { name = zz_bk_coupon value = zz_ef_bank_coupon_rate }
 	set_local_variable = { name = zz_bk_dep_r value = zz_ef_deposit_rate }
 	set_local_variable = { name = zz_bk_bc_r value = zz_ef_bc_base_rate }
 	set_local_variable = { name = zz_bk_cc_r value = zz_ef_cc_rate }
@@ -506,10 +510,11 @@ zz_ef_bk_book_step = {
 			}
 		}
 		# Compete for borrowers only with funded, solvent books.
+		set_local_variable = { name = zz_book_ld value = zz_ef_bk_ld_v }
 		if = {
 			limit = {
 				zz_ef_bk_deposits_v > 0
-				zz_ef_bk_ld_v < zz_ef_bk_low_ld
+				local_var:zz_book_ld < zz_ef_bk_low_ld
 				zz_ef_bk_cash_v >= zz_ef_bk_cash_need_v
 				NOT = { has_variable = zz_ef_bk_restructured }
 				scope:zz_ef_bk_c = {
@@ -523,7 +528,7 @@ zz_ef_bk_book_step = {
 		set_local_variable = { name = zz_calm_book value = 0 }
 		if = {
 			limit = {
-				scope:zz_ef_bk_c = { zz_ef_credit_calm = yes }
+				local_var:zz_bk_calm = 1
 				NOT = { has_variable = zz_ef_bk_restructured }
 			}
 			set_local_variable = { name = zz_calm_book value = 1 }
@@ -534,19 +539,21 @@ zz_ef_bk_book_step = {
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
-		# Only realized loan rates support interest on the deposit book.
+		# Allocate collected coupons by principal for pricing only. The ledger posts them once.
 		set_local_variable = { name = zz_bk_dep_cap value = 0 }
 		if = {
 			limit = {
 				has_variable = zz_ef_bk_bc
 				has_variable = zz_ef_bk_cc
 				has_variable = zz_ef_bk_dep
-				zz_ef_bk_ld_v >= zz_ef_current_account_ld
+				NOT = { has_variable = zz_ef_bk_dormant }
+				local_var:zz_book_ld >= zz_ef_current_account_ld
 			}
 			set_local_variable = { name = zz_bk_dep_cap value = {
 				value = var:zz_ef_bk_bc
 				multiply = var:zz_ef_bk_lrate
 				add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
+				if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
 				divide = { value = var:zz_ef_bk_dep min = 1 }
 				multiply = zz_ef_dep_util_cap
 				min = 0
@@ -557,7 +564,7 @@ zz_ef_bk_book_step = {
 			value = {
 				value = local_var:zz_bk_dep_r
 				add = var:zz_ef_bk_prem
-				min = scope:zz_ef_bk_c.zz_ef_deposit_rate_floor
+				min = local_var:zz_bk_floor
 				if = {
 					limit = { local_var:zz_calm_book = 1 }
 					value = var:zz_ef_bk_lrate
@@ -577,8 +584,8 @@ zz_ef_bk_book_step = {
 			limit = { has_variable = zz_ef_bk_rate local_var:zz_calm_book = 0 }
 			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
 			if = {
-				limit = { var:zz_ef_bk_rate < scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
-				set_variable = { name = zz_ef_bk_rate value = scope:zz_ef_bk_c.zz_ef_deposit_rate_floor }
+				limit = { var:zz_ef_bk_rate < local_var:zz_bk_floor }
+				set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_floor }
 			}
 			if = {
 				limit = { var:zz_ef_bk_rate > local_var:zz_bk_dep_cap }
@@ -692,14 +699,15 @@ zz_ef_bk_book_step = {
 			limit = { has_variable = zz_ef_bk_local exists = var:zz_ef_parent_bank has_variable = zz_ef_bk_margin }
 			zz_ef_bk_branch_settle = yes
 		}
-		# Fund the actual residual after allocation. Cash is derived from liabilities less assets.
+		set_local_variable = { name = zz_book_cash value = zz_ef_bk_cash_v }
 		if = {
 			limit = {
 				var:zz_ef_bk_cap > 0
+				NOT = { has_variable = zz_ef_bk_dormant }
 				scope:zz_ef_bk_c = { exists = var:zz_ef_issuer }
-				zz_ef_bk_cash_v < 0
+				local_var:zz_book_cash < 0
 			}
-			set_local_variable = { name = zz_shortfall value = { value = zz_ef_bk_cash_v multiply = -1 } }
+			set_local_variable = { name = zz_shortfall value = { value = local_var:zz_book_cash multiply = -1 } }
 			change_variable = { name = zz_ef_bk_cbd add = local_var:zz_shortfall }
 			scope:zz_ef_bk_c = {
 				set_variable = { name = zz_ef_cash_advance value = local_var:zz_shortfall }
@@ -708,9 +716,17 @@ zz_ef_bk_book_step = {
 				change_variable = { name = zz_ef_f_cb_borrow add = var:zz_ef_cash_advance }
 				remove_variable = zz_ef_cash_advance
 			}
+			set_local_variable = { name = zz_book_cash value = zz_ef_bk_cash_v }
 		}
 		# Tighten immediately and restore at most a quarter per elapsed week.
-		set_local_variable = { name = zz_release value = zz_ef_bk_coverage_v }
+		# Recompute after any advance; the next book faces a different national line.
+		set_local_variable = { name = zz_book_liquid value = { value = local_var:zz_book_cash add = zz_ef_bk_liquid_backing_v } }
+		set_local_variable = { name = zz_release value = {
+			value = local_var:zz_book_liquid
+			divide = { value = zz_ef_bk_cash_need_v min = 1 }
+			min = 0
+			max = 1
+		} }
 		if = {
 			limit = {
 				zz_ef_bk_ld_v < zz_ef_bk_low_ld
@@ -731,7 +747,10 @@ zz_ef_bk_book_step = {
 			} }
 		}
 		set_variable = { name = zz_ef_bk_release value = local_var:zz_release }
-		set_variable = { name = zz_ef_bk_free value = zz_ef_bk_free_v }
+		set_variable = { name = zz_ef_bk_free value = {
+			value = 0
+			if = { limit = { local_var:zz_book_liquid > zz_ef_bk_cash_floor_v } value = zz_ef_bk_room_v }
+		} }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
 	}
 	zz_ef_bk_issue_close = yes
@@ -1300,23 +1319,16 @@ zz_ef_bk_fail_step = {
 				}
 			}
 		}
-		# ADR-0345: exclude dormant/levels=0 gov zombie slots and tiny dips below the insolvency threshold from bank_fail;
-		# pri_box in countries with 0 bank buildings is marked dormant by zz_ef_bk_t <= 0 but still holds deposits and
-		# must restructure when insolvent; deep insolvency can reopen resolution after two years.
+		# A settlement book carries residual claims until a live bank takes them over.
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
 				variable = zz_ef_bk_subj
 				limit = {
 					NOT = { has_variable = zz_ef_bk_co }
-					OR = {
-						AND = {
-							NOT = { has_variable = zz_ef_bk_dormant }
-							has_variable = zz_ef_bk_lv
-							var:zz_ef_bk_lv >= 0.5
-						}
-						var:zz_ef_bk_kind ?= flag:pri
-					}
+					NOT = { has_variable = zz_ef_bk_dormant }
+					has_variable = zz_ef_bk_lv
+					var:zz_ef_bk_lv >= 0.5
 					has_variable = zz_ef_bk_cap
 					OR = {
 						var:zz_ef_bk_dep >= 100
@@ -1428,14 +1440,9 @@ zz_ef_bk_group_add = {
 zz_ef_bk_box_fail = {
 	if = {
 		limit = {
-			OR = {
-				AND = {
-					NOT = { has_variable = zz_ef_bk_dormant }
-					has_variable = zz_ef_bk_lv
-					var:zz_ef_bk_lv >= 0.5
-				}
-				var:zz_ef_bk_kind ?= flag:pri
-			}
+			NOT = { has_variable = zz_ef_bk_dormant }
+			has_variable = zz_ef_bk_lv
+			var:zz_ef_bk_lv >= 0.5
 			OR = {
 				var:zz_ef_bk_dep >= 1
 				var:zz_ef_bk_cap < -50

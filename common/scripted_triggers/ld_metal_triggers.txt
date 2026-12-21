@@ -36,6 +36,13 @@ zz_ef_metal_gold = {
 	}
 }
 zz_ef_metal_silver = {
+	trigger_if = {
+		limit = { has_variable = zz_ef_phase_silver }
+		var:zz_ef_phase_silver = 1
+	}
+	trigger_else = { zz_ef_metal_silver_live = yes }
+}
+zz_ef_metal_silver_live = {
 	OR = {
 		zz_ef_metal_silver_law = yes
 		AND = { zz_ef_anchored = yes var:zz_ef_anchor = { zz_ef_metal_silver_law = yes } }

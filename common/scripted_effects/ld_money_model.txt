@@ -235,6 +235,15 @@ zz_ef_week_clearing = {
 		# Е.5's issuer-pays expense line (zz_ef_bond_interest_step)
 		zz_ef_term_refinance = yes
 		zz_ef_bond_ledger_step = yes
+		# Hold the last paid coupon yield through off-weeks, independently of bank dt.
+		set_variable = { name = zz_ef_pb_yield value = {
+			value = zz_ef_v_f_pb_int_in
+			if = { limit = { zz_ef_xch_small_minor = yes } divide = 4 }
+			else = { divide = local_var:zz_clr_dt }
+			multiply = 52
+			divide = { value = zz_ef_bank_bonds min = 1 }
+			min = 0
+		} }
 		# the engine's debt at home -- the banks' loan to the government (ADR-0194, ld_gov_loan.txt)
 		zz_ef_gov_loan_step = yes
 		set_variable = { name = zz_ef_step_weeks value = local_var:zz_clr_saved_sw }
@@ -572,13 +581,24 @@ zz_ef_week_banks = {
 		set_variable = { name = zz_ef_bk_last_week value = global_var:zz_ef_sched_week }
 		set_variable = { name = zz_ef_step_weeks value = local_var:zz_bk_dt }
 		# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
+		zz_ef_snapshot_silver = yes
 		zz_ef_bk_subj_step = yes
 		zz_ef_bk_book_step = yes
+		remove_variable = zz_ef_phase_silver
 		set_variable = { name = zz_ef_step_weeks value = local_var:zz_bk_saved_sw }
 	}
 }
 
+# Country scope only. Resolve the anchor afresh on each phase entry.
+zz_ef_snapshot_silver = {
+	set_variable = { name = zz_ef_phase_silver value = 0 }
+	if = {
+		limit = { zz_ef_metal_silver_live = yes }
+		set_variable = { name = zz_ef_phase_silver value = 1 }
+	}
+}
 zz_ef_week_money_close = {
+	zz_ef_snapshot_silver = yes
 
 	# Sandbox log (tools/run_vic3_sandbox.ps1 reads debug.log): once per 4-week month (ADR-0345 CPU)
 	# for the player and the big economies.
@@ -653,6 +673,7 @@ zz_ef_week_money_close = {
 	}
 	# the bridge's part of the step, on its latest numbers
 	zz_ef_bridge_apply = yes
+	remove_variable = zz_ef_phase_silver
 }
 
 # the GUI bridge is transport only. Called by the bridge (gui/ld_money_hook.gui) with
@@ -1464,6 +1485,7 @@ zz_ef_consumer_credit_step = {
 			limit = { NOT = { has_variable = zz_ef_cc_debt } }
 			set_variable = { name = zz_ef_cc_debt value = 0 }
 		}
+		set_local_variable = { name = zz_cc_target value = zz_ef_cc_target }
 		set_variable = { name = zz_ef_f_cc_issue value = zz_ef_cc_issue }
 		set_variable = { name = zz_ef_f_cc_repay value = zz_ef_cc_repay }
 		set_variable = { name = zz_ef_f_cc_int value = zz_ef_cc_interest }

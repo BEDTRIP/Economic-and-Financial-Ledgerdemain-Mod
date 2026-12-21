@@ -338,6 +338,10 @@ zz_ef_bk_ld_v = {
 # Count the undrawn national line only once, split by normalized bank weights.
 zz_ef_bk_liquid_v = {
 	value = zz_ef_bk_cash_v
+	add = zz_ef_bk_liquid_backing_v
+}
+zz_ef_bk_liquid_backing_v = {
+	value = 0
 	if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl min = 0 multiply = 0.5 } }
 	if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd min = 0 multiply = 0.5 } }
 	if = {
@@ -363,7 +367,16 @@ zz_ef_bk_cash_floor_v = {
 	min = 0
 	multiply = -1.5
 }
+# Closing uses the same liquidity snapshot for the floor and coverage.
+# Origination always evaluates the live floor after intervening postings.
 zz_ef_bk_free_v = {
+	value = 0
+	if = {
+		limit = { zz_ef_bk_liquid_v > zz_ef_bk_cash_floor_v }
+		value = zz_ef_bk_room_v
+	}
+}
+zz_ef_bk_room_v = {
 	value = 0
 	if = {
 		limit = { NOT = { has_variable = zz_ef_bk_restructured } }
@@ -386,7 +399,6 @@ zz_ef_bk_free_v = {
 				OR = {
 					has_variable = zz_ef_bk_dormant
 					NOT = { var:zz_ef_bk_lv >= 0.5 }
-					zz_ef_bk_liquid_v <= zz_ef_bk_cash_floor_v
 				}
 			}
 			value = 0
@@ -428,6 +440,7 @@ zz_ef_bk_div_due_v = {
 		limit = {
 			has_variable = zz_ef_bk_cap
 			NOT = { has_variable = zz_ef_bk_local }
+			NOT = { has_variable = zz_ef_bk_dormant }
 			zz_ef_bk_liquid_v >= zz_ef_bk_cash_need_v
 			NOT = { has_variable = zz_ef_bk_restructured }
 		}
