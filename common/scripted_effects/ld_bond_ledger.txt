@@ -12,24 +12,52 @@ zz_ef_bond_ledger_step = {
 	zz_ef_bl_roll = { F = woff }
 	set_variable = { name = zz_ef_bl_ratio value = 1 }
 	if = { limit = { has_variable = zz_ef_bl_woff_now } remove_variable = zz_ef_bl_woff_now }
+	# Sample the episode before ld_sovereign_step latches ld_bankrupt.
+	set_local_variable = { name = zz_bl_declaration value = 0 }
+	if = {
+		limit = { has_modifier = declared_bankruptcy NOT = { has_variable = ld_bankrupt } zz_ef_bl_held_v > 0 }
+		set_local_variable = { name = zz_bl_declaration value = 1 }
+		if = {
+			limit = { has_variable = zz_ef_bl_hist_cons }
+			change_variable = { name = zz_ef_bl_hist_cons multiply = 0.5 }
+		}
+	}
 	if = {
 		limit = {
 			zz_ef_bl_held_v > 0
 			zz_ef_bl_principal < zz_ef_bl_held_v
 		}
 		set_variable = { name = zz_ef_bl_ratio value = { value = zz_ef_bl_principal divide = zz_ef_bl_held_v } }
-		# default: the principal more than halved in a week IN DEFAULT -> the parts over it are written off; a repayment
-		# is bought back from the pool, only the engine's default (in_default) writes off
 		if = {
 			limit = {
-				has_variable = zz_ef_bl_prev_principal
-				zz_ef_bl_principal < zz_ef_bl_half_prev
-				in_default = yes
+				OR = {
+					local_var:zz_bl_declaration = 1
+					AND = {
+						has_variable = zz_ef_bl_prev_principal
+						zz_ef_bl_principal < zz_ef_bl_half_prev
+						in_default = yes
+					}
+				}
 			}
-			set_variable = { name = zz_ef_bl_woff_now value = yes }
+			set_variable = { name = zz_ef_bl_woff_now value = { value = zz_ef_bl_held_v subtract = zz_ef_bl_principal } }
 		}
 	}
+	# Diplomacy and the event see the original claims. Settle declarations synchronously,
+	# then disarm the weekly ratio so no holder buys back the same reduction.
 	ld_sovereign_step = yes
+	if = {
+		limit = { local_var:zz_bl_declaration = 1 has_variable = zz_ef_bl_woff_now }
+		save_scope_as = zz_ef_bl_seller
+		set_local_variable = { name = zz_bl_face value = zz_ef_bl_held_v }
+		set_local_variable = { name = zz_bl_left value = var:zz_ef_bl_woff_now }
+		every_country = {
+			zz_ef_bl_restructure = { H = tr INTO = treasury }
+			zz_ef_bl_restructure = { H = bk INTO = pool }
+			zz_ef_bl_restructure = { H = pp INTO = treasury }
+			zz_ef_bl_restructure = { H = fd INTO = treasury }
+		}
+		set_variable = { name = zz_ef_bl_ratio value = 1 }
+	}
 	set_variable = { name = zz_ef_bl_prev_principal value = zz_ef_bl_principal }
 	# --- as a holder ---
 	set_variable = { name = zz_ef_f_bl_buy value = 0 }
@@ -69,6 +97,46 @@ zz_ef_bl_roll = {
 
 
 
+
+# Recompute the fraction on remaining face. Bound it on both sides so the final
+# position absorbs rounding exactly, even when the remaining principal is zero.
+zz_ef_bl_restructure = {
+	if = {
+		limit = {
+			local_var:zz_bl_left > 0
+			is_key_in_variable_map = { name = zz_ef_rq_$H$_b target = scope:zz_ef_bl_seller }
+		}
+		zz_ef_rq_get = { MAP = zz_ef_rq_$H$_b D = scope:zz_ef_bl_seller }
+		set_variable = {
+			name = zz_ef_bl_x
+			value = {
+				value = local_var:zz_bl_left
+				divide = local_var:zz_bl_face
+				multiply = var:zz_ef_rq_h
+				min = { value = local_var:zz_bl_left subtract = local_var:zz_bl_face add = var:zz_ef_rq_h }
+				max = var:zz_ef_rq_h
+				max = local_var:zz_bl_left
+			}
+		}
+		change_local_variable = { name = zz_bl_face subtract = var:zz_ef_rq_h }
+		change_local_variable = { name = zz_bl_left subtract = var:zz_ef_bl_x }
+		zz_ef_bl_writeoff = { H = $H$ INTO = $INTO$ }
+	}
+}
+
+zz_ef_bl_writeoff = {
+	# Default writes off principal cut and any frozen wartime coupons for this seller.
+	if = {
+		limit = { is_key_in_variable_map = { name = zz_ef_bl_frz_$H$ target = scope:zz_ef_bl_seller } }
+		remove_from_variable_map = { name = zz_ef_bl_frz_$H$ key = scope:zz_ef_bl_seller }
+	}
+	set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_bl_x multiply = -1 } }
+	zz_ef_rq_add = { H = $H$ K = b D = scope:zz_ef_bl_seller V = var:zz_ef_rq_neg }
+	change_variable = { name = zz_ef_rq_h subtract = var:zz_ef_bl_x }
+	change_variable = { name = zz_ef_f_bl_lost add = var:zz_ef_bl_x }
+	scope:zz_ef_bl_seller = { zz_ef_bl_acc_add = { F = woff V = prev.var:zz_ef_bl_x } }
+	zz_ef_bl_woff_$INTO$ = yes
+}
 
 # Holder scope: every holding of our map zz_ef_rq_$H$_b (the keys listed first, zz_ef_rq_keys_take) -- zz_ef_bl_hold_one.
 zz_ef_bl_hold_map = {
@@ -115,18 +183,8 @@ zz_ef_bl_hold_one = {
 			}
 			if = {
 				limit = { scope:zz_ef_bl_seller = { has_variable = zz_ef_bl_woff_now } }
-				# Default writes off principal cut and any frozen wartime coupons for this seller.
-				if = {
-					limit = { is_key_in_variable_map = { name = zz_ef_bl_frz_$H$ target = scope:zz_ef_bl_seller } }
-					remove_from_variable_map = { name = zz_ef_bl_frz_$H$ key = scope:zz_ef_bl_seller }
-				}
 				set_variable = { name = zz_ef_bl_x value = { value = var:zz_ef_rq_h multiply = { value = 1 subtract = scope:zz_ef_bl_seller.var:zz_ef_bl_ratio } } }
-				set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_bl_x multiply = -1 } }
-				zz_ef_rq_add = { H = $H$ K = b D = scope:zz_ef_bl_seller V = var:zz_ef_rq_neg }
-				change_variable = { name = zz_ef_rq_h subtract = var:zz_ef_bl_x }
-				change_variable = { name = zz_ef_f_bl_lost add = var:zz_ef_bl_x }
-				scope:zz_ef_bl_seller = { zz_ef_bl_acc_add = { F = woff V = root.var:zz_ef_bl_x } }
-				zz_ef_bl_woff_$INTO$ = yes
+				zz_ef_bl_writeoff = { H = $H$ INTO = $INTO$ }
 			}
 			else_if = {
 				limit = { NOT = { ld_counterparty_blocked_by_war = { TARGET = scope:zz_ef_bl_seller } } }

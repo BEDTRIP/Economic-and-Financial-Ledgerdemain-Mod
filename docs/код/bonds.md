@@ -66,7 +66,10 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 ## Поток / порядок
 - Неделя (`zz_ef_money_model_step`): `zz_ef_bond_ledger_step` — продавец: прокатка недельных сумм (`zz_ef_bl_roll` для
   `sold`, `int_out`, `redeem`, `woff`), `zz_ef_bl_ratio` = principal / доли за рубежом (итог реестра), если принципал
-  упал ниже долей (списание — только при `in_default` и падении принципала вдвое); держатель: каждая доля карт
+  упал ниже долей. При первом `declared_bankruptcy` за эпизод и наличии требований эмитент сокращает стартовые
+  консоли вдвое. Превышение требований над новым долгом списывается сразу у `tr/bk/pp/fd` пропорционально, без
+  выкупа. Затем коэффициент возвращается к единице. Вне объявления списание требует `in_default` и падения
+  принципала более чем вдвое. У держателя каждая доля карт
   `zz_ef_rq_tr_b` (в казну) и `zz_ef_rq_bk_b` (в пул банков; проценты — в капитал банков): урезание при `zz_ef_bl_ratio`
   < 1 (выкуп из пула продавца или списание в дефолте), погашение 1 / `zz_ef_bl_term_weeks` в неделю, проценты
   `zz_ef_bl_int_per_part` из пула продавца. Продавец не признан (децентрализован) — доля списана. Лог `EFB|`. Доли
@@ -83,7 +86,7 @@ paths: ["common/scripted_effects/ld_bond_ledger.txt", "common/script_values/ld_b
 | имя | смысл | пишет | читает |
 |---|---|---|---|
 | `zz_ef_rq_out_b` (страна-продавец) | доли нашего долга за рубежом — итог реестра ([[claims]]) | `zz_ef_rq_add` | `zz_ef_bl_held_v`, `zz_ef_bl_room` |
-| `zz_ef_bl_ratio`, `zz_ef_bl_prev_principal`, `zz_ef_bl_woff_now` | коэффициент урезания, прошлый принципал, признак списания | `zz_ef_bond_ledger_step` | слоты держателей |
+| `zz_ef_bl_ratio`, `zz_ef_bl_prev_principal`, `zz_ef_bl_woff_now` | коэффициент урезания, прошлый принципал, сумма списания | `zz_ef_bond_ledger_step` | слоты держателей |
 | карты `zz_ef_rq_tr_b`, `zz_ef_rq_bk_b` (держатель) | наши доли долга продавцов: казна, банки | биржа (`zz_ef_xch_deal`), `zz_ef_bl_hold_one` | `zz_ef_bl_parts`, `zz_ef_bl_bank_parts`, `ld_bond_tables.txt` |
 | `zz_ef_bl_acc_<F>` / `zz_ef_f_bl_<F>` (`sold`,`int_out`,`redeem`,`woff`) | недельные суммы продавца | `zz_ef_bl_acc_add` / `zz_ef_bl_roll` | `zz_ef_v_f_bl_*` (модель денег, лог) |
 | `zz_ef_f_bl_buy/refund/int_in/back/lost/int_short`, `zz_ef_f_pb_*` | потоки держателя за неделю (`buy`/`refund` — 0: покупок E&F нет) | `zz_ef_bl_hold_one` | модель денег (`EFM`) |

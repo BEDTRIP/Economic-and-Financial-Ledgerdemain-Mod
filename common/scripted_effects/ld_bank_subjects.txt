@@ -885,6 +885,8 @@ zz_ef_bk_alloc_funding = {
 	zz_ef_bk_open_line = { A = cc V = zz_ef_bk_c_cc_v }
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		# Repair a negative opening deposit before measuring the residual against the country total.
+		if = { limit = { has_variable = zz_ef_bk_dep var:zz_ef_bk_dep < 0 } set_variable = { name = zz_ef_bk_dep value = 0 } }
 		zz_ef_bk_sum_line = { A = dep }
 		zz_ef_bk_sum_line = { A = fdd }
 		# Signed company clearing can cross zero. Rebuild from the national
@@ -924,6 +926,7 @@ zz_ef_bk_apply_line = {
 
 zz_ef_bk_distribute = {
 	set_variable = { name = zz_ef_bk_r_$A$ value = var:zz_ef_bk_r }
+	set_local_variable = { name = zz_book_target value = var:zz_ef_bk_v }
 	# Exact zero leaves every initialized account and the primary residual unchanged.
 	if = {
 		limit = { NOT = { var:zz_ef_bk_r = 0 } }
@@ -961,11 +964,27 @@ zz_ef_bk_distribute = {
 						multiply = scope:zz_ef_bk_c.var:zz_ef_bk_r
 					}
 				}
+				# Count the actual balance after rounding, including any overshoot in the correction.
+				if = {
+					limit = { local_var:zz_book_target >= 0 var:zz_ef_bk_$A$ < 0 }
+					set_variable = { name = zz_ef_bk_$A$ value = 0 }
+				}
 				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_v subtract = prev.var:zz_ef_bk_$A$ } }
 			}
 		}
 		else = { set_variable = { name = zz_ef_bk_v value = var:zz_ef_bk_r } }
 		if = {
+			limit = { var:zz_ef_bk_v < 0 local_var:zz_book_target >= 0 NOT = { always = $BYW$ } }
+			var:zz_ef_bk_dust_box = { zz_ef_bk_take_dust = { A = $A$ R = v } }
+			if = {
+				limit = { var:zz_ef_bk_v < 0 }
+				every_in_list = {
+					variable = zz_ef_bk_subj
+					zz_ef_bk_take_dust = { A = $A$ R = v }
+				}
+			}
+		}
+		else_if = {
 			limit = { exists = var:zz_ef_bk_dust_box }
 			var:zz_ef_bk_dust_box = { change_variable = { name = zz_ef_bk_$A$ add = scope:zz_ef_bk_c.var:zz_ef_bk_v } }
 		}
@@ -1045,14 +1064,45 @@ zz_ef_bk_map_alloc = {
 						scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_kv subtract = prev.var:zz_ef_bk_mv } }
 					}
 				}
-				set_variable = { name = zz_ef_bk_kr value = var:zz_ef_bk_kv }
-				var:zz_ef_bk_dust_box = {
-					zz_ef_rq_get = { MAP = zz_ef_rq_bk_$K$ D = scope:zz_ef_bk_d }
-					set_variable = { name = zz_ef_bk_mv value = { value = var:zz_ef_rq_h add = scope:zz_ef_bk_c.var:zz_ef_bk_kr } }
-					zz_ef_bk_map_put = { K = $K$ }
+				# mv still holds this debtor's position on each subject.
+				if = {
+					limit = { var:zz_ef_bk_kv < 0 }
+					var:zz_ef_bk_dust_box = { zz_ef_bk_map_dust = { K = $K$ } }
+					if = {
+						limit = { var:zz_ef_bk_kv < 0 }
+						every_in_list = {
+							variable = zz_ef_bk_subj
+							zz_ef_bk_map_dust = { K = $K$ }
+						}
+					}
+				}
+				else_if = {
+					limit = { var:zz_ef_bk_kv > 0 }
+					var:zz_ef_bk_dust_box = {
+						set_variable = { name = zz_ef_bk_mv value = { value = var:zz_ef_bk_mv min = 0 add = scope:zz_ef_bk_c.var:zz_ef_bk_kv } }
+						zz_ef_bk_map_put = { K = $K$ }
+					}
 				}
 			}
 		}
+	}
+}
+
+# Debit at most the positive balance. Carry the unpaid part to the next subject.
+zz_ef_bk_take_dust = {
+	if = {
+		limit = { var:zz_ef_bk_$A$ > 0 scope:zz_ef_bk_c.var:zz_ef_bk_$R$ < 0 }
+		set_local_variable = { name = zz_book_take value = { value = scope:zz_ef_bk_c.var:zz_ef_bk_$R$ multiply = -1 max = var:zz_ef_bk_$A$ } }
+		change_variable = { name = zz_ef_bk_$A$ subtract = local_var:zz_book_take }
+		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_$R$ add = local_var:zz_book_take } }
+	}
+}
+
+zz_ef_bk_map_dust = {
+	if = {
+		limit = { var:zz_ef_bk_mv > 0 scope:zz_ef_bk_c.var:zz_ef_bk_kv < 0 }
+		zz_ef_bk_take_dust = { A = mv R = kv }
+		zz_ef_bk_map_put = { K = $K$ }
 	}
 }
 
