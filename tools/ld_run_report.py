@@ -983,6 +983,13 @@ def read_profile_csv(path):
     if not raw_rows:
         return None
 
+    # Drill-down shots share the root capture and often omit its tick count.
+    if meta['ticks']:
+        for row in raw_rows:
+            for field in ('incl', 'excl'):
+                if not row[field + '_ms'] and row[field + '_s']:
+                    row[field + '_ms'] = round(row[field + '_s'] * 1000 / meta['ticks'], 4)
+
     callees_map = {}
     callers_map = {}
     root_callees = []
@@ -1888,9 +1895,10 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             ms = sorted(dm)
             wk = {}
             for j in range(1, len(ms)):
-                y0, m0 = ms[j - 1]
-                y1, m1 = ms[j]
-                wk[ms[j]] = (dm[ms[j]] - dm[ms[j - 1]]) / (((y1 - y0) * 12 + (m1 - m0)) * 52 / 12) / u
+                # EFV samples each weekly close. Calendar months have four or five.
+                weeks = len(avg[f'm.{side}_{metal}'][ms[j]])
+                if weeks and (ms[j][0] - ms[j-1][0]) * 12 + ms[j][1] - ms[j-1][1] == 1:
+                    wk[ms[j]] = (dm[ms[j]] - dm[ms[j - 1]]) / weeks / u
             S[f'm.{side}w_{metal}'] = ser(wk)
         S[f'k.fill_{metal}'] = ser({
             m: sum(f * b for f, b in fills[m][metal]) / sum(b for _, b in fills[m][metal])

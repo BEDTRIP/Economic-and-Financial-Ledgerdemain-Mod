@@ -1422,12 +1422,28 @@ zz_ef_bc_access_v = {
 	add = { value = literacy_rate subtract = 0.25 min = 0 multiply = 1.5 }
 	max = 1
 }
-zz_ef_bc_expansion = 0.95
+zz_ef_bc_cheap_rate = 0.055
+zz_ef_bc_expansion = {
+	value = 0.95
+	if = {
+		limit = {
+			zz_ef_bc_rate_v < zz_ef_bc_cheap_rate
+			zz_ef_ledger_deposits_v > 0
+			zz_ef_bank_cash >= { value = zz_ef_ledger_deposits_v multiply = zz_ef_bk_cap_norm }
+			zz_ef_bc_debt < { value = zz_ef_ledger_deposits_v multiply = zz_ef_bk_low_ld subtract = zz_ef_cc_debt }
+			NOT = { has_variable = zz_ef_panic }
+			NOT = { has_variable = zz_ef_bk_recovery }
+			in_default = no
+		}
+		add = { value = zz_ef_bc_cheap_rate subtract = zz_ef_bc_rate_v multiply = 50 }
+	}
+}
 zz_ef_bc_new = {
 	value = zz_ef_v_f_transfer
 	multiply = zz_ef_bc_borrowed_share
 	multiply = zz_ef_bc_access_v
 	multiply = zz_ef_bc_expansion
+	max = zz_ef_v_f_transfer
 	if = { limit = { has_variable = zz_ef_bk_recovery } multiply = 0.5 }
 	# the part of construction over the banks' reserve
 	# ceiling is not lent

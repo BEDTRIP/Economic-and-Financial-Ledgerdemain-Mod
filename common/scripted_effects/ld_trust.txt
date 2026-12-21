@@ -68,21 +68,13 @@ zz_ef_trust_month_step = {
 			NOT = { has_variable = zz_ef_panic }
 			has_variable = zz_ef_weeks_run
 			var:zz_ef_weeks_run >= 52
-			var:zz_ef_trust < 0.75
+			var:zz_ef_trust < zz_ef_panic_watch_trust
 		}
 		if = {
 			limit = { has_variable = zz_ef_panic_watch }
-			# Compare to the pre-shock month, so a sustained plateau also confirms.
-			if = {
-				limit = { var:zz_ef_panic_watch > { value = var:zz_ef_trust add = zz_ef_panic_drop } }
-				zz_ef_panic_shock = yes
-			}
-			else = { remove_variable = zz_ef_panic_watch }
+			zz_ef_panic_shock = yes
 		}
-		else_if = {
-			limit = { var:zz_ef_t_tr_drop > zz_ef_panic_drop }
-			set_variable = { name = zz_ef_panic_watch value = var:zz_ef_t_tr_prev }
-		}
+		else = { set_variable = zz_ef_panic_watch }
 	}
 	else_if = { limit = { has_variable = zz_ef_panic_watch } remove_variable = zz_ef_panic_watch }
 	remove_variable = zz_ef_t_tr_prev

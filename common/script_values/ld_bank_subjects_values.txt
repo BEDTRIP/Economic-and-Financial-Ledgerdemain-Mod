@@ -58,29 +58,20 @@ zz_ef_bk_cap_hold_v = {
 		value = var:zz_ef_bk_cap
 	}
 }
-# SUBJECT scope: insolvency threshold for bank_fail (-max(50, 1% of deposits), or 2% during the 52-week start grace).
+# Resolution requires a material hole even on a small book.
+zz_ef_bk_resolution_months = 36
+zz_ef_bk_emergency_window = 12
 zz_ef_bk_fail_thr_v = {
-	value = 50
-	if = {
-		limit = {
-			has_variable = zz_ef_bk_dep
-			var:zz_ef_bk_dep > 0
-		}
-		if = {
-			limit = {
-				exists = var:zz_ef_bk_cty
-				var:zz_ef_bk_cty = {
-					has_variable = zz_ef_weeks_run
-					var:zz_ef_weeks_run < 52
-				}
-			}
-			min = { value = var:zz_ef_bk_dep multiply = 0.02 }
-		}
-		else = {
-			min = { value = var:zz_ef_bk_dep multiply = 0.01 }
-		}
-	}
+	value = zz_ef_bk_deposits_v
+	multiply = zz_ef_bk_cap_norm
+	min = 5000
 	multiply = -1
+}
+zz_ef_bk_competitive_rate = {
+	value = 0.03
+	if = { limit = { has_variable = zz_ef_bk_rate } add = var:zz_ef_bk_rate }
+	min = 0.035
+	max = 0.05
 }
 # SUBJECT scope: emergency deep-insolvency threshold that breaks quarantine (-max(5000, 15% of deposits)).
 zz_ef_bk_crit_thr_v = {
@@ -301,6 +292,10 @@ zz_ef_bk_lrate_reset = {
 	if = {
 		limit = { var:zz_ef_bk_kind ?= flag:gov }
 		value = 0.05
+	}
+	if = {
+		limit = { var:zz_ef_bk_quote < var:zz_ef_bk_lrate }
+		min = 0.5
 	}
 	multiply = scope:zz_ef_bk_c.zz_ef_step_weeks_v
 	max = 1

@@ -12,12 +12,12 @@ zz_ef_rv_retire_snapshot = {
 			if = {
 				limit = { scope:zz_ef_mh_dead = { has_variable = zz_ef_am_gold } }
 				zz_ef_mt_known_add = { M = g V = scope:zz_ef_mh_dead.var:zz_ef_am_gold }
-				zz_ef_metal_heir_take = { V = am_gold }
+				zz_ef_inherit_reserve = { METAL = gold }
 			}
 			if = {
 				limit = { scope:zz_ef_mh_dead = { has_variable = zz_ef_am_silver } }
 				zz_ef_mt_known_add = { M = s V = scope:zz_ef_mh_dead.var:zz_ef_am_silver }
-				zz_ef_metal_heir_take = { V = am_silver }
+				zz_ef_inherit_reserve = { METAL = silver }
 			}
 		}
 	}
@@ -272,7 +272,17 @@ zz_ef_metal_start_cb_after = {
 		limit = { NOT = { has_variable = zz_ef_metal_started } }
 		set_variable = { name = zz_ef_metal_started value = yes }
 		set_variable = { name = zz_ef_ms_g1 value = gold_state_native_for_stockpile }
+		if = {
+			limit = { has_variable = zz_ef_inherited_gold }
+			change_variable = { name = zz_ef_ms_g1 subtract = var:zz_ef_inherited_gold }
+			remove_variable = zz_ef_inherited_gold
+		}
 		set_variable = { name = zz_ef_ms_s1 value = silver_state_native_for_stockpile }
+		if = {
+			limit = { has_variable = zz_ef_inherited_silver }
+			change_variable = { name = zz_ef_ms_s1 subtract = var:zz_ef_inherited_silver }
+			remove_variable = zz_ef_inherited_silver
+		}
 	}
 	zz_ef_wm_add = { KEY = start_gold VALUE = var:zz_ef_ms_g1 }
 	zz_ef_wm_add = { KEY = start_silver VALUE = var:zz_ef_ms_s1 }

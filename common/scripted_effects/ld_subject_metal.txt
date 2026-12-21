@@ -59,6 +59,27 @@ zz_ef_metal_heir_world = {
 			remove_list_global_variable = { name = zz_ef_mh_list target = scope:zz_ef_mh_dead }
 			set_local_variable = { name = zz_ef_mh_any_dead value = 1 }
 		}
+		# A decentralized successor must take custody before the engine deletes the dead object.
+		else_if = {
+			limit = {
+				has_variable = zz_ef_mh_region
+				var:zz_ef_mh_region = {
+					any_scope_state = { owner = { is_country_alive = yes } }
+				}
+			}
+			# Sandbox handoff (ADR-0209) even with model logs off. Only log once an heir exists.
+			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|gone|tag [THIS.GetCountry.GetTagName]"
+			var:zz_ef_mh_region = {
+				random_scope_state = {
+					limit = { owner = { is_country_alive = yes } }
+					owner = {
+						zz_ef_metal_heir_apply = yes
+					}
+				}
+			}
+			remove_list_global_variable = { name = zz_ef_mh_list target = scope:zz_ef_mh_dead }
+			set_local_variable = { name = zz_ef_mh_any_dead value = 1 }
+		}
 	}
 	# After any country dies/merges, reconcile all living debtors' denormalized zz_ef_rq_out_* totals
 	# from living holders' maps so engine-destroyed fund containers or cloned maps never drift EFI.
@@ -113,8 +134,8 @@ zz_ef_metal_heir_apply = {
 		limit = { scope:zz_ef_mh_dead = { has_variable = zz_ef_am_silver } }
 		zz_ef_mt_known_add = { M = s V = scope:zz_ef_mh_dead.var:zz_ef_am_silver }
 	}
-	zz_ef_metal_heir_take = { V = am_gold }
-	zz_ef_metal_heir_take = { V = am_silver }
+	zz_ef_inherit_reserve = { METAL = gold }
+	zz_ef_inherit_reserve = { METAL = silver }
 	# the treasury's hoard (ADR-0171)
 	zz_ef_metal_heir_take = { V = trm_gold }
 	zz_ef_metal_heir_take = { V = trm_silver }
@@ -145,4 +166,20 @@ zz_ef_metal_heir_take = {
 		change_variable = { name = zz_ef_$V$ add = scope:zz_ef_mh_dead.var:zz_ef_$V$ }
 		scope:zz_ef_mh_dead = { set_variable = { name = zz_ef_$V$ value = 0 } }
 	}
+}
+
+# Before first initialization the inherited part already belongs to world stock.
+zz_ef_inherit_reserve = {
+	if = {
+		limit = {
+			NOT = { has_variable = zz_ef_metal_started }
+			scope:zz_ef_mh_dead = { has_variable = zz_ef_am_$METAL$ }
+		}
+		if = {
+			limit = { NOT = { has_variable = zz_ef_inherited_$METAL$ } }
+			set_variable = { name = zz_ef_inherited_$METAL$ value = 0 }
+		}
+		change_variable = { name = zz_ef_inherited_$METAL$ add = scope:zz_ef_mh_dead.var:zz_ef_am_$METAL$ }
+	}
+	zz_ef_metal_heir_take = { V = am_$METAL$ }
 }

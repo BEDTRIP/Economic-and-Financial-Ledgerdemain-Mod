@@ -509,6 +509,20 @@ zz_ef_bk_book_step = {
 			limit = { scope:zz_ef_bk_c = { zz_ef_credit_calm = yes } }
 			set_variable = { name = zz_ef_bk_quote value = { value = var:zz_ef_bk_quote min = 0.05 max = 0.07 } }
 		}
+		# Compete for borrowers only with funded, solvent books.
+		if = {
+			limit = {
+				zz_ef_bk_deposits_v > 0
+				zz_ef_bk_ld_v < zz_ef_bk_low_ld
+				zz_ef_bk_cash_v >= zz_ef_bk_cash_need_v
+				NOT = { has_variable = zz_ef_bk_restructured }
+				scope:zz_ef_bk_c = {
+					in_default = no
+					NOT = { has_variable = zz_ef_panic }
+				}
+			}
+			set_variable = { name = zz_ef_bk_quote value = zz_ef_bk_competitive_rate }
+		}
 		if = {
 			limit = { has_variable = zz_ef_bk_lrate }
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
@@ -1233,7 +1247,7 @@ zz_ef_bk_fail_step = {
 				remove_variable = zz_ef_da_rec
 			}
 		}
-		# Decrement manual 2-month restructuring cooldown on bank containers (timed variables do not expire on containers).
+		# Decrement manual restructuring cooldown on bank containers (timed variables do not expire on containers).
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
@@ -1248,7 +1262,7 @@ zz_ef_bk_fail_step = {
 		}
 		# ADR-0345: exclude dormant/levels=0 gov zombie slots and tiny dips below the insolvency threshold from bank_fail;
 		# pri_box in countries with 0 bank buildings is marked dormant by zz_ef_bk_t <= 0 but still holds deposits and
-		# must restructure when insolvent; deep insolvency can reopen resolution after six months.
+		# must restructure when insolvent; deep insolvency can reopen resolution after two years.
 		if = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
@@ -1275,7 +1289,7 @@ zz_ef_bk_fail_step = {
 						}
 						AND = {
 							has_variable = zz_ef_bk_restructured
-							var:zz_ef_bk_restructured <= 6
+							var:zz_ef_bk_restructured <= zz_ef_bk_emergency_window
 							var:zz_ef_bk_dep >= 1000
 							var:zz_ef_bk_cap < zz_ef_bk_crit_thr_v
 						}
@@ -1394,9 +1408,9 @@ zz_ef_bk_box_fail = {
 
 zz_ef_bk_restructure = {
 	# Country-wide stress is assessed separately by zz_ef_panic_week.
-	# Manual 12-month quarantine counter (timed variables do not expire on containers):
+	# Manual quarantine counter (timed variables do not expire on containers):
 	# blocks repeat failure, forbids dividends, and halves deposit rate.
-	set_variable = { name = zz_ef_bk_restructured value = 12 }
+	set_variable = { name = zz_ef_bk_restructured value = zz_ef_bk_resolution_months }
 	var:zz_ef_bk_cty = { set_variable = { name = zz_ef_bk_recovery value = 1 days = 180 } }
 	save_temporary_scope_as = zz_ef_bk_fbox
 	set_variable = { name = zz_ef_bk_hole value = 0 }
