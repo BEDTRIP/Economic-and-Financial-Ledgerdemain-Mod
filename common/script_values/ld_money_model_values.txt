@@ -356,6 +356,7 @@ zz_ef_crunch_limit_part = {
 	value = 0
 	if = {
 		limit = {
+			zz_ef_opening_credit = no
 			has_variable = zz_ef_bk_free_cr
 			zz_ef_crunch_limit_need > 0
 			var:zz_ef_bk_free_cr < zz_ef_crunch_limit_need
@@ -681,14 +682,25 @@ zz_ef_pop_start_savings = {
 # The pops' start (ADR-0234, ADR-0238, ADR-0345): financial savings = banknotes + deposits.
 # Start deposits are bounded by dep_share_start (from fin_depth & CB) and banked population share,
 # giving historical 1836 M2/M0 differentiation (Qing/Russia 1.2-1.9 vs Britain/Netherlands/Switzerland 2.5-3.5).
+# With business cash B and financial savings S, M2/M0 is roughly
+# (B + S) / ((1 - deposit share) * S). Seed both sides of the notes claim.
+zz_ef_start_cash_multiple = 1.4
+zz_ef_start_cash_dep_share = 0.06
 zz_ef_pop_start_fin_sav = {
 	value = zz_ef_pop_start_savings
 	subtract = zz_ef_popm_start_money
 	min = 0
+	if = {
+		limit = { zz_ef_start_cash_economy = yes }
+		min = { value = zz_ef_circ_business_cash multiply = zz_ef_start_cash_multiple }
+	}
 }
 zz_ef_pop_start_dep_cap = {
 	value = zz_ef_pop_start_fin_sav
-	multiply = zz_ef_dep_share_start_v
+	multiply = {
+		value = zz_ef_dep_share_start_v
+		if = { limit = { zz_ef_start_cash_economy = yes } max = zz_ef_start_cash_dep_share }
+	}
 	min = 0
 }
 zz_ef_pop_start_notes = {

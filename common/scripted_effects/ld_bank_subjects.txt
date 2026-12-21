@@ -505,10 +505,6 @@ zz_ef_bk_book_step = {
 				}
 			}
 		}
-		if = {
-			limit = { scope:zz_ef_bk_c = { zz_ef_credit_calm = yes } }
-			set_variable = { name = zz_ef_bk_quote value = { value = var:zz_ef_bk_quote min = 0.05 max = 0.07 } }
-		}
 		# Compete for borrowers only with funded, solvent books.
 		if = {
 			limit = {
@@ -522,6 +518,14 @@ zz_ef_bk_book_step = {
 				}
 			}
 			set_variable = { name = zz_ef_bk_quote value = zz_ef_bk_competitive_rate }
+		}
+		# Price against the last funded deposit rate, including zero on idle books.
+		if = {
+			limit = {
+				scope:zz_ef_bk_c = { zz_ef_credit_calm = yes }
+				NOT = { has_variable = zz_ef_bk_restructured }
+			}
+			set_variable = { name = zz_ef_bk_quote value = zz_ef_bk_calm_quote }
 		}
 		if = {
 			limit = { has_variable = zz_ef_bk_lrate }
@@ -708,7 +712,16 @@ zz_ef_bk_book_step = {
 	zz_ef_bk_issue_close = yes
 	# Refresh cached money rate after call-rate update so cross-country reads stay O(1)
 	set_variable = { name = zz_ef_step_rate value = zz_ef_money_rate_live }
-	set_variable = { name = zz_ef_bk_over value = { value = var:zz_ef_bk_r_bc subtract = var:zz_ef_bk_free_cr min = 0 } }
+	# Opening stocks are not excess loan originations.
+	set_variable = { name = zz_ef_bk_over value = {
+		value = 0
+		if = {
+			limit = { zz_ef_opening_credit = no }
+			value = var:zz_ef_bk_r_bc
+			subtract = var:zz_ef_bk_free_cr
+			min = 0
+		}
+	} }
 	# the business credit's rate of the country (ADR-0240): the subjects' loan rates weighted by their business loans --
 	# its interest (zz_ef_bc_rate_v, ld_money_model_values.txt) is the sum over the banks
 	set_variable = { name = zz_ef_bk_t_bc value = 0 }
@@ -799,7 +812,9 @@ zz_ef_bk_alloc_funding = {
 		variable = zz_ef_bk_subj
 		zz_ef_bk_sum_line = { A = dep }
 		zz_ef_bk_sum_line = { A = fdd }
-		zz_ef_bk_sum_line = { A = cpd }
+		# Signed company clearing can cross zero. Rebuild from the national
+		# balance so offsetting books never divide by their near-zero net.
+		set_variable = { name = zz_ef_bk_cpd value = 0 }
 		zz_ef_bk_sum_line = { A = nrd }
 		zz_ef_bk_sum_line = { A = gvd }
 		zz_ef_bk_sum_line = { A = cc }

@@ -29,6 +29,11 @@ zz_ef_pop_cash_sav_v = {
 # Transaction demand is higher where deposits are less accessible. Savings cap the target.
 zz_ef_pop_cash_target_v = {
 	value = zz_ef_pop_cash_want_v
+	# Preserve opening cash preference while the first bank books settle.
+	if = {
+		limit = { zz_ef_start_cash_economy = yes }
+		min = { value = zz_ef_pop_savings multiply = { value = 1 subtract = zz_ef_start_cash_dep_share } }
+	}
 	if = {
 		limit = { has_variable = zz_ef_free_run }
 		min = { value = zz_ef_pop_cash add = { value = zz_ef_pop_savings subtract = zz_ef_pop_cash multiply = zz_ef_run_share } }
