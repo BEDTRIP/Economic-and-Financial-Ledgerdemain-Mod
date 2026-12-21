@@ -122,6 +122,12 @@ zz_ef_fund_issue_units = {
 		set_local_variable = { name = zz_ef_flog_qty value = { value = scope:zz_ef_fh.var:zz_ef_sub divide = var:zz_ef_nav } }
 		scope:zz_ef_fh = {
 			zz_ef_flow_add = { KEY = units_fund_pop V = local_var:zz_ef_flog_qty }
+			if = {
+				limit = { NOT = { has_technology_researched = mutual_funds } local_var:zz_ef_flog_qty > 0 }
+				set_variable = { name = zz_ef_sub_logged value = local_var:zz_ef_flog_qty }
+				debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|early_subscription|class U|pop_units [THIS.GetCountry.MakeScope.Var('zz_ef_sub_logged').GetValue|5]"
+				remove_variable = zz_ef_sub_logged
+			}
 		}
 	}
 	var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_fh.var:zz_ef_sub } }

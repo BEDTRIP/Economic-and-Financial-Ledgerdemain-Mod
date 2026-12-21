@@ -703,6 +703,15 @@ zz_ef_pop_start_dep_cap = {
 	}
 	min = 0
 }
+# M2 = notes + business cash + deposits. Keep deposits funded as before.
+zz_ef_start_non_notes_ratio = 2.1
+zz_ef_open_notes_floor = {
+	value = zz_ef_circ_business_cash
+	add = zz_ef_pop_deposits
+	add = zz_ef_fd_dep_v
+	add = { value = zz_ef_comp_dep_v min = 0 }
+	divide = zz_ef_start_non_notes_ratio
+}
 zz_ef_pop_start_notes = {
 	value = zz_ef_pop_cash_want_v
 	min = {
@@ -796,6 +805,11 @@ zz_ef_deposit_rate = {
 	}
 	add = zz_ef_deposit_demand_floor
 	min = zz_ef_deposit_rate_floor
+	if = {
+		limit = { zz_ef_credit_calm = yes }
+		min = zz_ef_bk_calm_dep_min
+		max = zz_ef_bk_calm_dep_max
+	}
 	max = {
 		value = zz_ef_bank_util_v
 		multiply = zz_ef_bc_rate_v
@@ -1395,7 +1409,18 @@ zz_ef_v_dependents = {
 # 3 pp), repaid over 5 years; both are
 # counted against the buildings' contributions to the pool -- no money moves.
 # What the contributions do not cover is added to the debt.
-zz_ef_bc_term_weeks = 260
+zz_ef_bc_term_weeks = {
+	value = 260
+	# Slower amortization for underused, non-distressed portfolios.
+	if = {
+		limit = {
+			zz_ef_credit_calm = yes
+			zz_ef_ledger_deposits_v > 0
+			zz_ef_bc_debt < { value = zz_ef_ledger_deposits_v multiply = zz_ef_bk_low_ld subtract = zz_ef_cc_debt }
+		}
+		value = 390
+	}
+}
 zz_ef_bc_debt = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_bc_debt } value = var:zz_ef_bc_debt }
@@ -2651,7 +2676,31 @@ zz_ef_gov_rate_premium = {
 # Preserve top-grade pricing. Steepen the lower grades before the common soft cap.
 zz_ef_gov_rating_knee = 0.012
 zz_ef_gov_rating_extra_slope = 2.5
-zz_ef_gov_spread_limit = 0.06
+zz_ef_term_balance = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_term_fund } value = var:zz_ef_term_fund }
+}
+zz_ef_term_entry = 0.45
+zz_ef_term_exit = 0.65
+zz_ef_gov_prime_grade = 7
+zz_ef_gov_junk_cutoff = 4
+zz_ef_gov_spread_limit = {
+	value = 0.03
+	if = {
+		limit = {
+			OR = {
+				in_default = yes
+				has_modifier = declared_bankruptcy
+				AND = { has_variable = country_credit_note_fixe var:country_credit_note_fixe < zz_ef_gov_junk_cutoff }
+			}
+		}
+		value = 0.06
+	}
+	else_if = {
+		limit = { has_variable = country_credit_note_fixe var:country_credit_note_fixe >= zz_ef_gov_prime_grade }
+		value = 0.015
+	}
+}
 zz_ef_gov_rate_premium_raw = {
 	value = zz_ef_cb_rule_risk
 	add = {
@@ -2670,7 +2719,7 @@ zz_ef_gov_rate_premium_raw = {
 	add = { value = zz_ef_risk_debt multiply = 0.5 }
 	min = 0
 }
-# O(1) hyperbolic soft cap on sovereign risk spread: 0.06 * s / (s + 0.06) -> +6 pp asymptote over base_rate.
+# Hyperbolic spread ceiling by grade.
 zz_ef_gov_rate_premium_live = {
 	value = zz_ef_gov_rate_premium_raw
 	multiply = zz_ef_gov_spread_limit
@@ -2681,6 +2730,18 @@ zz_ef_gov_rate_premium_live = {
 }
 zz_ef_gov_rate_target = {
 	value = zz_ef_money_rate
+	# Normalize the base too: a spread ceiling alone cannot lower a high policy rate.
+	if = {
+		limit = {
+			has_variable = country_credit_note_fixe
+			var:country_credit_note_fixe >= zz_ef_gov_prime_grade
+			zz_ef_gov_load <= zz_ef_term_exit
+			in_default = no
+			NOT = { has_modifier = declared_bankruptcy }
+		}
+		min = 0.03
+		max = 0.035
+	}
 	add = zz_ef_gov_rate_premium
 }
 zz_ef_gov_rate_premium_pp = {

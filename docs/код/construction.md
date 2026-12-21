@@ -58,7 +58,9 @@ paths: ["common/production_methods/ld_ownership_evolution_pm.txt", "common/scrip
   `set_point_conversion_method_from_tech`, `check_construction_spending_level`.
 - `common/scripted_effects/PSC_delay_event_switch.txt`, `PSC_my_trigger_event.txt`,
   `PSC_production_method_building_switch.txt` — разнос запуска по дням недели; создание регулятора с нужным PM.
-- `common/script_values/PSC_construction_values.txt` — расчёт трат/долей/эффективности (корень
+- `common/script_values/PSC_construction_values.txt` — до 1838 года при наличии банковского лимита спрос на стройку умножается на 0,9.
+  При долговой нагрузке выше 65 % недельный дефицит уменьшает лимит госстройки вплоть до нуля.
+  Расчёт трат/долей/эффективности (корень
   `calculate_total_construction_spending`, `privatisation_spending_percent`, `state_construction_spending_allocation`,
   `state_construction_allocation`, `construction_ordering`, `ai_construction_demand`, `goods_efficiency_per_level` —
   эффективность стройки штата на уровень сектора, около ×10 ванильной по методу: 0,02 / 0,035 / 0,07 / 0,1;

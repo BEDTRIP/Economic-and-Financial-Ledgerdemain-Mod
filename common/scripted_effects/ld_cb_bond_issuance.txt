@@ -27,16 +27,44 @@ zz_ef_term_refinance = {
 	}
 	if = {
 		limit = { var:zz_ef_term_fund > 0 has_variable = zz_ef_bank_gov_dep }
+		set_local_variable = { name = zz_recall value = 0 }
+		if = {
+			limit = {
+				OR = {
+					in_default = yes
+					has_modifier = declared_bankruptcy
+					zz_ef_budget_week < 0
+					zz_ef_gov_load > zz_ef_term_exit
+				}
+			}
+			set_local_variable = { name = zz_recall value = 1 }
+		}
 		set_local_variable = { name = zz_release value = {
 			value = var:zz_ef_term_amort
 			multiply = zz_ef_step_weeks_v
 			min = 1
-			if = { limit = { OR = { in_default = yes zz_ef_budget_week < 0 } } value = var:zz_ef_term_fund }
+			if = { limit = { local_var:zz_recall = 1 } value = var:zz_ef_term_fund }
 			max = var:zz_ef_term_fund
 			max = var:zz_ef_bank_gov_dep
-			max = investment_pool
 			min = 0
 		} }
+		# An emergency withdrawal replaces the illiquid deposit with an issuer claim.
+		# Ordinary amortization and countries without an issuer can only spend the pool.
+		if = {
+			limit = {
+				local_var:zz_recall = 1
+				exists = var:zz_ef_issuer
+				local_var:zz_release > investment_pool
+			}
+			set_variable = { name = zz_ef_term_bridge value = {
+				value = local_var:zz_release
+				subtract = { value = investment_pool min = 0 }
+			} }
+			add_investment_pool = var:zz_ef_term_bridge
+			zz_ef_bk_refinance = { OP = add FLOW = zz_ef_term_bridge }
+			remove_variable = zz_ef_term_bridge
+		}
+		set_local_variable = { name = zz_release value = { value = local_var:zz_release max = investment_pool min = 0 } }
 		zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_gov_dep V = local_var:zz_release }
 		change_variable = { name = zz_ef_term_fund subtract = local_var:zz_release }
 		if = { limit = { var:zz_ef_term_fund <= 0 } set_variable = { name = zz_ef_term_amort value = 0 } }
@@ -46,6 +74,7 @@ zz_ef_term_refinance = {
 			has_variable = zz_ef_gl_prev_p
 			local_var:zz_paid_down > 0
 			zz_ef_budget_week > 0
+			zz_ef_gov_load < zz_ef_term_entry
 			in_default = no
 			NOT = { has_modifier = declared_bankruptcy }
 			has_variable = zz_ef_bank_gov_dep
@@ -54,6 +83,7 @@ zz_ef_term_refinance = {
 			value = local_var:zz_paid_down
 			max = { value = zz_ef_budget_week multiply = zz_ef_step_weeks_v }
 			multiply = 0.75
+			max = { value = zz_ef_real_credit_limit multiply = zz_ef_term_entry subtract = principal }
 			max = { value = gdp multiply = 0.15 subtract = principal }
 			min = 0
 		} }

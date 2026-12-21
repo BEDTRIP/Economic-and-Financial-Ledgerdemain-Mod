@@ -68,10 +68,14 @@ zz_ef_bk_fail_thr_v = {
 	multiply = -1
 }
 zz_ef_bk_calm_spread = 0.024
+zz_ef_bk_calm_dep_min = 0.026
+zz_ef_bk_calm_dep_max = 0.035
 zz_ef_bk_calm_quote = {
-	value = zz_ef_bk_calm_spread
-	if = { limit = { has_variable = zz_ef_bk_rate } add = var:zz_ef_bk_rate }
-	max = 0.07
+	value = local_var:zz_bk_dep_r
+	add = var:zz_ef_bk_prem
+	min = zz_ef_bk_calm_dep_min
+	max = zz_ef_bk_calm_dep_max
+	add = zz_ef_bk_calm_spread
 }
 zz_ef_bk_competitive_rate = {
 	value = 0.03

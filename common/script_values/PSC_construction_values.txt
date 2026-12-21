@@ -1,5 +1,6 @@
 ﻿
-#Calculate construction while ignoring supply limit
+# Scale the point budget, leaving the private/public split intact.
+zz_ef_psc_opening_pace = 0.90
 calculate_total_construction_spending = {
 	if = {
 		limit = {
@@ -12,6 +13,10 @@ calculate_total_construction_spending = {
 		}
 	}
 	add = var:limited_government_construction_spending
+	if = {
+		limit = { game_date < 1838.1.1 has_variable = zz_ef_bk_free_cr }
+		multiply = zz_ef_psc_opening_pace
+	}
 	divide = {
 		value = 1
 		add = modifier:country_construction_goods_cost_mult
@@ -161,6 +166,17 @@ sum_construction_types_production = {
 
 calculate_limited_government_construction_spending = {
 	value = var:max_government_construction_at_spending_level
+	# Avoid borrowing for discretionary projects while the treasury is under stress.
+	if = {
+		limit = {
+			has_variable = zz_ef_gl_prev_p
+			principal > 0
+			zz_ef_budget_week < 0
+			zz_ef_gov_load > zz_ef_term_exit
+		}
+		add = zz_ef_budget_week
+		min = 0
+	}
 	if = {
 		limit = {
 			OR = {
