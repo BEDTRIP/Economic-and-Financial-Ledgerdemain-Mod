@@ -433,6 +433,7 @@ zz_ef_bk_cap_keep_v = {
 	}
 }
 # SUBJECT scope: its capital above the norm (zz_ef_bk_div_step); local books abroad and quarantined restructured banks pay none.
+ld_div_month_share = 0.10
 zz_ef_bk_div_due_v = {
 	value = 0
 	if = {
@@ -444,6 +445,7 @@ zz_ef_bk_div_due_v = {
 		}
 		value = var:zz_ef_bk_cap
 		subtract = zz_ef_bk_cap_keep_v
+		max = { value = var:zz_ef_bk_cap multiply = ld_div_month_share }
 		max = ld_book_spare
 		min = 0
 	}
@@ -452,8 +454,10 @@ zz_ef_bk_mv_v = {
 	value = var:zz_ef_bk_mv
 }
 # SUBJECT scope: its part of the banks' cash (the pool): liabilities and capital less its earning assets
+ld_estate_v = { value = 0 if = { limit = { has_variable = ld_estate } value = var:ld_estate } }
 zz_ef_bk_cash_v = {
 	value = 0
+	if = { limit = { has_variable = zz_ef_bk_estate } subtract = var:zz_ef_bk_estate }
 	if = { limit = { has_variable = zz_ef_fcash } add = var:zz_ef_fcash }
 	if = { limit = { has_variable = zz_ef_bk_interoffice } subtract = var:zz_ef_bk_interoffice }
 	if = { limit = { has_variable = zz_ef_bk_dep } add = var:zz_ef_bk_dep }

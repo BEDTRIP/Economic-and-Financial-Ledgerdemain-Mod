@@ -636,6 +636,7 @@ zz_ef_bk_book_step = {
 			zz_ef_bk_single_set = { A = fdd V = scope:zz_ef_bk_c.zz_ef_fd_dep_v R = no }
 			zz_ef_bk_single_set = { A = cpd V = scope:zz_ef_bk_c.zz_ef_comp_dep_v R = no }
 			zz_ef_bk_single_set = { A = nrd V = scope:zz_ef_bk_c.zz_ef_nr_dep_v R = no }
+			zz_ef_bk_single_set = { A = estate V = scope:zz_ef_bk_c.ld_estate_v R = no }
 			zz_ef_bk_single_set = { A = gvd V = scope:zz_ef_bk_c.zz_ef_bk_c_gvd_v R = no }
 			zz_ef_bk_single_set = { A = cc V = scope:zz_ef_bk_c.zz_ef_bk_c_cc_v R = yes }
 			zz_ef_bk_single_set = { A = bc V = scope:zz_ef_bk_c.zz_ef_bk_c_bc_v R = yes }
@@ -676,6 +677,7 @@ zz_ef_bk_book_step = {
 		zz_ef_bk_seed_cap = yes
 		zz_ef_bk_weights = { W = zz_ef_bk_w_dep_v }
 		zz_ef_bk_alloc_funding = yes
+		zz_ef_bk_alloc = { A = estate V = ld_estate_v BYW = yes }
 		zz_ef_bk_weights = { W = zz_ef_bk_w_bc_v }
 		zz_ef_bk_alloc = { A = bc V = zz_ef_bk_c_bc_v BYW = no }
 		zz_ef_bk_weights = { W = zz_ef_bk_w_lv_v }
@@ -1198,6 +1200,7 @@ zz_ef_bk_sum_check = {
 	zz_ef_bk_diff_add = { A = fdd V = zz_ef_fd_dep_v }
 	zz_ef_bk_diff_add = { A = cpd V = zz_ef_comp_dep_v }
 	zz_ef_bk_diff_add = { A = nrd V = zz_ef_nr_dep_v }
+	zz_ef_bk_diff_add = { A = estate V = ld_estate_v }
 	zz_ef_bk_diff_add = { A = gvd V = zz_ef_bk_c_gvd_v }
 	zz_ef_bk_diff_add = { A = cc V = zz_ef_bk_c_cc_v }
 	zz_ef_bk_diff_add = { A = bc V = zz_ef_bk_c_bc_v }
@@ -1282,6 +1285,7 @@ ld_bk_move_balances = {
 	zz_ef_bk_acc_move = { A = fdd TO = $TO$ }
 	zz_ef_bk_acc_move = { A = cpd TO = $TO$ }
 	zz_ef_bk_acc_move = { A = nrd TO = $TO$ }
+	zz_ef_bk_acc_move = { A = estate TO = $TO$ }
 	zz_ef_bk_acc_move = { A = gvd TO = $TO$ }
 	zz_ef_bk_acc_move = { A = cc TO = $TO$ }
 	zz_ef_bk_acc_move = { A = bc TO = $TO$ }
@@ -1898,6 +1902,7 @@ zz_ef_bk_div_step = {
 		set_variable = { name = zz_ef_bk_dv_pop value = 0 }
 		set_variable = { name = zz_ef_bk_dv_tr value = 0 }
 		set_variable = { name = zz_ef_bk_dv_room value = zz_ef_pool_free }
+		set_local_variable = { name = ld_div_left value = { value = var:zz_ef_bank_capital multiply = ld_div_month_share min = 0 } }
 		# the subjects' books are the last week's: their dues are cut so the country's capital keeps the subjects' norm
 		# (var:zz_ef_bk_dv_k = (capital - the norms) / the dues, 0..1)
 		set_variable = { name = zz_ef_bk_dv_due value = 0 }
@@ -1918,14 +1923,18 @@ zz_ef_bk_div_step = {
 		}
 		if = {
 			limit = { var:zz_ef_bk_dv_due > 0 }
-			set_variable = { name = zz_ef_bk_dv_k value = { value = var:zz_ef_bk_dv_k divide = var:zz_ef_bk_dv_due min = 0 max = 1 } }
+			set_variable = { name = zz_ef_bk_dv_k value = { value = var:zz_ef_bk_dv_k max = local_var:ld_div_left divide = var:zz_ef_bk_dv_due min = 0 max = 1 } }
 		}
 		else = {
 			set_variable = { name = zz_ef_bk_dv_k value = 0 }
 		}
 		every_in_list = {
 			variable = zz_ef_bk_subj
-			change_variable = { name = zz_ef_bk_dv multiply = scope:zz_ef_bk_c.var:zz_ef_bk_dv_k }
+			set_variable = { name = zz_ef_bk_dv value = {
+				value = var:zz_ef_bk_dv
+				multiply = scope:zz_ef_bk_c.var:zz_ef_bk_dv_k
+				max = local_var:ld_div_left
+			} }
 			if = {
 				limit = { var:zz_ef_bk_dv > 0 }
 				if = {
@@ -1947,6 +1956,7 @@ zz_ef_bk_div_step = {
 				else = {
 					scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_dv_pop add = prev.var:zz_ef_bk_dv } }
 				}
+				change_local_variable = { name = ld_div_left subtract = var:zz_ef_bk_dv }
 				change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_bk_dv }
 				scope:zz_ef_bk_c = {
 					if = { limit = { has_variable = ld_cash_budget } change_variable = { name = ld_cash_budget subtract = prev.var:zz_ef_bk_dv } }

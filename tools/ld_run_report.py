@@ -1360,6 +1360,63 @@ def record_deposit_minimum(checks, source, fields, date, country, key='dep'):
         minima[source] = dict(value=value, date=date, country=country)
 
 
+def month_index(m):
+    return 12 * m[0] + m[1]
+
+
+def small_failure(d, gdp, books):
+    # Missing event bases must never suppress a failure.
+    dep, home = d.get('dep'), d.get('home_dep')
+    return bool(books and books > 1 and gdp and gdp > 0 and home and home > 0
+                and dep is not None and 0 <= dep < min(100, .001 * home)
+                and all(k in d and 0 <= d[k] < .0001 * gdp
+                        for k in ('cb_loss', 'pop_loss', 'fund_loss', 'rescue', 'hole')))
+
+
+def crisis_episodes(rows, sovereign):
+    # Retain declarations independently. Only the principal event carries the loss.
+    def calendar_day(row):
+        return _date(*row[2], int(DATE_RE.match(row[1]).group(2)))
+
+    groups, out = {}, []
+    for row in sorted(rows, key=lambda r: r[0]):
+        day, _, mo, country, kind, *_ = row
+        if kind == 'bankruptcy_declared':
+            groups.pop((country, 'panic'), None)
+        gap = {'default': 3, 'parity': 1, 'panic': 3}.get(kind)
+        if gap is None:
+            out.append(row)
+            continue
+        key = country, kind
+        prev = groups.get(key)
+        if prev and ((calendar_day(row) - calendar_day(prev[-1])).days <= 90 if kind == 'panic' else
+                     month_index(mo) - month_index(prev[-1][2]) <= gap):
+            prev.append(row)
+        else:
+            groups[key] = [row]
+            out.append(groups[key])
+    for group in out:
+        if isinstance(group, tuple):
+            yield group
+            continue
+        first, last = group[0], group[-1]
+        detail = first[6]
+        if first[4] == 'default':
+            losses = sum(e.get('woff', 0) for e in sovereign if e['country'] == first[3]
+                         and e['event'] == 'principal_writeoff' and day_num(e['date']) >= first[0]
+                         and month_index(ym(e['date'])) <= month_index(last[2]) + 3)
+            detail = f'Входов в дефолт {len(group)}, списано {fmt(losses)}'
+        elif first[4] == 'parity':
+            detail = f'Шагов {len(group)} · {detail}'
+            if first != last:
+                detail += ' … ' + last[6]
+        elif len(group) > 1:
+            detail += f' · паник {len(group)}'
+        if len(group) > 1:
+            detail += ' · до ' + last[1]
+        yield (*first[:6], detail, first[7])
+
+
 def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     run_dir, log_path = resolve_log_path(run_arg)
     lim = (int(until), round((until - int(until)) * 100) or 12)
@@ -1374,6 +1431,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     # bank books: EFJ|bank_book
     bk_mo = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: defaultdict(float))))
     bk_cnt = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+    book_coverage = {}
     bk_last_mo = {}
     bk_last_books = {}
 
@@ -1555,6 +1613,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             elif pre == 'EFJ' and k3 == 'bank_subj':
                 d, _ = parse_kv(p[4:])
                 bank_counts[who] = d.get('n')
+                book_coverage[who, mo] = d.get('n')
                 bsub[dt_str] += d.get('n', 0)
             elif pre == 'EFU':
                 summ['o.funds_l'][mo] += 1
@@ -1710,7 +1769,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                                        f'Смена стандарта: {STD_LABELS.get(int(d.get("old", 0)), "?")} → {STD_LABELS.get(int(d.get("new", d.get("std", 0))), "?")}', None))
                     elif k3 == 'ai_parity':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'parity', 'warn',
-                                       f'Шаг паритета: {d.get("parity_before", 0):.3f} → {d.get("parity", 0):.3f} (cover {d.get("cover", 0):.2f})', None))
+                                       f'Шаг паритета: {d.get("parity_before", 0):.8f} → {d.get("parity", 0):.8f} (cover {d.get("cover", 0):.2f})', None))
                     elif k3 == 'default_dip':
                         crises.append((day_num(dt_str), dt_str, mo, who, 'default_dip', 'bad',
                                        f'Дипломатический дефолт (облигации у держателей: {fmt(d.get("held", 0))})', None))
@@ -1755,7 +1814,11 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         home, basis = None, 'inconsistent'
                 world, world_date = deposit_snapshot.get('WORLD', (None, None))
                 world_pct = 100 * dep / world if world and dep is not None else None
-                failures.append(dict(country=who, date=dt_str, dep=dep, levels=d.get('levels'), home_dep=home,
+                gdp = cty[who]['gdp'].get(mo)
+                minor = small_failure(d, gdp, book_coverage.get((who, mo)))
+                failures.append(dict(country=who, date=dt_str, minor=minor, book=d.get('id'),
+                                     losses={k: d.get(k) for k in ('cb_loss', 'pop_loss', 'fund_loss', 'rescue', 'hole')},
+                                     dep=dep, levels=d.get('levels'), home_dep=home,
                                      logged_home_dep=d.get('home_dep'), home_basis=basis,
                                      world_dep=world, world_basis=world_date,
                                      affected_dep_share_pct=100 * min(dep, home) / home
@@ -1763,7 +1826,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                                      world_affected_dep_pct=world_pct,
                                      world_affected_dep_share_pct=world_pct))
                 cbl = d.get('cb_loss', 0.0)
-                crises.append((day_num(dt_str), dt_str, mo, who, 'bank_fail', 'bad',
+                crises.append((day_num(dt_str), dt_str, mo, who, 'bank_minor' if minor else 'bank_fail', 'bad',
                                f'Банкротство банка: остаток после списания ЦБ {fmt(d.get("hole", 0))}, потери населения {fmt(d.get("pop_loss", 0))}',
                                cbl))
             elif pre == 'EFK' and k3 in ('branch', 'branch_month'):
@@ -1828,7 +1891,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 event = st.get('event')
                 sovereign_events.append(dict(country=who, date=dt_str, event=event, **d))
                 if event == 'default_enter':
-                    crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'warn', 'Касание лимита кредита', None))
+                    crises.append((day_num(dt_str), dt_str, mo, who, 'default', 'warn', 'Эпизод дефолта', None))
                 elif event == 'bankruptcy_declared':
                     crises.append((day_num(dt_str), dt_str, mo, who, event, 'bad', 'Объявлено банкротство страны', None))
             elif pre == 'EFJ' and k3 == 'early_subscription':
@@ -2267,6 +2330,14 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         summ['events.' + key][m] += value
 
     in_crunch = set()
+    stress_since = {}
+    confirmed = set()
+    credit = {}
+    for c, monthly in bk_mo.items():
+        for m, books in monthly.items():
+            n = sum(bk_cnt[c][m].values())
+            if n and n == book_coverage.get((c, m)) and all('bc' in b and 'cc' in b for b in books.values()):
+                credit[c, month_index(m)] = sum(b['bc'] + b['cc'] for b in books.values())
     gold = defaultdict(float)
     covered = defaultdict(float)
     rates = {}
@@ -2326,10 +2397,24 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             c_dist += cdi
             ov_list = cavg.get(c, {}).get('bk_over', {}).get(m)
             has_ov = bool(ov_list and (sum(ov_list) / len(ov_list)) > 0)
-            if cdi > 0 or has_ov or cd.get('panic', {}).get(m, 0) > 0:
+            panic = cd.get('panic', {}).get(m, 0) > 0
+            month_no = month_index(m)
+            stress = cdi > 0 or has_ov
+            drop = (all((c, i) in credit for i in range(month_no - 3, month_no + 1))
+                    and credit[c, month_no - 3] > 0 and credit[c, month_no] <= .95 * credit[c, month_no - 3])
+            if not panic and (drop or (stress and stress_since.get(c) == month_no - 1)):
+                if c not in confirmed:
+                    record(c, m, 'crunch_confirmed')
+                    confirmed.add(c)
+            else:
+                confirmed.discard(c)
+            if stress and not panic:
+                stress_since[c] = month_no
+            if stress or panic:
                 cr_cnt += 1
                 if c not in in_crunch:
                     record(c, m, 'crunch')
+                    record(c, m, 'crunch_panic' if panic else 'crunch_solo')
                     in_crunch.add(c)
             elif m in cd.get('gdp', {}):
                 in_crunch.discard(c)
@@ -2464,6 +2549,10 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     S['a.gdp_gold'] = ser(gold)
     S['a.fx_coverage_pct'] = ser({m: 100 * v / summ['a.gdp'][m] for m, v in covered.items()
                                  if summ['a.gdp'].get(m)})
+    for _, _, m, c, kind, _, _, _ in crises:
+        if kind in ('default', 'parity', 'panic'):
+            record(c, m, kind + '_raw')
+    crises = list(crisis_episodes(crises, sovereign_events))
     for _, _, m, c, kind, _, _, loss in crises:
         record(c, m, kind)
         if kind == 'panic':
@@ -2477,8 +2566,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             dm = cd.get(key)
             if dm:
                 bank_end[c][key] = dm[max(dm)]
-    crises.sort(key=lambda x: x[0])
-    crises_out = [[dt_s, c, kind, sev, det, cbl] for _, dt_s, _, c, kind, sev, det, cbl in crises[:300]]
+    crises = [r for r in crises if r[4] != 'bank_minor']
+    crises_out = [[dt_s, c, kind, sev, det, cbl] for _, dt_s, _, c, kind, sev, det, cbl in crises]
 
     mu_rows = []
     for c, md in sorted(mu_state.items(), key=lambda kv: (kv[1].get('union', 0), -kv[1].get('head', 0), kv[0])):
@@ -2570,7 +2659,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
         end=end_dict,
         xend={c: xlast[c] for c in xs},
         fd_last=fd_last,
-        bk_last={c: bk_last_books[c] for c in bk_last_books},
+        bk_last={c: books for c, books in bk_last_books.items() if months and bk_last_mo[c] == months[-1]},
         br_last=br_last_rows,
         co_top=co_top,
         eff_w=EFF_W,
@@ -2704,7 +2793,8 @@ def ops_index(S):
     return res
 
 
-CYCLE_KEYS = ('bank_run', 'bank_fail', 'default', 'bankruptcy_declared', 'crunch', 'cb_loss')
+CYCLE_KEYS = ('bank_run', 'bank_fail', 'bank_minor', 'default', 'default_raw', 'bankruptcy_declared',
+              'parity', 'parity_raw', 'crunch', 'crunch_solo', 'crunch_panic', 'crunch_confirmed', 'cb_loss')
 BANK_KEYS = ('bc', 'cc', 'dep', 'cbd', 'cash', 'inv', 'bonds', 'shares', 'units')
 EXCHANGE_KEYS = ('to_g', 'to_fx_g', 'to_s_g', 'to_e_g', 'to_b_g', 'to_f_g',
                  'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g')
@@ -2894,7 +2984,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         'schema': 'ld_audit_facts.v5',
         'liquid_4w_cov': 'EFJ liquid_assets plus 50% of inv (proxy), divided by 4w_outflow',
         'class_portfolios': 'world estimates at saves, tab 3 weights, asset values',
-        'default': 'default_enter only, unavailable before v12',
+        'default': 'episodes, up to 3 months between entries (default_raw counts entries)',
         'exchange_turnover_g': 'chart exchanges only, total to_g covers all exchanges',
         'units': {'_pct': 'percent', 'rates': 'fraction unless _pct',
                   'bank_run': 'panic starts (proxy)', 'crunch': 'distress, over-limit or panic starts (proxy)',
@@ -3685,7 +3775,7 @@ function renderEpoch(){
       ['Вклады / Кредиты',fm(dep1)+' / '+fm(ln1),dep1?`L/D = ${fpct((ln1||0)/dep1)}`:''],
       ['Госдолг мира',fm(d1),g1?fpct((d1||0)/g1)+' ВВП':''],
       ['CPI / Реальная ставка',fpct(inf1,2)+' / '+fpct(r1,2),'взвешено по ВВП / банкам'],
-      ['Доверие / Шоки',fx(tr1)+' / '+DATA.crisis_count,'порог паники 0,75'],
+      ['Доверие / Шоки',fx(tr1)+' / '+DATA.crisis_count,'порог ускорения при дефолте 0,65'],
     ]);
     drawChart('ch_ep_macro',{title:'ВВП, денежная масса M2 и госдолг мира, млн',unit:'млн',series:[
       ['ВВП мира',ptsFrom(S['a.gdp'],M)],['M2 мира',ptsFrom(S['w.m2']||S['a.m2'],M)],
@@ -4538,7 +4628,7 @@ function renderBanks(){
   const ev=DATA.cycle?.[CUR], b=DATA.bank_end?.[CUR];
   const cards=DATA.cycle?[
     ['Набеги ≈',ev?.bank_run||0,lbl],['Банкротства банков',ev?.bank_fail||0,lbl],
-    ['Касания лимита кредита',ev?.default||0,lbl],['Банкротства стран',ev?.bankruptcy_declared||0,lbl],['Кредитные сжатия ≈',ev?.crunch||0,lbl],
+    ['Эпизоды дефолта',ev?.default||0,lbl],['Банкротства стран',ev?.bankruptcy_declared||0,lbl],['Сжатия без паники',ev?.crunch_solo||0,lbl],['Сжатия с паникой',ev?.crunch_panic||0,lbl],
     ['Потери ЦБ',fm(ev?.cb_loss||0),lbl]]:[];
   if(b)cards.push(['Металл',fm(b.bankm),'bankm'],
     ['Металл / вклады',fpct(b.dep?b.bankm/b.dep:null),'bankm / dep'],
@@ -4728,7 +4818,7 @@ function renderCrises(){
 
   if(isW){
     drawChart('ch_cr_trust',{title:'Доверие к деньгам мира (trust, 0..1)',unit:'0..1',yMin:0,yMax:1,
-      refLines:[{val:0.75,label:'порог паники 0.75',col:'--bad'}],
+      refLines:[{val:0.65,label:'дефолт и доверие 0.65',col:'--bad'}],
       series:[['Средневзвешенное (по ВВП)',ptsFrom(S['a.trust_w'],1)],['Минимум среди мажоров',ptsFrom(S['a.trust_min'],1)]]
     });
     drawChart('ch_cr_rad',{title:'Радикалы мира (% нас., взв. по ВВП) и число стран в панике',unit:'% / шт.',series:[
@@ -4737,7 +4827,7 @@ function renderCrises(){
     ]});
   }else{
     drawChart('ch_cr_trust',{title:`Доверие к деньгам (trust, 0..1) — ${CUR}`,unit:'0..1',yMin:0,yMax:1,
-      refLines:[{val:0.75,label:'порог паники 0.75',col:'--bad'}],
+      refLines:[{val:0.65,label:'дефолт и доверие 0.65',col:'--bad'}],
       series:[['Доверие (trust)',ptsFrom(cc.trust,1)]]
     });
     drawChart('ch_cr_rad',{title:`Радикалы, лоялисты (%) и дистресс — ${CUR}`,unit:'% / шт.',series:[
@@ -4747,7 +4837,7 @@ function renderCrises(){
   }
 
   const scopeRows=DATA.crises.filter(r=>isW||r[1]===CUR);
-  const labels={panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Касание лимита кредита',bankruptcy_declared:'Банкротство страны',std_switch:'Смена стандарта',parity:'Шаг изменения паритета',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи',je:'Дневник ld_je / FORK-40'};
+  const labels={bank_minor:'Малые крахи (журнал)',crunch_solo:'Сжатие без паники',crunch_panic:'Сжатие с паникой',crunch_confirmed:'Подтверждено без паники',default_raw:'Входы в дефолт',parity_raw:'Шаги паритета',panic:'Паника',bank_fail:'Банкротство банка',bank_loss:'Потери вкладчиков',default:'Эпизод дефолта',bankruptcy_declared:'Банкротство страны',std_switch:'Смена стандарта',parity:'Кампания паритета',crisis_fx:'Валютный кризис',rev:'Революция/сецессия',xch_freeze:'Заморозка биржи',je:'Дневник ld_je / FORK-40'};
   const cnts={};let totCbLoss=0;
   scopeRows.forEach(r=>{cnts[r[2]]=(cnts[r[2]]||0)+1;if(r[5]!=null&&isFinite(r[5]))totCbLoss+=r[5];});
   if(DATA.cycle){
@@ -4757,9 +4847,9 @@ function renderCrises(){
   }
   const sumEl=document.getElementById('crisisSummary');
   if(sumEl){
-    const keys=['bank_fail','panic','bank_loss','bankruptcy_declared','default','crisis_fx','std_switch','parity','je','rev','xch_freeze'];
+    const keys=['bank_fail','bank_minor','crunch_solo','crunch_panic','crunch_confirmed','default_raw','parity_raw','panic','bank_loss','bankruptcy_declared','default','crisis_fx','std_switch','parity','je','rev','xch_freeze'];
     const parts=keys.filter(k=>cnts[k]).map(k=>`<span class="badge ${['bank_fail','bank_loss','bankruptcy_declared','crisis_fx'].includes(k)?'b-bad':'b-warn'}">${escH(labels[k]||k)}: ${cnts[k]}</span>`);
-    if(cnts.bank_fail)parts.push(`<span class="badge b-info">Убыток ЦБ (cb_loss): ${fm(totCbLoss)}</span>`);
+    if(cnts.bank_fail||cnts.bank_minor)parts.push(`<span class="badge b-info">Убыток ЦБ (cb_loss): ${fm(totCbLoss)}</span>`);
     sumEl.innerHTML=parts.length?parts.join(' '):'<span class="badge b-ok">Шоков за период не зафиксировано</span>';
   }
   const tb=document.getElementById('crisisBody'), crBtn=document.getElementById('crisisMore');
@@ -4996,8 +5086,8 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         ('inv', 'Инвестиции'), ('cash_dep_pct', 'Металл / вклады, %'),
         ('bkcap_dep_pct', 'Капитал / вклады, %'), ('ld_total_pct', '(BC + CC) / dep, %'), ('ld_bc_pct', 'BC / dep, %')])
     stress_table = audit_table([
-        ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства банков'), ('default', 'Касания лимита кредита'), ('bankruptcy_declared', 'Банкротства стран'),
-        ('crunch', 'Кредитные сжатия ≈'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
+        ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства банков'), ('default', 'Эпизоды дефолта'), ('bankruptcy_declared', 'Банкротства стран'),
+        ('crunch_solo', 'Сжатия без паники'), ('crunch_panic', 'Сжатия с паникой'), ('crunch_confirmed', 'Подтверждено без паники'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
         ('bonds_abroad_debt_pct', 'Иностранные облигации / долг, %')])
     market_table = audit_table([
         ('market_cap', 'Капитализация'), ('market_cap_gdp_pct', 'Кап. / ВВП, %'),
@@ -5162,7 +5252,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         has_inc_share=D.get('has_inc_share', False),
         has_e_to_g=D.get('has_e_to_g', False),
         crisis_count=sum(v for k, v in D.get('cycle', {}).get('WORLD', {}).items()
-                         if k not in ('crunch', 'bank_run', 'cb_loss')) if 'cycle' in D else len(D['crises']),
+                         if not k.startswith('crunch') and not k.endswith('_raw') and k not in ('bank_minor', 'bank_run', 'cb_loss')) if 'cycle' in D else len(D['crises']),
         crises=D['crises'], cycle=D.get('cycle'), bank_end=D.get('bank_end'),
         profile=D['profile'],
         saves=saves,
@@ -5534,7 +5624,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       <div class="card">
         <h3>Доверие к деньгам (trust, шкала 0..1)</h3>
         <div id="ch_cr_trust" class="chart"></div>
-        <div class="note">Пунктир <code>0,75</code> — порог паники. Падение доверия увеличивает цель кубышки и риск набегов.</div>
+        <div class="note">При дефолте доверие ниже <code>0,65</code> ускоряет панику. Иначе требуется шесть недель непрерывного дефолта. Падение доверия увеличивает цель кубышки и риск набегов.</div>
       </div>
       <div class="card">
         <h3>Радикалы (%), паники и кредитное сжатие (credit_crunch)</h3>
@@ -5543,19 +5633,22 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
       </div>
     </div>
     <div class="card">
-      <p>Касание лимита кредита фиксируется при входе в in_default. Банкротство учитывается отдельно по объявлению. Одна корректировка паритета ИИ может включать пять ежемесячных шагов до 5 % каждый.</p>
-      <h3>Хронология кризисов · первые 300 записей (bank_fail, panic, default_enter, bankruptcy_declared, default_dip, crisis_fx, дневники ld_je_*)</h3>
+      <p>Входы в дефолт с интервалом до трёх месяцев образуют эпизод. Каждое банкротство страны учитывается отдельно.
+      Последовательные месяцы изменения паритета образуют кампанию. Малые крахи сохранены в журнале потерь.
+      Сжатия разделены по наличию паники на старте. Отдельно показаны периоды без паники с двумя месяцами стресса
+      подряд или падением кредитов на 5 % за квартал при полном охвате книг.</p>
+      <h3>Хронология кризисов (bank_fail, panic, default_enter, bankruptcy_declared, default_dip, crisis_fx, дневники ld_je_*)</h3>
       <div id="crisisSummary" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
       <div class="subpills" id="crisisPills">
         <button type="button" class="active" data-ctype="all">Все события</button>
         <button type="button" data-ctype="bank_fail">Банкротства банков</button>
         <button type="button" data-ctype="panic">Паники</button>
         <button type="button" data-ctype="bank_loss">Потери вкладчиков</button>
-        <button type="button" data-ctype="default">Касание лимита кредита</button>
+        <button type="button" data-ctype="default">Эпизод дефолта</button>
         <button type="button" data-ctype="bankruptcy_declared">Банкротство страны</button>
         <button type="button" data-ctype="crisis_fx">Валютный кризис</button>
         <button type="button" data-ctype="std_switch">Смены стандарта</button>
-        <button type="button" data-ctype="parity">Шаги паритета</button>
+        <button type="button" data-ctype="parity">Кампании паритета</button>
         <button type="button" data-ctype="je">Дневники</button>
         <button type="button" data-ctype="rev">Революции</button>
       </div>

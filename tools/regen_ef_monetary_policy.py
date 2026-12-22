@@ -192,11 +192,8 @@ zz_ef_mp_step = {{
 			if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|step|dev [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_dir')|0]|armed [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_armed_v')|0]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|start [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_start_v')|3]|target [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_target_v')|3]|flow [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_flow_v')|0]|cum [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_cum_v')|0]|m2 [THIS.GetCountry.MakeScope.ScriptValue('money_supply')|0]|trea [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_treasury')|0]|ratio [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_mp_value_ratio')|3]" }}
 		}}
 	}}
-	# the AI's rule (M.4, the user 4.10): the parity is fixed; it moves only when the cover has been
-	# under 25% (devaluation) or over 80% (revaluation) for two years running -- one step, at most
-	# 25%, to the parity that puts the cover back at 40%, then 5 years' pause. No printing: the
-	# metal content changes (zz_ef_mp_ai_parity_step). The months are counted every month, also
-	# during the pause.
+	# Up to five monthly steps after sustained extreme cover. Stop in the target band
+	# or when the next positive parity cannot be represented, then pause for five years.
 	else_if = {{
 		limit = {{
 			is_ai = yes
@@ -228,22 +225,7 @@ zz_ef_mp_step = {{
 		}}
 		if = {{
 			limit = {{
-				has_variable = zz_ef_mp_ai_steps_left
-				var:zz_ef_mp_ai_steps_left > 0
-			}}
-			set_variable = {{ name = zz_ef_mp_parity_before value = var:money_value_target_1 }}
-			change_variable = {{ name = money_value_target_1 multiply = zz_ef_mp_ai_parity_step }}
-			if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|ai_parity|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }}
-			change_variable = {{ name = zz_ef_mp_ai_steps_left subtract = 1 }}
-			if = {{
-				limit = {{ var:zz_ef_mp_ai_steps_left <= 0 }}
-				remove_variable = zz_ef_mp_ai_steps_left
-				set_variable = {{ name = zz_ef_mp_cooldown value = yes days = 1825 }}
-				zz_ef_risk_parity_changed = yes
-			}}
-		}}
-		else_if = {{
-			limit = {{
+				NOT = {{ has_variable = zz_ef_mp_ai_steps_left }}
 				NOT = {{ has_variable = zz_ef_mp_cooldown }}
 				NOT = {{ has_law = law_type:law_isolationism }}
 				OR = {{
@@ -251,12 +233,35 @@ zz_ef_mp_step = {{
 					var:zz_ef_mp_high_months >= zz_ef_mp_ai_months
 				}}
 			}}
-			set_variable = {{ name = zz_ef_mp_parity_before value = var:money_value_target_1 }}
-			change_variable = {{ name = money_value_target_1 multiply = zz_ef_mp_ai_parity_step }}
-			if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|ai_parity|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|4]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|4]" }}
+			set_variable = {{ name = zz_ef_mp_ai_steps_left value = ld_parity_steps }}
 			set_variable = {{ name = zz_ef_mp_low_months value = 0 }}
 			set_variable = {{ name = zz_ef_mp_high_months value = 0 }}
-			set_variable = {{ name = zz_ef_mp_ai_steps_left value = 4 }}
+		}}
+		if = {{
+			limit = {{ has_variable = zz_ef_mp_ai_steps_left }}
+			set_local_variable = {{ name = ld_next_parity value = 0 }}
+			if = {{
+				limit = {{
+					has_variable = money_value_target_1
+					var:money_value_target_1 > 0
+					OR = {{ zz_ef_cb_cover < ld_cover_floor zz_ef_cb_cover > ld_cover_ceiling }}
+				}}
+				set_local_variable = {{ name = ld_next_parity value = {{ value = var:money_value_target_1 multiply = zz_ef_mp_ai_parity_step }} }}
+			}}
+			if = {{
+				limit = {{ local_var:ld_next_parity > 0 NOT = {{ local_var:ld_next_parity = var:money_value_target_1 }} }}
+				set_variable = {{ name = zz_ef_mp_parity_before value = var:money_value_target_1 }}
+				set_variable = {{ name = money_value_target_1 value = local_var:ld_next_parity }}
+				if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|ai_parity|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|8]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|8]" }}
+				change_variable = {{ name = zz_ef_mp_ai_steps_left subtract = 1 }}
+			}}
+			else = {{ set_variable = {{ name = zz_ef_mp_ai_steps_left value = 0 }} }}
+			if = {{
+				limit = {{ var:zz_ef_mp_ai_steps_left <= 0 }}
+				remove_variable = zz_ef_mp_ai_steps_left
+				set_variable = {{ name = zz_ef_mp_cooldown value = yes days = 1825 }}
+				zz_ef_risk_parity_changed = yes
+			}}
 		}}
 	}}
 }}
@@ -276,6 +281,9 @@ zz_ef_mp_ai_rev_cover = 0.8
 zz_ef_mp_ai_months = 24
 zz_ef_mp_ai_step_max = 0.05
 # The parity's monthly multiplier: cover / 40%, clamped to 1 +- 5% per month.
+ld_cover_floor = 0.35
+ld_cover_ceiling = 0.45
+ld_parity_steps = 5
 zz_ef_mp_ai_parity_step = {
 	value = zz_ef_cb_cover
 	divide = zz_ef_mp_ai_target
