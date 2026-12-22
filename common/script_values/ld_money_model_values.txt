@@ -816,10 +816,15 @@ zz_ef_deposit_rate = {
 	if = {
 		limit = {
 			OR = { NOT = { has_variable = zz_ef_bk_t } var:zz_ef_bk_t > 0 }
-			zz_ef_bank_ld_v >= zz_ef_current_account_ld
 		}
-		value = zz_ef_active_deposit_rate
-		multiply = { value = zz_ef_bank_ld_v subtract = zz_ef_current_account_ld divide = zz_ef_ld_ramp_width min = 0 max = 1 }
+		value = zz_ef_bank_ld_v
+		save_temporary_value_as = ld_deposit_ld
+		if = {
+			limit = { scope:ld_deposit_ld >= zz_ef_current_account_ld }
+			value = zz_ef_active_deposit_rate
+			multiply = { value = scope:ld_deposit_ld subtract = zz_ef_current_account_ld divide = zz_ef_ld_ramp_width min = 0 max = 1 }
+		}
+		else = { value = 0 }
 	}
 }
 zz_ef_active_deposit_rate = {

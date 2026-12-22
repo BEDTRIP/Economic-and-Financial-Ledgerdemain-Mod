@@ -1404,7 +1404,8 @@ zz_ef_xch_deal = {
 			zz_ef_xch_deal_fee_$K$ = yes
 			scope:zz_ef_xch_e = {
 				if = { limit = { NOT = { has_variable = zz_ef_xch_fee_acc } } set_variable = { name = zz_ef_xch_fee_acc value = 0 } }
-				change_variable = { name = zz_ef_xch_fee_acc add = { value = scope:zz_ef_xo_h.var:zz_ef_xd_fee divide = zz_ef_xch_gpm_v } }
+				set_local_variable = { name = ld_venue_gpm value = zz_ef_xch_gpm_v }
+				change_variable = { name = zz_ef_xch_fee_acc add = { value = scope:zz_ef_xo_h.var:zz_ef_xd_fee divide = local_var:ld_venue_gpm } }
 			}
 			if = {
 				limit = {
@@ -1413,7 +1414,7 @@ zz_ef_xch_deal = {
 				}
 				set_variable = { name = zz_ef_xd_cf value = { value = zz_ef_xch_fee_e_v multiply = var:zz_ef_xd_g } }
 				scope:zz_ef_xch_e = {
-					set_variable = { name = zz_ef_xd_xe value = { value = scope:zz_ef_xo_h.var:zz_ef_xd_cf divide = zz_ef_xch_gpm_v } }
+					set_variable = { name = zz_ef_xd_xe value = { value = scope:zz_ef_xo_h.var:zz_ef_xd_cf divide = local_var:ld_venue_gpm } }
 					zz_ef_xch_fund_cash = yes
 				}
 			}
@@ -1449,7 +1450,7 @@ zz_ef_xch_deal = {
 			}
 			change_variable = { name = zz_ef_f_xch_net subtract = { value = var:zz_ef_xd_fee add = var:zz_ef_xd_cf divide = local_var:zz_xd_holder_gpm } }
 			scope:zz_ef_xch_e = {
-				set_variable = { name = zz_ef_xd_xe value = { value = scope:zz_ef_xo_h.var:zz_ef_xd_fee add = scope:zz_ef_xo_h.var:zz_ef_xd_cf divide = zz_ef_xch_gpm_v } }
+				set_variable = { name = zz_ef_xd_xe value = { value = scope:zz_ef_xo_h.var:zz_ef_xd_fee add = scope:zz_ef_xo_h.var:zz_ef_xd_cf divide = local_var:ld_venue_gpm } }
 				zz_ef_xch_ext_in = yes
 			}
 		}
@@ -1700,6 +1701,8 @@ zz_ef_xch_week_close = {
 		set_global_variable = { name = zz_ef_xref value = this }
 	}
 	if = { limit = { has_global_variable = zz_ef_sched_week } set_global_variable = { name = zz_ef_xr_week value = global_var:zz_ef_sched_week } }
+	# The dealer with the most room may have posted no order for this currency.
+	clear_global_variable_list = zz_ef_xr_list
 	every_country = {
 		limit = {
 			OR = {
@@ -1708,12 +1711,6 @@ zz_ef_xch_week_close = {
 			}
 		}
 		zz_ef_xch_clear_exchange = yes
-	}
-	# The dealer with the most room may have posted no order for this currency.
-	clear_global_variable_list = zz_ef_xr_list
-	every_country = {
-		limit = { has_variable = zz_ef_xr_on }
-		add_to_global_variable_list = { name = zz_ef_xr_list target = this }
 	}
 	zz_ef_xch_cross = { K = m }
 	zz_ef_xch_cross = { K = b }
@@ -1755,13 +1752,13 @@ zz_ef_xch_cross = {
 			zz_ef_xr_$K$_ls_read = yes
 			if = {
 				limit = { var:zz_ef_rq_h > 0 }
-				set_variable = { name = zz_ef_t_ls0 value = var:zz_ef_rq_h }
+				set_variable = zz_ef_t_ls0
 				change_local_variable = { name = zz_ef_t_xs add = var:zz_ef_rq_h }
 			}
 			zz_ef_xr_$K$_lb_read = yes
 			if = {
 				limit = { var:zz_ef_rq_h > 0 }
-				set_variable = { name = zz_ef_t_lb0 value = var:zz_ef_rq_h }
+				set_variable = zz_ef_t_lb0
 				change_local_variable = { name = zz_ef_t_xb add = var:zz_ef_rq_h }
 			}
 		}
@@ -2149,6 +2146,7 @@ zz_ef_xch_clear_exchange = {
 		if = { limit = { has_variable = zz_ef_xk_n_e4 } remove_variable = zz_ef_xk_n_e4 }
 		zz_ef_xch_book_empty = yes
 		set_variable = zz_ef_xr_on
+		add_to_global_variable_list = { name = zz_ef_xr_list target = this }
 	}
 }
 

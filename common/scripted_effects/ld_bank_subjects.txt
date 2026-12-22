@@ -871,18 +871,6 @@ zz_ef_bk_book_step = {
 	} }
 	# the business credit's rate of the country (ADR-0240): the subjects' loan rates weighted by their business loans --
 	# its interest (zz_ef_bc_rate_v, ld_money_model_values.txt) is the sum over the banks
-	set_variable = { name = zz_ef_bk_t_bc value = 0 }
-	set_variable = { name = zz_ef_bk_t_bci value = 0 }
-	every_in_list = {
-		variable = zz_ef_bk_subj
-		if = {
-			limit = { var:zz_ef_bk_bc > 0 }
-			scope:zz_ef_bk_c = {
-				change_variable = { name = zz_ef_bk_t_bc add = prev.var:zz_ef_bk_bc }
-				change_variable = { name = zz_ef_bk_t_bci add = { value = prev.var:zz_ef_bk_bc multiply = prev.var:zz_ef_bk_lrate } }
-			}
-		}
-	}
 	if = {
 		limit = { var:zz_ef_bk_t_bc > 0 }
 		set_variable = { name = zz_ef_bk_bc_rate value = { value = var:zz_ef_bk_t_bci divide = var:zz_ef_bk_t_bc } }
@@ -1120,7 +1108,7 @@ zz_ef_bk_map_alloc = {
 						change_variable = { name = zz_ef_bk_mv add = { value = scope:zz_ef_bk_c.var:zz_ef_bk_kr multiply = var:zz_ef_bk_sh divide = scope:zz_ef_bk_c.var:zz_ef_bk_shsum } }
 					}
 					else_if = {
-						limit = { scope:zz_ef_bk_c.var:zz_ef_bk_ks > 0 }
+						limit = { NOT = { scope:zz_ef_bk_c.var:zz_ef_bk_kr = 0 } scope:zz_ef_bk_c.var:zz_ef_bk_ks > 0 }
 						change_variable = {
 							name = zz_ef_bk_mv
 							add = {
@@ -2225,8 +2213,17 @@ zz_ef_bk_issue_close = {
 	set_variable = { name = zz_ef_bk_gap value = 0 }
 	set_variable = { name = zz_ef_bk_surplus value = 0 }
 	set_variable = { name = zz_ef_bk_unplaced value = zz_ef_pop_cash }
+	set_variable = { name = zz_ef_bk_t_bc value = 0 }
+	set_variable = { name = zz_ef_bk_t_bci value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		if = {
+			limit = { var:zz_ef_bk_bc > 0 }
+			scope:zz_ef_bk_c = {
+				change_variable = { name = zz_ef_bk_t_bc add = prev.var:zz_ef_bk_bc }
+				change_variable = { name = zz_ef_bk_t_bci add = { value = prev.var:zz_ef_bk_bc multiply = prev.var:zz_ef_bk_lrate } }
+			}
+		}
 		if = {
 			limit = { var:zz_ef_bk_lv > 0 has_variable = zz_ef_bk_rate has_variable = zz_ef_bk_lrate }
 			change_local_variable = { name = zz_ef_call_levels add = var:zz_ef_bk_lv }

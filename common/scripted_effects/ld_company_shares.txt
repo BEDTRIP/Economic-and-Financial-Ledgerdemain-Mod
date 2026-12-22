@@ -260,10 +260,13 @@ zz_ef_xch_eval_s = {
 	change_local_variable = { name = zz_ef_xe_base subtract = scope:zz_ef_xch_d.zz_ef_gov_rate_premium }
 	change_local_variable = { name = zz_ef_xe_base subtract = zz_ef_xch_exit_v }
 	set_local_variable = { name = zz_ef_xe_fee value = zz_ef_xch_fee_buy_v }
+	scope:zz_ef_xch_dco = { save_temporary_scope_as = zz_ef_xch_d }
+}
+
+zz_ef_xch_company_rates = {
 	set_local_variable = { name = zz_ef_xe_r value = local_var:zz_ef_xc_dep_r }
 	set_local_variable = { name = zz_ef_xe_rtr value = local_var:zz_ef_xc_mon_r }
 	set_local_variable = { name = zz_ef_xe_rcb value = local_var:zz_ef_xc_mon_r }
-	scope:zz_ef_xch_dco = { save_temporary_scope_as = zz_ef_xch_d }
 }
 
 # Holder scope, scope:zz_ef_xch_e: the sell orders of the holder T (pp | bk) for its shares that trade on our exchange --
@@ -301,6 +304,7 @@ zz_ef_xch_sell_one_s = {
 				}
 				else = {
 					zz_ef_xch_eval_s = yes
+					zz_ef_xch_company_rates = yes
 					zz_ef_xch_g_$T$ = yes
 					if = {
 						limit = { NOT = { local_var:zz_ef_xe_g > local_var:zz_ef_xe_fee } }
@@ -382,6 +386,7 @@ zz_ef_xch_post_buys_s = {
 		save_temporary_scope_as = zz_ef_xo_h
 		# Participation is constant for this holder throughout the listing scan.
 		set_local_variable = { name = zz_ef_xo_direct value = zz_ef_cl_direct_part_v }
+		zz_ef_xch_company_rates = yes
 		scope:zz_ef_xch_e = {
 			every_in_list = {
 				variable = zz_ef_xls

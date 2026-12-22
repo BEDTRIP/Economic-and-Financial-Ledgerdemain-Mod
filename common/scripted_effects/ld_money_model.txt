@@ -91,15 +91,13 @@ zz_ef_week_money_open = {
 					set_local_variable = { name = zz_step_fd_pub value = 1 }
 				}
 			}
-			set_local_variable = { name = zz_step_subs value = 0 }
-			if = { limit = { is_subsistence_building = yes } set_local_variable = { name = zz_step_subs value = 1 } }
 			if = {
 				limit = { country_ownership_fraction > 0 }
 				set_local_variable = { name = zz_step_glv value = { value = level multiply = country_ownership_fraction } }
 				change_local_variable = { name = zz_step_gov_lv add = local_var:zz_step_glv }
 				if = {
 					limit = {
-						local_var:zz_step_subs = 0
+						is_subsistence_building = no
 						OR = {
 							is_building_group = bg_agriculture
 							is_building_group = bg_ranching
@@ -114,10 +112,11 @@ zz_ef_week_money_open = {
 				set_local_variable = { name = zz_step_plv value = { value = level multiply = private_ownership_fraction } }
 				change_local_variable = { name = zz_step_priv_lv add = local_var:zz_step_plv }
 				if = {
-					limit = {
-						local_var:zz_step_subs = 0
-						NOT = { is_building_group = bg_owner_buildings }
-					}
+					limit = { is_subsistence_building = yes }
+					change_local_variable = { name = zz_step_subs_mh_lv add = local_var:zz_step_plv }
+				}
+				else_if = {
+					limit = { NOT = { is_building_group = bg_owner_buildings } }
 					if = {
 						limit = { is_building_group = bg_extraction }
 						change_local_variable = { name = zz_step_sec_1 add = local_var:zz_step_plv }
@@ -147,10 +146,6 @@ zz_ef_week_money_open = {
 						}
 						change_local_variable = { name = zz_step_sec_4 add = local_var:zz_step_plv }
 					}
-				}
-				else_if = {
-					limit = { local_var:zz_step_subs = 1 }
-					change_local_variable = { name = zz_step_subs_mh_lv add = local_var:zz_step_plv }
 				}
 			}
 		}
@@ -421,7 +416,8 @@ zz_ef_week_money = {
 	zz_ef_ema_w_push = { M = agg1 }
 	zz_ef_ema_w_push = { M = agg2 }
 	zz_ef_ema_w_push = { M = agg3 }
-	change_variable = { name = zz_ef_ring_q add = zz_ef_step_weeks_v }
+	set_local_variable = { name = ld_ring_weeks value = zz_ef_step_weeks_v }
+	change_variable = { name = zz_ef_ring_q add = local_var:ld_ring_weeks }
 	if = {
 		limit = { var:zz_ef_ring_q >= 4 }
 		set_variable = { name = zz_ef_ring_q value = 0 }
@@ -439,7 +435,7 @@ zz_ef_week_money = {
 			zz_ef_ema_q_push = { M = price }
 		}
 	}
-	change_variable = { name = zz_ef_ring_r add = zz_ef_step_weeks_v }
+	change_variable = { name = zz_ef_ring_r add = local_var:ld_ring_weeks }
 	if = {
 		limit = { var:zz_ef_ring_r >= 13 }
 		set_variable = { name = zz_ef_ring_r value = 0 }
@@ -1501,9 +1497,35 @@ zz_ef_consumer_credit_step = {
 			set_variable = { name = zz_ef_cc_debt value = 0 }
 		}
 		set_local_variable = { name = zz_cc_target value = zz_ef_cc_target }
-		set_variable = { name = zz_ef_f_cc_issue value = zz_ef_cc_issue }
-		set_variable = { name = zz_ef_f_cc_repay value = zz_ef_cc_repay }
-		set_variable = { name = zz_ef_f_cc_int value = zz_ef_cc_interest }
+		# Snapshot before origination and the subsequent shortfall correction.
+		set_local_variable = { name = ld_cc_open value = zz_ef_cc_debt }
+		set_local_variable = { name = ld_cc_roll value = { value = local_var:ld_cc_open divide = 52 } }
+		set_variable = { name = zz_ef_f_cc_issue value = {
+			value = local_var:zz_cc_target
+			subtract = local_var:ld_cc_open
+			multiply = zz_ef_cc_speed
+			min = 0
+			max = zz_ef_credit_room
+			max = {
+				value = investment_pool
+				min = 0
+			}
+			add = local_var:ld_cc_roll
+			min = 0
+		} }
+		set_variable = { name = zz_ef_f_cc_repay value = {
+			value = local_var:ld_cc_open
+			subtract = local_var:zz_cc_target
+			multiply = zz_ef_cc_speed
+			min = 0
+			add = local_var:ld_cc_roll
+			max = local_var:ld_cc_open
+		} }
+		set_variable = { name = zz_ef_f_cc_int value = {
+			value = local_var:ld_cc_open
+			multiply = zz_ef_cc_rate
+			divide = 52
+		} }
 		zz_ef_sw = { F = cc_issue }
 		zz_ef_bk_originate = { A = cc CONSUMER = yes BUSINESS = no FLOW = cc_issue }
 		zz_ef_sw = { F = cc_repay }
@@ -2002,9 +2024,14 @@ zz_ef_business_credit_step = {
 	}
 	else = { set_variable = { name = zz_ef_f_bc_new value = zz_ef_bc_new } }
 	zz_ef_bk_originate = { A = bc CONSUMER = no BUSINESS = yes FLOW = bc_new }
-	set_variable = { name = zz_ef_f_bc_int value = zz_ef_bc_interest }
+	set_local_variable = { name = ld_bc_open value = zz_ef_bc_debt }
+	set_variable = { name = zz_ef_f_bc_int value = {
+		value = local_var:ld_bc_open
+		multiply = zz_ef_bc_rate_v
+		divide = 52
+	} }
 	# Reuse this step's interest and due before posting either leg.
-	set_variable = { name = zz_ef_f_bc_due value = { value = zz_ef_bc_debt divide = zz_ef_bc_term_weeks add = var:zz_ef_f_bc_int } }
+	set_variable = { name = zz_ef_f_bc_due value = { value = local_var:ld_bc_open divide = zz_ef_bc_term_weeks add = var:zz_ef_f_bc_int } }
 	if = {
 		limit = { var:zz_ef_step_weeks > 1 }
 		zz_ef_sw = { F = bc_int }
