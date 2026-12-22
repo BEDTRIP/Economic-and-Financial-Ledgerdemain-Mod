@@ -11,6 +11,7 @@
 # COUNTRY scope, weekly after the bond ledger (zz_ef_money_model_step).
 zz_ef_gov_loan_step = {
 	zz_ef_registry_init = yes
+	set_local_variable = { name = ld_new_short value = 0 }
 	set_variable = { name = zz_ef_f_gl_pool value = 0 }
 	set_variable = { name = zz_ef_f_gl_int value = 0 }
 	set_variable = { name = zz_ef_f_gl_short value = 0 }
@@ -58,6 +59,7 @@ zz_ef_gov_loan_step = {
 			zz_ef_bk_originate = { A = gvl CONSUMER = no BUSINESS = no FLOW = gl_issue }
 			set_variable = { name = zz_ef_f_gl_pool value = { value = var:zz_ef_f_gl_issue multiply = -1 } }
 			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_f_gl_issue }
+			set_local_variable = { name = ld_new_short value = var:zz_ef_f_gl_issue }
 			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = bond_issuer_holder V = var:zz_ef_f_gl_issue } }
 		}
 		else_if = {
@@ -103,6 +105,7 @@ zz_ef_gov_loan_step = {
 		}
 		zz_ef_eng_add_pool = { V = var:zz_ef_f_gl_pool }
 	}
+	ld_term_step = yes
 	set_variable = { name = zz_ef_gl_prev_p value = var:zz_ef_t_gl_p }
 	set_variable = { name = zz_ef_gl_prev_h value = var:zz_ef_t_gl_h }
 	remove_variable = zz_ef_t_gl_p

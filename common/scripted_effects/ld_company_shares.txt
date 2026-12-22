@@ -152,18 +152,21 @@ zz_ef_co_div_to_pp = {
 	change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_dv }
 	if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_t_dv } }
 	change_variable = { name = zz_ef_pop_savings add = var:zz_ef_t_dv }
+	ld_tax_pop = yes
 	change_variable = { name = zz_ef_f_co_div add = var:zz_ef_t_dv }
 }
 zz_ef_co_div_to_bk = {
 	zz_ef_co_div_cross = yes
 	if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
 	change_variable = { name = zz_ef_bank_capital add = var:zz_ef_t_dv }
+	ld_tax_receipt = { BASE = var:zz_ef_t_dv ACCOUNT = zz_ef_bank_capital }
 }
 zz_ef_co_div_to_fd = {
 	if = {
 		limit = { has_variable = zz_ef_fd_dep }
 		zz_ef_co_div_cross = yes
 		zz_ef_fd_dep_add = { V = var:zz_ef_t_dv }
+		ld_tax_receipt = { BASE = var:zz_ef_t_dv ACCOUNT = zz_ef_fd_dep }
 	}
 	else_if = {
 		limit = { has_variable = zz_ef_home exists = var:zz_ef_home exists = var:zz_ef_lender }
@@ -187,6 +190,7 @@ zz_ef_co_div_to_fd = {
 				zz_ef_co_flow_abroad = yes
 			}
 		}
+		ld_tax_fund = yes
 		change_variable = { name = zz_ef_cash add = var:zz_ef_t_dv }
 		var:zz_ef_lender = { change_variable = { name = zz_ef_fcash add = scope:zz_ef_co_fc.var:zz_ef_t_dv } }
 	}

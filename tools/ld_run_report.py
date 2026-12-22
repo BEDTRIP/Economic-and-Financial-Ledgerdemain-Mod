@@ -101,6 +101,7 @@ OPS = [
     ('o.assets', 'активы в стаканах'),
     ('o.clearing', 'страны в клиринге'),
     ('o.markets', 'рынки'),
+    ('o.policy', 'решения и операции государства'),
     ('o.lines', 'строк лога'),
 ]
 
@@ -1487,6 +1488,38 @@ def crisis_episodes(rows, sovereign):
         yield (*first[:6], detail, first[7])
 
 
+POLICIES = {'debt': 'Срок госдолга', 'tax': 'Налог на капитал',
+            'bc': 'Льготный кредит', 'bridge': 'Мост ЦБ'}
+POLICY_EVENTS = ('on', 'off', 'use', 'repay', 'resolution', 'loss')
+
+
+def record_policy(chk, who, parts):
+    if len(parts) < 7 or parts[4] not in POLICIES or parts[5] not in POLICY_EVENTS:
+        return
+    key, event = parts[4:6]
+    data = chk.setdefault('policy', {}).setdefault(key, {}).setdefault(who, {})
+    data[event] = data.get(event, 0) + 1
+    amount = parse_kv(parts[6:])[0].get('amount', 0)
+    if amount:
+        field = event + '_amount'
+        data[field] = data.get(field, 0) + amount
+
+
+def policy_table(chk):
+    rows = []
+    for key, name in POLICIES.items():
+        countries = chk.get('policy', {}).get(key, {})
+        for who, counts in sorted(countries.items()) or [('—', {})]:
+            cells = ''.join(f'<td>{counts.get(event, 0)}</td>' for event in POLICY_EVENTS)
+            rows.append(f'<tr><td>{name}</td><td>{esc(who)}</td>{cells}</tr>')
+    return ('<h3>Государственная политика (EFK)</h3>'
+            '<p>Число операций по странам. Удержания налога и выдачи моста считаются отдельно для каждого получателя.</p>'
+            '<div class="tw"><table><thead><tr><th>Режим</th><th>Страна</th>'
+            '<th>Вкл.</th><th>Выкл.</th><th>Применения</th><th>Платежи по мосту</th>'
+            '<th>Санации</th><th>Списания</th></tr></thead><tbody>'
+            + ''.join(rows) + '</tbody></table></div>')
+
+
 def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     run_dir, log_path = resolve_log_path(run_arg)
     lim = (int(until), round((until - int(until)) * 100) or 12)
@@ -1866,6 +1899,9 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 d, _ = parse_kv(p[3:])
                 summ['r.efq_g'][mo] += d.get('oth_g', 0)
                 summ['r.efq_s'][mo] += d.get('oth_s', 0)
+            elif pre == 'EFK' and k3 == 'policy':
+                summ['o.policy'][mo] += 1
+                record_policy(chk, who, p)
             elif pre == 'EFK' and k3 == 'bank_fail':
                 chk['fails'].append(p[1:])
                 d, _ = parse_kv(p[4:])
@@ -3122,6 +3158,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         'detail_mode': detail_mode,
     })
 
+    emit(['policy'], {key: chk.get('policy', {}).get(key, {}) for key in POLICIES})
     emit(['checks'], {
         'deposit_minima': chk.get('deposit_minima', {}),
         'bank_sum_n': chk.get('bank_sum_n', 0),
@@ -5771,6 +5808,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
 
   <!-- TAB 9: ПРОВЕРКИ И CPU -->
   <section id="tab_checks" class="panel">
+    {policy_table(chk)}
     <div class="tl-grid">
       <div class="tl-card {"ok" if bk_ok else "bad"}">
         <div class="tl-lbl">EFJ bank_sum (0/0)</div>

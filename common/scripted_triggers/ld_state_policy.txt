@@ -1,0 +1,53 @@
+﻿# prev is the bidder. A listed share is keyed by company, other issues by country.
+ld_foreign_weak_s = { exists = owner NOT = { owner = prev } owner = { ld_weak_currency = yes } }
+ld_foreign_weak_m = { NOT = { this = prev } ld_weak_currency = yes }
+ld_foreign_weak_b = { NOT = { this = prev } ld_weak_currency = yes }
+ld_foreign_weak_e1 = { NOT = { this = prev } ld_weak_currency = yes }
+ld_foreign_weak_e2 = { NOT = { this = prev } ld_weak_currency = yes }
+ld_foreign_weak_e3 = { NOT = { this = prev } ld_weak_currency = yes }
+ld_foreign_weak_e4 = { NOT = { this = prev } ld_weak_currency = yes }
+
+ld_roll_risk = {
+	zz_ef_budget_week < 0
+	ld_quarter_cash < 0
+	ld_short_due > { value = total_income multiply = ld_peak_weeks }
+	zz_ef_v_g_ipay < { value = total_income multiply = ld_service_limit subtract = ld_max_coupon }
+	in_default = no
+	NOT = { has_modifier = declared_bankruptcy }
+}
+ld_build_gap = {
+	zz_ef_v_f_transfer > zz_ef_v_f_contrib
+	zz_ef_sec_np_e4_v > 0
+	zz_ef_profit_week > 0
+}
+ld_safe_budget = {
+	zz_ef_budget_week > 0
+	gold_reserves > 0
+	zz_ef_gov_guard_load < zz_ef_term_exit
+	in_default = no
+	NOT = { has_variable = zz_ef_panic }
+}
+ld_ai_debt = { ld_roll_risk = yes }
+ld_ai_tax = {
+	zz_ef_budget_week < 0
+	OR = { has_financial_center = yes zz_ef_pop_deposits > { value = gdp multiply = ld_deep_share } }
+	NOT = { has_law_or_variant = law_type:law_laissez_faire }
+	NOT = { has_variable = zz_ef_panic }
+	NOT = { has_variable = zz_ef_bk_recovery }
+	in_default = no
+	zz_ef_v_f_ext_net >= 0
+}
+ld_ai_bc = {
+	ld_safe_budget = yes
+	ld_build_gap = yes
+	any_in_list = { variable = zz_ef_bk_subj zz_ef_bk_ld_v < zz_ef_bk_low_ld var:zz_ef_bk_cap > zz_ef_bk_cap_keep_v }
+}
+ld_ai_bridge = {
+	has_variable = zz_ef_panic
+	exists = var:zz_ef_issuer
+	any_in_list = {
+		variable = zz_ef_bk_subj
+		var:zz_ef_bk_cap > 0
+		zz_ef_bk_liquid_v < zz_ef_bk_cash_need_v
+	}
+}

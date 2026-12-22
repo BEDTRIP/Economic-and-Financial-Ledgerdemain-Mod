@@ -147,7 +147,10 @@ ld_quarter_cash = {
 	value = gold_reserves
 	min = 0
 	add = { value = zz_ef_budget_week multiply = 13 }
-	subtract = { value = principal multiply = 0.02 divide = 4 }
+	subtract = { value = principal subtract = ld_short_due subtract = ld_long_stock min = 0 multiply = 0.02 divide = 4 }
+	subtract = ld_short_due
+	subtract = { value = ld_long_stock divide = ld_term_weeks multiply = 13 }
+	subtract = { value = ld_long_stock multiply = ld_term_spread divide = 4 }
 }
 ld_quarter_room = {
 	value = zz_ef_real_credit_limit

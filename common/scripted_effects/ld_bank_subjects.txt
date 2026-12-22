@@ -757,6 +757,7 @@ zz_ef_bk_book_step = {
 				add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
 				subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
 				subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
+				subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
 				divide = 52
 				multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 			} }
@@ -786,8 +787,21 @@ zz_ef_bk_book_step = {
 		zz_ef_bk_alloc = { A = prv V = zz_ef_bk_c_prv_v BYW = no }
 		zz_ef_bk_alloc = { A = mg V = zz_ef_bankm_gold BYW = no }
 		zz_ef_bk_alloc = { A = ms V = zz_ef_bankm_silver BYW = no }
+		# Only ordinary window debt can be redistributed.
+		set_local_variable = { name = ld_window value = zz_ef_bk_c_cbd_v }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { ld_bridge_stock > 0 }
+			change_variable = { name = zz_ef_bk_cbd subtract = ld_bridge_stock }
+			change_local_variable = { name = ld_window subtract = ld_bridge_stock }
+		}
 		zz_ef_bk_weights = { W = zz_ef_bk_w_cbd_v }
-		zz_ef_bk_alloc = { A = cbd V = zz_ef_bk_c_cbd_v BYW = no }
+		zz_ef_bk_alloc = { A = cbd V = local_var:ld_window BYW = no }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { ld_bridge_stock > 0 }
+			change_variable = { name = zz_ef_bk_cbd add = ld_bridge_stock }
+		}
 		# Book each margin before reconciling common expenses and exceptional flows.
 		every_in_list = {
 			variable = zz_ef_bk_subj
@@ -802,6 +816,7 @@ zz_ef_bk_book_step = {
 				add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
 				subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
 				subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
+				subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
 				divide = 52
 				multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 			} }
@@ -854,7 +869,8 @@ zz_ef_bk_book_step = {
 
 		# A fresh loss after allocation must not leave the book active until the next monthly pulse.
 		if = {
-			limit = { has_variable = zz_ef_bk_restructured var:zz_ef_bk_cap <= 0 NOT = { has_variable = zz_ef_bk_dormant } }
+			limit = { var:zz_ef_bk_cap <= 0 NOT = { has_variable = zz_ef_bk_dormant }
+				OR = { has_variable = zz_ef_bk_restructured scope:zz_ef_bk_c = { has_variable = zz_ef_panic } } }
 			zz_ef_bk_box_fail = yes
 		}
 	}
@@ -882,6 +898,7 @@ zz_ef_bk_book_step = {
 		# Recompute after any advance; the next book faces a different national line.
 		set_local_variable = { name = zz_book_liquid value = { value = local_var:zz_book_cash add = zz_ef_bk_liquid_backing_v } }
 		set_local_variable = { name = ld_need value = zz_ef_bk_cash_need_v }
+		ld_bridge_decide = yes
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			if = { limit = { NOT = { has_variable = ld_l4w_u } } set_variable = { name = ld_l4w_u value = 0 } }
@@ -1460,6 +1477,16 @@ ld_bk_transfer_once = {
 	zz_ef_bk_acc_move = { A = mg TO = $TO$ }
 	zz_ef_bk_acc_move = { A = ms TO = $TO$ }
 	zz_ef_bk_acc_move = { A = cbd TO = $TO$ }
+	if = {
+		limit = { ld_bridge_stock > 0 }
+		# Transfer accelerates the loan, never resets the 90-day clock.
+		$TO$ = {
+			set_variable = { name = ld_bridge_balance value = { value = ld_bridge_stock add = scope:zz_ef_bk_from.ld_bridge_stock } }
+			if = { limit = { has_variable = ld_bridge_live } remove_variable = ld_bridge_live }
+		}
+		remove_variable = ld_bridge_balance
+		if = { limit = { has_variable = ld_bridge_live } remove_variable = ld_bridge_live }
+	}
 	zz_ef_bk_acc_move = { A = cap TO = $TO$ }
 	zz_ef_bk_map_move = { K = m TO = $TO$ }
 	zz_ef_bk_map_move = { K = b TO = $TO$ }
@@ -2001,6 +2028,13 @@ zz_ef_bk_restructure = {
 		limit = { has_variable = zz_ef_bk_cbd var:zz_ef_bk_cbd > 0 }
 		set_variable = { name = zz_ef_bk_cb_loss value = { value = var:zz_ef_bk_hole max = var:zz_ef_bk_cbd max = var:zz_ef_bk_cty.zz_ef_bk_c_cbd_v min = 0 } }
 		change_variable = { name = zz_ef_bk_cbd subtract = var:zz_ef_bk_cb_loss }
+		if = {
+			limit = { ld_bridge_stock > var:zz_ef_bk_cbd }
+			set_local_variable = { name = ld_loss value = { value = ld_bridge_stock subtract = var:zz_ef_bk_cbd } }
+			var:zz_ef_bk_cty = { ld_policy_log = { K = bridge ACTION = loss V = local_var:ld_loss } }
+			set_variable = { name = ld_bridge_balance value = var:zz_ef_bk_cbd }
+			set_variable = ld_bridge_default
+		}
 		change_variable = { name = zz_ef_bk_hole subtract = var:zz_ef_bk_cb_loss }
 		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_cb_loss }
 		var:zz_ef_bk_cty = {
@@ -2273,6 +2307,19 @@ zz_ef_bk_originate = {
 					max = { value = var:zz_ef_bk_free subtract = { value = var:zz_ef_bk_free multiply = zz_ef_bk_recovery_step } }
 				}
 			} }
+			if = {
+				limit = {
+					always = $BUSINESS$
+					var:zz_ef_bk_issue_$A$ > 0
+					var:zz_ef_bk_cap > zz_ef_bk_cap_keep_v
+					ld_bridge_stock <= 0
+					NOT = { has_variable = zz_ef_bk_restructured }
+					scope:zz_ef_bk_market = { has_variable = ld_mode_bc ld_safe_budget = yes ld_build_gap = yes }
+				}
+				scope:zz_ef_bk_market = {
+					change_variable = { name = ld_bc_first_coupon add = { value = prev.var:zz_ef_bk_issue_$A$ multiply = ld_bc_share } }
+				}
+			}
 			if = {
 				limit = { always = $BUSINESS$ zz_ef_logs_on = yes }
 				if = { limit = { NOT = { has_variable = ld_bc_new_m } } set_variable = { name = ld_bc_new_m value = 0 } }

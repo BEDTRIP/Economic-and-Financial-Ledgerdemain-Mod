@@ -1,0 +1,215 @@
+﻿# COUNTRY. One event per change or settled operation, independent of AI/player.
+ld_policy_log = {
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		set_variable = { name = ld_policy_amount value = $V$ }
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|policy|$K$|$ACTION$|amount [THIS.GetCountry.MakeScope.Var('ld_policy_amount').GetValue|5]"
+	}
+}
+ld_policy_on = {
+	set_variable = ld_mode_$K$
+	ld_policy_log = { K = $K$ ACTION = on V = 0 }
+}
+ld_policy_off = {
+	remove_variable = ld_mode_$K$
+	ld_policy_log = { K = $K$ ACTION = off V = 0 }
+}
+ld_policy_choose = {
+	if = {
+		limit = { ld_ai_$K$ = yes }
+		if = { limit = { NOT = { has_variable = ld_mode_$K$ } } ld_policy_on = { K = $K$ } }
+	}
+	else_if = { limit = { has_variable = ld_mode_$K$ } ld_policy_off = { K = $K$ } }
+}
+
+# COUNTRY. Maturity slices of the existing domestic asset. Principal already
+# settled by the engine cannot be rolled again. Only the extra coupon moves cash.
+ld_term_step = {
+	set_variable = { name = ld_long value = {
+		value = ld_long_stock
+		subtract = { value = ld_long_stock multiply = zz_ef_step_weeks_v divide = ld_term_weeks }
+		min = 0
+	} }
+	set_variable = { name = ld_short value = {
+		value = ld_short_due
+		subtract = { value = ld_short_due multiply = zz_ef_step_weeks_v divide = 13 }
+		add = local_var:ld_new_short
+		max = { value = zz_ef_bank_gov_loan_v subtract = ld_long_stock }
+		min = 0
+	} }
+	if = { limit = { is_ai = yes } ld_policy_choose = { K = debt } }
+	if = {
+		limit = { has_variable = ld_mode_debt ld_roll_risk = yes }
+		set_local_variable = { name = ld_swap value = { value = ld_short_due multiply = ld_roll_share } }
+		change_variable = { name = ld_short subtract = local_var:ld_swap }
+		change_variable = { name = ld_long add = local_var:ld_swap }
+		ld_policy_log = { K = debt ACTION = use V = local_var:ld_swap }
+	}
+	if = {
+		limit = { var:ld_long > 0 in_default = no }
+		set_local_variable = { name = ld_coupon value = { value = var:ld_long multiply = ld_term_spread multiply = zz_ef_step_weeks_v divide = 52 } }
+		zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = local_var:ld_coupon }
+	}
+}
+
+# COUNTRY. Withhold on receipt, never on unit subscriptions, sales or redemption.
+ld_tax_receipt = {
+	if = {
+		limit = { has_variable = ld_mode_tax $BASE$ > 0 }
+		set_local_variable = { name = ld_tax value = { value = $BASE$ multiply = ld_income_tax max = zz_ef_pool_free min = 0 } }
+		if = {
+			limit = { local_var:ld_tax > 0 }
+			zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = $ACCOUNT$ V = local_var:ld_tax }
+			ld_policy_log = { K = tax ACTION = use V = local_var:ld_tax }
+		}
+	}
+}
+ld_tax_pop = {
+	set_local_variable = { name = ld_tax value = 0 }
+	ld_tax_receipt = { BASE = var:zz_ef_t_dv ACCOUNT = zz_ef_pop_deposits }
+	change_variable = { name = zz_ef_pop_savings subtract = local_var:ld_tax }
+}
+# A separate fund's cash is mirrored by its lender. Debit the two views once.
+ld_tax_fund = {
+	set_local_variable = { name = ld_fund_div value = var:zz_ef_t_dv }
+	set_local_variable = { name = ld_tax value = 0 }
+	var:zz_ef_home = {
+		if = {
+			limit = { has_variable = ld_mode_tax }
+			set_local_variable = { name = ld_tax value = { value = local_var:ld_fund_div multiply = ld_income_tax max = zz_ef_pool_free min = 0 } }
+			if = {
+				limit = { local_var:ld_tax > 0 }
+				zz_ef_eng_sub_pool = { V = local_var:ld_tax }
+				zz_ef_eng_add_treasury = { V = local_var:ld_tax }
+				ld_policy_log = { K = tax ACTION = use V = local_var:ld_tax }
+			}
+		}
+	}
+	change_variable = { name = zz_ef_t_dv subtract = local_var:ld_tax }
+}
+ld_tax_margin = {
+	if = {
+		limit = { has_variable = ld_mode_tax var:zz_ef_bank_capital > 0 }
+		# CC net of capitalized arrears. BC receipts are applied to interest first.
+		set_local_variable = { name = ld_net value = {
+			value = var:zz_ef_f_bc_int
+			max = var:zz_ef_f_bc_paid
+			if = { limit = { has_variable = zz_ef_f_cc_int } add = var:zz_ef_f_cc_int }
+			add = var:zz_ef_f_gl_int
+			add = var:zz_ef_f_pb_int_in
+			subtract = zz_ef_v_f_dep_int
+			subtract = zz_ef_v_f_fd_int
+			subtract = zz_ef_v_f_nr_int
+			subtract = var:zz_ef_f_cb_interest
+			max = var:zz_ef_bank_capital
+		} }
+		ld_tax_receipt = { BASE = local_var:ld_net ACCOUNT = zz_ef_bank_capital }
+	}
+}
+
+# COUNTRY. Pay part of the first coupon on qualifying construction loans.
+ld_bc_settle = {
+	if = {
+		limit = { local_var:ld_bc_supported > 0 var:zz_ef_f_bc_int > 0 }
+		set_local_variable = { name = ld_grant value = {
+			value = local_var:ld_bc_supported
+			multiply = { value = ld_bc_relief max = zz_ef_bc_rate_v min = 0 }
+			multiply = zz_ef_step_weeks_v
+			divide = 52
+			max = var:zz_ef_f_bc_int
+			max = gold_reserves
+			max = { value = zz_ef_budget_week multiply = zz_ef_step_weeks_v }
+			min = 0
+		} }
+		if = {
+			limit = { local_var:ld_grant > 0 }
+			change_variable = { name = zz_ef_f_bc_int subtract = local_var:ld_grant }
+			change_variable = { name = zz_ef_f_bc_due subtract = local_var:ld_grant }
+			zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = local_var:ld_grant }
+			ld_policy_log = { K = bc ACTION = use V = local_var:ld_grant }
+		}
+	}
+}
+
+# BOOK. The protected tranche is a subset of CBD. Pledge business
+# receivables, outside the liquid bonds already counted in 4-week backing.
+ld_bridge_decide = {
+	if = {
+		limit = {
+			scope:zz_ef_bk_c = { has_variable = zz_ef_panic exists = var:zz_ef_issuer }
+			var:zz_ef_bk_cap > 0
+			var:zz_ef_bk_lv > 0
+			NOT = { has_variable = zz_ef_bk_dormant }
+			NOT = { has_variable = ld_bk_liquidating }
+			NOT = { has_variable = zz_ef_bk_restructured }
+			ld_bridge_stock <= 0
+			local_var:zz_book_liquid < local_var:ld_need
+		}
+		set_local_variable = { name = zz_shortfall value = {
+			value = local_var:ld_need
+			subtract = local_var:zz_book_liquid
+			max = { value = var:zz_ef_bk_bc multiply = ld_pledge_share subtract = var:zz_ef_bk_cbd }
+			min = 0
+		} }
+		if = {
+			limit = { scope:zz_ef_bk_c = { has_variable = ld_mode_bridge } local_var:zz_shortfall > 0 }
+			set_variable = { name = ld_bridge_balance value = local_var:zz_shortfall }
+			set_variable = { name = ld_bridge_live value = 1 days = 90 }
+			ld_bk_advance = yes
+			scope:zz_ef_bk_c = { ld_policy_log = { K = bridge ACTION = use V = local_var:zz_shortfall } }
+			set_local_variable = { name = zz_book_liquid value = { value = local_var:zz_book_cash add = zz_ef_bk_liquid_backing_v } }
+		}
+		else = { ld_strict_resolution = yes }
+	}
+}
+ld_strict_resolution = {
+	set_variable = { name = zz_ef_bk_restructured value = zz_ef_bk_resolution_months }
+	set_variable = { name = zz_ef_bk_free value = 0 }
+	var:zz_ef_bk_cty = { ld_policy_log = { K = bridge ACTION = resolution V = 0 } }
+}
+
+# COUNTRY. Collect from the actual borrower. Overdue debt stays blocked
+# and enters resolution. Ordinary aggregate repayments cannot cancel it.
+ld_bridge_service = {
+	set_variable = { name = ld_reserved_cb value = 0 }
+	if = {
+		limit = { has_variable_list = zz_ef_bk_subj }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { ld_bridge_stock > 0 }
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_variable = ld_bridge_live }
+						ld_bridge_stock > { value = var:zz_ef_bk_bc multiply = ld_pledge_share }
+					}
+				}
+				if = { limit = { has_variable = ld_bridge_live } remove_variable = ld_bridge_live }
+				set_local_variable = { name = ld_payment value = {
+					value = ld_bridge_stock
+					max = zz_ef_bk_cash_v
+					max = scope:zz_ef_bk_c.ld_cash_available
+					max = scope:zz_ef_bk_c.investment_pool
+					min = 0
+				} }
+				if = {
+					limit = { local_var:ld_payment > 0 }
+					change_variable = { name = zz_ef_bk_cbd subtract = local_var:ld_payment }
+					change_variable = { name = ld_bridge_balance subtract = local_var:ld_payment }
+					scope:zz_ef_bk_c = {
+						set_variable = { name = ld_bridge_paid value = local_var:ld_payment }
+						change_variable = { name = ld_cash_committed add = local_var:ld_payment }
+						add_investment_pool = { value = local_var:ld_payment multiply = -1 }
+						zz_ef_bk_refinance = { OP = subtract FLOW = ld_bridge_paid }
+						ld_policy_log = { K = bridge ACTION = repay V = local_var:ld_payment }
+					}
+				}
+				if = {
+					limit = { ld_bridge_stock > 0 NOT = { has_variable = zz_ef_bk_restructured } var:zz_ef_bk_cap > 0 }
+					ld_strict_resolution = yes
+				}
+			}
+			scope:zz_ef_bk_c = { change_variable = { name = ld_reserved_cb add = prev.ld_bridge_stock } }
+		}
+	}
+}

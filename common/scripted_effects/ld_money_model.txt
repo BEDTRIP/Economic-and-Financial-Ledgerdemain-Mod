@@ -183,6 +183,7 @@ zz_ef_week_money_open = {
 		zz_ef_anchor_update = yes
 	}
 	# the trade, one measure, once a step
+	if = { limit = { is_ai = yes } ld_policy_choose = { K = tax } }
 	zz_ef_trade_step = yes
 	# the CB's metal rescaled this step, in money -- 0 since R1б.1 (no rescale; the CB card's line)
 	set_variable = { name = zz_ef_f_cb_rescale value = 0 }
@@ -354,10 +355,16 @@ zz_ef_week_money = {
 		set_variable = { name = zz_ef_bank_cb_debt value = 0 }
 	}
 	zz_ef_bk_charter = yes
-	set_variable = { name = zz_ef_f_cb_interest value = zz_ef_cb_interest }
+	ld_bridge_service = yes
+	set_variable = { name = zz_ef_f_cb_interest value = {
+		value = zz_ef_cb_interest
+		add = { value = var:ld_reserved_cb multiply = ld_bridge_spread divide = 52 }
+		max = investment_pool min = 0
+	} }
 	zz_ef_sw = { F = cb_interest }
 	set_variable = { name = zz_ef_f_cb_borrow value = zz_ef_cb_borrow }
-	set_variable = { name = zz_ef_f_cb_repay value = { value = zz_ef_cb_repay max = ld_cash_available } }
+	set_variable = { name = zz_ef_f_cb_repay value = { value = zz_ef_cb_repay max = ld_cash_available
+		max = { value = var:zz_ef_bank_cb_debt subtract = var:ld_reserved_cb } min = 0 } }
 	if = {
 		limit = { var:zz_ef_f_cb_repay > 0 }
 		change_variable = { name = ld_cash_committed add = var:zz_ef_f_cb_repay }
@@ -389,9 +396,11 @@ zz_ef_week_money = {
 	# Prefund scheduled redemptions only from observed principal repayments.
 	set_variable = { name = zz_ef_f_tr_pool value = 0 }
 	# EF.48 item 5.
+	if = { limit = { is_ai = yes } ld_policy_choose = { K = bc } }
 	zz_ef_business_credit_step = yes
 	# the pops' deposits = their contributions to the pool by the engine
 	zz_ef_pop_deposits_step = yes
+	ld_tax_margin = yes
 
 	# The CB coined half of the mined gold / silver -- removed: metal is taken from
 	# the market only; the mines sell all of it, and whoever needs metal buys it (CB, banks, pops). The mint's log
@@ -583,6 +592,7 @@ zz_ef_week_banks = {
 		# the subjects-banks, their shares and books (ADR-0173, ADR-0174, scripted_effects/ld_bank_subjects.txt)
 		zz_ef_snapshot_silver = yes
 		zz_ef_bk_subj_step = yes
+		if = { limit = { is_ai = yes } ld_policy_choose = { K = bridge } }
 		zz_ef_bk_book_step = yes
 		remove_variable = zz_ef_phase_silver
 		set_variable = { name = zz_ef_step_weeks value = local_var:zz_bk_saved_sw }
@@ -2024,6 +2034,12 @@ zz_ef_business_credit_step = {
 		set_variable = { name = zz_ef_f_bc_new value = var:ld_bc_capped }
 	}
 	else = { set_variable = { name = zz_ef_f_bc_new value = zz_ef_bc_new } }
+	set_local_variable = { name = ld_bc_supported value = 0 }
+	if = {
+		limit = { has_variable = ld_bc_first_coupon ld_safe_budget = yes }
+		set_local_variable = { name = ld_bc_supported value = { value = var:ld_bc_first_coupon max = zz_ef_bc_debt } }
+	}
+	set_variable = { name = ld_bc_first_coupon value = 0 }
 	zz_ef_bk_originate = { A = bc CONSUMER = no BUSINESS = yes FLOW = bc_new }
 	set_local_variable = { name = ld_bc_open value = zz_ef_bc_debt }
 	set_variable = { name = zz_ef_f_bc_int value = {
@@ -2038,6 +2054,7 @@ zz_ef_business_credit_step = {
 		zz_ef_sw = { F = bc_int }
 		zz_ef_sw = { F = bc_due }
 	}
+	ld_bc_settle = yes
 	set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_new }
 	if = {

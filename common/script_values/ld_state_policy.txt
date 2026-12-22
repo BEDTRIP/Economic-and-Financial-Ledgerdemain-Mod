@@ -1,0 +1,36 @@
+﻿ld_peak_weeks = 1
+ld_service_limit = 0.20
+ld_term_spread = 0.005
+ld_roll_share = 0.5
+ld_term_weeks = 520
+ld_deep_share = 0.10
+ld_income_tax = 0.05
+ld_bc_share = 0.10
+ld_bc_relief = 0.01
+ld_bridge_spread = 0.02
+ld_pledge_share = 0.5
+
+ld_long_stock = {
+	value = 0
+	if = { limit = { has_variable = ld_long } value = var:ld_long max = zz_ef_bank_gov_loan_v min = 0 }
+}
+ld_short_due = {
+	value = 0
+	if = {
+		limit = { has_variable = ld_short }
+		value = var:ld_short
+		max = { value = zz_ef_bank_gov_loan_v subtract = ld_long_stock }
+		min = 0
+	}
+}
+ld_max_coupon = {
+	value = ld_short_due
+	multiply = ld_roll_share
+	add = ld_long_stock
+	multiply = ld_term_spread
+	divide = 52
+}
+ld_bridge_stock = {
+	value = 0
+	if = { limit = { has_variable = ld_bridge_balance } value = var:ld_bridge_balance }
+}
