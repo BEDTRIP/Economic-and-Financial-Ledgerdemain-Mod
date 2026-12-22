@@ -176,13 +176,21 @@ zz_ef_mu_split = {
 			}
 		}
 		set_global_variable = { name = zz_ef_mu_t_id value = scope:zz_ef_mu_j.var:zz_ef_mu_id }
+		every_country = {
+			limit = {
+				var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
+				has_variable = zz_ef_mu_link
+				NOT = { exists = var:zz_ef_mu_link }
+			}
+			remove_variable = zz_ef_mu_link
+		}
 		scope:zz_ef_mu_j = { set_variable = zz_ef_mu_br }
 		while = {
 			limit = {
 				any_country = {
 					var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
 					NOT = { has_variable = zz_ef_mu_br }
-					has_variable = zz_ef_mu_link
+					exists = var:zz_ef_mu_link
 					var:zz_ef_mu_link = { has_variable = zz_ef_mu_br }
 				}
 			}
@@ -190,7 +198,7 @@ zz_ef_mu_split = {
 				limit = {
 					var:zz_ef_mu_id ?= global_var:zz_ef_mu_t_id
 					NOT = { has_variable = zz_ef_mu_br }
-					has_variable = zz_ef_mu_link
+					exists = var:zz_ef_mu_link
 					var:zz_ef_mu_link = { has_variable = zz_ef_mu_br }
 				}
 				set_variable = zz_ef_mu_br

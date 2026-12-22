@@ -847,6 +847,15 @@ zz_ef_bk_book_step = {
 			limit = { has_variable = zz_ef_bk_restructured var:zz_ef_bk_cap <= 0 NOT = { has_variable = zz_ef_bk_dormant } }
 			zz_ef_bk_box_fail = yes
 		}
+	}
+	# Settle provisional allocations before computing any buyer's credit room.
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		limit = { zz_ef_bk_cash_v < 0 }
+		ld_bk_fund_assets = yes
+	}
+	every_in_list = {
+		variable = zz_ef_bk_subj
 		set_local_variable = { name = zz_book_cash value = zz_ef_bk_cash_v }
 		if = {
 			limit = {
@@ -1072,6 +1081,59 @@ zz_ef_bk_apply_line = {
 	set_variable = { name = zz_ef_bk_r value = local_var:zz_book_r_$A$ }
 	set_variable = { name = zz_ef_bk_sb value = local_var:zz_book_sum_$A$ }
 	zz_ef_bk_distribute = { A = $A$ BYW = no }
+}
+
+# SUBJECT. The balance itself carries the investment right and its yield.
+# Move only the unfunded part at par, including any inherited shortfall.
+ld_bk_fund_assets = {
+	save_temporary_scope_as = ld_seller
+	set_local_variable = { name = ld_gap value = { value = 0 subtract = zz_ef_bk_cash_v } }
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		ld_bk_trace_id = yes
+		set_variable = { name = ld_cash_before value = zz_ef_bk_cash_v }
+		set_variable = { name = ld_asset_limit value = { value = var:zz_ef_bk_inv add = var:zz_ef_bk_prv subtract = local_var:ld_gap min = 0 } }
+	}
+	if = {
+		limit = { NOT = { has_variable = zz_ef_bk_dormant } }
+		scope:zz_ef_bk_c = {
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				limit = {
+					NOT = { this = scope:ld_seller }
+					NOT = { has_variable = zz_ef_bk_dormant }
+					NOT = { has_variable = ld_bk_liquidating }
+					NOT = { has_variable = zz_ef_bk_restructured }
+					zz_ef_bk_cash_v > 0
+				}
+				ld_bk_buy_asset = { A = inv }
+				ld_bk_buy_asset = { A = prv }
+			}
+		}
+		# With no lender of last resort, resolve the uncovered book.
+		if = {
+			limit = { local_var:ld_gap > 0 NOT = { scope:zz_ef_bk_c = { exists = var:zz_ef_issuer } } }
+			ld_bk_retire = yes
+		}
+	}
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		set_variable = { name = ld_passive value = 0 }
+		if = { limit = { has_variable = zz_ef_bk_dormant } set_variable = { name = ld_passive value = 1 } }
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_funding|id [THIS.Var('ld_book_id').GetValue|0]|dormant [THIS.Var('ld_passive').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|5]|prv [THIS.Var('zz_ef_bk_prv').GetValue|5]|estate [THIS.Var('zz_ef_bk_estate').GetValue|5]|limit [THIS.Var('ld_asset_limit').GetValue|5]|before [THIS.Var('ld_cash_before').GetValue|5]|after [THIS.ScriptValue('zz_ef_bk_cash_v')|5]"
+	}
+}
+
+ld_bk_buy_asset = {
+	set_local_variable = { name = ld_purchase value = {
+		value = scope:ld_seller.var:zz_ef_bk_$A$
+		max = local_var:ld_gap
+		max = ld_book_spare
+		min = 0
+	} }
+	change_variable = { name = zz_ef_bk_$A$ add = local_var:ld_purchase }
+	scope:ld_seller = { change_variable = { name = zz_ef_bk_$A$ subtract = local_var:ld_purchase } }
+	change_local_variable = { name = ld_gap subtract = local_var:ld_purchase }
 }
 
 zz_ef_bk_distribute = {
@@ -1552,6 +1614,7 @@ zz_ef_bk_fail_step = {
 	# Only the scheduled bad-debt charge gets a startup grace period.
 	if = {
 		limit = { has_variable_list = zz_ef_bk_subj }
+		if = { limit = { has_variable = ld_restart_month } remove_variable = ld_restart_month }
 		every_in_list = {
 			variable = zz_ef_bk_subj
 			set_local_variable = { name = ld_in_resolution value = 0 }
@@ -1571,9 +1634,10 @@ zz_ef_bk_fail_step = {
 					has_variable = ld_bk_liquidating
 					NOT = { has_variable = zz_ef_bk_restructured }
 					var:zz_ef_bk_cap > 0
-					var:zz_ef_bk_cap >= zz_ef_bk_cap_keep_v
+					var:zz_ef_bk_cap >= ld_restart_target
 					var:zz_ef_bk_lv > 0
 				}
+				var:zz_ef_bk_cty = { set_variable = ld_restart_month }
 				remove_variable = ld_bk_liquidating
 				remove_variable = zz_ef_bk_dormant
 			}
@@ -1695,28 +1759,55 @@ ld_bk_restart = {
 		ld_bk_remove_retired = yes
 		set_variable = { name = zz_ef_bk_dust_box value = var:ld_successor }
 		var:ld_successor = {
-			# The issuing department absorbs the loss, as for a CB write-down.
-			# Keep a deposit buffer even when the loan portfolio is empty.
-			set_local_variable = { name = ld_recap value = {
-				value = zz_ef_bk_deposits_v
-				multiply = zz_ef_bk_cap_norm
-				min = zz_ef_bk_cap_keep_v
-				min = ld_bk_min_equity
-				subtract = var:zz_ef_bk_cap
-				min = 0
-			} }
-			change_variable = { name = zz_ef_bk_cap add = local_var:ld_recap }
+			set_variable = { name = ld_opening value = var:zz_ef_bk_cap }
+			set_variable = { name = ld_target value = ld_restart_target }
+			set_variable = { name = ld_recap value = { value = var:ld_target subtract = var:ld_opening min = 0 } }
+			set_variable = { name = ld_paid value = 0 }
 			scope:zz_ef_bk_c = {
-				if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
-				# Match the increase in national book cash in the engine pool.
-				zz_ef_post_to_eng = { FROM = zz_ef_cb_retained ENG = pool V = local_var:ld_recap }
-				change_variable = { name = zz_ef_bank_capital add = local_var:ld_recap }
+				set_variable = { name = ld_retained_open value = 0 }
+				if = { limit = { has_variable = zz_ef_cb_retained } set_variable = { name = ld_retained_open value = var:zz_ef_cb_retained } }
+				if = {
+					limit = {
+						prev.var:ld_recap > 0
+						has_modifier = has_central_bank
+						exists = var:zz_ef_issuer
+						var:ld_retained_open >= prev.var:ld_recap
+					}
+					set_local_variable = { name = ld_payment value = prev.var:ld_recap }
+					zz_ef_post_to_eng = { FROM = zz_ef_cb_retained ENG = pool V = local_var:ld_payment }
+					change_variable = { name = zz_ef_bank_capital add = local_var:ld_payment }
+					prev = {
+						change_variable = { name = zz_ef_bk_cap add = local_var:ld_payment }
+						set_variable = { name = ld_paid value = local_var:ld_payment }
+						# Only subsequent earnings can be distributed.
+						set_variable = { name = ld_supported_cap value = var:ld_target }
+					}
+				}
+				set_variable = { name = ld_retained_close value = var:ld_retained_open }
+				if = { limit = { has_variable = zz_ef_cb_retained } set_variable = { name = ld_retained_close value = var:zz_ef_cb_retained } }
+				set_variable = { name = ld_pool_close value = investment_pool }
 			}
-			if = { limit = { has_variable = ld_bk_liquidating } remove_variable = ld_bk_liquidating }
-			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
-			set_variable = { name = zz_ef_bk_sh value = 1 }
+			if = {
+				limit = { var:ld_paid >= var:ld_recap }
+				if = { limit = { has_variable = ld_bk_liquidating } remove_variable = ld_bk_liquidating }
+				if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+				set_variable = { name = zz_ef_bk_sh value = 1 }
+				scope:zz_ef_bk_c = {
+					set_variable = ld_restart_month
+					set_variable = { name = zz_ef_bk_shsum value = 1 }
+				}
+			}
+			else = {
+				ld_bk_retire = yes
+				set_variable = { name = zz_ef_bk_sh value = 0 }
+				scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_shsum value = 0 } }
+			}
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				ld_bk_trace_id = yes
+				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_restart|id [THIS.Var('ld_book_id').GetValue|0]|opening [THIS.Var('ld_opening').GetValue|5]|target [THIS.Var('ld_target').GetValue|5]|recap [THIS.Var('ld_paid').GetValue|5]|payer_cb [THIS.Var('ld_paid').GetValue|5]|retained_before [THIS.Var('zz_ef_bk_cty').Var('ld_retained_open').GetValue|5]|retained_after [THIS.Var('zz_ef_bk_cty').Var('ld_retained_close').GetValue|5]|pool [THIS.Var('zz_ef_bk_cty').Var('ld_pool_close').GetValue|5]|closing [THIS.Var('zz_ef_bk_cap').GetValue|5]"
+			}
 		}
-		set_variable = { name = zz_ef_bk_shsum value = 1 }
 		remove_variable = ld_successor
 	}
 }
@@ -1998,6 +2089,15 @@ zz_ef_bk_div_step = {
 		every_in_list = {
 			variable = zz_ef_bk_subj
 			set_variable = { name = zz_ef_bk_dv value = zz_ef_bk_div_due_v }
+			if = {
+				limit = { scope:zz_ef_bk_c = { has_variable = ld_restart_month } }
+				set_variable = { name = zz_ef_bk_dv value = 0 }
+				if = {
+					limit = { zz_ef_logs_on = yes }
+					ld_bk_trace_id = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|restart_div|id [THIS.Var('ld_book_id').GetValue|0]|dividend [THIS.Var('zz_ef_bk_dv').GetValue|5]"
+				}
+			}
 			scope:zz_ef_bk_c = {
 				change_variable = { name = zz_ef_bk_dv_due add = prev.var:zz_ef_bk_dv }
 				change_variable = { name = zz_ef_bk_dv_k subtract = prev.zz_ef_bk_cap_hold_v }

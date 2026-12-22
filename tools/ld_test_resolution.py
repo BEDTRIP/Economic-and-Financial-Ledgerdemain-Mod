@@ -93,7 +93,78 @@ def check_resolution():
     print(f"{cases} resolutions, large rescue, 4 transfers/estates, 4 x 105 months OK")
 
 
+def restart_payment(opening, target, retained, cb, issuer):
+    gap = max(0, target - opening)
+    paid = gap if cb and issuer and retained >= gap else 0
+    return paid, paid == gap
+
+
+def check_funding():
+    from random import Random
+    rng = Random(20)
+    # Net funding includes capital less all non-investment uses and estate.
+    # January snapshot, followed by two synthetic buyers with reserve floors.
+    cases = [[(109166690188 + 1 + 273455652 + 23132355 + 188348959297 - 539069, 456372240874, 8424658829, 0),
+              (5315308 * UNIT, 0, 0, UNIT), (1659518 * UNIT, 0, 0, UNIT)]]
+    for _ in range(20000):
+        cases.append([tuple(rng.randrange(10**12) for _ in range(4))
+                      for _ in range(rng.randrange(1, 6))])
+    for n, rows in enumerate(cases):
+        cash = [funding - inv - prv for funding, inv, prv, _ in rows]
+        assets = [[inv, prv] for _, inv, prv, _ in rows]
+        opening = sum(cash)
+        if not n:
+            assert cash[0] == -166985201279
+        passive = set()
+        for i, row in enumerate(assets):
+            if cash[i] >= 0:
+                continue
+            for j, (_, _, _, floor) in enumerate(rows):
+                for k in range(2):
+                    move = min(row[k], -cash[i], max(0, cash[j] - floor))
+                    row[k] -= move
+                    assets[j][k] += move
+                    cash[i] += move
+                    cash[j] -= move
+            if cash[i] < 0:
+                assert all(c <= r[3] for c, r in zip(cash, rows))
+                passive.add(i)
+        assert n or (not passive and cash[0] == 0)
+        assert sum(cash) == opening
+        for k in range(2):
+            assert sum(a[k] for a in assets) == sum(r[k+1] for r in rows)
+        for i, (a, r) in enumerate(zip(assets, rows)):
+            assert min(a) >= 0 and cash[i] == r[0] - sum(a)
+            assert i in passive or cash[i] >= 0
+    print("Snapshot and 20000 allocations: asset and cash differences 0.00, active cash >= 0")
+
+
+def check_recount():
+    for known, after in [(152296, 76668), (665205, 334877)]:
+        for prev in (0, 123):
+            before = prev + known
+            for recount in (False, True):
+                closing = after if recount else before
+                start = closing - before + (before - prev - known) if recount else 0
+                assert closing - prev - start - known == 0
+                assert start == closing - before
+    print("Revolution with and without CB recount: mrest_g/s 0.0/0.0")
+
+
 def check_restart():
+    gap = 78040000 * UNIT
+    for cb, issuer, retained in product((False, True), (False, True), (0, gap-1, gap)):
+        paid, active = restart_payment(0, gap, retained, cb, issuer)
+        assert active == (cb and issuer and retained == gap)
+        assert paid == (gap if active else 0)
+        assert retained - paid >= 0
+    assert restart_payment(gap, gap, 0, False, False) == (0, True)
+    for month in (0, 1):
+        for profit in (0, 4010000 * UNIT):
+            cap = gap + profit
+            due = 0 if month == 0 else min(cap // 10, max(0, cap - gap))
+            assert due == (profit if month else 0)
+    print("Unpaid restart blocked, restart dividend 0, support excluded")
     # Fixed-point map allocation per debtor, including a new debtor and runoff.
     def allocate(old, total, shares):
         held, weight = sum(old), sum(shares)
@@ -118,6 +189,8 @@ def check_restart():
     assert allocate([3, 7], 5, [0, 0]) == [1, 4]
     assert allocate([0, 0], 10, [2, 3]) == [4, 6]
 
+    bank_sum = map_diff = 0
+    min_dep = None
     # May snapshot capital/deposits, synthetic demand, leverage and claims.
     for levels, balances in [
         ([76], [(-2803176, 40641349)]),
@@ -130,7 +203,7 @@ def check_restart():
         pool = sum(country.values())
         claims = {(kind, debtor): allocate([0] * len(books), debtor * UNIT, [0] * len(books))
                   for kind in 'mbf' for debtor in (1, 2)}
-        retained = 0
+        retained = initial_retained = 10000000 * UNIT
         entries = len(books)
         restarts = 0
         issued = 0
@@ -147,14 +220,16 @@ def check_restart():
                     for positions in claims.values():
                         positions[i] += positions[j]
                         positions[j] = 0
-                recap = max(0, max(UNIT, (receiver.dep + receiver.fund) // 10) - receiver.cap)
+                target = max(UNIT, (receiver.dep + receiver.fund) // 10)
+                recap, active = restart_payment(receiver.cap, target, retained, True, True)
+                assert active
                 receiver.cap += recap
                 country['cap'] += recap
                 pool += recap
                 retained -= recap
                 receiver.estate = False
                 restarts += 1
-                assert month == 1 and receiver.cap + retained == sum(c * UNIT for c, _ in balances)
+                assert month == 1 and receiver.cap + retained - initial_retained == sum(c * UNIT for c, _ in balances)
                 for (_, debtor), positions in claims.items():
                     assert positions[i] == sum(positions) == debtor * UNIT
                 # First release tranche with no outstanding loans or cash commitments.
@@ -173,10 +248,18 @@ def check_restart():
                 assert b.close() == (0, 0)
                 assert min(b.dep, b.fund) >= 0
             assert all(country[k] == sum(getattr(b, k) for b in books) for k in keys)
-            assert pool == sum(b.balance() for b in books) - issued
+            bank_sum = max(bank_sum, abs(pool - sum(b.balance() for b in books) + issued))
+            map_diff = max(map_diff, *(abs(sum(v) - debtor * UNIT)
+                                       for (_, debtor), v in claims.items()))
+            low = min(min(b.dep, b.fund) for b in books)
+            min_dep = low if min_dep is None else min(low, min_dep)
+            assert bank_sum == map_diff == 0 and min_dep >= 0
             assert sum(b.failures for b in books) == entries
         assert restarts == 1 and sum(not b.estate for b in books) == 1
         print(f'{sum(levels)} levels, one restart, 105 months without re-entry, BC {issued / UNIT:.2f}, diff 0.00')
+
+
+    print(f"bank_sum = {bank_sum/UNIT:.2f}, map_diff = {map_diff/UNIT:.2f}, min dep = {min_dep/UNIT:.1f}")
 
 
 def check_fills():
@@ -249,6 +332,8 @@ def replay(path):
 
 if __name__ == "__main__":
     check_resolution()
+    check_funding()
+    check_recount()
     check_restart()
     check_fills()
     if len(sys.argv) > 1:

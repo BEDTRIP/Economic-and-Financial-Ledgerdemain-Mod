@@ -241,6 +241,9 @@ zz_ef_cb_metal_start_step = {
 			limit = { has_variable = zz_ef_mt_prev_g }
 			set_variable = { name = zz_ef_ms_g0 value = { value = var:zz_ef_ms_g0 subtract = var:zz_ef_mt_prev_g } }
 			set_variable = { name = zz_ef_ms_s0 value = { value = var:zz_ef_ms_s0 subtract = var:zz_ef_mt_prev_s } }
+			# Known transfers already explain part of the pre-recount change.
+			if = { limit = { has_variable = zz_ef_mt_known_g } change_variable = { name = zz_ef_ms_g0 subtract = var:zz_ef_mt_known_g } }
+			if = { limit = { has_variable = zz_ef_mt_known_s } change_variable = { name = zz_ef_ms_s0 subtract = var:zz_ef_mt_known_s } }
 			change_variable = { name = zz_ef_mt_start_adj_g add = var:zz_ef_ms_g0 }
 			change_variable = { name = zz_ef_mt_start_adj_s add = var:zz_ef_ms_s0 }
 			zz_ef_wm_add = { KEY = start_gold VALUE = var:zz_ef_ms_g0 }
