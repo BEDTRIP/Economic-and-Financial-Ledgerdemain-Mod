@@ -1108,16 +1108,17 @@ zz_ef_bk_map_alloc = {
 				every_in_list = {
 					variable = zz_ef_bk_subj
 					set_variable = { name = zz_ef_bk_mv value = var:zz_ef_bk_kh }
+					# Without shares, grow existing claims pro rata. A new
+					# debtor goes entirely to the residual book below.
 					if = {
 						limit = {
-							OR = {
-								scope:zz_ef_bk_c.var:zz_ef_bk_kr > 0
-								scope:zz_ef_bk_c.var:zz_ef_bk_ks <= 0
-							}
+							scope:zz_ef_bk_c.var:zz_ef_bk_shsum > 0
+							scope:zz_ef_bk_c.var:zz_ef_bk_kr > 0
 						}
 						change_variable = { name = zz_ef_bk_mv add = { value = scope:zz_ef_bk_c.var:zz_ef_bk_kr multiply = var:zz_ef_bk_sh divide = scope:zz_ef_bk_c.var:zz_ef_bk_shsum } }
 					}
-					else = {
+					else_if = {
+						limit = { scope:zz_ef_bk_c.var:zz_ef_bk_ks > 0 }
 						change_variable = {
 							name = zz_ef_bk_mv
 							add = {
@@ -1482,7 +1483,7 @@ zz_ef_bk_fail_step = {
 				change_variable = { name = zz_ef_bk_restructured subtract = 1 }
 				if = { limit = { var:zz_ef_bk_restructured <= 0 } remove_variable = zz_ef_bk_restructured }
 			}
-			# Only retained, reconciled capital can reopen the last estate.
+			# A solvent estate can reopen without public support.
 			if = {
 				limit = {
 					has_variable = ld_bk_liquidating
@@ -1495,7 +1496,27 @@ zz_ef_bk_fail_step = {
 				remove_variable = zz_ef_bk_dormant
 			}
 		}
-		if = { limit = { has_variable = ld_bk_wind_down } ld_bk_wind_down_step = yes }
+		if = {
+			limit = {
+				has_variable = ld_bk_wind_down
+				var:zz_ef_bk_t > 0
+				NOT = {
+					any_in_list = {
+						variable = zz_ef_bk_subj
+						OR = {
+							has_variable = zz_ef_bk_restructured
+							AND = {
+								var:zz_ef_bk_lv >= 0.5
+								NOT = { has_variable = ld_bk_liquidating }
+								NOT = { has_variable = zz_ef_bk_dormant }
+							}
+						}
+					}
+				}
+			}
+			ld_bk_restart = yes
+		}
+		else_if = { limit = { has_variable = ld_bk_wind_down } ld_bk_wind_down_step = yes }
 		every_company = {
 			limit = {
 				OR = {
@@ -1566,6 +1587,58 @@ zz_ef_bk_group_add = {
 	}
 }
 
+# COUNTRY, monthly after the last recovery clock expires. Consolidate
+# before pricing the shortfall so later transfers cannot erase the buffer.
+ld_bk_restart = {
+	save_temporary_scope_as = zz_ef_bk_c
+	set_local_variable = { name = ld_best_levels value = 0 }
+	every_in_list = {
+		variable = zz_ef_bk_subj
+		if = {
+			limit = { var:zz_ef_bk_lv >= 0.5 var:zz_ef_bk_lv > local_var:ld_best_levels }
+			set_local_variable = { name = ld_best_levels value = var:zz_ef_bk_lv }
+			scope:zz_ef_bk_c = { set_variable = { name = ld_successor value = prev } }
+		}
+	}
+	if = {
+		limit = { exists = var:ld_successor }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { NOT = { this = scope:zz_ef_bk_c.var:ld_successor } }
+			ld_bk_move_balances = { TO = scope:zz_ef_bk_c.var:ld_successor }
+			set_variable = zz_ef_bk_dormant
+			set_variable = ld_bk_liquidating
+			scope:zz_ef_bk_c = { add_to_variable_list = { name = ld_retired target = prev } }
+		}
+		ld_bk_remove_retired = yes
+		set_variable = { name = zz_ef_bk_dust_box value = var:ld_successor }
+		var:ld_successor = {
+			# The issuing department absorbs the loss, as for a CB write-down.
+			# Keep a deposit buffer even when the loan portfolio is empty.
+			set_local_variable = { name = ld_recap value = {
+				value = zz_ef_bk_deposits_v
+				multiply = zz_ef_bk_cap_norm
+				min = zz_ef_bk_cap_keep_v
+				min = ld_bk_min_equity
+				subtract = var:zz_ef_bk_cap
+				min = 0
+			} }
+			change_variable = { name = zz_ef_bk_cap add = local_var:ld_recap }
+			scope:zz_ef_bk_c = {
+				if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
+				# Match the increase in national book cash in the engine pool.
+				zz_ef_post_to_eng = { FROM = zz_ef_cb_retained ENG = pool V = local_var:ld_recap }
+				change_variable = { name = zz_ef_bank_capital add = local_var:ld_recap }
+			}
+			if = { limit = { has_variable = ld_bk_liquidating } remove_variable = ld_bk_liquidating }
+			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+			set_variable = { name = zz_ef_bk_sh value = 1 }
+		}
+		set_variable = { name = zz_ef_bk_shsum value = 1 }
+		remove_variable = ld_successor
+	}
+}
+
 # A second insolvency closes the book. Never invoke resolution from a transfer.
 ld_bk_retire = {
 	set_variable = zz_ef_bk_dormant
@@ -1613,6 +1686,10 @@ ld_bk_wind_down_step = {
 			}
 		}
 	}
+	ld_bk_remove_retired = yes
+}
+
+ld_bk_remove_retired = {
 	if = {
 		limit = { has_variable_list = ld_retired }
 		every_in_list = {

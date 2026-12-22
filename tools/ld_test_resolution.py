@@ -93,6 +93,92 @@ def check_resolution():
     print(f"{cases} resolutions, large rescue, 4 transfers/estates, 4 x 105 months OK")
 
 
+def check_restart():
+    # Fixed-point map allocation per debtor, including a new debtor and runoff.
+    def allocate(old, total, shares):
+        held, weight = sum(old), sum(shares)
+        delta = total - held
+        result = old.copy()
+        for i, amount in enumerate(old):
+            if weight > 0 and delta > 0:
+                result[i] += delta * shares[i] // weight
+            elif held > 0:
+                part = (amount * UNIT // held) * abs(delta) // UNIT
+                result[i] += part if delta > 0 else -part
+        residual = total - sum(result)
+        for i in range(len(result)):
+            adjustment = max(-result[i], residual)
+            result[i] += adjustment
+            residual -= adjustment
+        assert min(result) >= 0 and sum(result) == total
+        return result
+
+    assert allocate([0, 0], 11, [0, 0]) == [11, 0]
+    assert allocate([3, 7], 20, [0, 0]) == [6, 14]
+    assert allocate([3, 7], 5, [0, 0]) == [1, 4]
+    assert allocate([0, 0], 10, [2, 3]) == [4, 6]
+
+    # May snapshot capital/deposits, synthetic demand, leverage and claims.
+    for levels, balances in [
+        ([76], [(-2803176, 40641349)]),
+        ([3, 20], [(-938919, 19578402), (-892265, 0)]),
+    ]:
+        books = [Book(cap * UNIT, dep * UNIT, 0, 0, months=1, estate=True, failures=1)
+                 for cap, dep in balances]
+        keys = ('cap', 'dep', 'fund', 'cbd')
+        country = {k: sum(getattr(b, k) for b in books) for k in keys}
+        pool = sum(country.values())
+        claims = {(kind, debtor): allocate([0] * len(books), debtor * UNIT, [0] * len(books))
+                  for kind in 'mbf' for debtor in (1, 2)}
+        retained = 0
+        entries = len(books)
+        restarts = 0
+        issued = 0
+        for month in range(106):
+            if max(levels) >= 0.5 and all(b.estate and not b.months for b in books):
+                i = levels.index(max(levels))
+                receiver = books[i]
+                for j, b in enumerate(books):
+                    if i == j:
+                        continue
+                    for k in keys:
+                        setattr(receiver, k, getattr(receiver, k) + getattr(b, k))
+                        setattr(b, k, 0)
+                    for positions in claims.values():
+                        positions[i] += positions[j]
+                        positions[j] = 0
+                recap = max(0, max(UNIT, (receiver.dep + receiver.fund) // 10) - receiver.cap)
+                receiver.cap += recap
+                country['cap'] += recap
+                pool += recap
+                retained -= recap
+                receiver.estate = False
+                restarts += 1
+                assert month == 1 and receiver.cap + retained == sum(c * UNIT for c, _ in balances)
+                for (_, debtor), positions in claims.items():
+                    assert positions[i] == sum(positions) == debtor * UNIT
+                # First release tranche with no outstanding loans or cash commitments.
+                room = min(receiver.cap * 8 * 3 // 4, receiver.cap * 12,
+                           receiver.dep - receiver.dep * 2 // 15 + receiver.cap)
+                issued = min(room // 4, pool - receiver.dep * 2 // 15, UNIT)
+                assert issued > 0
+                pool -= issued
+            if month > 1:
+                # A monthly external loss of 0.05% of deposits after restart.
+                loss = receiver.dep // 2000
+                receiver.cap -= loss
+                country['cap'] -= loss
+                pool -= loss
+            for b in books:
+                assert b.close() == (0, 0)
+                assert min(b.dep, b.fund) >= 0
+            assert all(country[k] == sum(getattr(b, k) for b in books) for k in keys)
+            assert pool == sum(b.balance() for b in books) - issued
+            assert sum(b.failures for b in books) == entries
+        assert restarts == 1 and sum(not b.estate for b in books) == 1
+        print(f'{sum(levels)} levels, one restart, 105 months without re-entry, BC {issued / UNIT:.2f}, diff 0.00')
+
+
 def check_fills():
     def cost(q, price, fee, extra, fx):
         gold = q * price // UNIT
@@ -163,6 +249,7 @@ def replay(path):
 
 if __name__ == "__main__":
     check_resolution()
+    check_restart()
     check_fills()
     if len(sys.argv) > 1:
         replay(sys.argv[1])

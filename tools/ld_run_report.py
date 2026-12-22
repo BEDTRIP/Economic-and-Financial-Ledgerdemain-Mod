@@ -29,6 +29,7 @@ import base64
 import copy
 import csv
 import glob
+import hashlib
 import json
 import math
 import os
@@ -1208,6 +1209,19 @@ def read_profile_csv(path):
     }
 
 
+ERROR_PATH = re.compile(
+    r"\b((?:common|events|gui|localization|gfx|map_data|history)/[^\s:\"'()]+?\.(?:txt|gui|yml|asset|settings))\b",
+    re.I,
+)
+
+
+def fork_error(path):
+    relative = Path(path)
+    if relative.anchor or '..' in relative.parts:
+        return False
+    return relative.name.startswith('ld_') or (Path(__file__).resolve().parents[1] / relative).is_file()
+
+
 def read_errors(run_dir):
     search_dirs = [run_dir]
     parent = os.path.dirname(run_dir)
@@ -1224,18 +1238,25 @@ def read_errors(run_dir):
         if not os.path.isfile(p):
             continue
         try:
-            txt = open(p, encoding='utf-8', errors='replace').read()
+            data = Path(p).read_bytes()
         except OSError:
             continue
-        for blk in txt.split('\n['):
-            m = re.search(r'Script location: (common/[^\s:]+):(\d+)', blk)
-            if not m:
+        # errparts mirrors rotated logs. Identical messages within a
+        # second are separate engine errors, so deduplicate whole files.
+        digest = hashlib.sha256(data).digest()
+        if digest in seen:
+            continue
+        seen.add(digest)
+        game = os.path.basename(p).startswith('game')
+        for blk in data.decode('utf-8-sig', errors='replace').split('\n['):
+            if game and not re.search(r'Script location:|Div/0 near|error|failed|invalid', blk, re.I):
                 continue
-            key = blk[:400]
-            if key in seen:
-                continue
-            seen.add(key)
-            cnt[m.group(1)] += 1
+            blk = blk.replace('\\', '/')
+            # Attribute a stack once, preferring the explicit script location.
+            location = blk.partition('Script location:')[2]
+            m = ERROR_PATH.search(location or blk)
+            if m:
+                cnt[m.group(1)] += 1
     return sorted(cnt.items(), key=lambda x: -x[1])
 
 
@@ -2861,7 +2882,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     t = S.get('t') or []
     chk = D['chk']
     saves = D.get('saves')
-    fe = sum(n for f, n in (D.get('err') or []) if os.path.basename(f).startswith('ld_'))
+    fe = sum(n for f, n in (D.get('err') or []) if fork_error(f))
     tot_err = sum(n for _, n in (D.get('err') or []))
 
     lines = []
@@ -4918,7 +4939,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     title = title or f'Отчёт прогона {D["run"]}'
 
     # Traffic lights 0/0
-    fe = sum(n for f, n in D['err'] if os.path.basename(f).startswith('ld_'))
+    fe = sum(n for f, n in D['err'] if fork_error(f))
     tot_err = sum(n for _, n in D['err'])
     bk_ok = chk.get('bank_sum_bad', 0) == 0 and chk.get('diff', 0) <= 0.01 and chk.get('mdiff', 0) <= 0.01
     br_ok = chk.get('branch_bad', 0) == 0 and chk.get('branch_diff', 0) <= 0.01
@@ -5095,7 +5116,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         )
 
     err_html = ''.join(
-        f'<tr><td><code>{esc(f)}</code></td><td>{"<span class=\'badge b-bad\'>Форк</span>" if os.path.basename(f).startswith("ld_") else "<span class=\'badge b-info\'>Ваниль/мод</span>"}</td><td class="n">{n}</td></tr>'
+        f'<tr><td><code>{esc(f)}</code></td><td>{"<span class=\'badge b-bad\'>Форк</span>" if fork_error(f) else "<span class=\'badge b-info\'>Ваниль/мод</span>"}</td><td class="n">{n}</td></tr>'
         for f, n in (D.get('err') or [])[:20]
     ) or '<tr><td colspan="3" class="empty">Ошибок скрипта не найдено.</td></tr>'
 
@@ -5205,9 +5226,9 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         <div class="tl-sub">EFI bad: {efi_badge} · EFQ: {chk["efq"]} · потеряно мес.: {len(chk.get("lost") or [])}</div>
       </div>
       <div class="tl-card {"ok" if err_ok else "bad"}">
-        <div class="tl-lbl">Ошибки скриптов форка (ld_*)</div>
+        <div class="tl-lbl">Ошибки в файлах форка</div>
         <div class="tl-val">{fe}</div>
-        <div class="tl-sub">Всего Script location: {tot_err} · Банкротств банков: {len(chk["fails"])}</div>
+        <div class="tl-sub">Всего ошибок с путём к файлу: {tot_err} · Банкротств банков: {len(chk["fails"])}</div>
       </div>
       <div class="tl-card {"ok" if save_ok else "bad"}">
         <div class="tl-lbl">Срезы сейвов (0% CPU)</div>
