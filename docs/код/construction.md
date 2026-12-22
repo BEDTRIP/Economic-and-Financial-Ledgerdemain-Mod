@@ -29,6 +29,10 @@ paths: ["common/production_methods/ld_ownership_evolution_pm.txt", "common/scrip
 
 ## Файлы
 
+`ld_quarter_cash` учитывает наличность, баланс за 13 недель и удорожание долга на два процентных пункта.
+`ld_quarter_room` добавляет безопасный остаток кредита. ИИ сокращает недельную госстройку на одну
+тринадцатую ожидаемой нехватки, ограничивает закупки металла и выкуп облигаций.
+
 Условия смены формы собственности задаёт `ld_ownership_evolution_values.txt`, методы и модификаторы — `ld_ownership_evolution_pm.txt` и `ld_ownership_evolution.txt`. Компенсация за землю в `ld_land_buyout_values.txt` учитывает все варианты родительского закона `law_peasant_proprietorship`.
 **PSC (ядро)**
 - `common/buildings/zz_PSC_construction.txt` — `building_construction_sector` (REPLACE: ai_value, `can_build_private` по
@@ -88,7 +92,7 @@ paths: ["common/production_methods/ld_ownership_evolution_pm.txt", "common/scrip
   предложению, как металл (`zz_ef_mt_k_*`); выпуск стройсекторов поднят, чтобы они окупались без цены нехватки ([[ADR-0249 — Регулятор стройки не больше предложения рынка — вместе с выпуском|ADR-0249]],
   выход методов — выше).
 - `common/script_values/ld_psc_private_allocation.txt` — REPLACE `private_construction_increase` (цель
-  `zz_ef_psc_private_target`: доход + простаивающий пул (сверх нужды банков `zz_ef_pool_need`, за
+  `zz_ef_psc_private_target`: доход + простаивающий пул (остаток `ld_domestic_pool` за
   `zz_ef_psc_idle_release_weeks` = 13 недель, [[ADR-0254 — Свободные деньги пула — частной стройке быстрее|ADR-0254]]) + ставка, × рычаг кредита `zz_ef_psc_credit_f` — от 0,5 без
   свободного лимита банков до 1, когда свободный лимит страны `var:zz_ef_bk_free_cr` ≥ 13 недель нового делового
   кредита ([[ADR-0241 — Лимит кредита — у каждого банка свой|ADR-0241]], принято ночью; [[banks]]).

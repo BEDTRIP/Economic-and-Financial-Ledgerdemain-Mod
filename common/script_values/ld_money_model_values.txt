@@ -1465,23 +1465,22 @@ zz_ef_bc_debt = {
 # R2 closing: the treasury's surplus in the pool (zz_ef_bank_gov_dep) is the banks' borrowed money too --
 # construction on it is the businesses' debt to the banks, not a gift of the treasury (else Qing, deposits ~0, builds on
 # the treasury's 7.9M past the ledger, «прочее» -10.2M)
+# Demand claims overlap the cash buffer in pool_need. Reserve the larger
+# requirement once, without changing either side of the foreign ledger.
+ld_domestic_pool = {
+	value = investment_pool
+	subtract = { value = zz_ef_pool_need min = zz_ef_nr_dep_v }
+	min = 0
+}
+
 zz_ef_bc_borrowed_share = {
 	value = 0
 	if = {
-		limit = { investment_pool > 0 }
+		limit = { ld_domestic_pool > 0 }
 		value = zz_ef_bank_cb_debt
 		add = zz_ef_pop_deposits
 		if = { limit = { has_variable = zz_ef_bank_gov_dep } add = var:zz_ef_bank_gov_dep }
-		divide = investment_pool
-	}
-	else_if = {
-		limit = {
-			OR = {
-				zz_ef_pop_deposits > 0
-				zz_ef_bank_cb_debt > 0
-			}
-		}
-		value = 1
+		divide = ld_domestic_pool
 	}
 	min = 0
 	max = 1
@@ -1516,6 +1515,7 @@ ld_bc_request = {
 	multiply = zz_ef_bc_borrowed_share
 	multiply = zz_ef_bc_access_v
 	multiply = zz_ef_bc_expansion
+	max = ld_domestic_pool
 	max = zz_ef_v_f_transfer
 	if = { limit = { has_variable = zz_ef_bk_recovery } multiply = 0.5 }
 	min = 0

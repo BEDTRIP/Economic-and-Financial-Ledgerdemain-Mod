@@ -31,7 +31,7 @@ ld_peg_relief = {
 # Country scope, once per scheduled month. Snapshot GDP before the next observation.
 ld_policy_month = {
 	if = {
-		limit = { has_variable = zz_ef_model_started }
+		limit = { has_variable = zz_ef_model_started is_revolutionary = no }
 		if = {
 			limit = { OR = { has_modifier = zz_ef_credit_crunch AND = { has_modifier = has_central_bank var:base_rate_percentage >= 0.08 } } }
 			if = { limit = { NOT = { has_variable = ld_tight_months } } set_variable = { name = ld_tight_months value = 0 } }
@@ -59,76 +59,45 @@ ld_policy_month = {
 			}
 		}
 		else_if = { limit = { has_variable = ld_run_seen } remove_variable = ld_run_seen }
+		# Compare only eligible hearings. Duration increases urgency and
+		# acute losses outrank a newly triggered pressure. Run already owns the slot.
+		set_local_variable = { name = ld_urgency value = 0 }
+		set_local_variable = { name = ld_choice value = 0 }
+		ld_rank_hearing = { TOPIC = credit ID = 1 SCORE = ld_credit_urgency }
+		ld_rank_hearing = { TOPIC = wages ID = 2 SCORE = ld_wages_urgency }
+		ld_rank_hearing = { TOPIC = parity ID = 3 SCORE = ld_parity_urgency }
+		ld_rank_hearing = { TOPIC = peg ID = 4 SCORE = ld_peg_urgency }
+		ld_rank_hearing = { TOPIC = charter ID = 5 SCORE = ld_charter_urgency }
 		if = {
-			limit = { ld_peg_pressure = yes }
-			if = {
-				limit = {
-					NOT = { has_variable = ld_hearing_open }
-					NOT = { has_variable = ld_peg_seen }
-					NOT = { has_journal_entry = ld_je_peg }
-				}
-				set_variable = ld_peg_seen
-				set_variable = { name = ld_hearing_open value = 1 days = 60 }
-				add_journal_entry = { type = ld_je_peg }
-			}
+			limit = { local_var:ld_choice = 1 }
+			set_variable = ld_credit_seen
+			set_variable = { name = ld_hearing_open value = 1 days = 60 }
+			add_journal_entry = { type = ld_je_credit }
 		}
-		else_if = { limit = { has_variable = ld_peg_seen } remove_variable = ld_peg_seen }
 		if = {
-			limit = { ld_parity_pressure = yes }
-			if = {
-				limit = {
-					NOT = { has_variable = ld_hearing_open }
-					NOT = { has_variable = ld_parity_seen }
-					NOT = { has_journal_entry = ld_je_parity }
-				}
-				set_variable = ld_parity_seen
-				set_variable = { name = ld_hearing_open value = 1 days = 60 }
-				add_journal_entry = { type = ld_je_parity }
-			}
+			limit = { local_var:ld_choice = 2 }
+			set_variable = ld_wages_seen
+			set_variable = { name = ld_hearing_open value = 1 days = 60 }
+			add_journal_entry = { type = ld_je_wages }
 		}
-		else_if = { limit = { has_variable = ld_parity_seen } remove_variable = ld_parity_seen }
 		if = {
-			limit = { ld_credit_pressure = yes }
-			if = {
-				limit = {
-					NOT = { has_variable = ld_hearing_open }
-					NOT = { has_variable = ld_credit_seen }
-					NOT = { has_journal_entry = ld_je_credit }
-				}
-				set_variable = ld_credit_seen
-				set_variable = { name = ld_hearing_open value = 1 days = 60 }
-				add_journal_entry = { type = ld_je_credit }
-			}
+			limit = { local_var:ld_choice = 3 }
+			set_variable = ld_parity_seen
+			set_variable = { name = ld_hearing_open value = 1 days = 60 }
+			add_journal_entry = { type = ld_je_parity }
 		}
-		else_if = { limit = { has_variable = ld_credit_seen } remove_variable = ld_credit_seen }
 		if = {
-			limit = { ld_wages_pressure = yes }
-			if = {
-				limit = {
-					NOT = { has_variable = ld_hearing_open }
-					NOT = { has_variable = ld_wages_seen }
-					NOT = { has_journal_entry = ld_je_wages }
-				}
-				set_variable = ld_wages_seen
-				set_variable = { name = ld_hearing_open value = 1 days = 60 }
-				add_journal_entry = { type = ld_je_wages }
-			}
+			limit = { local_var:ld_choice = 4 }
+			set_variable = ld_peg_seen
+			set_variable = { name = ld_hearing_open value = 1 days = 60 }
+			add_journal_entry = { type = ld_je_peg }
 		}
-		else_if = { limit = { has_variable = ld_wages_seen } remove_variable = ld_wages_seen }
 		if = {
-			limit = { ld_charter_pressure = yes }
-			if = {
-				limit = {
-					NOT = { has_variable = ld_hearing_open }
-					NOT = { has_variable = ld_charter_seen }
-					NOT = { has_journal_entry = ld_je_charter }
-				}
-				set_variable = ld_charter_seen
-				set_variable = { name = ld_hearing_open value = 1 days = 60 }
-				add_journal_entry = { type = ld_je_charter }
-			}
+			limit = { local_var:ld_choice = 5 }
+			set_variable = ld_charter_seen
+			set_variable = { name = ld_hearing_open value = 1 days = 60 }
+			add_journal_entry = { type = ld_je_charter }
 		}
-		else_if = { limit = { has_variable = ld_charter_seen } remove_variable = ld_charter_seen }
 		set_variable = { name = ld_last_output value = gdp }
 	}
 }
@@ -169,4 +138,25 @@ ld_policy_cut = {
 	if = { limit = { has_modifier = down_base_rate } remove_modifier = down_base_rate }
 	add_modifier = { name = down_base_rate months = 3 }
 	zz_ef_rate_policy_costs = yes
+}
+
+ld_rank_hearing = {
+	if = {
+		limit = { ld_$TOPIC$_pressure = yes }
+		if = {
+			limit = {
+				NOT = { has_variable = ld_hearing_open }
+				NOT = { has_variable = ld_$TOPIC$_seen }
+				NOT = { has_variable = ld_$TOPIC$_hearing }
+				NOT = { has_journal_entry = ld_je_$TOPIC$ }
+			}
+			set_local_variable = { name = ld_score value = $SCORE$ }
+			if = {
+				limit = { local_var:ld_score > local_var:ld_urgency }
+				set_local_variable = { name = ld_urgency value = local_var:ld_score }
+				set_local_variable = { name = ld_choice value = $ID$ }
+			}
+		}
+	}
+	else_if = { limit = { has_variable = ld_$TOPIC$_seen } remove_variable = ld_$TOPIC$_seen }
 }

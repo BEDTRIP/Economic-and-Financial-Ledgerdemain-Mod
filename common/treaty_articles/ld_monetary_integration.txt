@@ -108,12 +108,28 @@ ld_coinage_union = {
 				limit = { zz_ef_mu_historic_head = yes }
 				value = 0.5
 			}
+			if = {
+				limit = { has_journal_entry = ld_monetary_union_je zz_ef_mu_bloc_half = no }
+				min = 0.5
+			}
 		}
 
 		inherent_accept_score = {
 			value = 0
 			if = {
 				limit = { scope:source_country ?= this }
+				if = {
+					limit = {
+						zz_ef_mu_member = no
+						scope:target_country = {
+							has_journal_entry = ld_monetary_union_je
+							is_power_bloc_leader = yes
+							is_in_same_power_bloc = scope:source_country
+							zz_ef_mu_bloc_half = no
+						}
+					}
+					add = { desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL" value = 25 }
+				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
 					value = -10
@@ -294,12 +310,28 @@ ld_monetary_integration = {
 				}
 				value = 0.2
 			}
+			if = {
+				limit = { has_journal_entry = ld_monetary_union_je zz_ef_mu_bloc_half = no }
+				min = 0.5
+			}
 		}
 
 		inherent_accept_score = {
 			value = 0
 			if = {
 				limit = { scope:source_country ?= this }
+				if = {
+					limit = {
+						zz_ef_mu_member = no
+						scope:target_country = {
+							has_journal_entry = ld_monetary_union_je
+							is_power_bloc_leader = yes
+							is_in_same_power_bloc = scope:source_country
+							zz_ef_mu_bloc_half = no
+						}
+					}
+					add = { desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL" value = 25 }
+				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
 					value = -25
@@ -523,12 +555,28 @@ ld_supranational_union = {
 				}
 				value = 0.15
 			}
+			if = {
+				limit = { has_journal_entry = ld_monetary_union_je zz_ef_mu_bloc_half = no }
+				min = 0.5
+			}
 		}
 
 		inherent_accept_score = {
 			value = 0
 			if = {
 				limit = { scope:source_country ?= this }
+				if = {
+					limit = {
+						zz_ef_mu_member = no
+						scope:target_country = {
+							has_journal_entry = ld_monetary_union_je
+							is_power_bloc_leader = yes
+							is_in_same_power_bloc = scope:source_country
+							zz_ef_mu_bloc_half = no
+						}
+					}
+					add = { desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL" value = 25 }
+				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
 					value = -35

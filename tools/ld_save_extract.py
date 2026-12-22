@@ -904,7 +904,7 @@ def _parse_country_manager(stream: BinaryIO) -> dict[int, dict[str, Any]]:
                                 cur["fund_ids"].append(int(s[9:]))
                             except ValueError:
                                 pass
-                            list_name = None
+                            # More container identities can follow in this list.
                             list_item_type = None
 
         depth += d
@@ -2017,7 +2017,7 @@ def extract_save(
         if not c or not c["fund_ids"]:
             continue
         ckey = cid_to_key[cid]
-        for fid in c["fund_ids"]:
+        for fid in dict.fromkeys(c["fund_ids"]):
             fv = containers_raw.get(fid)
             if fv is None:
                 continue
@@ -2047,12 +2047,12 @@ def extract_save(
                 "nav": _round_num(nav, 5) if isinstance(nav, (int, float)) else None,
                 "nav_calc": _round_num(nav_calc, 5),
                 "cash": round(csh, 2),
-                "equity": round(eq, 2),
+                "equity": round(eq, 5),
                 "debt": round(dbt, 2),
                 "target_debt": _round_num(fv.get("zz_ef_target_debt"), 2)
                 if isinstance(fv.get("zz_ef_target_debt"), (int, float)) else None,
-                "bank_units": round(bu, 2),
-                "pop_units": round(pu, 2),
+                "bank_units": round(bu, 5),
+                "pop_units": round(pu, 5),
                 "debt_to_equity": _round_num(d2e, 4),
                 "stress": eq <= 0,
             }
@@ -2170,11 +2170,11 @@ def extract_save(
                 "countries_with_funds": len(funds_by_country),
                 "fund_count": world_fund_totals["fund_count"],
                 "stress_funds": world_fund_totals["stress_funds"],
-                "total_equity": round(world_fund_totals["total_equity"], 2),
+                "total_equity": round(world_fund_totals["total_equity"], 5),
                 "total_debt": round(world_fund_totals["total_debt"], 2),
                 "total_cash": round(world_fund_totals["total_cash"], 2),
-                "total_bank_units": round(world_fund_totals["total_bank_units"], 2),
-                "total_pop_units": round(world_fund_totals["total_pop_units"], 2),
+                "total_bank_units": round(world_fund_totals["total_bank_units"], 5),
+                "total_pop_units": round(world_fund_totals["total_pop_units"], 5),
             },
             "by_country": {
                 ckey: {

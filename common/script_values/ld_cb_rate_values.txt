@@ -183,13 +183,14 @@ zz_ef_cb_rule_risk = {
 }
 # Metal cover rule with deadband [0.30, 0.45] (0 adjustment inside), slope 0.12 below 0.30
 # (cap +5 pp) and 0.05 above 0.45 (floor -2 pp). Continuous at both boundaries.
+ld_cb_cover_stress = 0.30
 zz_ef_cb_rule_cover = {
 	value = 0
 	if = {
 		limit = { zz_ef_cb_rate_is_fiat = 0 }
 		if = {
-			limit = { zz_ef_cb_cover < 0.30 }
-			value = 0.30
+			limit = { zz_ef_cb_cover < ld_cb_cover_stress }
+			value = ld_cb_cover_stress
 			subtract = zz_ef_cb_cover
 			multiply = 0.12
 			max = 0.05
@@ -436,4 +437,29 @@ zz_ef_rate_policy_steps = {
 zz_ef_rate_policy_ig_steps = {
 	value = zz_ef_rate_policy_steps
 	max = 5
+}
+
+ld_credit_urgency = {
+	value = var:ld_tight_months
+	if = { limit = { has_modifier = zz_ef_credit_crunch } add = 3 }
+}
+
+ld_wages_urgency = {
+	value = var:ld_hot_months
+	if = { limit = { has_variable = zz_ef_spiral } add = 3 }
+}
+
+ld_parity_urgency = {
+	value = 3
+	if = { limit = { zz_ef_risk_fx_suspended > 0 } add = 3 }
+}
+
+ld_peg_urgency = {
+	value = 3
+	if = { limit = { has_variable = zz_ef_drain } add = 3 }
+}
+
+ld_charter_urgency = {
+	value = 1
+	if = { limit = { has_variable = zz_ef_charter_crash } add = 3 }
 }

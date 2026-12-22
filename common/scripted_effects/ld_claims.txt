@@ -329,92 +329,41 @@ zz_ef_rq_heir_take = {
 		}
 	}
 	set_variable = { name = zz_ef_t_om0 value = zz_ef_rq_out_m_v }
-	if = {
-		limit = {
-			scope:zz_ef_mh_dead = {
-				has_variable = zz_ef_rq_out_m
-				var:zz_ef_rq_out_m > 0
-			}
-		}
-		every_country = {
-			zz_ef_rq_heir_debtor = { H = cb }
-			zz_ef_rq_heir_debtor = { H = bk }
-			zz_ef_rq_heir_debtor = { H = pp }
+	# A missing or stale out index must not strand rights on a retired tag.
+	# Consult the authoritative holder maps for every asset in one pass.
+	every_country = {
+		zz_ef_rq_heir_debtor = { H = cb }
+		zz_ef_rq_heir_debtor = { H = bk }
+		zz_ef_rq_heir_debtor = { H = pp }
+		zz_ef_rq_heir_debtor = { H = fd }
+		zz_ef_rq_heir_debtor_k = { H = pp K = e1 }
+		zz_ef_rq_heir_debtor_k = { H = bk K = e1 }
+		zz_ef_rq_heir_debtor_k = { H = fd K = e1 }
+		zz_ef_rq_heir_debtor_k = { H = pp K = e2 }
+		zz_ef_rq_heir_debtor_k = { H = bk K = e2 }
+		zz_ef_rq_heir_debtor_k = { H = fd K = e2 }
+		zz_ef_rq_heir_debtor_k = { H = pp K = e3 }
+		zz_ef_rq_heir_debtor_k = { H = bk K = e3 }
+		zz_ef_rq_heir_debtor_k = { H = fd K = e3 }
+		zz_ef_rq_heir_debtor_k = { H = pp K = e4 }
+		zz_ef_rq_heir_debtor_k = { H = bk K = e4 }
+		zz_ef_rq_heir_debtor_k = { H = fd K = e4 }
+		zz_ef_rq_heir_debtor_k = { H = pp K = f }
+		zz_ef_rq_heir_debtor_k = { H = bk K = f }
+		zz_ef_rq_heir_debtor_k = { H = co K = f }
+		zz_ef_rq_heir_debtor_k = { H = tr K = b }
+		zz_ef_rq_heir_debtor_k = { H = bk K = b }
+		zz_ef_rq_heir_debtor_k = { H = pp K = b }
+		zz_ef_rq_heir_debtor_k = { H = cb K = b }
+		zz_ef_rq_heir_debtor_k = { H = fd K = b }
+		every_in_list = {
+			variable = zz_ef_funds
 			zz_ef_rq_heir_debtor = { H = fd }
-			every_in_list = {
-				variable = zz_ef_funds
-				zz_ef_rq_heir_debtor = { H = fd }
-			}
-		}
-	}
-	# Sector shares (e1..e4) on the gone country move to the heir (who now owns its states/buildings)
-	if = {
-		limit = {
-			scope:zz_ef_mh_dead = {
-				OR = {
-					AND = { has_variable = zz_ef_rq_out_e1 var:zz_ef_rq_out_e1 > 0 }
-					AND = { has_variable = zz_ef_rq_out_e2 var:zz_ef_rq_out_e2 > 0 }
-					AND = { has_variable = zz_ef_rq_out_e3 var:zz_ef_rq_out_e3 > 0 }
-					AND = { has_variable = zz_ef_rq_out_e4 var:zz_ef_rq_out_e4 > 0 }
-				}
-			}
-		}
-		every_country = {
-			zz_ef_rq_heir_debtor_k = { H = pp K = e1 }
-			zz_ef_rq_heir_debtor_k = { H = bk K = e1 }
 			zz_ef_rq_heir_debtor_k = { H = fd K = e1 }
-			zz_ef_rq_heir_debtor_k = { H = pp K = e2 }
-			zz_ef_rq_heir_debtor_k = { H = bk K = e2 }
 			zz_ef_rq_heir_debtor_k = { H = fd K = e2 }
-			zz_ef_rq_heir_debtor_k = { H = pp K = e3 }
-			zz_ef_rq_heir_debtor_k = { H = bk K = e3 }
 			zz_ef_rq_heir_debtor_k = { H = fd K = e3 }
-			zz_ef_rq_heir_debtor_k = { H = pp K = e4 }
-			zz_ef_rq_heir_debtor_k = { H = bk K = e4 }
 			zz_ef_rq_heir_debtor_k = { H = fd K = e4 }
-			every_in_list = {
-				variable = zz_ef_funds
-				zz_ef_rq_heir_debtor_k = { H = fd K = e1 }
-				zz_ef_rq_heir_debtor_k = { H = fd K = e2 }
-				zz_ef_rq_heir_debtor_k = { H = fd K = e3 }
-				zz_ef_rq_heir_debtor_k = { H = fd K = e4 }
-			}
-		}
-	}
-	# Fund shares (pp_f, bk_f, co_f) on the gone country move to the heir alongside its dealer fund assets
-	# so NAV (capital / out_f) does not blow up to 5.0 after revolutions/annexations and EFI bad_f stays 0.
-	if = {
-		limit = {
-			scope:zz_ef_mh_dead = {
-				has_variable = zz_ef_rq_out_f
-				var:zz_ef_rq_out_f > 0
-			}
-		}
-		every_country = {
-			zz_ef_rq_heir_debtor_k = { H = pp K = f }
-			zz_ef_rq_heir_debtor_k = { H = bk K = f }
-			zz_ef_rq_heir_debtor_k = { H = co K = f }
-		}
-	}
-	# Revolution win: the winning rebel inherits the defeated parent's debt and tag -> migrate bonds on the dead parent
-	if = {
-		limit = {
-			has_variable = zz_ef_rv_from
-			scope:zz_ef_mh_dead = {
-				has_variable = zz_ef_rq_out_b
-				var:zz_ef_rq_out_b > 0
-			}
-		}
-		every_country = {
-			zz_ef_rq_heir_debtor_k = { H = tr K = b }
-			zz_ef_rq_heir_debtor_k = { H = bk K = b }
-			zz_ef_rq_heir_debtor_k = { H = pp K = b }
-			zz_ef_rq_heir_debtor_k = { H = cb K = b }
 			zz_ef_rq_heir_debtor_k = { H = fd K = b }
-			every_in_list = {
-				variable = zz_ef_funds
-				zz_ef_rq_heir_debtor_k = { H = fd K = b }
-			}
 		}
 	}
 	zz_ef_rq_heir_reconcile_out = yes
@@ -773,6 +722,7 @@ zz_ef_rq_sum_map = {
 		save_temporary_scope_as = zz_ef_rq_hd
 		every_key_in_variable_map = {
 			variable = $MAP$
+			limit = { exists = this }
 			save_temporary_scope_as = zz_ef_rq_key
 			scope:zz_ef_rq_hd = { $MAP$_read = yes }
 			set_local_variable = { name = zz_ef_rq_sv value = scope:zz_ef_rq_hd.var:zz_ef_rq_h }
@@ -808,7 +758,7 @@ zz_ef_rq_refresh_money_index = {
 	}
 }
 
-# World pass (called only when a country dies in zz_ef_metal_heir_world): recompute every living debtor's
+# World pass after inheritance and at monthly close: recompute every living debtor's
 # denormalized zz_ef_rq_out_* totals from living holders' maps so destroyed fund containers / cloned maps
 # never leave stale out_* discrepancies in EFI.
 zz_ef_rq_world_reconcile_out = {
@@ -866,7 +816,14 @@ zz_ef_rq_world_reconcile_out = {
 		}
 	}
 	every_country = {
-		if = { limit = { OR = { has_variable = zz_ef_rq_out_m var:zz_ef_rq_chk_m > 0 } } set_variable = { name = zz_ef_rq_out_m value = var:zz_ef_rq_chk_m } }
+		if = {
+			limit = { OR = { has_variable = zz_ef_rq_out_m var:zz_ef_rq_chk_m > 0 } }
+			if = {
+				limit = { zz_ef_logs_on = yes NOT = { zz_ef_rq_out_m_v = var:zz_ef_rq_chk_m } }
+				debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|currency_index|out [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_out_m_v')|5]|held [THIS.GetCountry.MakeScope.Var('zz_ef_rq_chk_m').GetValue|5]"
+			}
+			set_variable = { name = zz_ef_rq_out_m value = var:zz_ef_rq_chk_m }
+		}
 		if = { limit = { OR = { has_variable = zz_ef_rq_out_b var:zz_ef_rq_chk_b > 0 } } set_variable = { name = zz_ef_rq_out_b value = var:zz_ef_rq_chk_b } }
 		if = { limit = { OR = { has_variable = zz_ef_rq_out_f var:zz_ef_rq_chk_f > 0 } } set_variable = { name = zz_ef_rq_out_f value = var:zz_ef_rq_chk_f } }
 		if = { limit = { OR = { has_variable = zz_ef_rq_out_e1 var:zz_ef_rq_chk_e1 > 0 } } set_variable = { name = zz_ef_rq_out_e1 value = var:zz_ef_rq_chk_e1 } }
@@ -881,8 +838,9 @@ zz_ef_rq_world_reconcile_out = {
 		remove_variable = zz_ef_rq_chk_e3
 		remove_variable = zz_ef_rq_chk_e4
 		every_company = {
-			limit = { has_variable = zz_ef_rq_out_s }
-			if = { limit = { has_variable = zz_ef_rq_chk_s } set_variable = { name = zz_ef_rq_out_s value = var:zz_ef_rq_chk_s } remove_variable = zz_ef_rq_chk_s }
+			limit = { has_variable = zz_ef_rq_chk_s }
+			set_variable = { name = zz_ef_rq_out_s value = var:zz_ef_rq_chk_s }
+			remove_variable = zz_ef_rq_chk_s
 		}
 	}
 }
@@ -894,6 +852,7 @@ zz_ef_rq_check_map = {
 		save_temporary_scope_as = zz_ef_rq_hd
 		every_key_in_variable_map = {
 			variable = $MAP$
+			limit = { exists = this }
 			save_temporary_scope_as = zz_ef_rq_k
 			save_temporary_scope_as = zz_ef_rq_key
 			scope:zz_ef_rq_hd = { $MAP$_read = yes set_variable = { name = zz_ef_rq_t value = var:zz_ef_rq_h } }

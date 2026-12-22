@@ -140,3 +140,20 @@ zz_ef_risk_debt_pp = {
 	add = zz_ef_risk_deficit
 	multiply = 100
 }
+
+# Project available cash and the tighter of economic and engine borrowing room.
+# Stress annual interest by two percentage points over one quarter.
+ld_quarter_cash = {
+	value = gold_reserves
+	min = 0
+	add = { value = zz_ef_budget_week multiply = 13 }
+	subtract = { value = principal multiply = 0.02 divide = 4 }
+}
+ld_quarter_room = {
+	value = zz_ef_real_credit_limit
+	max = credit
+	multiply = zz_ef_term_exit
+	subtract = principal
+	min = 0
+	add = ld_quarter_cash
+}

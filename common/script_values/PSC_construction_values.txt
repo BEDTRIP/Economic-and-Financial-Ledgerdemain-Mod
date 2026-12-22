@@ -166,8 +166,13 @@ sum_construction_types_production = {
 
 calculate_limited_government_construction_spending = {
 	value = var:max_government_construction_at_spending_level
-	# Avoid borrowing for discretionary projects while the treasury is under stress.
 	if = {
+		limit = { is_player = no ld_quarter_room < 0 }
+		add = { value = ld_quarter_room divide = 13 }
+		min = 0
+	}
+	# Avoid charging the projected deficit twice.
+	else_if = {
 		limit = {
 			has_variable = zz_ef_gl_prev_p
 			principal > 0

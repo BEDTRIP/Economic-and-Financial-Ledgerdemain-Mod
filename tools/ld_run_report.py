@@ -524,6 +524,17 @@ def policy_matrix(sl, logs):
     return {axis: {key: summarize(rows) for key, rows in buckets.items()} for axis, buckets in groups.items()}
 
 
+def pop_fund_value(data):
+    """Value each population position at its own fund NAV."""
+    total = 0.0
+    for f in data.get('funds', []):
+        pu = f.get('pop_units', 0)
+        units = pu + f.get('bank_units', 0)
+        if units > 0:
+            total += max(0, f.get('equity', 0)) * pu / units
+    return total
+
+
 def build_saves_model(raw_slices, tag_to_name, cohort_names, logs=None):
     """Normalize 1..N save slices into a compact, UI- & auditor-ready structure."""
     if not raw_slices:
@@ -568,7 +579,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names, logs=None):
     w_techs = defaultdict(lambda: [0] * n_sl)
     w_laws = defaultdict(lambda: [0] * n_sl)
     w_funds = {
-        'early_share': [], 'fund_count': [], 'stress_funds': [], 'company_count': [],
+        'early_share': [], 'pop_value': [], 'fund_count': [], 'stress_funds': [], 'company_count': [],
         'equity': [], 'debt': [], 'cash': [], 'bank_units': [], 'pop_units': [],
     }
 
@@ -666,12 +677,13 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names, logs=None):
         tech = sl.get('laws_and_tech') or {}
         countries = tech.get('by_country') or {}
         holders = (sl.get('funds_and_companies') or {}).get('by_country') or {}
-        early = sum(f.get('pop_units', 0) for tag, data in holders.items()
-                    if tag in countries and 'mutual_funds' not in countries[tag].get('key_techs', ['mutual_funds'])
-                    for f in data.get('funds', []))
-        units = fcw.get('total_pop_units', 0)
+        pop_values = {tag: pop_fund_value(data) for tag, data in holders.items()}
+        early = sum(v for tag, v in pop_values.items()
+                    if tag in countries and 'mutual_funds' not in countries[tag].get('key_techs', ['mutual_funds']))
+        total_value = sum(pop_values.values())
+        w_funds['pop_value'].append(total_value)
         none_researched = (ltw.get('key_tech_counts') or {}).get('mutual_funds') == 0
-        w_funds['early_share'].append(1 if none_researched else min(1, early / units) if units else 0)
+        w_funds['early_share'].append(1 if none_researched else early / total_value if total_value else 0)
         w_funds['fund_count'].append(fcw.get('fund_count', 0))
         w_funds['stress_funds'].append(fcw.get('stress_funds', 0))
         w_funds['company_count'].append(fcw.get('company_count', 0))
@@ -726,7 +738,7 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names, logs=None):
             pops_out['cl'] = pb['mod_cl_vars']
 
         f_list = []
-        for f in (fb.get('funds') or [])[:6]:
+        for f in fb.get('funds') or []:
             fr = {
                 'st': f.get('style', ''),
                 'nav': f.get('nav'),
@@ -807,9 +819,11 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names, logs=None):
                 'pop_sol': {c: [] for c in cls_keys},
                 'pop_wm': {c: [] for c in cls_keys},
                 'pop_lit': {c: [] for c in cls_keys},
-                'mutual': [], 'ntech': [],
+                'mutual': [], 'ntech': [], 'fund_value': [],
             }
             for sl in slices:
+                fd = ((sl.get('funds_and_companies') or {}).get('by_country') or {}).get(tag) or {}
+                cs['fund_value'].append(pop_fund_value(fd))
                 ob_c = ((sl.get('ownership') or {}).get('by_country') or {}).get(tag) or {}
                 ob = ob_c.get('sme_sectors_levels') or ob_c.get('sme') or {}
                 for k in cs['own_sme']:
@@ -2082,7 +2096,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 if 'to_fx_g' not in d and 'to_m_g' in d:
                     d['to_fx_g'] = d['to_m_g']
                 d.pop('to_m_g', None)
-                xch_keys = (
+                split_cap(d)
+                xch_keys = (*CAP_KEYS,
                     'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g',
                     'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g',
                     'heat', 'cap_g', 'cap_base_g', 'members', 'nav', 'foreign',
@@ -2091,7 +2106,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 for k in xch_keys:
                     if k in d:
                         xch[who][k][mo] = d[k]
-                for wk in ('cap_g', 'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g', 'fund_arb',
+                for wk in (*CAP_KEYS, 'cap_g', 'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g', 'fund_arb',
                            'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g'):
                     if wk in d:
                         summ['x.' + wk][mo] += d[wk]
@@ -2870,6 +2885,19 @@ def ops_index(S):
 CYCLE_KEYS = ('bank_run', 'bank_fail', 'bank_minor', 'default', 'default_raw', 'bankruptcy_declared',
               'parity', 'parity_raw', 'crunch', 'crunch_solo', 'crunch_panic', 'crunch_confirmed', 'cb_loss')
 BANK_KEYS = ('bc', 'cc', 'dep', 'cbd', 'cash', 'inv', 'bonds', 'shares', 'units')
+CAP_KEYS = ('cap_m_g', 'cap_cb_m_g', 'cap_b_g', 'cap_f_g', 'cap_s_g', 'cap_e_g', 'securities_cap_g')
+
+
+def split_cap(d):
+    # Old logs contain gross cap only. Missing components are unknown.
+    sectors = [f'cap_e{i}_g' for i in range(1, 5)]
+    if all(k in d for k in sectors):
+        d['cap_e_g'] = sum(d[k] for k in sectors)
+    papers = ('cap_b_g', 'cap_f_g', 'cap_s_g', 'cap_e_g')
+    if all(k in d for k in papers):
+        d['securities_cap_g'] = sum(d[k] for k in papers)
+
+
 EXCHANGE_KEYS = ('to_g', 'to_fx_g', 'to_s_g', 'to_e_g', 'to_b_g', 'to_f_g',
                  'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g')
 
@@ -2934,6 +2962,9 @@ def audit_series(D):
         out['spread_fund_turnover'] = out.pop('fd_arb')
     if 'x.cap_g' in S:
         out['market_cap'] = S['x.cap_g']
+    for key in CAP_KEYS:
+        if 'x.' + key in S:
+            out[key] = S['x.' + key]
     # Apply the report's missing-month mask to FX as well as local GDP.
     for key in ('gdp_gold', 'fx_coverage_pct'):
         if key in out:
@@ -2974,6 +3005,7 @@ def audit_series(D):
         row.update(cpi=r4(cpi) if gdp else None, gdp_local=gdp, real_gdp=r4(real),
                    nominal_gdp_index=ratio(gdp, base), real_gdp_index=ratio(real, base),
                    population=pop, real_gdp_per_capita=ratio(real, pop, 1),
+                   securities_cap_gdp_pct=ratio(row.get('securities_cap_g'), row.get('gdp_gold')),
                    market_cap_gdp_pct=ratio(row.get('market_cap'), row.get('gdp_gold')),
                    turnover_cap_pct=ratio(row.get('to_g'), row.get('market_cap')),
                    nav_per_unit=ratio(row.get('fd_equity'), row.get('fd_units'), 1),
@@ -2995,6 +3027,7 @@ def audit_years(t, metrics):
             rows.setdefault(year, {})[key] = round(value, 5) if key == 'cb_loss' else r4(value)
     for row in rows.values():
         balance_ratios(row)
+        row['securities_cap_gdp_pct'] = ratio(row.get('securities_cap_g'), row.get('gdp_gold'))
         row['market_cap_gdp_pct'] = ratio(row.get('market_cap'), row.get('gdp_gold'))
         row['turnover_cap_pct'] = ratio(row.get('to_g'), row.get('market_cap'))
     return rows
@@ -3015,10 +3048,12 @@ def world_portfolios(D, si):
     base = at(s.get('w.m0'))
     cash = max(0, base if base is not None else (at(s.get('a.savings')) or 0) - dep)
     cash += max(0, at(s.get('a.popm')) or 0)
-    shares = sum(max(0, at(x.get('cap_g')) or 0) for x in D['X'].values())
+    shares = sum(max(0, at(s.get('x.' + key)) or 0) for key in ('cap_s_g', 'cap_e_g'))
     pu, bu, eq = (w['funds'][k][si] or 0 for k in ('pop_units', 'bank_units', 'equity'))
     eq = eq or at(s.get('fd.equity')) or 0
     funds = max(0, eq * (pu / (pu + bu) if pu + bu else .5) if eq > 0 else pu)
+    if w['funds'].get('pop_value'):
+        funds = w['funds']['pop_value'][si]
     classes = 'UMLP'
     pops = w['pops']
     wealth = [pops[c]['pop'][si] * max(1, pops[c]['w_mean'][si] or 0) for c in classes]
@@ -3061,6 +3096,8 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         'liquid_4w_cov': 'EFJ liquid_assets plus 50% of inv (proxy), divided by 4w_outflow',
         'class_portfolios': 'world estimates at saves, tab 3 weights, asset values',
         'default': 'episodes, up to 3 months between entries (default_raw counts entries)',
+        'market_cap': 'gross cap_g, including currency. cap_cb_m_g is a subset of cap_m_g',
+        'securities_cap_g': 'b + f + s + e1..e4 in gold, unavailable for legacy logs',
         'exchange_turnover_g': 'chart exchanges only, total to_g covers all exchanges',
         'units': {'_pct': 'percent', 'rates': 'fraction unless _pct',
                   'bank_run': 'panic starts (proxy)', 'crunch': 'distress, over-limit or panic starts (proxy)',
@@ -3131,7 +3168,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             world_metrics[k] = st
     emit(['epoch', 'world'], {
         'metrics': world_metrics,
-        'exchanges': {name: {'total_to': r4(data.get('_total')), 'cap_g': r4(data.get('cap_g'))}
+        'exchanges': {name: {'total_to': r4(data.get('_total')), 'cap_g': r4(data.get('cap_g')), **{k: r4(data.get(k)) for k in CAP_KEYS}}
                       for name, data in D.get('xend', {}).items()},
         'index_base_t': world_metrics.get('cpi', {}).get('start_t'),
         'turning_points': compute_turning_points(D),
@@ -3222,6 +3259,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             'exchange': ex_name,
             'total_to': r4(xd.get('_total')),
             'cap_g': r4(xd.get('cap_g')),
+            **{k: r4(xd.get(k)) for k in CAP_KEYS},
             'heat': r4(xd.get('heat')),
             'nav': r4(xd.get('nav')),
             'to_s_g': r4(xd.get('to_s_g')),
@@ -4256,15 +4294,9 @@ function renderPops(){
     const depVal=Math.max(0,dep||0);
     const cashBase=(m0!=null)?Math.max(0,m0):Math.max(0,(sav||0)-depVal);
     const cashMetalVal=cashBase+Math.max(0,popm||0);
-    // Direct equity market cap (exchange cap_g)
-    let eqVal=0;
-    if(isW){
-      (DATA.xlist||[]).forEach(xn=>{const v=lastVal((DATA.X[xn]||{}).cap_g);if(v&&v>0)eqVal+=v;});
-    }else{
-      const cx=DATA.X[CUR]||{};
-      const v=lastVal(cx.cap_g);
-      if(v&&v>0)eqVal=v;
-    }
+    // Exclude currency, debt and fund units from direct equity.
+    const equitySeries=isW?[S['x.cap_s_g'],S['x.cap_e_g']]:[DATA.X[CUR]?.cap_s_g,DATA.X[CUR]?.cap_e_g];
+    const eqVal=equitySeries.reduce((v,a)=>v+Math.max(0,lastVal(a||[])||0),0);
     // Investment fund shares held by pops
     let fundVal=0;
     if(saves){
@@ -4274,12 +4306,12 @@ function renderPops(){
         const bu=(saves.world.funds.bank_units&&saves.world.funds.bank_units[si])||0;
         const feq=(saves.world.funds.equity&&saves.world.funds.equity[si])||lastVal(S['fd.equity'])||0;
         const psh=(pu+bu>0)?(pu/(pu+bu)):0.5;
-        fundVal=Math.max(0,feq>0?feq*psh:pu);
+        fundVal=saves.world.funds.pop_value?.[si]??Math.max(0,feq>0?feq*psh:pu);
       }else if(sc&&sc.funds&&sc.funds.length){
         sc.funds.forEach(f=>{
           const pu=f.pu||0, bu=f.bu||0, feq=f.eq||0;
           const psh=(pu+bu>0)?(pu/(pu+bu)):0.5;
-          fundVal+=Math.max(0,feq>0?feq*psh:pu);
+          fundVal+=Math.max(0,feq*psh);
         });
       }else{
         const fl=(DATA.fd_last&&DATA.fd_last[CUR])||{};
@@ -4439,22 +4471,17 @@ function renderPops(){
           const popmT=Math.max(0,(isW?valAtT(S['a.popm'],tv):valAtT(cc.popm,tv))||0);
           const m0T=isW?valAtT(S['w.m0'],tv):valAtT(cc.m0||cc.m0_est,tv);
           const cashT=((m0T!=null)?Math.max(0,m0T):Math.max(0,(savT||0)-depT))+popmT;
-          let eqT=0;
-          if(isW){
-            (DATA.xlist||[]).forEach(xn=>{const v=valAtT((DATA.X[xn]||{}).cap_g,tv);if(v&&v>0)eqT+=v;});
-          }else{
-            const v=valAtT((DATA.X[CUR]||{}).cap_g,tv);if(v&&v>0)eqT=v;
-          }
+          const eqT=equitySeries.reduce((v,a)=>v+Math.max(0,valAtT(a||[],tv)||0),0);
           let fundT=0;
           if(isW){
             const pu=(saves.world.funds.pop_units&&saves.world.funds.pop_units[idx])||0;
             const bu=(saves.world.funds.bank_units&&saves.world.funds.bank_units[idx])||0;
             const feq=(saves.world.funds.equity&&saves.world.funds.equity[idx])||valAtT(S['fd.equity'],tv)||0;
             const psh=(pu+bu>0)?(pu/(pu+bu)):0.5;
-            fundT=Math.max(0,feq>0?feq*psh:pu);
+            fundT=saves.world.funds.pop_value?.[idx]??Math.max(0,feq>0?feq*psh:pu);
           }else{
             const fdeq=valAtT((cc._fd||{}).equity,tv)||0;
-            fundT=Math.max(0,fdeq*0.5);
+            fundT=scSerA?.fund_value?.[idx]??Math.max(0,fdeq*0.5);
           }
           const wmT={}, ltT={};
           let totWMT=0;
@@ -5172,6 +5199,9 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         ('crunch_solo', 'Сжатия без паники'), ('crunch_panic', 'Сжатия с паникой'), ('crunch_confirmed', 'Подтверждено без паники'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
         ('bonds_abroad_debt_pct', 'Иностранные облигации / долг, %')])
     market_table = audit_table([
+        ('cap_m_g', 'FX (m)'), ('cap_cb_m_g', 'FX (CB)'),
+        ('cap_b_g', 'B'), ('cap_f_g', 'F'), ('cap_s_g', 'S'), ('cap_e_g', 'E'),
+        ('securities_cap_g', 'B/F/S/E'), ('securities_cap_gdp_pct', 'B/F/S/E / GDP, %'),
         ('market_cap', 'Капитализация'), ('market_cap_gdp_pct', 'Кап. / ВВП, %'),
         ('to_g', 'Оборот с FX'), ('turnover_cap_pct', 'Оборот / кап., %'), ('to_fx_g', 'FX'),
         ('to_s_g', 'Акции'), ('to_e_g', 'Секторы'), ('to_b_g', 'Облигации'), ('to_f_g', 'Паи'),

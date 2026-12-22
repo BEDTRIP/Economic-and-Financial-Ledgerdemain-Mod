@@ -521,6 +521,11 @@ zz_ef_clr_pair = {
 	remove_variable = zz_ef_clr_sp
 	remove_variable = zz_ef_clr_w
 	remove_variable = zz_ef_clr_m
+	# Seek metal and netting before accepting unavoidable arrears.
+	if = {
+		limit = { ld_weak_currency = yes scope:zz_ef_clr_r = { ld_protect_reserves = yes } }
+		set_variable = { name = zz_ef_clr_x value = 0 }
+	}
 	# between members of a currency union -- the one money, as inside a country (ADR-0130)
 	if = {
 		limit = {

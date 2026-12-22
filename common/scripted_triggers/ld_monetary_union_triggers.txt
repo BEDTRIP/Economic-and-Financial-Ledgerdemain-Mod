@@ -163,25 +163,21 @@ zz_ef_mu_scand_half = {
 }
 # a country of the list in another union -- the historic union failed
 zz_ef_mu_latin_lost = {
+	zz_ef_mu_member = yes
+	NOT = { has_variable = ld_mu_offer_window }
 	any_country = {
 		zz_ef_mu_latin_list = yes
 		zz_ef_mu_member = yes
-		# the list's leader outside any union -- every union of the list is another one
-		OR = {
-			prev = { NOT = { has_variable = zz_ef_mu_id } }
-			NOT = { var:zz_ef_mu_id = prev.var:zz_ef_mu_id }
-		}
+		NOT = { var:zz_ef_mu_id = prev.var:zz_ef_mu_id }
 	}
 }
 zz_ef_mu_scand_lost = {
+	zz_ef_mu_member = yes
+	NOT = { has_variable = ld_mu_offer_window }
 	any_country = {
 		zz_ef_mu_scand_list = yes
 		zz_ef_mu_member = yes
-		# the list's leader outside any union -- every union of the list is another one
-		OR = {
-			prev = { NOT = { has_variable = zz_ef_mu_id } }
-			NOT = { var:zz_ef_mu_id = prev.var:zz_ef_mu_id }
-		}
+		NOT = { var:zz_ef_mu_id = prev.var:zz_ef_mu_id }
 	}
 }
 

@@ -54,7 +54,16 @@ zz_ef_am_sweep = {
 				has_variable = gold_state_1
 				NOT = { var:gold_state_1 = 0 }
 			}
-			owner = { change_variable = { name = zz_ef_am_gold add = PREV.var:gold_state_1 } }
+			owner = {
+				# The first stock snapshot includes this sweep. Later only the
+				# actual state import is new stock, never net clearing or inheritance.
+				if = {
+					limit = { has_variable = zz_ef_metal_started }
+					zz_ef_wm_add = { KEY = start_gold VALUE = PREV.var:gold_state_1 }
+					zz_ef_mt_known_add = { M = g V = PREV.var:gold_state_1 }
+				}
+				change_variable = { name = zz_ef_am_gold add = PREV.var:gold_state_1 }
+			}
 			set_variable = { name = gold_state_1 value = 0 }
 		}
 		if = {
@@ -62,7 +71,16 @@ zz_ef_am_sweep = {
 				has_variable = silver_state_1
 				NOT = { var:silver_state_1 = 0 }
 			}
-			owner = { change_variable = { name = zz_ef_am_silver add = PREV.var:silver_state_1 } }
+			owner = {
+				# The first stock snapshot includes this sweep. Later only the
+				# actual state import is new stock, never net clearing or inheritance.
+				if = {
+					limit = { has_variable = zz_ef_metal_started }
+					zz_ef_wm_add = { KEY = start_silver VALUE = PREV.var:silver_state_1 }
+					zz_ef_mt_known_add = { M = s V = PREV.var:silver_state_1 }
+				}
+				change_variable = { name = zz_ef_am_silver add = PREV.var:silver_state_1 }
+			}
 			set_variable = { name = silver_state_1 value = 0 }
 		}
 	}
@@ -235,20 +253,6 @@ zz_ef_cb_metal_start_step = {
 			remove_variable = zz_ef_metal_rescale
 		}
 		zz_ef_metal_start_cb_after = yes
-		# E&F's metal written since the last snapshot (its CB made in the first month: Denmark gets 21.5M gold + 333M
-		# silver a week after the first step) is the start's stock too, not «прочее» of the CB's metal
-		if = {
-			limit = { has_variable = zz_ef_mt_prev_g }
-			set_variable = { name = zz_ef_ms_g0 value = { value = var:zz_ef_ms_g0 subtract = var:zz_ef_mt_prev_g } }
-			set_variable = { name = zz_ef_ms_s0 value = { value = var:zz_ef_ms_s0 subtract = var:zz_ef_mt_prev_s } }
-			# Known transfers already explain part of the pre-recount change.
-			if = { limit = { has_variable = zz_ef_mt_known_g } change_variable = { name = zz_ef_ms_g0 subtract = var:zz_ef_mt_known_g } }
-			if = { limit = { has_variable = zz_ef_mt_known_s } change_variable = { name = zz_ef_ms_s0 subtract = var:zz_ef_mt_known_s } }
-			change_variable = { name = zz_ef_mt_start_adj_g add = var:zz_ef_ms_g0 }
-			change_variable = { name = zz_ef_mt_start_adj_s add = var:zz_ef_ms_s0 }
-			zz_ef_wm_add = { KEY = start_gold VALUE = var:zz_ef_ms_g0 }
-			zz_ef_wm_add = { KEY = start_silver VALUE = var:zz_ef_ms_s0 }
-		}
 		set_variable = { name = zz_ef_ms_what value = 3 }
 		zz_ef_metal_start_log = yes
 	}

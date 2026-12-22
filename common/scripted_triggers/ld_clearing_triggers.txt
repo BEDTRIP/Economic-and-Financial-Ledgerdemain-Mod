@@ -12,3 +12,16 @@ zz_ef_clr_wants_metal = {
 		has_law = law_type:law_bimetallism_standard
 	}
 }
+
+ld_protect_reserves = {
+	is_player = no
+	zz_ef_cb_rate_is_fiat = 0
+	zz_ef_cb_cover < ld_cb_cover_stress
+}
+ld_weak_currency = {
+	OR = {
+		in_default = yes
+		has_variable = zz_ef_convertibility_suspended
+		AND = { zz_ef_cb_rate_is_fiat = 0 zz_ef_cb_cover < ld_cb_cover_stress }
+	}
+}

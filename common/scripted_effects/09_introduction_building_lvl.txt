@@ -22130,7 +22130,11 @@ central_bank_modifier = {
 financial_center_modifier = {
 	# root is empty during history/buildings; the country itself is saved for the fixed-var calls.
 	save_scope_as = financial_center_country
-	set_local_variable = { name = ld_fc_limit value = var:gdp_view_fc }
+	set_local_variable = { name = ld_fc_limit value = 0 }
+	if = {
+		limit = { has_variable = gdp_view_fc }
+		set_local_variable = { name = ld_fc_limit value = var:gdp_view_fc }
+	}
     every_scope_state = {
         if = {
             limit = {
@@ -22157,7 +22161,7 @@ financial_center_modifier = {
     }
 
 	#reg
-	capital = {
+	capital ?= {
         if = {
             limit = {
 				building_financial_centre_spe = no
@@ -22208,6 +22212,7 @@ financial_center_modifier = {
 			# the multiplier reads var:gdp_view_fc in the state scope; the variable lives on the country
 			if = {
 				limit = {
+					exists = scope:financial_center_country
 					scope:financial_center_country = { has_variable = gdp_view_fc }
 				}
 				set_variable = {

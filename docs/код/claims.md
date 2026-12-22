@@ -20,6 +20,10 @@ paths: ["common/scripted_effects/ld_claims.txt", "common/script_values/ld_claims
 оценку взаимных резервов. См. [[Обменный стандарт]].
 
 ## Файлы
+
+При выбытии страны `zz_ef_rq_heir_take` переносит права по картам даже при пустом индексе эмитента.
+После наследования и ежемесячно после выпуска бумаг `zz_ef_rq_world_reconcile_out` пересчитывает
+индексы по живым держателям, включая фонды. Изменения денежного индекса видны в `EFH|currency_index`.
 - `common/scripted_effects/ld_claims.txt` — `zz_ef_rq_add` (`H` — держатель, `K` — вид, `D` — должник, `V` — изменение:
   карта `zz_ef_rq_<H>_<K>`, итог держателя `zz_ef_rq_tot_<H>_<K>`, итог должника `zz_ef_rq_out_<K>`), `zz_ef_rq_get`
   (прочитать), `zz_ef_rq_keys_take` (ключи карты — в список, чтобы менять карту по ключу), `zz_ef_rq_value_gold` (карта

@@ -227,7 +227,9 @@ paths: ["gui/ld_economy_panel.gui", "common/on_actions/ld_money_model_on_actions
   собирателя; их часть обслуживания (`zz_ef_f_co_paid`) — со счетов компаний ([[ADR-0227 — Кредит компаний|ADR-0227]], [[exchange-companies]]).
   Плановая экономика (`law_command_economy`) — пула нет, вкладов нет.
 - **Бизнес-кредит** (`zz_ef_business_credit_step`): новый — частная стройка пула × доля заёмных денег банков в пуле
-  `zz_ef_bc_borrowed_share` (кредит ЦБ + вклады населения + вклад казны `zz_ef_bank_gov_dep`), не выше запаса кредита
+  `zz_ef_bc_borrowed_share` (кредит ЦБ + вклады населения + вклад казны `zz_ef_bank_gov_dep`, делённые на `ld_domestic_pool`).
+  Доступный остаток равен пулу минус максимум из `zz_ef_pool_need` и `zz_ef_nr_dep_v`, минимум ноль.
+  Выдача ограничена этим остатком и запасом кредита
   `zz_ef_credit_room`; долг `zz_ef_bc_debt` гасится из взносов зданий в пул.
 - **Наличные** (M0) — банкноты, долг ЦБ населению (В3): счёт `zz_ef_notes`, `zz_ef_pop_cash` читает его; S = банкноты +
   D. Двигают только проводки: консоли (`zz_ef_post_from_eng` казна → `zz_ef_notes`), выкуп металла ЦБ (новые банкноты),

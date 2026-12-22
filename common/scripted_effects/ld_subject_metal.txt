@@ -17,7 +17,7 @@ zz_ef_metal_heir_world = {
 	}
 	every_in_global_list = {
 		variable = zz_ef_mh_list
-		limit = { is_country_alive = no }
+		limit = { is_country_alive = no NOT = { has_variable = ld_heir_applied } }
 		save_scope_as = zz_ef_mh_dead
 		# Prefer the explicit revolution/civil-war winner (set in on_revolution_end before engine annexation)
 		# so a split state region never hands a defeated tag's accounts to a third-party neighbor.
@@ -43,14 +43,14 @@ zz_ef_metal_heir_world = {
 			limit = {
 				has_variable = zz_ef_mh_region
 				var:zz_ef_mh_region = {
-					any_scope_state = { owner = { NOT = { is_country_type = decentralized } } }
+					any_scope_state = { owner = { is_country_alive = yes NOT = { is_country_type = decentralized } } }
 				}
 			}
 			# Sandbox handoff (ADR-0209) even with model logs off. Only log once an heir exists.
 			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|gone|tag [THIS.GetCountry.GetTagName]"
 			var:zz_ef_mh_region = {
 				random_scope_state = {
-					limit = { owner = { NOT = { is_country_type = decentralized } } }
+					limit = { owner = { is_country_alive = yes NOT = { is_country_type = decentralized } } }
 					owner = {
 						zz_ef_metal_heir_apply = yes
 					}
@@ -92,12 +92,13 @@ zz_ef_metal_heir_world = {
 		zz_ef_rq_refresh_money_index = yes
 	}
 	every_country = {
-		limit = { exists = capital }
+		limit = { is_country_alive = yes exists = capital }
 		zz_ef_mh_keep = yes
 	}
 }
 # Country scope (the heir), scope:zz_ef_mh_dead -- the gone country: transfer debt/treasury/metal/claims.
 zz_ef_metal_heir_apply = {
+	scope:zz_ef_mh_dead = { set_variable = ld_heir_applied }
 	save_temporary_scope_as = zz_ef_co_cty
 	scope:zz_ef_mh_dead = { ld_co_inherit = yes }
 	debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|heir|tag [THIS.GetCountry.GetTagName]"
@@ -148,6 +149,7 @@ zz_ef_metal_heir_apply = {
 # Country scope: in the list of the countries with metal accounts, its capital's region kept (zz_ef_metal_heir_world);
 # also at its metal start (ld_metal_accounts.txt) -- a country gone before the world's next pass is in the list.
 zz_ef_mh_keep = {
+	if = { limit = { has_variable = ld_heir_applied is_country_alive = yes } remove_variable = ld_heir_applied }
 	if = {
 		limit = { exists = capital }
 		set_variable = { name = zz_ef_mh_region value = capital.state_region }
