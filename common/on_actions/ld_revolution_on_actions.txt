@@ -18,6 +18,8 @@ zz_ef_rv_on_revolution_end = {
 			if = {
 				limit = { scope:target = { NOT = { is_revolutionary = yes } } }
 				set_variable = { name = zz_ef_rv_heir value = scope:target }
+				var:zz_ef_rv_heir = { save_temporary_scope_as = zz_ef_co_cty }
+				ld_co_inherit = yes
 				zz_ef_rv_retire_snapshot = yes
 				if = { limit = { has_variable = zz_ef_clr_a_hume } remove_variable = zz_ef_clr_a_hume }
 				if = { limit = { has_variable = zz_ef_clr_a_hume_g } remove_variable = zz_ef_clr_a_hume_g }
@@ -68,6 +70,8 @@ zz_ef_rv_on_revolution_end = {
 			else = {
 				scope:target = {
 					set_variable = { name = zz_ef_rv_heir value = root }
+					var:zz_ef_rv_heir = { save_temporary_scope_as = zz_ef_co_cty }
+					ld_co_inherit = yes
 					zz_ef_rv_retire_snapshot = yes
 					if = {
 						limit = { has_variable_list = zz_ef_funds }

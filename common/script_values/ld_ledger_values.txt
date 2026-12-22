@@ -218,3 +218,12 @@ zz_ef_v_w_lvl_post = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_w_lvl_post } value = var:zz_ef_w_lvl_post }
 }
+
+# Engine purchases already settled. Keep the non-bank remainder on the
+# level-purchase line, never recreate the pool or count it as collateral.
+ld_prv_room = {
+	value = zz_ef_bank_book_v
+	subtract = zz_ef_cash_buffer
+	if = { limit = { has_variable = ld_cash_budget } max = ld_cash_available }
+	min = 0
+}

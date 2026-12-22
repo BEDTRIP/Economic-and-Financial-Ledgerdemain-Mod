@@ -1718,7 +1718,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                         home, basis = None, 'inconsistent'
                 world, world_date = deposit_snapshot.get('WORLD', (None, None))
                 world_pct = 100 * dep / world if world and dep is not None else None
-                failures.append(dict(country=who, date=dt_str, dep=dep, home_dep=home,
+                failures.append(dict(country=who, date=dt_str, dep=dep, levels=d.get('levels'), home_dep=home,
                                      logged_home_dep=d.get('home_dep'), home_basis=basis,
                                      world_dep=world, world_basis=world_date,
                                      affected_dep_share_pct=100 * min(dep, home) / home
@@ -3083,7 +3083,9 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     })
     events = detail.get('failures', [])
     emit(['anomalies'], {
-        'empty_slot_fail': sum(e['dep'] is not None and e['dep'] < 100 for e in events) if detail else None,
+        'empty_slot_fail': sum(e.get('levels') == 0 for e in events)
+                           if any(e.get('levels') is not None for e in events) else None,
+        'low_dep_fail': sum(e['dep'] is not None and e['dep'] < 100 for e in events) if detail else None,
         'bank_failures': events,
         'crisis_counts': dict(cr_counts),
         'cb_loss_total': round(cb_loss_tot, 2),

@@ -25,6 +25,26 @@ zz_ef_co_month_step = {
 	save_temporary_scope_as = zz_ef_co_cty
 	set_variable = { name = zz_ef_co_lv_sum value = 0 }
 	every_company = {
+		if = {
+			limit = { exists = var:ld_co_home NOT = { var:ld_co_home = scope:zz_ef_co_cty } }
+			set_local_variable = { name = ld_account value = zz_ef_co_acc_v }
+			var:ld_co_home = {
+				if = {
+					limit = { NOT = { has_variable = ld_co_successor } }
+					ld_co_move = { AMOUNT = local_var:ld_account }
+					if = {
+						limit = { has_variable = zz_ef_co_lv_sum prev = { has_variable = zz_ef_co_lv } }
+						change_variable = { name = zz_ef_co_lv_sum subtract = { value = prev.var:zz_ef_co_lv max = var:zz_ef_co_lv_sum } }
+					}
+				}
+			}
+			if = {
+				limit = { has_variable = zz_ef_co_acc var:ld_co_home = { has_variable = ld_co_fx } }
+				change_variable = { name = zz_ef_co_acc multiply = var:ld_co_home.var:ld_co_fx }
+			}
+			set_variable = { name = ld_co_home value = scope:zz_ef_co_cty }
+		}
+		else_if = { limit = { NOT = { exists = var:ld_co_home } } set_variable = { name = ld_co_home value = scope:zz_ef_co_cty } }
 		set_variable = { name = zz_ef_co_lv value = company_owned_levels }
 		scope:zz_ef_co_cty = { change_variable = { name = zz_ef_co_lv_sum add = prev.var:zz_ef_co_lv } }
 		if = { limit = { NOT = { has_variable = zz_ef_co_in } } set_variable = { name = zz_ef_co_in value = 0 } }
@@ -62,21 +82,31 @@ zz_ef_co_month_step = {
 			has_variable = zz_ef_comp_dep
 		}
 		if = { limit = { NOT = { has_variable = zz_ef_f_co_div } } set_variable = { name = zz_ef_f_co_div value = 0 } }
-		# t_cdv -- to the pops of the country (the companies with no shares), t_cdh -- to the holders of shares (paid by
+		# t_cdv -- to the pops of the country (the companies with no shares), reserve each payout before crediting holders (paid by
 		# zz_ef_co_div_holders, ld_company_shares.txt); both leave the companies' deposits
 		set_variable = { name = zz_ef_t_cdv value = 0 }
-		set_variable = { name = zz_ef_t_cdh value = 0 }
 		every_company = {
 			set_variable = { name = zz_ef_co_div_last value = 0 }
 			if = {
 				limit = { zz_ef_co_div_due_v > 0 }
-				set_variable = { name = zz_ef_co_div_last value = zz_ef_co_div_due_v }
+				set_variable = { name = zz_ef_co_div_last value = {
+					value = zz_ef_co_div_due_v
+					max = scope:zz_ef_co_cty.var:zz_ef_comp_dep
+					min = 0
+				} }
 				if = {
-					limit = { has_variable = zz_ef_co_shares }
+					limit = { zz_ef_logs_on = yes var:zz_ef_co_div_last < zz_ef_co_div_due_v }
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCompany.GetCountry.GetNameNoFormatting]|co_div_short|paid_limit [THIS.GetCompany.MakeScope.Var('zz_ef_co_div_last').GetValue|5]"
+				}
+				scope:zz_ef_co_cty = { change_variable = { name = zz_ef_comp_dep subtract = prev.var:zz_ef_co_div_last } }
+				if = {
+					limit = { has_variable = zz_ef_co_shares var:zz_ef_co_div_last > 0 }
 					zz_ef_co_div_holders = yes
+					scope:zz_ef_co_cty = {
+						change_variable = { name = zz_ef_comp_dep add = { value = prev.var:zz_ef_co_div_last subtract = prev.var:zz_ef_t_cdp } }
+					}
 					set_variable = { name = zz_ef_co_div_last value = var:zz_ef_t_cdp }
 					remove_variable = zz_ef_t_cdp
-					scope:zz_ef_co_cty = { change_variable = { name = zz_ef_t_cdh add = prev.var:zz_ef_co_div_last } }
 				}
 				else = {
 					scope:zz_ef_co_cty = { change_variable = { name = zz_ef_t_cdv add = prev.var:zz_ef_co_div_last } }
@@ -84,14 +114,11 @@ zz_ef_co_month_step = {
 				change_variable = { name = zz_ef_co_acc subtract = var:zz_ef_co_div_last }
 			}
 		}
-		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cdv }
-		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cdh }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_cdv }
 		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_t_cdv } }
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_t_cdv }
 		change_variable = { name = zz_ef_f_co_div add = var:zz_ef_t_cdv }
 		remove_variable = zz_ef_t_cdv
-		remove_variable = zz_ef_t_cdh
 	}
 	# the holders' totals of shares by the maps' passes (ld_company_shares.txt)
 	zz_ef_co_holders_month = yes
@@ -381,4 +408,42 @@ zz_ef_co_take = {
 		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cov }
 	}
 	remove_variable = zz_ef_t_cov
+}
+
+# The account and its funding use the same locked exchange rate. Cash in each
+# subject book is the residual of funding (including cpd) less assets.
+ld_co_sync = {
+	if = {
+		limit = { has_variable_list = zz_ef_bk_subj exists = var:zz_ef_bk_dust_box }
+		save_temporary_scope_as = zz_ef_bk_c
+		zz_ef_bk_weights = { W = zz_ef_bk_w_lv_v }
+		zz_ef_bk_alloc = { A = cpd V = zz_ef_comp_dep_v BYW = no }
+	}
+}
+ld_co_move = {
+	set_variable = { name = ld_co_fx value = { value = zz_ef_xch_gpm_v divide = scope:zz_ef_co_cty.zz_ef_xch_gpm_v } }
+	set_local_variable = { name = ld_move value = { value = $AMOUNT$ max = zz_ef_comp_dep_v min = 0 } }
+	if = {
+		limit = { local_var:ld_move > 0 }
+		change_variable = { name = zz_ef_comp_dep subtract = local_var:ld_move }
+		set_variable = { name = zz_ef_xd_xe value = { value = local_var:ld_move multiply = -1 } }
+		zz_ef_co_flow_abroad = yes
+		change_local_variable = { name = ld_move multiply = var:ld_co_fx }
+		ld_co_sync = yes
+		scope:zz_ef_co_cty = {
+			if = { limit = { NOT = { has_variable = zz_ef_comp_dep } } set_variable = { name = zz_ef_comp_dep value = 0 } }
+			change_variable = { name = zz_ef_comp_dep add = local_var:ld_move }
+			set_variable = { name = zz_ef_xd_xe value = local_var:ld_move }
+			zz_ef_co_flow_abroad = yes
+			ld_co_sync = yes
+		}
+	}
+}
+ld_co_inherit = {
+	if = {
+		limit = { NOT = { this = scope:zz_ef_co_cty } NOT = { has_variable = ld_co_successor } }
+		set_variable = { name = ld_co_successor value = scope:zz_ef_co_cty }
+		ld_co_move = { AMOUNT = zz_ef_comp_dep_v }
+		set_variable = { name = zz_ef_co_lv_sum value = 0 }
+	}
 }

@@ -1506,15 +1506,17 @@ zz_ef_bc_expansion = {
 		add = { value = zz_ef_bc_cheap_rate subtract = zz_ef_bc_rate_v multiply = 50 }
 	}
 }
-zz_ef_bc_new = {
+ld_bc_request = {
 	value = zz_ef_v_f_transfer
 	multiply = zz_ef_bc_borrowed_share
 	multiply = zz_ef_bc_access_v
 	multiply = zz_ef_bc_expansion
 	max = zz_ef_v_f_transfer
 	if = { limit = { has_variable = zz_ef_bk_recovery } multiply = 0.5 }
-	# the part of construction over the banks' reserve
-	# ceiling is not lent
+	min = 0
+}
+zz_ef_bc_new = {
+	value = ld_bc_request
 	max = zz_ef_credit_room
 	min = 0
 }

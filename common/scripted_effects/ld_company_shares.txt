@@ -134,7 +134,9 @@ zz_ef_co_div_pay_list = {
 			zz_ef_rq_$H$_s_read = yes
 			if = {
 				limit = { var:zz_ef_rq_h > 0 }
-				set_variable = { name = zz_ef_t_dv value = { value = var:zz_ef_rq_h multiply = scope:zz_ef_co_c.var:zz_ef_t_dps } }
+				set_variable = { name = zz_ef_t_dv value = { value = var:zz_ef_rq_h multiply = scope:zz_ef_co_c.var:zz_ef_t_dps
+					max = { value = scope:zz_ef_co_c.var:zz_ef_co_div_last subtract = scope:zz_ef_co_c.var:zz_ef_t_cdp }
+					min = 0 } }
 				scope:zz_ef_co_c = { change_variable = { name = zz_ef_t_cdp add = scope:zz_ef_co_x.var:zz_ef_t_dv } }
 				zz_ef_co_div_to_$H$ = yes
 				remove_variable = zz_ef_t_dv

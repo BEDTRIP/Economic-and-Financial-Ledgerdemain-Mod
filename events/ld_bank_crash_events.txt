@@ -39,7 +39,8 @@ ld_bank_crash.1 = {
 		custom_tooltip = ld_bank_crash.1.a.tt
 		if = {
 			limit = { has_variable = zz_ef_bk_ev_total var:zz_ef_bk_ev_total > 0 }
-			zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = var:zz_ef_bk_ev_total }
+			zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_pop_deposits V = var:zz_ef_bk_ev_total }
+			if = { limit = { has_variable = zz_ef_pop_savings } change_variable = { name = zz_ef_pop_savings add = var:zz_ef_bk_ev_total } }
 		}
 		add_radicals = {
 			value = small_radicals
@@ -61,7 +62,7 @@ ld_bank_crash.1 = {
 				add = 150 # systemic rescue, ai_chance requires a literal
 			}
 			modifier = {
-				trigger = { var:zz_ef_bk_pend_res = 0 var:zz_ef_pop_deposits >= var:zz_ef_bk_ev_total OR = { in_default = yes gold_reserves < var:zz_ef_bk_ev_total } }
+				trigger = { var:zz_ef_bk_pend_res = 0 OR = { in_default = yes gold_reserves < var:zz_ef_bk_ev_total } }
 				factor = 0
 			}
 			modifier = {
@@ -100,29 +101,8 @@ ld_bank_crash.1 = {
 		name = ld_bank_crash.1.b
 		default_option = yes
 		# Only the failed books can bail in their depositors. A residual hole requires fiscal rescue.
-		trigger = { var:zz_ef_bk_pend_res = 0 var:zz_ef_pop_deposits >= var:zz_ef_bk_ev_total }
+		trigger = { var:zz_ef_bk_pend_res = 0 }
 		custom_tooltip = ld_bank_crash.1.b.tt
-		if = {
-			limit = {
-				has_variable = zz_ef_pop_deposits
-				has_variable = zz_ef_bk_ev_total
-				var:zz_ef_bk_ev_total > 0
-			}
-			set_variable = {
-				name = zz_ef_bk_ev_xd
-				value = {
-					value = var:zz_ef_bk_ev_total
-					max = { value = var:zz_ef_pop_deposits min = 0 }
-					min = 0
-				}
-			}
-			zz_ef_post = { FROM = zz_ef_pop_deposits TO = zz_ef_bank_capital V = var:zz_ef_bk_ev_xd }
-			if = {
-				limit = { has_variable = zz_ef_pop_savings }
-				change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_bk_ev_xd }
-			}
-			remove_variable = zz_ef_bk_ev_xd
-		}
 		set_variable = { name = zz_ef_bk_ev_loss value = var:zz_ef_bk_ev_total }
 		zz_ef_hl_apply_bank_loss = yes
 		if = {

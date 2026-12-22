@@ -58,15 +58,9 @@ zz_ef_bk_cap_hold_v = {
 		value = var:zz_ef_bk_cap
 	}
 }
-# Resolution requires a material hole even on a small book.
+# Quarantine controls new risk, never admission to resolution.
 zz_ef_bk_resolution_months = 36
-zz_ef_bk_emergency_window = 12
-zz_ef_bk_fail_thr_v = {
-	value = zz_ef_bk_deposits_v
-	multiply = zz_ef_bk_cap_norm
-	min = 5000
-	multiply = -1
-}
+ld_bk_min_equity = 1
 zz_ef_bk_calm_spread = 0.020
 zz_ef_bk_calm_dep_min = 0.030
 zz_ef_bk_calm_dep_max = 0.036
@@ -83,18 +77,6 @@ zz_ef_bk_competitive_rate = {
 	if = { limit = { has_variable = zz_ef_bk_rate } add = var:zz_ef_bk_rate }
 	min = 0.035
 	max = 0.05
-}
-# SUBJECT scope: emergency deep-insolvency threshold that breaks quarantine (-max(5000, 15% of deposits)).
-zz_ef_bk_crit_thr_v = {
-	value = 5000
-	if = {
-		limit = {
-			has_variable = zz_ef_bk_dep
-			var:zz_ef_bk_dep > 0
-		}
-		min = { value = var:zz_ef_bk_dep multiply = 0.15 }
-	}
-	multiply = -1
 }
 # Same books and posting phase as the failed subject, before its haircut.
 zz_ef_bk_home_dep_v = {
@@ -396,7 +378,7 @@ zz_ef_bk_reserve_keep = { value = 1 subtract = zz_ef_bk_recovery_step }
 zz_ef_bk_room_v = {
 	value = 0
 	if = {
-		limit = { NOT = { has_variable = zz_ef_bk_restructured } }
+		limit = { NOT = { has_variable = zz_ef_bk_restructured } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
 		value = zz_ef_bk_limit_v
 		max = {
 			value = 0
