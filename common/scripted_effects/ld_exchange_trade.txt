@@ -216,9 +216,21 @@ zz_ef_xch_units = {
 	}
 }
 zz_ef_xch_units_fill = {
+	if = {
+		limit = { ld_debit_pop_$BUY$ = yes }
+		set_local_variable = { name = zz_ef_units_gap value = {
+			value = zz_ef_pop_deposits min = 0 divide = local_var:zz_ef_unit_px max = local_var:zz_ef_units_gap
+		} }
+	}
 	set_local_variable = { name = zz_ef_unit_qty value = { value = zz_ef_xch_budget_$BUY$ divide = local_var:zz_ef_unit_px max = local_var:zz_ef_units_gap multiply = -1 } }
 	if = {
-		limit = { local_var:zz_ef_unit_qty < 0 }
+		limit = {
+			local_var:zz_ef_unit_qty < 0
+			OR = {
+				ld_debit_pop_$BUY$ = no
+				zz_ef_pop_deposits >= { value = local_var:zz_ef_unit_qty multiply = -1 multiply = local_var:zz_ef_unit_px }
+			}
+		}
 		zz_ef_rq_add = { H = $SELL$ K = f D = scope:zz_ef_xch_e V = local_var:zz_ef_unit_qty }
 		set_local_variable = { name = zz_ef_unit_qty value = { value = var:zz_ef_rq_dlt multiply = -1 } }
 		zz_ef_rq_add = { H = $BUY$ K = f D = scope:zz_ef_xch_e V = local_var:zz_ef_unit_qty }
@@ -1285,6 +1297,10 @@ zz_ef_xch_settle_cheap_m = {
 # gold (var:zz_ef_xd_g) is paid in each side's money out of its account (zz_ef_xch_pay_<T>_<K>; a fund -- its deposit and
 # the pool of its country); a side abroad -- a flow abroad of both.
 zz_ef_xch_deal = {
+	if = {
+		limit = { var:zz_ef_xd_a > 0 ld_debit_pop_$T$ = yes }
+		ld_pop_size_fill = { K = $K$ }
+	}
 	save_temporary_scope_as = zz_ef_xo_h
 	# the side that settles the price: the exchange's country (0, 1), the issuer (2), another exchange's fund (4);
 	# between the exchanges (3) -- the buyers' and the sellers' flows abroad meet in the clearing
@@ -1544,6 +1560,46 @@ zz_ef_fund_pool = {
 	if = { limit = { NOT = { has_variable = zz_ef_xch_pool_acc } } set_variable = { name = zz_ef_xch_pool_acc value = 0 } }
 	change_variable = { name = zz_ef_xch_pool_acc add = var:zz_ef_xd_xe }
 }
+# Match the settlement order of fixed-point operations, including the
+# company issuer scope and the optional second exchange commission.
+ld_pop_quote_fill = {
+	set_variable = { name = zz_ef_xd_g value = {
+		value = var:zz_ef_xd_a multiply = zz_ef_xd_ratio_v multiply = scope:zz_ef_xch_d.zz_ef_xq_gold_$K$
+	} }
+	zz_ef_xch_deal_fee_$K$ = yes
+	set_variable = { name = zz_ef_xd_x value = {
+		value = var:zz_ef_xd_g add = var:zz_ef_xd_fee
+		if = {
+			limit = { var:zz_ef_xd_f = 3 NOT = { has_variable = zz_ef_xd_nocf } }
+			add = { value = zz_ef_xch_fee_e_v multiply = var:zz_ef_xd_g }
+		}
+		divide = zz_ef_xch_gpm_v
+	} }
+}
+
+# Recheck the live balance before either claim moves. All legs use the fill.
+ld_pop_size_fill = {
+	ld_pop_quote_fill = { K = $K$ }
+	if = {
+		limit = { var:zz_ef_xd_x > zz_ef_pop_deposits var:zz_ef_xd_x > 0 }
+		set_local_variable = { name = ld_requested value = var:zz_ef_xd_x }
+		change_variable = { name = zz_ef_xd_a multiply = { value = zz_ef_pop_deposits min = 0 divide = var:zz_ef_xd_x } }
+		ld_pop_quote_fill = { K = $K$ }
+		if = {
+			limit = { OR = { var:zz_ef_xd_x > zz_ef_pop_deposits var:zz_ef_xd_x <= 0 } }
+			set_variable = { name = zz_ef_xd_a value = 0 }
+			set_variable = { name = zz_ef_xd_x value = 0 }
+		}
+		if = {
+			limit = { zz_ef_logs_on = yes NOT = { has_variable = ld_dep_clip_seen } }
+			set_variable = ld_dep_clip_seen
+			set_variable = { name = ld_requested value = local_var:ld_requested }
+			debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|dep_clip|leg [THIS.GetCountry.MakeScope.Var('zz_ef_xd_f').GetValue|0]|venue [THIS.GetCountry.MakeScope.Var('zz_ef_xch').GetCountry.GetNameNoFormatting]|before [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_pop_deposits')|5]|requested [THIS.GetCountry.MakeScope.Var('ld_requested').GetValue|5]|paid [THIS.GetCountry.MakeScope.Var('zz_ef_xd_x').GetValue|5]"
+			remove_variable = ld_requested
+		}
+	}
+}
+
 # Holder scope, var:zz_ef_xd_x -- what we pay (+) / get (-), var:zz_ef_xd_a -- the claims bought (+) / sold (-): out of
 # the account of the holder (ADR-0108) -- the pops' deposits, the banks' asset (zz_ef_bank_inv), the treasury; the CB's money is its
 # issue (the counterpart -- its metal through the clearing). The banks' and the pops' money is in the pool: it moves with

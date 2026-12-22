@@ -1329,6 +1329,16 @@ def gold_points(rows):
                    for label, band in [('1_5', .015), ('3', .03)]})
 
 
+def record_deposit_minimum(checks, source, fields, date, country, key='dep'):
+    """Observe raw balances before summing or replacing a monthly snapshot."""
+    if key not in fields:
+        return
+    minima = checks.setdefault('deposit_minima', {})
+    value = fields[key]
+    if source not in minima or value < minima[source]['value']:
+        minima[source] = dict(value=value, date=date, country=country)
+
+
 def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     run_dir, log_path = resolve_log_path(run_arg)
     lim = (int(until), round((until - int(until)) * 100) or 12)
@@ -1536,6 +1546,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                                 summ['fds.' + k][mo] += d[k]
                 else:
                     d, _ = parse_kv(p[3:])
+                    record_deposit_minimum(chk, 'EFU', d, dt_str, who, 'dep')
                     if 'dep' in d:
                         for k in ('dep', 'capital', 'shares', 'in_abroad', 'interest', 'room', 'xch_fee', 'xch_tr',
                                   'assets', 'debt', 'units', 'equity', 'pnl', 'inc', 'exp', 'arb'):
@@ -1554,6 +1565,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             elif pre == 'EFW' and k3 == 'all':
                 summ['o.countries'][mo] += 1
                 d, st = parse_kv(p[4:])
+                record_deposit_minimum(chk, 'EFW.comp_dep', d, dt_str, who, 'comp_dep')
+                record_deposit_minimum(chk, 'EFW.all', d, dt_str, who, 'deposits')
                 if 'hoard_tr' in d and 'trm' not in d:
                     d['trm'] = d['hoard_tr']
                 if 'inc_share' in d:
@@ -1596,6 +1609,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 prev_panic[who] = pv
             elif pre == 'EFW' and len(p) > 4 and k3 == 'acc':
                 d, _ = parse_kv(p[4:])
+                record_deposit_minimum(chk, 'EFW.acc', d, dt_str, who, 'deposits')
                 if 'deposits' in d:
                     deposit_snapshot[who] = (d['deposits'], dt_str)
                 if mo == mo0 and 'm0' in d and 'm2' in d:
@@ -1705,6 +1719,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             elif pre == 'EFK' and k3 == 'bank_fail':
                 chk['fails'].append(p[1:])
                 d, _ = parse_kv(p[4:])
+                record_deposit_minimum(chk, 'EFK.home_dep', d, dt_str, who, 'home_dep')
+                record_deposit_minimum(chk, 'EFK.bank_fail', d, dt_str, who, 'dep')
                 dep = d.get('dep')
                 home, basis = d.get('home_dep'), 'event'
                 if home is None:
@@ -1800,6 +1816,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                                           pre_mutual=d.get('pre_mutual'), subscriber_class=st.get('class')))
             elif pre == 'EFJ' and k3 == 'bank_book':
                 d, st = parse_kv(p[4:])
+                record_deposit_minimum(chk, 'EFJ.bank_book', d, dt_str, who, 'dep')
                 kind = st.get('kind', 'other')
                 liquidity.append(dict(country=who, date=dt_str, kind=kind,
                                       **bank_liquidity(d, cty[who]['panic'].get(mo, 0))))
@@ -1827,6 +1844,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                     co_distress_mo[who][mo] += 1
             elif pre == 'EFJ' and k3 == 'comp_sum':
                 d, _ = parse_kv(p[4:])
+                record_deposit_minimum(chk, 'EFJ.comp_sum', d, dt_str, who, 'comp_dep')
                 for k in ('bcash', 'comp_levels', 'comp_dep', 'acc_sum', 'bc_debt', 'co_debt', 'share'):
                     if k in d:
                         co_sum_mo[who][k][mo] = d[k]
@@ -1890,6 +1908,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 last['w.other_tr'][mo] = other_tr
             elif pre == 'EFJ' and k3.startswith('other '):
                 d, _ = parse_kv(p[3:])
+                record_deposit_minimum(chk, 'EFJ.other', d, dt_str, who, 'dep')
                 lk = leak.setdefault(who, {'first': d.get('other', 0), 'first_at': dt_str, 'jump': 0, 'jump_at': ''})
                 lk['last'] = d.get('other', 0)
                 lk['last_at'] = dt_str
@@ -2880,6 +2899,7 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
     })
 
     emit(['checks'], {
+        'deposit_minima': chk.get('deposit_minima', {}),
         'bank_sum_n': chk.get('bank_sum_n', 0),
         'bank_sum_bad': chk.get('bank_sum_bad', 0),
         'max_diff': chk.get('diff', 0.0),

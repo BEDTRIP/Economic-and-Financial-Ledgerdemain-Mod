@@ -629,7 +629,10 @@ zz_ef_fund_sec_sell_one = {
 				}
 			}
 			if = {
-				limit = { local_var:zz_ef_sp_q > 0 }
+				limit = {
+					local_var:zz_ef_sp_q > 0
+					scope:zz_ef_fh.zz_ef_pop_deposits >= { value = local_var:zz_ef_sp_q multiply = local_var:zz_ef_sp_px }
+				}
 				set_local_variable = { name = zz_ef_sp_nq value = { value = local_var:zz_ef_sp_q multiply = -1 } }
 				zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_fh V = local_var:zz_ef_sp_nq }
 				set_local_variable = { name = zz_ef_sp_aq value = { value = var:zz_ef_rq_dlt multiply = -1 } }

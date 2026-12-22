@@ -58,7 +58,7 @@ zz_ef_bk_cap_hold_v = {
 		value = var:zz_ef_bk_cap
 	}
 }
-# Quarantine controls new risk, never admission to resolution.
+# One monthly clock per episode. A second insolvency retires the book.
 zz_ef_bk_resolution_months = 36
 ld_bk_min_equity = 1
 zz_ef_bk_calm_spread = 0.020
@@ -378,7 +378,7 @@ zz_ef_bk_reserve_keep = { value = 1 subtract = zz_ef_bk_recovery_step }
 zz_ef_bk_room_v = {
 	value = 0
 	if = {
-		limit = { NOT = { has_variable = zz_ef_bk_restructured } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
+		limit = { NOT = { has_variable = zz_ef_bk_restructured } NOT = { has_variable = ld_bk_liquidating } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
 		value = zz_ef_bk_limit_v
 		max = {
 			value = 0

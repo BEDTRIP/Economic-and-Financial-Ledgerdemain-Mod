@@ -431,6 +431,13 @@ zz_ef_popm_dishoard = {
 				divide = zz_ef_gold_per_money_par
 			}
 		}
+		# Reject a conversion rounded above the live deposit before moving either metal.
+		if = {
+			limit = { var:zz_ef_f_popm_bank < { value = var:zz_ef_pop_deposits multiply = -1 } }
+			set_variable = { name = zz_ef_f_popm_g value = 0 }
+			set_variable = { name = zz_ef_f_popm_s value = 0 }
+			set_variable = { name = zz_ef_f_popm_bank value = 0 }
+		}
 		change_variable = { name = zz_ef_bankm_gold add = var:zz_ef_f_popm_g }
 		change_variable = { name = zz_ef_bankm_silver add = var:zz_ef_f_popm_s }
 		change_variable = { name = zz_ef_popm_gold subtract = var:zz_ef_f_popm_g }

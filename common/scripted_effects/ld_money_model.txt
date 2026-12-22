@@ -1092,6 +1092,11 @@ zz_ef_pop_deposits_step = {
 			limit = { has_variable = zz_ef_co_share }
 			set_variable = { name = zz_ef_f_co_contrib value = { value = zz_ef_v_f_contrib min = 0 multiply = var:zz_ef_co_share } }
 			set_variable = { name = zz_ef_f_co_paid value = { value = zz_ef_v_f_bc_paid min = 0 multiply = var:zz_ef_co_share } }
+			# Limit the company share before crediting it. Paid credit offsets the draw.
+			set_variable = { name = zz_ef_f_co_contrib value = {
+				value = var:zz_ef_f_co_contrib
+				max = { value = zz_ef_pop_deposits min = 0 add = var:zz_ef_f_dep_contrib add = var:zz_ef_f_co_paid }
+			} }
 			zz_ef_co_credit_lv = { V = var:zz_ef_f_co_contrib }
 			zz_ef_co_pay_lv = { V = var:zz_ef_f_co_paid }
 			change_variable = { name = zz_ef_f_dep_contrib subtract = var:zz_ef_f_co_contrib }
