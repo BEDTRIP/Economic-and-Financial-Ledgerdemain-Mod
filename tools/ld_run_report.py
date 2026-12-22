@@ -32,6 +32,7 @@ import glob
 import hashlib
 import json
 import math
+import statistics
 import os
 import re
 import sys
@@ -467,10 +468,63 @@ def save_diff_start_end(first, last):
     for side in (start, end):
         side['countries'] = {tag: side['countries'].get(tag) for tag in tags}
     return dict(start=start, end=end, literacy='num_literate / total_pop',
-                literacy_workforce='num_literate / workforce', railway_levels='building_railway')
+                literacy_workforce='num_literate / workforce', railway_levels='railways unlock')
 
 
-def build_saves_model(raw_slices, tag_to_name, cohort_names):
+ECONOMIC_GROUPS = {
+    'law_traditionalism', 'law_agrarianism', 'law_interventionism', 'law_laissez_faire',
+    'law_command_economy', 'law_cooperative_ownership',
+}
+
+
+def policy_matrix(sl, logs):
+    """Independent breakdowns. Match only unambiguous tags on the exact save day."""
+    snapshot = logs.get(sl['meta'].get('game_date'), {})
+    groups = {key: defaultdict(list) for key in ('economic_law', 'currency_standard', 'literacy')}
+    for tag, gdp in sl.get('gdp_by_country', {}).items():
+        laws = sl['laws_and_tech']['by_country'].get(tag, {})
+        econ = next((k for k in laws.get('economic_laws', []) if k in ECONOMIC_GROUPS), 'other')
+        std = next((k for k in laws.get('monetary_laws', []) if k.endswith('_standard')), 'unknown')
+        pop = sl['pops']['by_country'].get(tag, {})
+        lit = pop.get('literacy_workforce')
+        band = ('unknown' if lit is None else '<20%' if lit < .20 else '20–45%' if lit < .45
+                else '45–70%' if lit < .70 else '>=70%')
+        own = sl['ownership']['by_country'].get(tag, {}).get('all', {})
+        row = dict(gdp=gdp, pc=gdp / pop['total_pop'] if gdp is not None and pop.get('total_pop') else None, lit=lit,
+                   levels=own.get('total', 0), fd=own.get('financial_district', 0) + own.get('company', 0),
+                   rail=sl['railway_levels']['by_country'].get(tag, 0), log=snapshot.get(tag))
+        groups['economic_law'][econ].append(row)
+        groups['currency_standard'][std].append(row)
+        groups['literacy'][band].append(row)
+
+    def summarize(rows):
+        pc = [r['pc'] for r in rows if r['pc'] is not None]
+        lit = [r['lit'] for r in rows if r['lit'] is not None]
+        matched = [r['log'] for r in rows if r['log']]
+
+        def total(key):
+            return sum(r[key] or 0 for r in rows)
+
+        def logged(key):
+            values = [r[key] for r in matched if key in r]
+            return sum(values) if values else None
+
+        def paired(a, b):
+            pairs = [r for r in matched if a in r and b in r]
+            return ratio(sum(r[a] for r in pairs), sum(r[b] for r in pairs))
+
+        return dict(countries=len(rows), gdp=round(total('gdp'), 5),
+                    gdp_pc_mean=r4(statistics.mean(pc)) if pc else None,
+                    gdp_pc_median=r4(statistics.median(pc)) if pc else None,
+                    fd_company_pct=ratio(total('fd'), total('levels')), railway_levels=total('rail'),
+                    literacy_mean_pct=r4(100 * statistics.mean(lit)) if lit else None,
+                    log_countries=len(matched), m2_gdp_pct=paired('m2', 'gdp'),
+                    ld_pct=paired('loans', 'deposits'), fund_units=logged('units'), shares=logged('shares'))
+
+    return {axis: {key: summarize(rows) for key, rows in buckets.items()} for axis, buckets in groups.items()}
+
+
+def build_saves_model(raw_slices, tag_to_name, cohort_names, logs=None):
     """Normalize 1..N save slices into a compact, UI- & auditor-ready structure."""
     if not raw_slices:
         return None
@@ -783,6 +837,8 @@ def build_saves_model(raw_slices, tag_to_name, cohort_names):
             by_country_series[cname] = cs
 
     return {
+        'audit_slices': [(sl.get('tech_progress'), policy_matrix(sl, logs or {}) if sl.get('gdp_by_country') else None)
+                         for sl in slices],
         'save_diff_start_end': (save_diff_start_end(slices[0], slices[-1])
                                 if all('gdp_by_country' in s for s in (slices[0], slices[-1])) else None),
         'count': n_sl,
@@ -1654,7 +1710,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 if d.get('gload', 0) > .65 or d.get('term_fund', 0) > 0:
                     debt_stress.append(dict(country=who, date=dt_str, **{
                         k: d.get(k) for k in ('gload', 'term_fund', 'rlimit', 'credit', 'debt', 'inc', 'exp', 'grate')}))
-                allc_rec = dict(d, _date=dt_str)
+                allc_rec = dict(d, _date=dt_str, _tag=st.get("tag"))
                 allc[who] = allc_rec
                 allc_by_date[dt_str][who] = allc_rec
                 tg = st.get('tag')
@@ -2592,7 +2648,25 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
     saves_model = None
     if saves_src:
         raw_slices = load_raw_saves(saves_src)
-        saves_model = build_saves_model(raw_slices, tag_to_name, cohort_names)
+        logs = {}
+        save_dates = {sl['meta'].get('game_date') for sl in raw_slices}
+        for dt, countries in allc_by_date.items():
+            match = DATE_RE.match(dt)
+            if not match or not ym(dt):
+                continue
+            y, m = ym(dt)
+            day = f'{y}.{m}.{int(match[2])}'
+            if day not in save_dates:
+                continue
+            snapshot = {}
+            for name, rec in countries.items():
+                tag = rec.get('_tag')
+                if tag:
+                    fund = fd_by_date.get(dt, {}).get(name, {})
+                    snapshot[tag] = None if tag in snapshot else {
+                        **rec, **{k: fund[k] for k in ('units', 'shares') if k in fund}}
+            logs[day] = snapshot
+        saves_model = build_saves_model(raw_slices, tag_to_name, cohort_names, logs)
 
     END_KEYS = (
         'gdp', 'm2', 'treasury', 'debt', 'inc', 'exp', 'pool', 'bkcap', 'deposits', 'loans',
@@ -2981,7 +3055,9 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         lines.append(json.dumps({'p': p, 'v': v}, ensure_ascii=False, separators=(',', ':')))
 
     emit(['manifest'], {
-        'schema': 'ld_audit_facts.v5',
+        'schema': 'ld_audit_facts.v6',
+        'tech_progress': 'alive countries and share of save world GDP by acquired technology',
+        'policy_matrix': 'independent groups, literacy per workforce, all ownership levels, exact-date EFW loans/deposits and EFU units/shares',
         'liquid_4w_cov': 'EFJ liquid_assets plus 50% of inv (proxy), divided by 4w_outflow',
         'class_portfolios': 'world estimates at saves, tab 3 weights, asset values',
         'default': 'episodes, up to 3 months between entries (default_raw counts entries)',
@@ -3230,6 +3306,12 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             emit(['save_diff_start_end'], saves['save_diff_start_end'])
         for si, dt in enumerate(saves['dates']):
             w = saves['world']
+            if saves.get('audit_slices'):
+                tech, matrix = saves['audit_slices'][si]
+                if tech:
+                    emit(['tech_progress', dt], tech)
+                if matrix:
+                    emit(['policy_matrix', dt], matrix)
             emit(['class_portfolios', 'WORLD', dt], dict(world_portfolios(D, si), allocation_method='estimated'))
             if saves.get('fc_budget'):
                 emit(['fc_budget_summary', dt], saves['fc_budget'][si])
@@ -5739,7 +5821,7 @@ const DATA_C_Z={json.dumps(c_z)};
 def render(D, out, base=None, title=None):
     """Render HTML with strict < 4,000,000 byte Paseo budget guard."""
     if D.get('saves'):
-        D = dict(D, saves={k: v for k, v in D['saves'].items() if k != 'save_diff_start_end'})
+        D = dict(D, saves={k: v for k, v in D['saves'].items() if k not in ('save_diff_start_end', 'audit_slices')})
     months_n = len(D['S'].get('t') or [])
     tags_map = D.get('tags') or {}
     cohort = set(D.get('big') or [])

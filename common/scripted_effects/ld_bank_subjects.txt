@@ -123,7 +123,11 @@ zz_ef_bk_subj_step = {
 		}
 		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
 		var:zz_ef_bk_gov_box = {
-			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+			if = {
+				limit = { has_variable = zz_ef_bk_dormant }
+				remove_variable = zz_ef_bk_dormant
+				if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
+			}
 		}
 	}
 	else = {
@@ -165,7 +169,20 @@ zz_ef_bk_subj_step = {
 			scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_dust_box value = scope:zz_ef_bk_live } }
 		}
 		var:zz_ef_bk_pri_box = {
+			if = {
+				limit = { zz_ef_logs_on = yes has_variable = zz_ef_bk_cap }
+				ld_bk_trace_id = yes
+				scope:zz_ef_bk_live = { ld_bk_trace_id = yes }
+				set_variable = { name = ld_move_to value = scope:zz_ef_bk_live.var:ld_book_id }
+				set_variable = { name = ld_move_cap value = var:zz_ef_bk_cap }
+			}
 			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_dust_box }
+			if = {
+				limit = { has_variable = ld_move_cap }
+				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_move|id [THIS.Var('ld_book_id').GetValue|0]|to [THIS.Var('ld_move_to').GetValue|0]|cap [THIS.Var('ld_move_cap').GetValue|5]|left [THIS.Var('zz_ef_bk_cap').GetValue|5]"
+				remove_variable = ld_move_to
+				remove_variable = ld_move_cap
+			}
 			set_variable = { name = zz_ef_bk_dormant value = yes }
 		}
 		remove_list_variable = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
@@ -176,7 +193,11 @@ zz_ef_bk_subj_step = {
 	}
 	else = {
 		var:zz_ef_bk_pri_box = {
-			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+			if = {
+				limit = { has_variable = zz_ef_bk_dormant }
+				remove_variable = zz_ef_bk_dormant
+				if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
+			}
 		}
 	}
 	if = { limit = { has_variable = ld_bk_wind_down } ld_bk_wind_down_step = yes }
@@ -372,92 +393,136 @@ zz_ef_bk_box_create = {
 		if = {
 			limit = { var:zz_ef_bk_kind = flag:company }
 			set_variable = { name = zz_ef_bk_young value = 1 days = zz_ef_bk_grace_days }
-			set_variable = zz_ef_bk_seed
 		}
+		set_variable = zz_ef_bk_seed
 	}
 }
 
-# COUNTRY scope (zz_ef_bk_book_step, before the allocation): a new company subject's starting capital (ADR-0268) -- its
-# share of levels x the capital of the country's subjects, moved from the others with capital > 0 pro rata (no new
-# money: the books' sum holds). The subjects made in the country's first zz_ef_bk_seed_wait_days of book steps are not
-# new (a company's "Bank" levels reach its subject a step or two late) -- the start's capital comes to them by the
-# allocation. Log EFK|bank_seed.
+# During startup all kinds of books can open. Only an empty entrant draws
+# capital from peers (ADR-0268). Never reseed a loss or a funded successor.
 zz_ef_bk_seed_cap = {
 	if = {
-		limit = { NOT = { has_variable = zz_ef_bk_seed_ok } }
-		set_variable = zz_ef_bk_seed_ok
-		set_variable = { name = zz_ef_bk_seed_wait value = 1 days = zz_ef_bk_seed_wait_days }
-	}
-	if = {
-		limit = { has_variable = zz_ef_bk_seed_wait }
-		every_in_list = {
-			variable = zz_ef_bk_subj
-			limit = { has_variable = zz_ef_bk_seed }
-			remove_variable = zz_ef_bk_seed
+		limit = {
+			has_variable = zz_ef_bk_seed_wait
+			zz_ef_bk_c_cap_v > 0
+			NOT = {
+				any_in_list = {
+					variable = zz_ef_bk_subj
+					OR = {
+						NOT = { has_variable = zz_ef_bk_seed }
+						AND = { has_variable = zz_ef_bk_cap NOT = { var:zz_ef_bk_cap = 0 } }
+					}
+				}
+			}
 		}
+		# No donors yet. Split paid national capital before funding.
+		zz_ef_bk_weights = { W = zz_ef_bk_w_lv_v }
+		zz_ef_bk_alloc = { A = cap V = zz_ef_bk_c_cap_v BYW = no }
 	}
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		limit = { has_variable = zz_ef_bk_seed }
-		save_temporary_scope_as = zz_ef_bk_sn
-		set_variable = zz_ef_bk_sn_me
-		scope:zz_ef_bk_c = {
-			set_variable = { name = zz_ef_bk_sc_t value = 0 }
-			set_variable = { name = zz_ef_bk_sc_p value = 0 }
-			every_in_list = {
-				variable = zz_ef_bk_subj
-				limit = { has_variable = zz_ef_bk_cap }
-				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sc_t add = prev.var:zz_ef_bk_cap } }
-				if = {
-					limit = {
-						NOT = { has_variable = zz_ef_bk_sn_me }
-						var:zz_ef_bk_cap > 0
-					}
-					scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sc_p add = prev.var:zz_ef_bk_cap } }
-				}
+		remove_variable = zz_ef_bk_seed
+		if = {
+			limit = {
+				OR = { has_variable = ld_bk_pending var:zz_ef_bk_kind = flag:company scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } }
+				var:zz_ef_bk_lv > 0
+				NOT = { has_variable = ld_bk_liquidating }
+				NOT = { has_variable = zz_ef_bk_restructured }
+				OR = { NOT = { has_variable = zz_ef_bk_cap } var:zz_ef_bk_cap ?= 0 }
 			}
+			ld_bk_paid_seed = yes
+		}
+		if = {
+			limit = { has_variable = ld_bk_pending has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
+			remove_variable = ld_bk_pending
+			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
+		}
+	}
+}
+
+ld_bk_paid_seed = {
+	set_variable = { name = zz_ef_bk_cap value = 0 }
+	save_temporary_scope_as = zz_ef_bk_sn
+	set_variable = zz_ef_bk_sn_me
+	scope:zz_ef_bk_c = {
+		set_variable = { name = zz_ef_bk_sc_t value = 0 }
+		set_variable = { name = zz_ef_bk_sc_p value = 0 }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { has_variable = zz_ef_bk_cap }
+			scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sc_t add = prev.var:zz_ef_bk_cap } }
 			if = {
 				limit = {
-					var:zz_ef_bk_sc_t > 0
-					var:zz_ef_bk_sc_p > 0
-					var:zz_ef_bk_shsum > 0
+					NOT = { has_variable = zz_ef_bk_sn_me }
+					NOT = { has_variable = ld_bk_liquidating }
+					var:zz_ef_bk_cap > 0
 				}
-				set_variable = { name = zz_ef_bk_sc_k value = {
-					value = var:zz_ef_bk_sc_t
-					multiply = scope:zz_ef_bk_sn.var:zz_ef_bk_sh
-					divide = var:zz_ef_bk_shsum
-					divide = var:zz_ef_bk_sc_p
-					max = 1
+				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sc_p add = prev.var:zz_ef_bk_cap } }
+			}
+		}
+		if = {
+			limit = {
+				var:zz_ef_bk_sc_p > 0
+				var:zz_ef_bk_shsum > 0
+			}
+			set_variable = { name = zz_ef_bk_sc_k value = {
+				value = var:zz_ef_bk_sc_t
+				if = { limit = { var:zz_ef_bk_sc_t <= 0 } value = var:zz_ef_bk_sc_p }
+				multiply = scope:zz_ef_bk_sn.var:zz_ef_bk_sh
+				divide = var:zz_ef_bk_shsum
+				divide = var:zz_ef_bk_sc_p
+				max = 1
+			} }
+			set_variable = { name = zz_ef_bk_sc_a value = 0 }
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				limit = {
+					NOT = { has_variable = zz_ef_bk_sn_me }
+					NOT = { has_variable = ld_bk_liquidating }
+					has_variable = zz_ef_bk_cap
+					var:zz_ef_bk_cap > 0
+				}
+				set_variable = { name = zz_ef_bk_mv value = {
+					value = var:zz_ef_bk_cap
+					multiply = scope:zz_ef_bk_c.var:zz_ef_bk_sc_k
+					min = ld_bk_cap_tick
+					max = { value = var:zz_ef_bk_cap subtract = ld_bk_cap_tick min = 0 }
 				} }
-				set_variable = { name = zz_ef_bk_sc_a value = 0 }
+				change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_bk_mv }
+				scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sc_a add = prev.var:zz_ef_bk_mv } }
+				remove_variable = zz_ef_bk_mv
+			}
+			scope:zz_ef_bk_sn = {
+				change_variable = { name = zz_ef_bk_cap add = scope:zz_ef_bk_c.var:zz_ef_bk_sc_a }
+				if = {
+					limit = { zz_ef_logs_on = yes }
+					ld_bk_trace_id = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_seed|id [THIS.Var('ld_book_id').GetValue|0]|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|open 0|cap [THIS.Var('zz_ef_bk_cap').GetValue|5]|of [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_sc_t').GetValue|5]"
+				}
+			}
+			remove_variable = zz_ef_bk_sc_k
+			remove_variable = zz_ef_bk_sc_a
+		}
+		remove_variable = zz_ef_bk_sc_t
+		remove_variable = zz_ef_bk_sc_p
+	}
+	remove_variable = zz_ef_bk_sn_me
+	if = {
+		limit = { var:zz_ef_bk_cap = 0 }
+		set_variable = zz_ef_bk_seed
+		set_variable = ld_bk_pending
+		set_variable = zz_ef_bk_dormant
+		scope:zz_ef_bk_c = {
+			if = {
+				limit = { var:zz_ef_bk_dust_box ?= scope:zz_ef_bk_sn }
 				every_in_list = {
 					variable = zz_ef_bk_subj
-					limit = {
-						NOT = { has_variable = zz_ef_bk_sn_me }
-						has_variable = zz_ef_bk_cap
-						var:zz_ef_bk_cap > 0
-					}
-					set_variable = { name = zz_ef_bk_mv value = { value = var:zz_ef_bk_cap multiply = scope:zz_ef_bk_c.var:zz_ef_bk_sc_k } }
-					change_variable = { name = zz_ef_bk_cap subtract = var:zz_ef_bk_mv }
-					scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sc_a add = prev.var:zz_ef_bk_mv } }
-					remove_variable = zz_ef_bk_mv
+					limit = { has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
+					scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_dust_box value = prev } }
 				}
-				scope:zz_ef_bk_sn = {
-					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
-					change_variable = { name = zz_ef_bk_cap add = scope:zz_ef_bk_c.var:zz_ef_bk_sc_a }
-					if = {
-						limit = { zz_ef_logs_on = yes }
-						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_seed|[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|of [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_sc_t').GetValue|0]"
-					}
-				}
-				remove_variable = zz_ef_bk_sc_k
-				remove_variable = zz_ef_bk_sc_a
 			}
-			remove_variable = zz_ef_bk_sc_t
-			remove_variable = zz_ef_bk_sc_p
 		}
-		remove_variable = zz_ef_bk_seed
-		remove_variable = zz_ef_bk_sn_me
 	}
 }
 
@@ -628,10 +693,34 @@ zz_ef_bk_book_step = {
 	}
 	# Single-bank fast-path (~85% of countries): direct 1:1 assignment without 5 weight passes + 15 alloc passes (strict 0/0)
 	if = {
+		limit = { NOT = { has_variable = zz_ef_bk_seed_ok } }
+		set_variable = zz_ef_bk_seed_ok
+		set_variable = { name = zz_ef_bk_seed_wait value = 1 days = zz_ef_bk_seed_wait_days }
+	}
+	if = {
 		limit = { zz_ef_bk_subj_n_v = 1 }
 		every_in_list = {
 			variable = zz_ef_bk_subj
-			if = { limit = { has_variable = zz_ef_bk_seed } remove_variable = zz_ef_bk_seed }
+			if = {
+				limit = { has_variable = zz_ef_bk_seed }
+				if = {
+					limit = {
+						var:zz_ef_bk_lv > 0
+						scope:zz_ef_bk_c.zz_ef_bk_c_cap_v <= 0
+						OR = { NOT = { has_variable = zz_ef_bk_cap } var:zz_ef_bk_cap ?= 0 }
+					}
+					set_variable = ld_bk_pending
+					set_variable = zz_ef_bk_dormant
+				}
+				else = {
+					remove_variable = zz_ef_bk_seed
+					if = {
+						limit = { has_variable = ld_bk_pending }
+						remove_variable = ld_bk_pending
+						if = { limit = { has_variable = zz_ef_bk_dormant var:zz_ef_bk_lv > 0 } remove_variable = zz_ef_bk_dormant }
+					}
+				}
+			}
 			if = { limit = { scope:zz_ef_bk_c.zz_ef_ledger_deposits_v >= 0 } zz_ef_bk_single_set = { A = dep V = scope:zz_ef_bk_c.zz_ef_ledger_deposits_v R = yes } }
 			zz_ef_bk_single_set = { A = fdd V = scope:zz_ef_bk_c.zz_ef_fd_dep_v R = no }
 			zz_ef_bk_single_set = { A = cpd V = scope:zz_ef_bk_c.zz_ef_comp_dep_v R = no }
@@ -752,6 +841,7 @@ zz_ef_bk_book_step = {
 			limit = { zz_ef_logs_on = yes }
 			set_variable = { name = ld_cap_alloc value = var:zz_ef_bk_cap }
 		}
+
 		# A fresh loss after allocation must not leave the book active until the next monthly pulse.
 		if = {
 			limit = { has_variable = zz_ef_bk_restructured var:zz_ef_bk_cap <= 0 NOT = { has_variable = zz_ef_bk_dormant } }
@@ -1692,9 +1782,8 @@ ld_bk_remove_retired = {
 	}
 }
 
-# Per-country serial, persistent across list rebuilds. Trace only troubled books.
-ld_bk_trace = {
-	set_variable = { name = ld_close_state value = flag:$STATE$ }
+# Stable book identifier for all accounting logs.
+ld_bk_trace_id = {
 	if = {
 		limit = { NOT = { has_variable = ld_book_id } }
 		var:zz_ef_bk_cty = {
@@ -1703,6 +1792,11 @@ ld_bk_trace = {
 		}
 		set_variable = { name = ld_book_id value = var:zz_ef_bk_cty.var:ld_book_seq }
 	}
+}
+
+ld_bk_trace = {
+	ld_bk_trace_id = yes
+	set_variable = { name = ld_close_state value = flag:$STATE$ }
 	if = { limit = { NOT = { has_variable = ld_cap_open } } set_variable = { name = ld_cap_open value = var:ld_cap_due } }
 	if = { limit = { NOT = { has_variable = ld_cap_alloc } } set_variable = { name = ld_cap_alloc value = var:ld_cap_due } }
 	set_variable = { name = ld_months_left value = 0 }
@@ -2017,6 +2111,11 @@ zz_ef_bk_originate = {
 			if = {
 				limit = { always = $BUSINESS$ zz_ef_logs_on = yes }
 				if = { limit = { NOT = { has_variable = ld_bc_new_m } } set_variable = { name = ld_bc_new_m value = 0 } }
+				if = {
+					limit = { var:zz_ef_bk_issue_$A$ > 0 }
+					ld_bk_trace_id = yes
+					debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bc_issue|id [THIS.Var('ld_book_id').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|5]|backing [THIS.ScriptValue('zz_ef_bk_liquid_backing_v')|5]|need [THIS.ScriptValue('zz_ef_bk_cash_need_v')|5]|committed [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('ld_cash_committed').GetValue|5]|release [THIS.Var('zz_ef_bk_release').GetValue|5]|room [THIS.ScriptValue('zz_ef_bk_room_v')|5]|free [THIS.Var('zz_ef_bk_free').GetValue|5]|free_v [THIS.ScriptValue('zz_ef_bk_free_v')|5]|amount [THIS.Var('zz_ef_bk_issue_bc').GetValue|5]"
+				}
 				change_variable = { name = ld_bc_new_m add = var:zz_ef_bk_issue_$A$ }
 			}
 			change_variable = { name = zz_ef_bk_$A$ add = var:zz_ef_bk_issue_$A$ }

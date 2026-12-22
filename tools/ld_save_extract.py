@@ -74,6 +74,15 @@ KEY_TECHNOLOGIES = (
     "currency_standards",
     "international_exchange_standards",
     "railways",
+    "metalique_standard",
+    "monetary_policy_tools",
+    "financial_center",
+    "private_liquidity_provision",
+    "debt_currency_exchange_regime",
+    "gold_exchange_standard",
+    "corporate_management",
+    "central_planning",
+    "macroeconomics",
     "bessemer_process",
     "electric_telegraph",
 )
@@ -270,6 +279,7 @@ class PlaysetDefs:
 
     group_parent: dict[str, str] = field(default_factory=dict)
     group_subsistence: set[str] = field(default_factory=set)
+    railway_types: set[str] = field(default_factory=set)
     building_group: dict[str, str] = field(default_factory=dict)
     pop_strata: dict[str, str] = field(default_factory=lambda: dict(FALLBACK_POP_STRATA))
     sources: list[str] = field(default_factory=list)
@@ -446,6 +456,10 @@ def load_playset_defs(
                 for key, lines in _parse_common_blocks(fp):
                     # Handle REPLACE:building_foo or INJECT:building_foo prefixes
                     clean_key = key.split(":", 1)[-1]
+                    if re.search(r"\bunlocking_technologies\s*=\s*\{[^}]*\brailways\b", "\n".join(lines)):
+                        defs.railway_types.add(clean_key)
+                    elif not key.startswith("INJECT:"):
+                        defs.railway_types.discard(clean_key)
                     for ln in lines:
                         m = _RX_KV_SIMPLE.match(ln)
                         if m and m.group(1) == "building_group":
@@ -1586,7 +1600,7 @@ def extract_save(
             key = cid_to_key.get(state_country.get(b["state"]))
             if key:
                 fc[key].update(fc_goods_cost=b["cost"], fc_goods_sales=b["sales"], fc_gov_dividends=b["gov_divs"])
-        if b["type"] == "building_railway":
+        if b["type"] in defs.railway_types:
             railway_levels[state_country.get(b["state"])] += lvl
         sec_key = defs.classify_building_sector(b["type"])
         building_sector_map[bid] = sec_key
@@ -1931,6 +1945,7 @@ def extract_save(
     # 5. Laws and Technologies
     # -----------------------------------------------------------------------
     world_law_counts: Counter[str] = Counter()
+    tech_gdp = Counter()
     world_key_tech_counts: Counter[str] = Counter()
     laws_tech_by_country: dict[str, Any] = {}
 
@@ -1952,9 +1967,10 @@ def extract_save(
             if ln in KEY_MONETARY_LAWS or ln.startswith("ld_cb_") or ln.startswith("law_ld_cb_")
         ]
 
-        key_techs = [t for t in techs if t in KEY_TECH_SET]
+        key_techs = KEY_TECH_SET.intersection(techs)
         for t in key_techs:
             world_key_tech_counts[t] += 1
+            tech_gdp[t] += countries_raw.get(cid, {}).get("gdp") or 0
 
         laws_tech_by_country[ckey] = {
             "id": cid,
@@ -2134,6 +2150,11 @@ def extract_save(
         "pops": {
             "world": _finalize_pop_map(world_pops),
             "by_country": pops_by_country_out,
+        },
+        "tech_progress": {
+            k: {"countries": world_key_tech_counts[k],
+                "gdp_share_pct": round(100 * tech_gdp[k] / world_gdp, 6) if world_gdp else None}
+            for k in KEY_TECHNOLOGIES
         },
         "laws_and_tech": {
             "world": {
