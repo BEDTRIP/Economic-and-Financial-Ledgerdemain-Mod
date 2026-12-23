@@ -13,7 +13,7 @@ ld_rt_begin = {
   if = {
    limit = { local_var:ld_rt_mode <= 1 }
    set_variable = { name = ld_rt_old_$B$ value = local_var:ld_rt_size }
-   if = { limit = { has_variable = ld_rt_days_$B$ } remove_variable = ld_rt_days_$B$ }
+   if = { limit = { has_variable = ld_rt_days_$B$ } ld_rt_clear = { B = $B$ } }
    if = { limit = { local_var:ld_rt_mode = 1 } set_variable = { name = ld_rt_old_$B$ value = 0 } }
   }
   else_if = {
@@ -37,6 +37,10 @@ ld_rt_read = {
    state = {
     if = {
      limit = { OR = { local_var:ld_rt_mode <= 1 NOT = { has_variable = ld_rt_$B$_$G$ } } }
+     set_variable = { name = ld_rt_$B$_$G$ value = local_var:ld_rt_rank }
+    }
+    else_if = {
+     limit = { game_date < 1836.3.1 var:ld_rt_$B$_$G$ < local_var:ld_rt_rank }
      set_variable = { name = ld_rt_$B$_$G$ value = local_var:ld_rt_rank }
     }
     else_if = {
@@ -146,29 +150,105 @@ ld_rt_order = {
     change_variable = { name = retool_lvl add = local_var:ld_rt_paid }
    }
   }
+  set_variable = ld_rt_active
   if = {
    limit = { var:ld_rt_days_$B$ > 7 }
    change_variable = { name = ld_rt_days_$B$ subtract = 7 }
-   b:$B$ = { trigger_event = { on_action = ld_rt_tick days = 7 } }
+   set_variable = { name = ld_rt_wait_$B$ value = yes days = 7 }
   }
   else = {
    set_variable = { name = ld_rt_days_$B$ value = 0 }
-   b:$B$ = { trigger_event = { on_action = ld_rt_tick days = 5 } }
+   set_variable = { name = ld_rt_wait_$B$ value = yes days = 5 }
   }
  }
  else = {
-  remove_variable = ld_rt_days_$B$
-  remove_variable = ld_rt_pending_$B$
-  remove_variable = ld_rt_last_$B$
-  remove_variable = ld_rt_qty_$B$
-  remove_variable = ld_rt_gen_$B$
-  remove_variable = ld_rt_eng_$B$
-  remove_variable = ld_rt_bill_$B$
-  remove_variable = ld_rt_started_$B$
-  remove_variable = ld_rt_pm_$B$
+  ld_rt_clear = { B = $B$ }
+ }
+}
+ld_rt_clear = {
+ if = { limit = { has_variable = ld_rt_wait_$B$ } remove_variable = ld_rt_wait_$B$ }
+ remove_variable = ld_rt_days_$B$
+ remove_variable = ld_rt_pending_$B$
+ remove_variable = ld_rt_last_$B$
+ remove_variable = ld_rt_qty_$B$
+ remove_variable = ld_rt_gen_$B$
+ remove_variable = ld_rt_eng_$B$
+ remove_variable = ld_rt_bill_$B$
+ remove_variable = ld_rt_started_$B$
+ remove_variable = ld_rt_pm_$B$
+}
+# Daily scheduler, state scope. Keep the state marked while any order is waiting.
+ld_rt_due = {
+ if = {
+  limit = { has_variable = ld_rt_days_$B$ }
+  if = {
+   limit = { has_variable = ld_rt_wait_$B$ }
+   set_variable = ld_rt_active
+  }
+  else_if = {
+   limit = { exists = b:$B$ b:$B$ = { level > 0 } }
+   b:$B$ = { set_local_variable = { name = ld_rt_size value = level } }
+   set_variable = ld_rt_lock_$B$
+   ld_rt_order = { B = $B$ C = $C$ }
+   remove_variable = ld_rt_lock_$B$
+  }
+  else = { ld_rt_clear = { B = $B$ } }
  }
 }
 
+ld_rt_daily = {
+ every_state = {
+  limit = { OR = { has_variable = ld_rt_active NOT = { has_global_variable = ld_rt_scheduler } } }
+  if = { limit = { has_variable = ld_rt_active } remove_variable = ld_rt_active }
+  ld_rt_due = { B = building_arms_industry C = 600 }
+  ld_rt_due = { B = building_artillery_foundry C = 600 }
+  ld_rt_due = { B = building_automotive_industry C = 800 }
+  ld_rt_due = { B = building_banana_plantation C = 200 }
+  ld_rt_due = { B = building_chemical_plant C = 800 }
+  ld_rt_due = { B = building_coal_mine C = 400 }
+  ld_rt_due = { B = building_coffee_plantation C = 200 }
+  ld_rt_due = { B = building_copper_mine C = 400 }
+  ld_rt_due = { B = building_cotton_plantation C = 200 }
+  ld_rt_due = { B = building_dye_plantation C = 200 }
+  ld_rt_due = { B = building_explosives_factory C = 800 }
+  ld_rt_due = { B = building_fishing_wharf C = 200 }
+  ld_rt_due = { B = building_food_industry C = 600 }
+  ld_rt_due = { B = building_furniture_manufactory C = 600 }
+  ld_rt_due = { B = building_glassworks C = 600 }
+  ld_rt_due = { B = building_gold_mine C = 400 }
+  ld_rt_due = { B = building_iron_mine C = 400 }
+  ld_rt_due = { B = building_lead_mine C = 400 }
+  ld_rt_due = { B = building_livestock_ranch C = 200 }
+  ld_rt_due = { B = building_logging_camp C = 200 }
+  ld_rt_due = { B = building_maize_farm C = 200 }
+  ld_rt_due = { B = building_millet_farm C = 200 }
+  ld_rt_due = { B = building_motor_industry C = 800 }
+  ld_rt_due = { B = building_munition_plant C = 800 }
+  ld_rt_due = { B = building_oil_rig C = 400 }
+  ld_rt_due = { B = building_opium_plantation C = 200 }
+  ld_rt_due = { B = building_paper_mill C = 600 }
+  ld_rt_due = { B = building_port C = 400 }
+  ld_rt_due = { B = building_power_plant C = 400 }
+  ld_rt_due = { B = building_railway C = 800 }
+  ld_rt_due = { B = building_rice_farm C = 200 }
+  ld_rt_due = { B = building_rubber_plantation C = 200 }
+  ld_rt_due = { B = building_rye_farm C = 200 }
+  ld_rt_due = { B = building_shipyard C = 600 }
+  ld_rt_due = { B = building_silk_plantation C = 200 }
+  ld_rt_due = { B = building_silver_mine C = 400 }
+  ld_rt_due = { B = building_steel_mill C = 800 }
+  ld_rt_due = { B = building_sugar_plantation C = 200 }
+  ld_rt_due = { B = building_sulfur_mine C = 400 }
+  ld_rt_due = { B = building_tea_plantation C = 200 }
+  ld_rt_due = { B = building_textile_mill C = 600 }
+  ld_rt_due = { B = building_tobacco_plantation C = 200 }
+  ld_rt_due = { B = building_tooling_workshop C = 600 }
+  ld_rt_due = { B = building_vineyard C = 200 }
+  ld_rt_due = { B = building_whaling_station C = 200 }
+  ld_rt_due = { B = building_wheat_farm C = 200 }
+ }
+ set_global_variable = ld_rt_scheduler
+}
 ld_rt_snapshot = {
  debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|retool|type [THIS.GetCountry.MakeScope.Var('ld_rt_log_type').GetFlagName]|days [THIS.GetCountry.MakeScope.Var('ld_rt_log_days').GetValue|0]|pm [THIS.GetCountry.MakeScope.Var('ld_rt_log_pm').GetValue|0]|wood_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_wood_construction')|3]|iron_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_iron_construction')|3]|steel_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_steel_construction')|3]|arc_welded_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_arc_welded_construction')|3]|tools [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_tools')|3]|engines [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_engines')|3]"
 }

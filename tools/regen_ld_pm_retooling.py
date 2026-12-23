@@ -144,7 +144,6 @@ ld_rt_change = {
  trigger = { has_global_variable = ld_rt_v1 level > 0 }
  effect = { ld_rt_visit = { MODE = 3 } }
 }
-ld_rt_tick = { trigger = { level > 0 } effect = { ld_rt_visit = { MODE = 4 } } }
 ld_rt_mature = { trigger = { level > 0 } effect = { ld_rt_visit = { MODE = 5 } } }
 """
 
@@ -163,7 +162,7 @@ ld_rt_begin = {
   if = {
    limit = { local_var:ld_rt_mode <= 1 }
    set_variable = { name = ld_rt_old_$B$ value = local_var:ld_rt_size }
-   if = { limit = { has_variable = ld_rt_days_$B$ } remove_variable = ld_rt_days_$B$ }
+   if = { limit = { has_variable = ld_rt_days_$B$ } ld_rt_clear = { B = $B$ } }
    if = { limit = { local_var:ld_rt_mode = 1 } set_variable = { name = ld_rt_old_$B$ value = 0 } }
   }
   else_if = {
@@ -187,6 +186,10 @@ ld_rt_read = {
    state = {
     if = {
      limit = { OR = { local_var:ld_rt_mode <= 1 NOT = { has_variable = ld_rt_$B$_$G$ } } }
+     set_variable = { name = ld_rt_$B$_$G$ value = local_var:ld_rt_rank }
+    }
+    else_if = {
+     limit = { game_date < 1836.3.1 var:ld_rt_$B$_$G$ < local_var:ld_rt_rank }
      set_variable = { name = ld_rt_$B$_$G$ value = local_var:ld_rt_rank }
     }
     else_if = {
@@ -296,26 +299,49 @@ ld_rt_order = {
     change_variable = { name = retool_lvl add = local_var:ld_rt_paid }
    }
   }
+  set_variable = ld_rt_active
   if = {
    limit = { var:ld_rt_days_$B$ > 7 }
    change_variable = { name = ld_rt_days_$B$ subtract = 7 }
-   b:$B$ = { trigger_event = { on_action = ld_rt_tick days = 7 } }
+   set_variable = { name = ld_rt_wait_$B$ value = yes days = 7 }
   }
   else = {
    set_variable = { name = ld_rt_days_$B$ value = 0 }
-   b:$B$ = { trigger_event = { on_action = ld_rt_tick days = @tail } }
+   set_variable = { name = ld_rt_wait_$B$ value = yes days = @tail }
   }
  }
  else = {
-  remove_variable = ld_rt_days_$B$
-  remove_variable = ld_rt_pending_$B$
-  remove_variable = ld_rt_last_$B$
-  remove_variable = ld_rt_qty_$B$
-  remove_variable = ld_rt_gen_$B$
-  remove_variable = ld_rt_eng_$B$
-  remove_variable = ld_rt_bill_$B$
-  remove_variable = ld_rt_started_$B$
-  remove_variable = ld_rt_pm_$B$
+  ld_rt_clear = { B = $B$ }
+ }
+}
+ld_rt_clear = {
+ if = { limit = { has_variable = ld_rt_wait_$B$ } remove_variable = ld_rt_wait_$B$ }
+ remove_variable = ld_rt_days_$B$
+ remove_variable = ld_rt_pending_$B$
+ remove_variable = ld_rt_last_$B$
+ remove_variable = ld_rt_qty_$B$
+ remove_variable = ld_rt_gen_$B$
+ remove_variable = ld_rt_eng_$B$
+ remove_variable = ld_rt_bill_$B$
+ remove_variable = ld_rt_started_$B$
+ remove_variable = ld_rt_pm_$B$
+}
+# Daily scheduler, state scope. Keep the state marked while any order is waiting.
+ld_rt_due = {
+ if = {
+  limit = { has_variable = ld_rt_days_$B$ }
+  if = {
+   limit = { has_variable = ld_rt_wait_$B$ }
+   set_variable = ld_rt_active
+  }
+  else_if = {
+   limit = { exists = b:$B$ b:$B$ = { level > 0 } }
+   b:$B$ = { set_local_variable = { name = ld_rt_size value = level } }
+   set_variable = ld_rt_lock_$B$
+   ld_rt_order = { B = $B$ C = $C$ }
+   remove_variable = ld_rt_lock_$B$
+  }
+  else = { ld_rt_clear = { B = $B$ } }
  }
 }
 """
@@ -398,7 +424,19 @@ def generate():
     yield "on_actions", ACTIONS
     effects = EFFECTS.replace("@term", str(DAYS)).replace("@tail", str(DAYS % 7 or 7))
     effects = effects.replace("@week", str(DAYS - 7))
-    yield "scripted_effects", "\n".join([effects, snapshot, *dispatch(), *market, *restore])
+    # First pass also picks up orders saved without a scheduler marker.
+    daily = """ld_rt_daily = {
+ every_state = {
+  limit = { OR = { has_variable = ld_rt_active NOT = { has_global_variable = ld_rt_scheduler } } }
+  if = { limit = { has_variable = ld_rt_active } remove_variable = ld_rt_active }
+"""
+    for b, gs in B.items():
+        if not any(len(G[g]) > 1 for g in gs):
+            continue
+        cost = COST[costs[b].removeprefix("construction_cost_")]
+        daily += f"  ld_rt_due = {{ B = {b} C = {cost} }}\n"
+    daily += " }\n set_global_variable = ld_rt_scheduler\n}"
+    yield "scripted_effects", "\n".join([effects, daily, snapshot, *dispatch(), *market, *restore])
     for i, lang in enumerate(("english", "russian")):
         yield lang, f"l_{lang}:\n" + "\n".join(f' {k}:0 "{v[i]}"' for k, v in labels.items())
 
