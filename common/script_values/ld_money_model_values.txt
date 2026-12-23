@@ -208,6 +208,14 @@ zz_ef_cash_buffer = {
 zz_ef_pool_need = {
 	value = zz_ef_v_f_transfer
 	min = zz_ef_v_f_contrib
+	divide = {
+		value = zz_ef_step_weeks_v
+		if = {
+			limit = { has_variable = zz_ef_pool_flow_weeks var:zz_ef_pool_flow_weeks > 0 }
+			value = var:zz_ef_pool_flow_weeks
+		}
+		min = 1
+	}
 	min = {
 		value = gdp
 		divide = 1000
