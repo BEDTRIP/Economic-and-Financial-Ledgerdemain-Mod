@@ -51,10 +51,10 @@ zz_ef_bond_ledger_step = {
 		set_local_variable = { name = zz_bl_face value = zz_ef_bl_held_v }
 		set_local_variable = { name = zz_bl_left value = var:zz_ef_bl_woff_now }
 		every_country = {
-			zz_ef_bl_restructure = { H = tr INTO = treasury }
-			zz_ef_bl_restructure = { H = bk INTO = pool }
-			zz_ef_bl_restructure = { H = pp INTO = treasury }
-			zz_ef_bl_restructure = { H = fd INTO = treasury }
+			zz_ef_bl_restructure = { H = tr POP = no INTO = treasury }
+			zz_ef_bl_restructure = { H = bk POP = no INTO = pool }
+			zz_ef_bl_restructure = { H = pp POP = yes INTO = treasury }
+			zz_ef_bl_restructure = { H = fd POP = no INTO = treasury }
 		}
 		set_variable = { name = zz_ef_bl_ratio value = 1 }
 	}
@@ -120,6 +120,7 @@ zz_ef_bl_restructure = {
 		}
 		change_local_variable = { name = zz_bl_face subtract = var:zz_ef_rq_h }
 		change_local_variable = { name = zz_bl_left subtract = var:zz_ef_bl_x }
+		if = { limit = { always = $POP$ } ld_pop_record = { OP = subtract V = var:zz_ef_bl_x } }
 		zz_ef_bl_writeoff = { H = $H$ INTO = $INTO$ }
 	}
 }

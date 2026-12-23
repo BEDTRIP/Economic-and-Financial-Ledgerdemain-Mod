@@ -18,6 +18,9 @@ zz_ef_land_buyout_world_step = {
 # and post 0/0 compensation to landowners' deposits (private: up to 50% cash + up to 50% mortgage
 # business loan when bc_rate < 0.12; government: treasury -> pool via zz_ef_post_eng).
 zz_ef_land_buyout_country = {
+	set_variable = { name = ld_land_due value = 0 }
+	set_variable = { name = ld_land_paid value = 0 }
+	set_local_variable = { name = ld_land_loss value = 0 }
 	set_local_variable = { name = zz_lb_curr_subs value = zz_ef_subs_mh_lv_v }
 	set_local_variable = { name = zz_lb_curr_e2p value = zz_ef_sec_lv_2_v }
 	set_local_variable = { name = zz_lb_curr_e2g value = zz_ef_sec_gov_lv_2_v }
@@ -27,7 +30,6 @@ zz_ef_land_buyout_country = {
 			has_variable = zz_ef_lb_prev_e2p
 			has_variable = zz_ef_lb_prev_e2g
 			has_variable = zz_ef_pop_deposits
-			var:zz_ef_pop_deposits > 0
 		}
 		set_local_variable = {
 			name = zz_lb_d_subs
@@ -70,6 +72,15 @@ zz_ef_land_buyout_country = {
 		}
 		set_local_variable = { name = zz_lb_k value = zz_ef_lb_k_land_v }
 		if = {
+			limit = { local_var:zz_lb_n_bought > 0.05 }
+			set_local_variable = { name = ld_land_loss value = {
+				value = local_var:zz_lb_n_bought divide = { value = var:zz_ef_lb_prev_subs min = 1 }
+			} }
+			set_variable = { name = ld_land_due value = {
+				value = local_var:zz_lb_n_bought multiply = zz_ef_lb_land_price_v multiply = local_var:zz_lb_k min = 0
+			} }
+		}
+		if = {
 			limit = {
 				local_var:zz_lb_n_bought > 0.05
 				local_var:zz_lb_d_e2_tot > 0
@@ -86,9 +97,7 @@ zz_ef_land_buyout_country = {
 			set_local_variable = {
 				name = zz_lb_total
 				value = {
-					value = local_var:zz_lb_n_bought
-					multiply = zz_ef_lb_land_price_v
-					multiply = local_var:zz_lb_k
+					value = var:ld_land_due
 					max = local_var:zz_lb_cap
 					min = 0
 				}
@@ -120,6 +129,8 @@ zz_ef_land_buyout_country = {
 						min = 0
 					}
 				}
+				# Private compensation nets between households including the financed share.
+				set_variable = { name = ld_land_paid value = local_var:zz_lb_b_priv }
 				set_local_variable = { name = zz_lb_sync_dep value = 0 }
 				set_local_variable = { name = zz_lb_sync_bc value = 0 }
 				# 1. Private construction: up to 50% cash transfer within pop_deposits (net 0/0)
@@ -169,6 +180,7 @@ zz_ef_land_buyout_country = {
 					}
 					if = {
 						limit = { var:zz_ef_t_lb_gov >= 1 }
+						change_variable = { name = ld_land_paid add = var:zz_ef_t_lb_gov }
 						zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_pop_deposits V = var:zz_ef_t_lb_gov }
 						if = {
 							limit = { has_variable = zz_ef_pop_savings }
@@ -218,8 +230,28 @@ zz_ef_land_buyout_country = {
 				}
 				# Telemetry accumulator
 				if = { limit = { NOT = { has_variable = zz_ef_land_buyout_flow } } set_variable = { name = zz_ef_land_buyout_flow value = 0 } }
-				change_variable = { name = zz_ef_land_buyout_flow add = local_var:zz_lb_total }
+				change_variable = { name = zz_ef_land_buyout_flow add = var:ld_land_paid }
 			}
+		}
+	}
+	# Lost subsistence levels proxy lost rent. Repeated shortfalls raise the penalty.
+	set_local_variable = { name = ld_discontent value = { value = local_var:ld_land_loss multiply = ld_land_sensitivity max = 2 } }
+	if = {
+		limit = { var:ld_land_due > var:ld_land_paid }
+		if = {
+			limit = { has_variable = ld_land_short }
+			change_local_variable = { name = ld_discontent add = {
+				value = var:ld_land_due subtract = var:ld_land_paid divide = var:ld_land_due multiply = ld_land_short_penalty
+			} }
+		}
+		set_variable = ld_land_short
+	}
+	else_if = { limit = { has_variable = ld_land_short } remove_variable = ld_land_short }
+	ig:ig_landowners ?= {
+		if = { limit = { has_modifier = ld_land_dissent } remove_modifier = ld_land_dissent }
+		if = {
+			limit = { local_var:ld_discontent > 0 }
+			add_modifier = { name = ld_land_dissent multiplier = local_var:ld_discontent days = 95 }
 		}
 	}
 	set_variable = { name = zz_ef_lb_prev_subs value = local_var:zz_lb_curr_subs }

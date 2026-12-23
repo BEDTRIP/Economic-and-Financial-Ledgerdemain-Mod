@@ -6876,7 +6876,9 @@ stockpiling_capital_state_transfert = {
 		}
 
 		#actual Capital
+		scope:central_bank_site_no_capital = { ld_stock_init = yes }
 		scope:central_bank_site_capital = {
+			ld_stock_init = yes
 
 			# the metal is the country's account (ADR-0148): nothing to move
 
@@ -7771,7 +7773,9 @@ enemy_capital_is_occuped = {
 			exists = scope:central_bank_site_capital
 		}
 
+		scope:occupied_capital = { ld_stock_init = yes }
 		scope:central_bank_site_capital = {
+			ld_stock_init = yes
 
 			owner  = {
 				change_infamy = 50
@@ -8497,3 +8501,43 @@ subject_currency = {
 ###########################################################################################################################################################################################
 ###########################################################################################################################################################################################
 
+
+# State stock variables are numeric and may be absent on a new CB site.
+ld_stock_init = {
+	ld_stock_good = { GOOD = ammunition }
+	ld_stock_good = { GOOD = small_arms }
+	ld_stock_good = { GOOD = artillery }
+	ld_stock_good = { GOOD = tanks }
+	ld_stock_good = { GOOD = aeroplanes }
+	ld_stock_good = { GOOD = grain }
+	ld_stock_good = { GOOD = fabric }
+	ld_stock_good = { GOOD = wood }
+	ld_stock_good = { GOOD = groceries }
+	ld_stock_good = { GOOD = clothes }
+	ld_stock_good = { GOOD = paper }
+	ld_stock_good = { GOOD = silk }
+	ld_stock_good = { GOOD = dye }
+	ld_stock_good = { GOOD = sulfur }
+	ld_stock_good = { GOOD = coal }
+	ld_stock_good = { GOOD = iron }
+	ld_stock_good = { GOOD = lead }
+	ld_stock_good = { GOOD = hardwood }
+	ld_stock_good = { GOOD = rubber }
+	ld_stock_good = { GOOD = oil }
+	ld_stock_good = { GOOD = engines }
+	ld_stock_good = { GOOD = steel }
+	ld_stock_good = { GOOD = fertilizer }
+	ld_stock_good = { GOOD = tools }
+	ld_stock_good = { GOOD = explosives }
+	ld_stock_good = { GOOD = automobiles }
+	ld_stock_good = { GOOD = telephones }
+	ld_stock_good = { GOOD = radios }
+	ld_stock_good = { GOOD = opium }
+	ld_stock_good = { GOOD = bond_var }
+}
+ld_stock_good = {
+	if = {
+		limit = { NOT = { has_variable = stockpiling_$GOOD$_state_1 } }
+		set_variable = { name = stockpiling_$GOOD$_state_1 value = 0 }
+	}
+}

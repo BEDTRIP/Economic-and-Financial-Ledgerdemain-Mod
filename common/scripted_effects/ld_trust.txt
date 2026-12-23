@@ -14,6 +14,24 @@ zz_ef_panic_shock = {
 }
 
 zz_ef_panic_week = {
+	# Liquidation deficits are not capital available to deposit-taking banks.
+	set_local_variable = { name = ld_live_cap value = 0 }
+	if = {
+		limit = { has_variable = zz_ef_bank_capital var:zz_ef_bank_capital < zz_ef_panic_capital_threshold }
+		if = {
+			limit = { has_variable_list = zz_ef_bk_subj }
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				limit = {
+					has_variable = zz_ef_bk_cap
+					NOT = { has_variable = zz_ef_bk_dormant }
+					NOT = { has_variable = ld_bk_liquidating }
+				}
+				change_local_variable = { name = ld_live_cap add = var:zz_ef_bk_cap }
+			}
+		}
+		else = { set_local_variable = { name = ld_live_cap value = var:zz_ef_bank_capital } }
+	}
 	# Elapsed scheduler weeks, including countries sampled less often than weekly.
 	if = {
 		limit = { in_default = yes }
@@ -37,7 +55,7 @@ zz_ef_panic_week = {
 				AND = {
 					has_variable = zz_ef_bank_capital
 					zz_ef_ledger_deposits_v >= 1000
-					var:zz_ef_bank_capital < zz_ef_panic_capital_threshold
+					local_var:ld_live_cap < zz_ef_panic_capital_threshold
 				}
 			}
 		}
@@ -57,6 +75,7 @@ zz_ef_panic_week = {
 			limit = { global_var:zz_ef_sched_week >= { value = var:zz_ef_calm_since add = zz_ef_panic_calm_weeks } }
 			remove_variable = zz_ef_calm_since
 			remove_variable = zz_ef_panic
+			set_variable = { name = ld_bank_recovery value = 1 days = ld_recovery_days }
 			trigger_event = { id = ld_panic.2 }
 		}
 	}
@@ -82,6 +101,7 @@ zz_ef_trust_month_step = {
 			NOT = { has_variable = zz_ef_panic }
 			has_variable = zz_ef_weeks_run
 			var:zz_ef_weeks_run >= 52
+			NOT = { has_variable = ld_bank_recovery }
 			var:zz_ef_trust < zz_ef_panic_watch_trust
 		}
 		if = {

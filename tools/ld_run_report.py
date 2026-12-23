@@ -42,6 +42,11 @@ from datetime import date as _date
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from .ld_audit_facts import ACCOUNT_KEYS, account_facts, book_status
+else:
+    from ld_audit_facts import ACCOUNT_KEYS, account_facts, book_status
+
 MAX_HTML_BYTES = 4_000_000
 TARGET_HTML_BYTES = 3_950_000
 
@@ -84,8 +89,8 @@ ALL_KEYS = (
     'radical', 'loyalist', 'trust', 'marg', 'panic', 'cash_want', 'sol', 'literacy', 'legit',
     'govlv', 'privlv', 'comp_dep', 'grate', 'r_game', 'r_yield', 'r_load', 'gload', 'rlimit',
     'leak_cum', 'gap_cum', 'base_rate', 'ib_rate', 'rate_src', 'std', 'liab_conv', 'res_conv',
-    'inc_share',
-)
+    'inc_share', 'land_due', 'land_paid',
+) + ACCOUNT_KEYS
 
 ACC_KEYS = (
     'm0', 'm1', 'm2', 'm3', 'cash', 'bcash', 'bkcash', 'cbdebt', 'bkbonds', 'trbonds',
@@ -1757,6 +1762,9 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 if d.get('gload', 0) > .65 or d.get('term_fund', 0) > 0:
                     debt_stress.append(dict(country=who, date=dt_str, **{
                         k: d.get(k) for k in ('gload', 'term_fund', 'rlimit', 'credit', 'debt', 'inc', 'exp', 'grate')}))
+                for key, amount in account_facts(d).items():
+                    d[key] = amount
+                    summ['a.' + key][mo] += amount
                 allc_rec = dict(d, _date=dt_str, _tag=st.get("tag"))
                 allc[who] = allc_rec
                 allc_by_date[dt_str][who] = allc_rec
@@ -2025,7 +2033,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 if bk_last_mo.get(who) != mo:
                     bk_last_mo[who] = mo
                     bk_last_books[who] = []
-                bk_last_books[who].append(dict(d, kind=kind))
+                bk_last_books[who].append(dict(d, kind=kind, status=book_status(d)))
             elif pre == 'EFJ' and k3 == 'comp':
                 cname = p[4] if len(p) > 4 else '?'
                 d, _ = parse_kv(p[5:])
@@ -2989,7 +2997,7 @@ def audit_series(D):
     t = S['t']
     out = {}
     for prefix, keys in [('bank.', BANK_KEYS), ('events.', CYCLE_KEYS), ('x.', EXCHANGE_KEYS),
-                         ('a.', ('gdp', 'gdp_gold', 'fx_coverage_pct', 'bankm', 'bkcap', 'debt', 'bonds_abroad')),
+                         ('a.', ('gdp', 'gdp_gold', 'fx_coverage_pct', 'bankm', 'bkcap', 'debt', 'bonds_abroad') + ACCOUNT_KEYS),
                          ('fd.', ('assets', 'equity', 'debt', 'units', 'arb'))]:
         for key in keys:
             if prefix + key in S:
@@ -3058,9 +3066,9 @@ def audit_series(D):
 def audit_years(t, metrics):
     rows = {}
     for key, values in metrics.items():
-        flow = key in CYCLE_KEYS + EXCHANGE_KEYS + ('spread_fund_turnover',)
+        flow = key in CYCLE_KEYS + EXCHANGE_KEYS + ('spread_fund_turnover', 'pop_month')
         for year, value in yearly(t, values, 'sum' if flow else 'last').items():
-            rows.setdefault(year, {})[key] = round(value, 5) if key == 'cb_loss' else r4(value)
+            rows.setdefault(year, {})[key] = round(value, 5) if key in ACCOUNT_KEYS + ('cb_loss',) else r4(value)
     for row in rows.values():
         balance_ratios(row)
         row['securities_cap_gdp_pct'] = ratio(row.get('securities_cap_g'), row.get('gdp_gold'))
@@ -3126,7 +3134,10 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         lines.append(json.dumps({'p': p, 'v': v}, ensure_ascii=False, separators=(',', ':')))
 
     emit(['manifest'], {
-        'schema': 'ld_audit_facts.v6',
+        'schema': 'ld_audit_facts.v7',
+        'pop_month': 'funded POP consumption since previous EFW snapshot, summed over the period',
+        'pop_week': 'last weekly payment per country at EFW snapshot',
+        'cap_residual': 'country capital minus active, dormant and liquidating books including local books',
         'tech_progress': 'alive countries and share of save world GDP by acquired technology',
         'policy_matrix': 'independent groups, literacy per workforce, all ownership levels, exact-date EFW loans/deposits and EFU units/shares',
         'liquid_4w_cov': 'EFJ liquid_assets plus 50% of inv (proxy), divided by 4w_outflow',
@@ -3185,11 +3196,14 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
 
     metrics = audit_series(D)
     annual = audit_years(t, metrics)
+    if 'pop_month' in metrics:
+        emit(['monthly', 'households_banks'], {
+            't': t, **{k: metrics[k] for k in ACCOUNT_KEYS if k in metrics}})
     world_metrics = {}
     for key, values in metrics.items():
         stats = series_stats(t, values)
         if stats:
-            if key in CYCLE_KEYS + EXCHANGE_KEYS + ('spread_fund_turnover',):
+            if key in CYCLE_KEYS + EXCHANGE_KEYS + ('spread_fund_turnover', 'pop_month'):
                 stats['total'] = round(sum(v for v in values if v is not None), 5)
             world_metrics[key] = stats
     for k in (
@@ -4785,6 +4799,16 @@ function renderBanks(){
   const metricPills=document.getElementById('ratesMetricPills');
   const ibCountries=DATA.countries.filter(c=>DATA.C[c]&&DATA.C[c].ib_rate&&DATA.C[c].ib_rate.some(v=>v!=null&&v>0));
 
+  function accountKpis(series){
+    return [
+      ['cap_active','Капитал действующих банков','включая местные книги'],
+      ['cap_sleep','Капитал спящих банков','без ликвидации'],
+      ['cap_liq','Капитал при ликвидации','включая спящие книги в ликвидации'],
+      ['cap_residual','Остаток капитала','счёт страны минус книги'],
+      ['pop_month','Из вкладов в бюджет POP','за месяц'],
+      ['pop_week','Из вкладов в бюджет POP','последняя неделя']
+    ].filter(([k])=>series(k)).map(([k,label,note])=>[label,fm(lastVal(series(k))),note]);
+  }
   if(isW){
     if(metricPills)metricPills.hidden=false;
     const dep=lastVal(S['w.deposits']||S['a.deposits']), ln=lastVal(S['w.loans']||S['a.loans']);
@@ -4794,6 +4818,7 @@ function renderBanks(){
     document.getElementById('banksKpis').innerHTML=kpiHtml([
       ['L/D мира (кредиты/вклады)',dep?fpct((ln||0)/dep):'—',`${fm(ln)} / ${fm(dep)}`],
       ['Капитал банков / вклады',dep?fpct((cap||0)/dep):'—',`капитал ${fm(cap)}`],
+      ...accountKpis(k=>S['a.'+k]),
       ['Долг банков ЦБ (cbdebt)',fm(cbd),'рефинансирование'],
       ['Кредит / Депозит / Спред',`${fpct(wLr,2)} / ${fpct(wDr,2)}`,wLr!=null&&wDr!=null?`спред ${fpct(wLr-wDr,2)}`:''],
       ['Госдолг / Казна',`${fm(debt)} / ${fm(tr)}`,'мир'],
@@ -4830,6 +4855,7 @@ function renderBanks(){
     const std=DATA.std_labels[Math.round(e.std||0)]||'—';
     document.getElementById('banksKpis').innerHTML=kpiHtml([
       ['L/D (кредиты/вклады)',dep?fpct((ln||0)/dep):'—',`${fm(ln)} / ${fm(dep)}`],
+      ...accountKpis(k=>cc[k]),
       ['Капитал / Вклады',dep?fpct((cap||0)/dep):'—',`капитал ${fm(cap)}`],
       ['Долг ЦБ (cbdebt)',fm(cbd),`Стандарт: ${std}`],
       ['Ключевая / Межбанк / Сув.',`${fpct(e.base_rate,2)} / ${fpct(e.ib_rate,2)} / ${fpct(e.grate,2)}`,rsrc],
@@ -4881,7 +4907,7 @@ function renderBanks(){
     else{
       let h=`<h3>Книги банков — ${escH(CUR)} (последний месяц, EFJ|bank_book)</h3><div class="tw"><table><thead><tr><th>Тип</th><th class="n">Уровни</th><th class="n">Капитал</th><th class="n">Вклады</th><th class="n">Потреб. кр.</th><th class="n">Дел. кр.</th><th class="n">Долг ЦБ</th><th class="n">Облигации</th><th class="n">Касса</th><th class="n">Списания</th><th class="n">Деп./Кред. %</th></tr></thead><tbody>`;
       books.forEach(b=>{
-        h+=`<tr><td><code>${escH(b.kind)}</code></td><td class="n">${fx(b.levels)}</td><td class="n">${fm(b.cap)}</td><td class="n">${fm(b.dep)}</td><td class="n">${fm(b.cc)}</td><td class="n">${fm(b.bc)}</td><td class="n">${fm(b.cbd)}</td><td class="n">${fm(b.bonds)}</td><td class="n">${fm(b.cash)}</td><td class="n">${fm(b.woff)}</td><td class="n">${fpct(b.rate,2)} / ${fpct(b.lrate,2)}</td></tr>`;
+        h+=`<tr><td><code>${escH(b.kind)} #${b.id??"—"} · ${escH(b.status||"unknown")}${b.local?" · местная":""}</code></td><td class="n">${fx(b.levels)}</td><td class="n">${fm(b.cap)}</td><td class="n">${fm(b.dep)}</td><td class="n">${fm(b.cc)}</td><td class="n">${fm(b.bc)}</td><td class="n">${fm(b.cbd)}</td><td class="n">${fm(b.bonds)}</td><td class="n">${fm(b.cash)}</td><td class="n">${fm(b.woff)}</td><td class="n">${fpct(b.rate,2)} / ${fpct(b.lrate,2)}</td></tr>`;
       });
       h+='</tbody></table></div>';
       bkEl.innerHTML=h;
@@ -5231,6 +5257,11 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
         ('cbd', 'Долг перед ЦБ'), ('bkcap', 'Капитал'), ('bonds', 'Облигации'),
         ('inv', 'Инвестиции'), ('cash_dep_pct', 'Металл / вклады, %'),
         ('bkcap_dep_pct', 'Капитал / вклады, %'), ('ld_total_pct', '(BC + CC) / dep, %'), ('ld_bc_pct', 'BC / dep, %')])
+    account_table = audit_table([
+        ('cap_active', 'Действующие'), ('cap_sleep', 'Спящие'), ('cap_liq', 'Ликвидация'),
+        ('cap_residual', 'Остаток'), ('pop_month', 'В бюджет POP за год'),
+        ('pop_week', 'Последняя неделя'), ('bc_late', 'Просрочка бизнеса')
+    ]) if 'cap_active' in metrics else ''
     stress_table = audit_table([
         ('bank_run', 'Набеги ≈'), ('bank_fail', 'Банкротства банков'), ('default', 'Эпизоды дефолта'), ('bankruptcy_declared', 'Банкротства стран'),
         ('crunch_solo', 'Сжатия без паники'), ('crunch_panic', 'Сжатия с паникой'), ('crunch_confirmed', 'Подтверждено без паники'), ('cb_loss', 'Потери ЦБ'), ('debt_gdp_pct', 'Госдолг / ВВП, %'),
@@ -5694,6 +5725,7 @@ def _build_html_with_payload(D, base, title, c_work, eff_c_work, bk_last_work, c
     <div class="card">
       <h3>Мир по годам · баланс на конец периода</h3>
       {bank_table}
+      {account_table}
       {stress_table}
       <div class="note">Металл / вклады = bankm / dep. Вклады и кредиты здесь из книг bank_book (выборка EFJ, dep, bc, cc), ниже — общие deposits и loans. Набеги оценены по началу паники, сжатия — по началу периода паники, превышения лимита или стресса компаний. События суммируются за год. Иностранные облигации могут превышать собственный долг.</div>
       <div class="kpis" id="cycleKpis"></div>

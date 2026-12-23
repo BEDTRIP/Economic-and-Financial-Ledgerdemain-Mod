@@ -137,8 +137,8 @@ zz_ef_metal_heir_apply = {
 		limit = { scope:zz_ef_mh_dead = { has_variable = zz_ef_am_silver } }
 		zz_ef_mt_known_add = { M = s V = scope:zz_ef_mh_dead.var:zz_ef_am_silver }
 	}
-	zz_ef_inherit_reserve = { METAL = gold }
-	zz_ef_inherit_reserve = { METAL = silver }
+	zz_ef_inherit_reserve = { METAL = gold M = g }
+	zz_ef_inherit_reserve = { METAL = silver M = s }
 	# the treasury's hoard (ADR-0171)
 	zz_ef_metal_heir_take = { V = trm_gold }
 	zz_ef_metal_heir_take = { V = trm_silver }
@@ -184,6 +184,13 @@ zz_ef_inherit_reserve = {
 			set_variable = { name = zz_ef_inherited_$METAL$ value = 0 }
 		}
 		change_variable = { name = zz_ef_inherited_$METAL$ add = scope:zz_ef_mh_dead.var:zz_ef_am_$METAL$ }
+	}
+	scope:zz_ef_mh_dead = {
+		if = {
+			limit = { has_variable = zz_ef_am_$METAL$ }
+			zz_ef_mt_known_add = { M = $M$ V = 0 }
+			change_variable = { name = zz_ef_mt_known_$M$ subtract = var:zz_ef_am_$METAL$ }
+		}
 	}
 	zz_ef_metal_heir_take = { V = am_$METAL$ }
 }

@@ -1414,10 +1414,12 @@ zz_ef_cc_wage_add = {
 	}
 }
 # The week's extra income to pops through the dependents' surcharge: the
-# consumer credit's net flow.
+# consumer credit's net flow and the funded withdrawal.
 zz_ef_pop_extra_income_week = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_f_cc_net } add = var:zz_ef_f_cc_net }
+	divide = zz_ef_step_weeks_v
+	if = { limit = { has_variable = ld_pop_paid } add = var:ld_pop_paid }
 }
 zz_ef_v_f_cc_net = {
 	value = 0
@@ -1572,9 +1574,9 @@ zz_ef_bc_debt_to_gdp = {
 	}
 }
 # The controller of zz_ef_debt_service (steps of +0.01 of every stratum's
-# contribution share, at most 30): steps down when the contributions cover
+# contribution share, at most 18): steps down when the contributions cover
 # the due by 20%.
-zz_ef_bc_svc_max = 30
+zz_ef_bc_svc_max = 18
 zz_ef_bc_contrib_slack = {
 	value = zz_ef_v_f_contrib
 	subtract = {
@@ -2737,6 +2739,10 @@ zz_ef_gov_junk_cutoff = 4
 zz_ef_gov_spread_limit = {
 	value = 0.03
 	if = {
+		limit = { has_variable = ld_debt_recovery in_default = no }
+		value = ld_recovery_spread
+	}
+	else_if = {
 		limit = {
 			OR = {
 				in_default = yes
@@ -2780,6 +2786,7 @@ zz_ef_gov_rate_premium_live = {
 }
 zz_ef_gov_rate_target = {
 	value = zz_ef_money_rate
+	if = { limit = { has_variable = ld_debt_recovery in_default = no } max = ld_recovery_base }
 	# Normalize the base too: a spread ceiling alone cannot lower a high policy rate.
 	if = {
 		limit = {

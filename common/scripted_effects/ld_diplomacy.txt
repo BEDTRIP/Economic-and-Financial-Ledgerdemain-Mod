@@ -42,11 +42,13 @@ ld_sovereign_step = {
 	else_if = {
 		limit = { has_variable = ld_in_default in_default = no }
 		remove_variable = ld_in_default
+		set_variable = { name = ld_debt_recovery value = 1 days = ld_recovery_days }
 		ld_sovereign_log = { EVENT = default_exit }
 	}
 	if = {
 		limit = { has_modifier = declared_bankruptcy NOT = { has_variable = ld_bankrupt } }
 		set_variable = ld_bankrupt
+		set_variable = { name = ld_debt_recovery value = 1 days = ld_recovery_days }
 		zz_ef_panic_shock = yes
 		ld_sovereign_log = { EVENT = bankruptcy_declared }
 		ld_default_dip_check = yes

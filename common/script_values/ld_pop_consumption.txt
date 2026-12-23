@@ -1,0 +1,25 @@
+﻿ld_pop_income_share = 0.20
+ld_pop_stock_share = 0.005
+ld_pop_window = 13
+# Weekly GDP proxies ordinary spending where POP budgets are unavailable.
+ld_pop_excess = {
+	value = zz_ef_pop_deposits
+	subtract = { value = gdp divide = 52 multiply = ld_pop_window multiply = zz_ef_banked_share_v }
+	min = 0
+}
+ld_pop_budget = {
+	value = var:ld_pop_net
+	min = 0
+	divide = ld_pop_window
+	multiply = ld_pop_income_share
+	add = { value = local_var:ld_excess multiply = ld_pop_stock_share }
+	max = local_var:ld_excess
+	max = zz_ef_pop_savings
+	max = ld_domestic_pool
+	max = {
+		value = zz_ef_pool_free
+		if = { limit = { has_variable = ld_bid_hold } subtract = var:ld_bid_hold }
+	}
+	if = { limit = { has_variable = ld_cash_committed } max = { value = investment_pool subtract = var:ld_cash_committed } }
+	min = 0
+}

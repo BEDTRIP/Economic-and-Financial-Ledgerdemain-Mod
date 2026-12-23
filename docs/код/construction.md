@@ -67,7 +67,7 @@ paths: ["common/production_methods/ld_ownership_evolution_pm.txt", "common/scrip
   Расчёт трат/долей/эффективности (корень
   `calculate_total_construction_spending`, `privatisation_spending_percent`, `state_construction_spending_allocation`,
   `state_construction_allocation`, `construction_ordering`, `ai_construction_demand`, `goods_efficiency_per_level` —
-  эффективность стройки штата на уровень сектора, около ×10 ванильной по методу: 0,02 / 0,035 / 0,07 / 0,1;
+  эффективность стройки штата на уровень сектора, по методу 0,01 / 0,02 / 0,04 / 0,06;
   sqrt-рекурсия). `PSC_set_values.txt` — константы;
   `PSC_event_values.txt` — календарь недели.
 - `common/scripted_guis/PSC_construction_sguis.txt` — кнопки уровня трат (`psc_button_*_sgui`),
@@ -93,7 +93,7 @@ paths: ["common/production_methods/ld_ownership_evolution_pm.txt", "common/scrip
   выход методов — выше).
 - `common/script_values/ld_psc_private_allocation.txt` — REPLACE `private_construction_increase` (цель
   `zz_ef_psc_private_target`: доход + простаивающий пул (остаток `ld_domestic_pool` за
-  `zz_ef_psc_idle_release_weeks` = 13 недель, [[ADR-0254 — Свободные деньги пула — частной стройке быстрее|ADR-0254]]) + ставка, × рычаг кредита `zz_ef_psc_credit_f` — от 0,5 без
+  `zz_ef_psc_idle_release_weeks` = 13 недель, при глубине ниже 45 % или заполнении дерева либо железа ниже 90 % — 26 недель, [[ADR-0254 — Свободные деньги пула — частной стройке быстрее|ADR-0254]]) + ставка, × рычаг кредита `zz_ef_psc_credit_f` — от 0,5 без
   свободного лимита банков до 1, когда свободный лимит страны `var:zz_ef_bk_free_cr` ≥ 13 недель нового делового
   кредита ([[ADR-0241 — Лимит кредита — у каждого банка свой|ADR-0241]], принято ночью; [[banks]]).
 - `common/script_values/ld_pb_overbuild_values.txt` — лимит и перестройка: `zz_pb_ef_css_levels`,
@@ -140,13 +140,18 @@ paths: ["common/production_methods/ld_ownership_evolution_pm.txt", "common/scrip
 - `common/history/buildings/00_ef_building.txt` — стартовые `create_building building_construction_sector` (213
   `create_building`, ~28 — сектор; рудники — не выше того, что держит ресурс штата) с владельцами-банками/компаниями;
   `00_a_ef_history_var_init.txt` — предзапись переменных (стройки не касается).
-- `common/defines/zz_ef_reinvestment_defines.txt` — `REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION = 0.15`,
+- `common/defines/zz_ef_reinvestment_defines.txt` — `REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION = 0.38`,
   `OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.35`; `zzzz_ef_credit_def.txt` (кредитный лимит) и
   `00_ef_defines.txt` (приватизация закомментирована) со стройкой не связаны.
 - `common/scripted_guis/00_financial_scripted_guis.txt:1643-1798` — кнопки стимула `speculative_share_9..12_button`
   (ставят `var:zz_pb_ef_stimulus_mult` на 1080 дней, +10..+40 к `speculative_share_2`).
 
 ## Поток / порядок
+
+Каждый квартал `ld_land_buyout` сравнивает цену замещённых уровней по закону до ограничения вкладом
+(`ld_land_due`) и частный взаимозачёт плюс фактическую оплату казны (`ld_land_paid`). Доля утраченных
+натуральных уровней даёт до −2 одобрения землевладельцев, повторная недоплата ещё до −2 пропорционально
+непокрытой доле. Пересчёт каждый квартал, срок 95 дней. Надбавка финансовых районов к покупке ферм до 0,40.
 1. `history/global/PSC_global.txt` -> `set_construction_start`: запуск `set_construction_weekly_on_action` и
    `set_construction_country` для всех стран.
 2. `on_monthly_pulse` -> `set_construction_weekly_on_action`: для каждой страны глобальная `added_days` -> цикл по дням

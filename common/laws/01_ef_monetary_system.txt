@@ -21,6 +21,12 @@
 law_fiat_standard = {
 	ai_will_do = {
 		has_variable = zz_ef_crisis_memory
+		OR = {
+			NOT = { zz_ef_metal_gold_law = yes }
+			in_default = yes
+			has_modifier = declared_bankruptcy
+			AND = { has_variable = zz_ef_thin var:zz_ef_thin >= ld_gold_exit_months zz_ef_cb_cover < ld_gold_exit_cover }
+		}
 	}
 	ai_enact_weight_modifier = { value = zz_ef_law_fiat_weight }
 	group = lawgroup_monetary_system
@@ -148,8 +154,10 @@ law_bimetallism_standard = {
 law_gold_standard = {
 	ai_will_do = {
 		has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 NOT = { has_variable = zz_ef_crisis_memory }
-		has_law = law_type:law_no_monetary_system
-		zz_ef_mkt_prod_g > zz_ef_mkt_prod_s
+		OR = {
+			AND = { has_law = law_type:law_no_monetary_system zz_ef_mkt_prod_g > zz_ef_mkt_prod_s }
+			AND = { has_law = law_type:law_fiat_standard zz_ef_cb_cover >= ld_gold_return_cover zz_ef_credit_calm = yes }
+		}
 	}
 	ai_enact_weight_modifier = { value = zz_ef_law_metal_weight }
 	group = lawgroup_monetary_system

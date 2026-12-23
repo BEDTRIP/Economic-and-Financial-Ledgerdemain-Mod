@@ -196,8 +196,12 @@ zz_ef_sched_country_day = {
 			}
 			global_var:zz_ef_dom > var:zz_ef_m_offset
 		}
-		set_variable = { name = zz_ef_m_done value = global_var:zz_ef_month_n }
-		zz_ef_sched_monthly = yes
+		if = {
+			# Retry tomorrow if a territorial change temporarily invalidated the capital.
+			limit = { is_country_alive = yes exists = capital exists = capital.state_region }
+			set_variable = { name = zz_ef_m_done value = global_var:zz_ef_month_n }
+			zz_ef_sched_monthly = yes
+		}
 	}
 	if = {
 		limit = {
@@ -228,6 +232,12 @@ zz_ef_sched_country_day = {
 		# its own on_action: the step's code reads root (bond ledger, metal modifiers) -- inside every_country of the
 		# anchor's chain root would be the anchor
 		trigger_event = { on_action = zz_ef_sched_step }
+	}
+	else_if = {
+		# Minor countries skip the heavy step, never a weekly income slot.
+		limit = { var:zz_ef_week_slot = global_var:zz_ef_sched_d has_variable = zz_ef_pop_savings }
+		# f_cc_net holds the preceding four-week flow until the next heavy step.
+		ld_pop_week = yes
 	}
 }
 

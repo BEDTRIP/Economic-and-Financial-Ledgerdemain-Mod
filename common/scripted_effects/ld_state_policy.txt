@@ -65,8 +65,10 @@ ld_tax_receipt = {
 	}
 }
 ld_tax_pop = {
+	ld_pop_record = { OP = add V = var:zz_ef_t_dv }
 	set_local_variable = { name = ld_tax value = 0 }
 	ld_tax_receipt = { BASE = var:zz_ef_t_dv ACCOUNT = zz_ef_pop_deposits }
+	ld_pop_record = { OP = subtract V = local_var:ld_tax }
 	change_variable = { name = zz_ef_pop_savings subtract = local_var:ld_tax }
 }
 # A separate fund's cash is mirrored by its lender. Debit the two views once.
@@ -165,7 +167,10 @@ ld_bridge_decide = {
 ld_strict_resolution = {
 	set_variable = { name = zz_ef_bk_restructured value = zz_ef_bk_resolution_months }
 	set_variable = { name = zz_ef_bk_free value = 0 }
-	var:zz_ef_bk_cty = { ld_policy_log = { K = bridge ACTION = resolution V = 0 } }
+	var:zz_ef_bk_cty = {
+		set_variable = { name = ld_bank_recovery value = 1 days = ld_recovery_days }
+		ld_policy_log = { K = bridge ACTION = resolution V = 0 }
+	}
 }
 
 # COUNTRY. Collect from the actual borrower. Overdue debt stays blocked

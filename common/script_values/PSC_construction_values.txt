@@ -443,30 +443,29 @@ recurse_n2 = {
 }
 
 # Construction efficiency of the state per staffed level of its construction sector (capped by
-# calculate_construction_sector_max_level): about ten times the game's per level of the method
-# (production_methods/13_construction.txt: 0.002 / 0.004 / 0.007 / 0.01), so a newer method never lowers it
+# calculate_construction_sector_max_level): increases with the method
 goods_efficiency_per_level = {
 	b:building_construction_sector = {
 		if = {
 			limit = {
 				has_active_production_method = pm_wooden_buildings
 			}
-			value = 0.02
+			value = 0.01
 		}
 		else_if = {
 			limit = {
 				has_active_production_method = pm_iron_frame_buildings
 			}
-			value = 0.035
+			value = 0.02
 		}
 		else_if = {
 			limit = {
 				has_active_production_method = pm_steel_frame_buildings
 			}
-			value = 0.07
+			value = 0.04
 		}
 		else = {
-			value = 0.1
+			value = 0.06
 		}
 	}
 }

@@ -1428,13 +1428,20 @@ zz_ef_bk_mdiff_add = {
 # Monthly interest is gross on both sides; woff is separate. Legacy inc is building income.
 # SUBJECT scope (the log countries): one line of its book; a company's -- with its name.
 zz_ef_bk_subj_log = {
+	ld_bk_trace_id = yes
+	set_variable = { name = ld_log_local value = 0 }
+	if = { limit = { has_variable = zz_ef_bk_local } set_variable = { name = ld_log_local value = 1 } }
+	set_variable = { name = ld_log_sleep value = 0 }
+	set_variable = { name = ld_log_liq value = 0 }
+	if = { limit = { has_variable = zz_ef_bk_dormant } set_variable = { name = ld_log_sleep value = 1 } }
+	if = { limit = { has_variable = ld_bk_liquidating } set_variable = { name = ld_log_liq value = 1 } }
 	if = { limit = { NOT = { has_variable = ld_room } } set_variable = { name = ld_room value = 0 } }
 	if = { limit = { OR = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bc_new_m } } } set_variable = { name = ld_bc_new_m value = 0 } }
 	if = {
 		limit = { var:zz_ef_bk_kind ?= flag:company }
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book_co|[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]"
 	}
-	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|calm [THIS.Var('ld_calm').GetValue|0]|dep_cap [THIS.Var('ld_dep_cap').GetValue|5]|bind_r [THIS.Var('ld_bind_r').GetValue|0]|l4w_u [THIS.Var('ld_l4w_u').GetValue|0]|bc_new_m [THIS.Var('ld_bc_new_m').GetValue|2]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|liquid_assets [THIS.ScriptValue('zz_ef_bk_liquid_v')|3]|4w_outflow [THIS.ScriptValue('zz_ef_bk_cash_need_v')|3]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|room [THIS.Var('ld_room').GetValue|5]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]|bonds=[THIS.Var('zz_ef_bk_bnd').GetValue|3]|inc_month=[THIS.ScriptValue('zz_ef_log_inc')|3]|exp=[THIS.ScriptValue('zz_ef_log_exp')|3]|woff=[THIS.ScriptValue('zz_ef_log_woff')|3]"
+	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|local [THIS.Var('ld_log_local').GetValue|0]|id [THIS.Var('ld_book_id').GetValue|0]|dormant [THIS.Var('ld_log_sleep').GetValue|0]|liquidating [THIS.Var('ld_log_liq').GetValue|0]|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|calm [THIS.Var('ld_calm').GetValue|0]|dep_cap [THIS.Var('ld_dep_cap').GetValue|5]|bind_r [THIS.Var('ld_bind_r').GetValue|0]|l4w_u [THIS.Var('ld_l4w_u').GetValue|0]|bc_new_m [THIS.Var('ld_bc_new_m').GetValue|2]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|liquid_assets [THIS.ScriptValue('zz_ef_bk_liquid_v')|3]|4w_outflow [THIS.ScriptValue('zz_ef_bk_cash_need_v')|3]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|room [THIS.Var('ld_room').GetValue|5]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]|bonds=[THIS.Var('zz_ef_bk_bnd').GetValue|3]|inc_month=[THIS.ScriptValue('zz_ef_log_inc')|3]|exp=[THIS.ScriptValue('zz_ef_log_exp')|3]|woff=[THIS.ScriptValue('zz_ef_log_woff')|3]"
 	set_variable = { name = ld_bc_new_m value = 0 }
 	set_variable = { name = ld_l4w_u value = 0 }
 	set_variable = { name = zz_ef_bk_issue_bc value = 0 }
@@ -2095,6 +2102,7 @@ zz_ef_bk_restructure = {
 	}
 	var:zz_ef_bk_cty = {
 		set_variable = { name = zz_ef_bk_fxd value = prev.var:zz_ef_bk_xd }
+		set_variable = { name = ld_bank_recovery value = 1 days = ld_recovery_days }
 		zz_ef_crash_contagion = yes
 		set_variable = { name = zz_ef_bk_fxf value = prev.var:zz_ef_bk_xf }
 		set_variable = { name = zz_ef_bk_fres value = prev.var:zz_ef_bk_rescue }
@@ -2108,6 +2116,7 @@ zz_ef_bk_restructure = {
 		# Settle now. The event can reimburse households, never debit them twice.
 		if = {
 			limit = { var:zz_ef_bk_fxd > 0 }
+			ld_pop_record = { OP = subtract V = var:zz_ef_bk_fxd }
 			zz_ef_post = { FROM = zz_ef_pop_deposits TO = zz_ef_bank_capital V = var:zz_ef_bk_fxd }
 			if = { limit = { has_variable = zz_ef_pop_savings } change_variable = { name = zz_ef_pop_savings subtract = var:zz_ef_bk_fxd } }
 		}
@@ -2163,6 +2172,7 @@ zz_ef_bk_div_step = {
 		limit = {
 			has_variable = zz_ef_weeks_run
 			var:zz_ef_weeks_run >= 8
+			NOT = { has_variable = ld_bank_recovery }
 			has_variable = zz_ef_bk_gov_box
 			has_variable_list = zz_ef_bk_subj
 			has_variable = zz_ef_bank_capital
@@ -2252,6 +2262,7 @@ zz_ef_bk_div_step = {
 		if = { limit = { NOT = { has_variable = zz_ef_pop_savings } } set_variable = { name = zz_ef_pop_savings value = 0 } }
 		zz_ef_post = { FROM = zz_ef_bank_capital TO = zz_ef_pop_deposits V = var:zz_ef_bk_dv_pop }
 		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_bk_dv_pop } }
+		ld_pop_record = { OP = add V = var:zz_ef_bk_dv_pop }
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_bk_dv_pop }
 		if = {
 			limit = { var:zz_ef_bk_dv_tr > 0 }

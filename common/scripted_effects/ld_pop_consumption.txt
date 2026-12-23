@@ -1,0 +1,105 @@
+﻿# Country. Signed cash receipts only. Keep losses until they age out.
+ld_pop_record = {
+	if = { limit = { NOT = { has_variable = ld_pop_pending } } set_variable = { name = ld_pop_pending value = 0 } }
+	change_variable = { name = ld_pop_pending $OP$ = $V$ }
+}
+
+ld_pop_roll = {
+	if = { limit = { has_variable = ld_pop_w$FROM$ } set_variable = { name = ld_pop_w$TO$ value = var:ld_pop_w$FROM$ } }
+}
+
+ld_pop_week = {
+	if = {
+		limit = { NOT = { var:ld_paid_week ?= global_var:zz_ef_sched_week } }
+		set_variable = { name = ld_paid_week value = global_var:zz_ef_sched_week }
+		ld_pop_settle = yes
+	}
+}
+
+ld_pop_settle = {
+	if = { limit = { NOT = { has_variable = ld_pop_net } } set_variable = { name = ld_pop_net value = 0 } }
+	if = { limit = { has_variable = ld_pop_w13 } change_variable = { name = ld_pop_net subtract = var:ld_pop_w13 } }
+	ld_pop_roll = { FROM = 12 TO = 13 }
+	ld_pop_roll = { FROM = 11 TO = 12 }
+	ld_pop_roll = { FROM = 10 TO = 11 }
+	ld_pop_roll = { FROM = 9 TO = 10 }
+	ld_pop_roll = { FROM = 8 TO = 9 }
+	ld_pop_roll = { FROM = 7 TO = 8 }
+	ld_pop_roll = { FROM = 6 TO = 7 }
+	ld_pop_roll = { FROM = 5 TO = 6 }
+	ld_pop_roll = { FROM = 4 TO = 5 }
+	ld_pop_roll = { FROM = 3 TO = 4 }
+	ld_pop_roll = { FROM = 2 TO = 3 }
+	ld_pop_roll = { FROM = 1 TO = 2 }
+	set_variable = { name = ld_pop_w1 value = 0 }
+	if = {
+		limit = { has_variable = ld_pop_pending }
+		set_variable = { name = ld_pop_w1 value = var:ld_pop_pending }
+		change_variable = { name = ld_pop_net add = var:ld_pop_pending }
+		set_variable = { name = ld_pop_pending value = 0 }
+	}
+	set_variable = { name = ld_pop_paid value = 0 }
+	if = {
+		limit = {
+			has_variable_list = zz_ef_bk_subj
+			zz_ef_v_dependents > 0
+			zz_ef_ledger_deposits_v > 0
+			zz_ef_pop_savings > 0
+			zz_ef_credit_calm = yes
+			NOT = { has_variable = zz_ef_panic_watch }
+			NOT = { has_variable = ld_bank_recovery }
+			ld_domestic_pool > 0
+		}
+		set_local_variable = { name = ld_excess value = ld_pop_excess }
+		set_local_variable = { name = ld_left_pop value = ld_pop_budget }
+		save_temporary_scope_as = ld_payer_country
+		# Cash is derived from liabilities less assets. Debit the same book that funds the withdrawal.
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = {
+				local_var:ld_left_pop > 0
+				NOT = { has_variable = zz_ef_bk_dormant }
+				NOT = { has_variable = ld_bk_liquidating }
+				NOT = { has_variable = zz_ef_bk_restructured }
+				exists = var:zz_ef_bk_cty
+				var:zz_ef_bk_cty = scope:ld_payer_country
+				has_variable = zz_ef_bk_dep
+				var:zz_ef_bk_dep > 0
+				has_variable = zz_ef_bk_cap
+				var:zz_ef_bk_cap > 0
+			}
+			set_local_variable = { name = ld_draw_pop value = {
+				value = local_var:ld_left_pop
+				max = var:zz_ef_bk_dep
+				max = ld_book_spare
+				max = { value = zz_ef_bk_cash_v subtract = zz_ef_bk_cash_need_v }
+				min = 0
+			} }
+			if = {
+				limit = { local_var:ld_draw_pop > 0 }
+				change_variable = { name = zz_ef_bk_dep subtract = local_var:ld_draw_pop }
+				change_local_variable = { name = ld_left_pop subtract = local_var:ld_draw_pop }
+				scope:ld_payer_country = { change_variable = { name = ld_pop_paid add = local_var:ld_draw_pop } }
+			}
+		}
+		if = {
+			limit = { var:ld_pop_paid > 0 }
+			change_variable = { name = zz_ef_pop_deposits subtract = var:ld_pop_paid }
+			change_variable = { name = zz_ef_pop_savings subtract = var:ld_pop_paid }
+			zz_ef_eng_sub_pool = { V = var:ld_pop_paid }
+			if = { limit = { has_variable = ld_cash_budget } set_variable = { name = ld_cash_budget value = { value = var:ld_cash_budget subtract = var:ld_pop_paid min = 0 } } }
+			# Day six infers construction spending from the day-five snapshot in depleted pools.
+			if = {
+				limit = { global_var:zz_ef_sched_d = 5 has_variable = zz_ef_pool_prev_d5 }
+				change_variable = { name = zz_ef_pool_prev_d5 subtract = var:ld_pop_paid }
+			}
+			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_bank_pop V = var:ld_pop_paid } }
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				if = { limit = { NOT = { has_variable = ld_pop_month } } set_variable = { name = ld_pop_month value = 0 } }
+				change_variable = { name = ld_pop_month add = var:ld_pop_paid }
+			}
+		}
+	}
+	zz_ef_pop_extra_income_step = yes
+}

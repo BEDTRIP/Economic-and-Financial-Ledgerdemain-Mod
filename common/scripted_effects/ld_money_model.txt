@@ -883,7 +883,7 @@ zz_ef_bridge_apply = {
 	# our currency held by other CBs lies in our banks (ld_nr_deposits.txt)
 	zz_ef_nr_dep_step = yes
 	zz_ef_consumer_credit_step = yes
-	zz_ef_pop_extra_income_step = yes
+	ld_pop_week = yes
 	if = {
 		limit = {
 			zz_ef_logs_on = yes
@@ -1069,6 +1069,7 @@ zz_ef_pop_savings_step = {
 	set_variable = { name = zz_ef_f_dep_int value = zz_ef_dep_interest }
 	zz_ef_sw = { F = dep_int }
 	# credited to the deposits, paid by the banks' capital (no cash leaves the pool)
+	ld_pop_record = { OP = add V = var:zz_ef_f_dep_int }
 	zz_ef_post = { FROM = zz_ef_bank_capital TO = zz_ef_pop_deposits V = var:zz_ef_f_dep_int }
 	if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_pop_bank V = var:zz_ef_f_dep_int } }
 	change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_dep_int }
@@ -1590,8 +1591,7 @@ zz_ef_consumer_credit_step = {
 	}
 }
 
-# The dependents' surcharge for the coming week: the consumer credit's net
-# flow (zz_ef_cc_wage_add). Every country with dependents.
+# Apply the combined funded amount even for small changes and stops.
 zz_ef_pop_extra_income_step = {
 	if = {
 		limit = {
@@ -1612,7 +1612,7 @@ zz_ef_pop_extra_income_step = {
 		else = {
 			set_local_variable = { name = zz_cc_diff value = { value = local_var:zz_cc_new subtract = var:zz_ef_cc_mod_applied } }
 			if = {
-				limit = { OR = { local_var:zz_cc_diff > 0.02 local_var:zz_cc_diff < -0.02 } }
+				limit = { NOT = { local_var:zz_cc_diff = 0 } }
 				set_local_variable = { name = zz_cc_dirty value = 1 }
 			}
 		}
@@ -1628,6 +1628,11 @@ zz_ef_pop_extra_income_step = {
 			}
 			set_variable = { name = zz_ef_cc_mod_applied value = local_var:zz_cc_new }
 		}
+	}
+	else_if = {
+		limit = { has_modifier = zz_ef_consumer_credit }
+		remove_modifier = zz_ef_consumer_credit
+		set_variable = { name = zz_ef_cc_mod_applied value = 0 }
 	}
 }
 
@@ -2011,15 +2016,14 @@ zz_ef_silver_rate_update = {
 	}
 }
 
-# business credit with repayment (the user, 1.10 evening:
-# "repayment in any case, the point is a realistic money turnover"). Private
+# Business credit with repayment. Private
 # construction paid with the banks' borrowed money (the CB's credit and pops'
 # deposits, by their share of the pool) becomes the businesses' debt; due a
 # week: 1/260 of it (5 years) + interest (key + 3 pp). It is paid from the
 # buildings' contributions to the pool -- real money, business cash -> pool,
 # out of M1. When the contributions fall short, zz_ef_debt_service raises the
 # owners' contribution share (profits go to the bank instead of dividends),
-# a step a week up to +0.3; when they cover the due by 20% it steps down.
+# a step a week up to zz_ef_bc_svc_max points; when they cover the due by 20% it steps down.
 # What is still unpaid is added to the debt.
 zz_ef_business_credit_step = {
 	if = {
@@ -2058,7 +2062,16 @@ zz_ef_business_credit_step = {
 		zz_ef_sw = { F = bc_due }
 	}
 	ld_bc_settle = yes
+	# Past-due principal and capitalized interest already belong to debt.
+	# Bring them forward in the payment schedule only.
+	if = {
+		limit = { has_variable = ld_bc_arrears }
+		change_variable = { name = zz_ef_f_bc_due add = var:ld_bc_arrears }
+	}
+	change_variable = { name = zz_ef_f_bc_due max = { value = local_var:ld_bc_open add = var:zz_ef_f_bc_int } }
 	set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
+	set_variable = { name = ld_bc_arrears value = { value = var:zz_ef_f_bc_due subtract = var:zz_ef_f_bc_paid min = 0 } }
+	change_variable = { name = zz_ef_bc_svc max = zz_ef_bc_svc_max }
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_new }
 	if = {
 		limit = { zz_ef_logs_on = yes }
