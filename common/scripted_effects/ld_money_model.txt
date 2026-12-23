@@ -1980,14 +1980,14 @@ zz_ef_silver_rate_update = {
 					zz_ef_metal_bimet = yes
 				}
 			}
-			change_global_variable = { name = zz_ef_metal_m2 add = { value = zz_ef_agg_m2 min = 0 } }
+			set_global_variable = { name = zz_ef_metal_m2 value = { value = global_var:zz_ef_metal_m2 add = { value = zz_ef_agg_m2 min = 0 } } }
 			if = {
 				limit = { zz_ef_metal_silver = yes }
-				change_global_variable = { name = zz_ef_silver_m2 add = { value = zz_ef_agg_m2 min = 0 } }
+				set_global_variable = { name = zz_ef_silver_m2 value = { value = global_var:zz_ef_silver_m2 add = { value = zz_ef_agg_m2 min = 0 } } }
 			}
 			else_if = {
 				limit = { zz_ef_metal_bimet = yes }
-				change_global_variable = { name = zz_ef_silver_m2 add = { value = zz_ef_agg_m2 min = 0 multiply = 0.5 } }
+				set_global_variable = { name = zz_ef_silver_m2 value = { value = global_var:zz_ef_silver_m2 add = { value = zz_ef_agg_m2 min = 0 multiply = 0.5 } } }
 			}
 		}
 		set_global_variable = { name = zz_ef_silver_share value = 0 }

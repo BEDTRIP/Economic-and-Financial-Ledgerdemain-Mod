@@ -405,7 +405,9 @@ zz_ef_rq_heir_take = {
 		set_variable = { name = ld_heir_open value = local_var:ld_open_book }
 		set_variable = { name = ld_heir_delta value = local_var:ld_net_estate }
 		set_variable = { name = ld_heir_carried value = local_var:ld_carried }
-		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|heir_liab|source [scope:zz_ef_mh_dead.GetCountry.GetTagName]|reason succession|old [THIS.GetCountry.MakeScope.Var('ld_heir_open').GetValue|5]|new [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_book_v')|5]|residual [THIS.GetCountry.MakeScope.Var('ld_heir_delta').GetValue|5]|carried [THIS.GetCountry.MakeScope.Var('ld_heir_carried').GetValue|5]|pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_pool')|5]|refi [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bk_c_cbd_v')|5]|money [THIS.GetCountry.MakeScope.Var('zz_ef_t_om0').GetValue|5]|estate [THIS.GetCountry.MakeScope.Var('ld_estate').GetValue|5]|dep [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_ledger_deposits_v')|5]"
+		set_variable = { name = ld_heir_source value = scope:zz_ef_mh_dead }
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|heir_liab|source [THIS.Var('ld_heir_source').GetCountry.GetTagName]|reason succession|old [THIS.GetCountry.MakeScope.Var('ld_heir_open').GetValue|5]|new [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_book_v')|5]|residual [THIS.GetCountry.MakeScope.Var('ld_heir_delta').GetValue|5]|carried [THIS.GetCountry.MakeScope.Var('ld_heir_carried').GetValue|5]|pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_pool')|5]|refi [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bk_c_cbd_v')|5]|money [THIS.GetCountry.MakeScope.Var('zz_ef_t_om0').GetValue|5]|estate [THIS.GetCountry.MakeScope.Var('ld_estate').GetValue|5]|dep [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_ledger_deposits_v')|5]"
+		remove_variable = ld_heir_source
 	}
 	remove_variable = zz_ef_t_om0
 }

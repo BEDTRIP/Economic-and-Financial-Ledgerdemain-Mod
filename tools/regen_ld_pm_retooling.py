@@ -159,7 +159,7 @@ ld_rt_begin = {
    limit = { NOT = { has_variable = ld_rt_old_$B$ } }
    set_variable = { name = ld_rt_old_$B$ value = 0 }
   }
-  change_variable = { name = ld_rt_old_$B$ max = local_var:ld_rt_size }
+  set_variable = { name = ld_rt_old_$B$ value = { value = var:ld_rt_old_$B$ max = local_var:ld_rt_size } }
   if = {
    limit = { local_var:ld_rt_mode <= 1 }
    set_variable = { name = ld_rt_old_$B$ value = local_var:ld_rt_size }
@@ -169,7 +169,7 @@ ld_rt_begin = {
   else_if = {
    limit = { local_var:ld_rt_mode = 5 }
    change_variable = { name = ld_rt_old_$B$ add = 1 }
-   change_variable = { name = ld_rt_old_$B$ max = local_var:ld_rt_size }
+   set_variable = { name = ld_rt_old_$B$ value = { value = var:ld_rt_old_$B$ max = local_var:ld_rt_size } }
   }
  }
  if = {
@@ -196,8 +196,14 @@ ld_rt_read = {
       limit = { NOT = { has_variable = ld_rt_days_$B$ } var:ld_rt_old_$B$ > 0 }
       set_variable = { name = ld_rt_pending_$B$ value = flag:$G$ }
      }
-     change_local_variable = { name = ld_rt_peak min = local_var:ld_rt_rank }
-     change_local_variable = { name = ld_rt_machine min = { value = local_var:ld_rt_code subtract = { value = local_var:ld_rt_rank multiply = 2 } } }
+     if = {
+      limit = { local_var:ld_rt_rank > local_var:ld_rt_peak }
+      set_local_variable = { name = ld_rt_peak value = local_var:ld_rt_rank }
+     }
+     if = {
+      limit = { local_var:ld_rt_code > { value = local_var:ld_rt_rank multiply = 2 } }
+      set_local_variable = { name = ld_rt_machine value = 1 }
+     }
     }
     else_if = {
      limit = {
@@ -232,6 +238,7 @@ ld_rt_end = {
      limit = { local_var:ld_rt_mode = 4 }
      ld_rt_order = { B = $B$ C = $C$ }
     }
+    # Restore the booked PM on AI or player changes under the same lock as the weekly tick.
     else_if = { limit = { local_var:ld_rt_mode = 3 } ld_rt_restore = { B = $B$ } }
    }
    else_if = {
@@ -246,7 +253,7 @@ ld_rt_order = {
  set_variable = { name = ld_rt_pm_$B$ value = 0 }
  if = {
   limit = { var:ld_rt_days_$B$ > 0 exists = owner.market }
-  change_variable = { name = ld_rt_bill_$B$ max = local_var:ld_rt_size }
+  set_variable = { name = ld_rt_bill_$B$ value = { value = var:ld_rt_bill_$B$ max = local_var:ld_rt_size } }
   set_local_variable = { name = ld_rt_cost value = { value = $C$ multiply = var:ld_rt_bill_$B$ divide = local_var:ld_rt_size max = $C$ } }
   set_local_variable = { name = ld_rt_gen value = var:ld_rt_gen_$B$ }
   set_local_variable = { name = ld_rt_use value = var:ld_rt_eng_$B$ }
@@ -324,7 +331,7 @@ def switch(code, pm):
 
 
 def generate():
-    methods = {"pm_ld_rt_idle": f"pm_ld_rt_idle = {{ {ICON} is_default = yes ai_weight = 0 }}"}
+    methods = {"pm_ld_rt_idle": f"pm_ld_rt_idle = {{ {ICON} is_default = yes }}"}
     labels = {"pmg_ld_rt": ("Retooling", "Переоснащение"), "pm_ld_rt_idle": ("Normal operation", "Обычная работа")}
     market = ["ld_rt_market = {", " set_local_variable = { name = ld_rt_choice value = 0 }",
               " set_local_variable = { name = ld_rt_next value = 0 }",
@@ -354,7 +361,6 @@ def generate():
                 code = len(methods)
                 methods[pm] = f"""{pm} = {{
  {ICON}
- ai_weight = 0
  building_modifiers = {{
   level_scaled = {{
    goods_input_{item}_add = {psc}
