@@ -2068,10 +2068,10 @@ zz_ef_business_credit_step = {
 		limit = { has_variable = ld_bc_arrears }
 		change_variable = { name = zz_ef_f_bc_due add = var:ld_bc_arrears }
 	}
-	change_variable = { name = zz_ef_f_bc_due max = { value = local_var:ld_bc_open add = var:zz_ef_f_bc_int } }
+	set_variable = { name = zz_ef_f_bc_due value = { value = var:zz_ef_f_bc_due max = { value = local_var:ld_bc_open add = var:zz_ef_f_bc_int } } }
 	set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	set_variable = { name = ld_bc_arrears value = { value = var:zz_ef_f_bc_due subtract = var:zz_ef_f_bc_paid min = 0 } }
-	change_variable = { name = zz_ef_bc_svc max = zz_ef_bc_svc_max }
+	set_variable = { name = zz_ef_bc_svc value = { value = var:zz_ef_bc_svc max = zz_ef_bc_svc_max } }
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_new }
 	if = {
 		limit = { zz_ef_logs_on = yes }
