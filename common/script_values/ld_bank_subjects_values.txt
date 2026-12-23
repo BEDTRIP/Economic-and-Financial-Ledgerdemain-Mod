@@ -472,6 +472,11 @@ zz_ef_bk_mv_v = {
 }
 # SUBJECT scope: its part of the banks' cash (the pool): liabilities and capital less its earning assets
 ld_estate_v = { value = 0 if = { limit = { has_variable = ld_estate } value = var:ld_estate } }
+# Do not monetize a succession gap. Keep the signed book cash for reporting and credit limits.
+ld_bk_operating_cash = {
+	value = zz_ef_bk_cash_v
+	if = { limit = { has_variable = zz_ef_bk_estate var:zz_ef_bk_estate > 0 } add = var:zz_ef_bk_estate }
+}
 zz_ef_bk_cash_v = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_bk_estate } subtract = var:zz_ef_bk_estate }

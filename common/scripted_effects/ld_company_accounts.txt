@@ -198,6 +198,7 @@ zz_ef_co_debt_writeoff = {
 			every_in_list = {
 				variable = zz_ef_bk_subj
 				limit = {
+					NOT = { has_variable = ld_bk_liquidating }
 					has_variable = zz_ef_bk_bc
 					var:zz_ef_bk_bc > 0
 				}
@@ -244,6 +245,7 @@ zz_ef_co_debt_writeoff = {
 				every_in_list = {
 					variable = zz_ef_bk_subj
 					limit = {
+						NOT = { has_variable = ld_bk_liquidating }
 						has_variable = zz_ef_bk_bc
 						var:zz_ef_bk_bc > 0
 					}
@@ -297,6 +299,7 @@ zz_ef_co_debt_writeoff = {
 					limit = {
 						NOT = { local_var:zz_co_dust = 0 }
 						exists = var:zz_ef_bk_dust_box
+						var:zz_ef_bk_dust_box = { NOT = { has_variable = ld_bk_liquidating } }
 					}
 					var:zz_ef_bk_dust_box = {
 						if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }

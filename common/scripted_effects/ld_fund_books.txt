@@ -163,14 +163,15 @@ zz_ef_fund_profit = {
 	if = {
 		limit = {
 			var:zz_ef_lender = { has_variable = zz_ef_bk_dormant }
-			scope:zz_ef_fh = { exists = var:zz_ef_bk_dust_box }
+			scope:zz_ef_fh = { exists = var:zz_ef_bk_dust_box var:zz_ef_bk_dust_box = { NOT = { has_variable = ld_bk_liquidating } } }
 		}
 		scope:zz_ef_fh.var:zz_ef_bk_dust_box = {
 			if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
 			change_variable = { name = zz_ef_bk_cap add = scope:zz_ef_ff.var:zz_ef_pnl }
 		}
 	}
-	else = {
+	else_if = {
+		limit = { var:zz_ef_lender = { NOT = { has_variable = ld_bk_liquidating } } }
 		var:zz_ef_lender = {
 			if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
 			change_variable = { name = zz_ef_bk_cap add = scope:zz_ef_ff.var:zz_ef_pnl }

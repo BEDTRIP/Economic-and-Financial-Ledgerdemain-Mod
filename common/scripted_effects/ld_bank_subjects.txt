@@ -107,10 +107,14 @@ zz_ef_bk_subj_step = {
 			NOT = { scope:zz_ef_bk_c = { is_target_in_variable_list = { name = zz_ef_bk_subj target = prev.var:zz_ef_bk_box } } }
 		}
 		var:zz_ef_bk_box = {
-			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
-			destroy_container = yes
+			ld_bk_close_or_hold = yes
+			if = {
+				limit = { has_variable = ld_bk_transferred }
+				prev = { remove_variable = zz_ef_bk_box }
+				destroy_container = yes
+			}
 		}
-		remove_variable = zz_ef_bk_box
+
 	}
 	# the local books of the companies of other countries present here (ADR-0259)
 
@@ -129,6 +133,20 @@ zz_ef_bk_subj_step = {
 				if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
 			}
 		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:zz_ef_bk_gov_box = { has_variable = ld_bk_liquidating }
+				AND = {
+					var:zz_ef_bk_pri_box = { has_variable = ld_bk_liquidating }
+					var:zz_ef_bk_gov_box = { has_variable = zz_ef_bk_cap NOT = { has_variable = ld_bk_transferred } }
+				}
+			}
+		}
+		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
+		var:zz_ef_bk_gov_box = { ld_bk_retire = yes }
+		set_variable = { name = zz_ef_bk_g value = 0 }
 	}
 	else = {
 		var:zz_ef_bk_gov_box = {
@@ -204,6 +222,7 @@ zz_ef_bk_subj_step = {
 		}
 	}
 	if = { limit = { has_variable = ld_bk_wind_down } ld_bk_wind_down_step = yes }
+	ld_bk_choose_dust = yes
 	set_variable = { name = zz_ef_bk_shsum value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
@@ -228,7 +247,7 @@ zz_ef_bk_subj_step = {
 			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|house_control|[THIS.Var('zz_ef_controller').GetCompany.GetNameNoFormatting]"
 		}
 		# ADR-0345: no artificial 0.10 floor on empty slots; normalize live shares strictly to 1.000
-		set_variable = { name = zz_ef_bk_sh value = { value = zz_ef_bk_share_v if = { limit = { has_variable = ld_bk_liquidating } value = 0 } } }
+		set_variable = { name = zz_ef_bk_sh value = { value = zz_ef_bk_share_v if = { limit = { OR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } } value = 0 } } }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_shsum add = prev.var:zz_ef_bk_sh } }
 	}
 	if = {
@@ -352,9 +371,13 @@ zz_ef_bk_local_book = {
 	}
 	else_if = {
 		limit = { has_variable = zz_ef_bk_lb }
-		var:zz_ef_bk_lb = { zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box } }
-		scope:zz_ef_bk_x = { remove_list_variable = { name = zz_ef_bk_books target = scope:zz_ef_bk_c.var:zz_ef_bk_lb } }
-		var:zz_ef_bk_lb = { destroy_container = yes }
+		var:zz_ef_bk_lb = { ld_bk_close_or_hold = yes }
+		if = {
+			limit = { var:zz_ef_bk_lb = { has_variable = ld_bk_transferred } }
+			scope:zz_ef_bk_x = { remove_list_variable = { name = zz_ef_bk_books target = scope:zz_ef_bk_c.var:zz_ef_bk_lb } }
+			var:zz_ef_bk_lb = { destroy_container = yes }
+		}
+
 	}
 	if = { limit = { has_variable = zz_ef_bk_lb } remove_variable = zz_ef_bk_lb }
 	remove_variable = zz_ef_bk_xl
@@ -707,8 +730,10 @@ zz_ef_bk_book_step = {
 		set_variable = zz_ef_bk_seed_ok
 		set_variable = { name = zz_ef_bk_seed_wait value = 1 days = zz_ef_bk_seed_wait_days }
 	}
+	ld_bk_choose_dust = yes
+
 	if = {
-		limit = { zz_ef_bk_subj_n_v = 1 }
+		limit = { zz_ef_bk_subj_n_v = 1 exists = var:zz_ef_bk_dust_box }
 		every_in_list = {
 			variable = zz_ef_bk_subj
 			if = {
@@ -761,7 +786,7 @@ zz_ef_bk_book_step = {
 				divide = 52
 				multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 			} }
-			if = { limit = { has_variable = ld_bk_liquidating } set_variable = { name = zz_ef_bk_margin value = 0 } }
+
 			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
 			if = {
 				limit = { zz_ef_logs_on = yes }
@@ -775,6 +800,7 @@ zz_ef_bk_book_step = {
 	}
 	else = {
 		zz_ef_bk_seed_cap = yes
+		ld_bk_choose_dust = yes
 		zz_ef_bk_weights = { W = zz_ef_bk_w_dep_v }
 		zz_ef_bk_alloc_funding = yes
 		zz_ef_bk_alloc = { A = estate V = ld_estate_v BYW = yes }
@@ -791,7 +817,7 @@ zz_ef_bk_book_step = {
 		set_local_variable = { name = ld_window value = zz_ef_bk_c_cbd_v }
 		every_in_list = {
 			variable = zz_ef_bk_subj
-			limit = { ld_bridge_stock > 0 }
+			limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } ld_bridge_stock > 0 }
 			change_variable = { name = zz_ef_bk_cbd subtract = ld_bridge_stock }
 			change_local_variable = { name = ld_window subtract = ld_bridge_stock }
 		}
@@ -799,13 +825,13 @@ zz_ef_bk_book_step = {
 		zz_ef_bk_alloc = { A = cbd V = local_var:ld_window BYW = no }
 		every_in_list = {
 			variable = zz_ef_bk_subj
-			limit = { ld_bridge_stock > 0 }
+			limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } ld_bridge_stock > 0 }
 			change_variable = { name = zz_ef_bk_cbd add = ld_bridge_stock }
 		}
 		# Book each margin before reconciling common expenses and exceptional flows.
 		every_in_list = {
 			variable = zz_ef_bk_subj
-			limit = { has_variable = zz_ef_bk_cap }
+			limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } has_variable = zz_ef_bk_cap }
 			if = {
 				limit = { zz_ef_logs_on = yes }
 				set_variable = { name = ld_cap_open value = var:zz_ef_bk_cap }
@@ -820,7 +846,7 @@ zz_ef_bk_book_step = {
 				divide = 52
 				multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 			} }
-			if = { limit = { has_variable = ld_bk_liquidating } set_variable = { name = zz_ef_bk_margin value = 0 } }
+
 			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
 			if = {
 				limit = { zz_ef_logs_on = yes }
@@ -877,28 +903,29 @@ zz_ef_bk_book_step = {
 	# Settle provisional allocations before computing any buyer's credit room.
 	every_in_list = {
 		variable = zz_ef_bk_subj
-		limit = { zz_ef_bk_cash_v < 0 }
+		limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } ld_bk_operating_cash < 0 }
 		ld_bk_fund_assets = yes
 	}
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		limit = { NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = zz_ef_bk_dormant } }
 		set_local_variable = { name = zz_book_cash value = zz_ef_bk_cash_v }
 		if = {
 			limit = {
 				# Settlement advances create matching debt even during resolution.
 				# Capital still constrains new loans and the failure test.
-				NOT = { has_variable = ld_bk_liquidating }
+
 				scope:zz_ef_bk_c = { exists = var:zz_ef_issuer }
-				local_var:zz_book_cash < 0
+				ld_bk_operating_cash < 0
 			}
-			set_local_variable = { name = zz_shortfall value = { value = local_var:zz_book_cash multiply = -1 } }
+			set_local_variable = { name = zz_shortfall value = { value = ld_bk_operating_cash multiply = -1 } }
 			ld_bk_advance = yes
 		}
 		# Tighten immediately and restore at most a quarter per elapsed week.
 		# Recompute after any advance; the next book faces a different national line.
 		set_local_variable = { name = zz_book_liquid value = { value = local_var:zz_book_cash add = zz_ef_bk_liquid_backing_v } }
 		set_local_variable = { name = ld_need value = zz_ef_bk_cash_need_v }
-		ld_bridge_decide = yes
+		if = { limit = { zz_ef_bk_cash_v >= 0 } ld_bridge_decide = yes }
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			if = { limit = { NOT = { has_variable = ld_l4w_u } } set_variable = { name = ld_l4w_u value = 0 } }
@@ -1017,6 +1044,7 @@ zz_ef_bk_book_step = {
 
 # SUBJECT scope, single-bank fast-path helper: sets zz_ef_bk_$A$ directly to $V$ and records residual if R = yes.
 zz_ef_bk_single_set = {
+	scope:zz_ef_bk_c = { if = { limit = { has_variable = ld_hold_$A$ } remove_variable = ld_hold_$A$ } }
 	set_local_variable = { name = zz_s_new value = $V$ }
 	if = {
 		limit = { always = $R$ }
@@ -1034,7 +1062,7 @@ zz_ef_bk_weights = {
 	set_variable = { name = zz_ef_bk_sw value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
-		set_variable = { name = zz_ef_bk_w value = { value = $W$ if = { limit = { has_variable = ld_bk_liquidating } value = 0 } } }
+		set_variable = { name = zz_ef_bk_w value = { value = $W$ if = { limit = { OR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } } value = 0 } } }
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_sw add = prev.var:zz_ef_bk_w } }
 	}
 }
@@ -1054,7 +1082,8 @@ zz_ef_bk_alloc = {
 		}
 		scope:zz_ef_bk_c = {
 			change_variable = { name = zz_ef_bk_r subtract = prev.var:zz_ef_bk_$A$ }
-			change_variable = { name = zz_ef_bk_sb add = prev.var:zz_ef_bk_$A$ }
+			if = { limit = { prev = { OR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } } } change_variable = { name = zz_ef_bk_v subtract = prev.var:zz_ef_bk_$A$ } }
+			else = { change_variable = { name = zz_ef_bk_sb add = prev.var:zz_ef_bk_$A$ } }
 		}
 	}
 	zz_ef_bk_distribute = { A = $A$ BYW = $BYW$ }
@@ -1072,12 +1101,13 @@ zz_ef_bk_alloc_funding = {
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		# Repair a negative opening deposit before measuring the residual against the country total.
-		if = { limit = { has_variable = zz_ef_bk_dep var:zz_ef_bk_dep < 0 } set_variable = { name = zz_ef_bk_dep value = 0 } }
+		if = { limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } has_variable = zz_ef_bk_dep var:zz_ef_bk_dep < 0 } set_variable = { name = zz_ef_bk_dep value = 0 } }
 		zz_ef_bk_sum_line = { A = dep }
 		zz_ef_bk_sum_line = { A = fdd }
 		# Signed company clearing can cross zero. Rebuild from the national
 		# balance so offsetting books never divide by their near-zero net.
-		set_variable = { name = zz_ef_bk_cpd value = 0 }
+		if = { limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } } set_variable = { name = zz_ef_bk_cpd value = 0 } }
+		zz_ef_bk_sum_line = { A = cpd }
 		zz_ef_bk_sum_line = { A = nrd }
 		zz_ef_bk_sum_line = { A = gvd }
 		zz_ef_bk_sum_line = { A = cc }
@@ -1101,7 +1131,8 @@ zz_ef_bk_sum_line = {
 		set_variable = { name = zz_ef_bk_$A$ value = 0 }
 	}
 	change_local_variable = { name = zz_book_r_$A$ subtract = var:zz_ef_bk_$A$ }
-	change_local_variable = { name = zz_book_sum_$A$ add = var:zz_ef_bk_$A$ }
+	if = { limit = { OR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } } change_local_variable = { name = zz_book_v_$A$ subtract = var:zz_ef_bk_$A$ } }
+	else = { change_local_variable = { name = zz_book_sum_$A$ add = var:zz_ef_bk_$A$ } }
 }
 zz_ef_bk_apply_line = {
 	set_variable = { name = zz_ef_bk_v value = local_var:zz_book_v_$A$ }
@@ -1114,7 +1145,7 @@ zz_ef_bk_apply_line = {
 # Move only the unfunded part at par, including any inherited shortfall.
 ld_bk_fund_assets = {
 	save_temporary_scope_as = ld_seller
-	set_local_variable = { name = ld_gap value = { value = 0 subtract = zz_ef_bk_cash_v } }
+	set_local_variable = { name = ld_gap value = { value = 0 subtract = ld_bk_operating_cash } }
 	if = {
 		limit = { zz_ef_logs_on = yes }
 		ld_bk_trace_id = yes
@@ -1165,9 +1196,30 @@ ld_bk_buy_asset = {
 
 zz_ef_bk_distribute = {
 	set_variable = { name = zz_ef_bk_r_$A$ value = var:zz_ef_bk_r }
-	set_local_variable = { name = zz_book_target value = var:zz_ef_bk_v }
-	# Exact zero leaves every initialized account and the primary residual unchanged.
+
+	# A frozen claim can exceed the remaining national stock. Never create a negative live loan or deposit.
+	# Suspense is a stock, replaced on each pass and released on restart.
+	if = { limit = { has_variable = ld_hold_$A$ } remove_variable = ld_hold_$A$ }
 	if = {
+		limit = { var:zz_ef_bk_v < 0 exists = var:zz_ef_bk_dust_box has_variable = ld_bk_wind_down }
+		set_local_variable = { name = ld_line value = flag:$A$ }
+		if = {
+			limit = { NOR = { local_var:ld_line = flag:cap local_var:ld_line = flag:estate local_var:ld_line = flag:cpd } }
+			set_variable = { name = ld_hold_$A$ value = var:zz_ef_bk_v }
+			change_variable = { name = zz_ef_bk_r subtract = var:zz_ef_bk_v }
+			set_variable = { name = zz_ef_bk_v value = 0 }
+		}
+	}
+	set_local_variable = { name = zz_book_target value = var:zz_ef_bk_v }
+	if = {
+		limit = { NOT = { exists = var:zz_ef_bk_dust_box } }
+		set_variable = { name = ld_hold_$A$ value = var:zz_ef_bk_r }
+		if = {
+			limit = { zz_ef_logs_on = yes NOT = { var:zz_ef_bk_r = 0 } has_variable = ld_bk_wind_down }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|bank_hold|line $A$|balance [THIS.GetCountry.MakeScope.Var('zz_ef_bk_r').GetValue|5]"
+		}
+	}
+	else_if = {
 		limit = { NOT = { var:zz_ef_bk_r = 0 } }
 		if = {
 			limit = {
@@ -1180,6 +1232,7 @@ zz_ef_bk_distribute = {
 			}
 			every_in_list = {
 				variable = zz_ef_bk_subj
+				limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } }
 				change_variable = {
 					name = zz_ef_bk_$A$
 					add = {
@@ -1195,6 +1248,7 @@ zz_ef_bk_distribute = {
 			limit = { var:zz_ef_bk_sb > 0 }
 			every_in_list = {
 				variable = zz_ef_bk_subj
+				limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } }
 				change_variable = {
 					name = zz_ef_bk_$A$
 					add = {
@@ -1219,6 +1273,7 @@ zz_ef_bk_distribute = {
 				limit = { var:zz_ef_bk_v < 0 }
 				every_in_list = {
 					variable = zz_ef_bk_subj
+					limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } }
 					zz_ef_bk_take_dust = { A = $A$ R = v }
 				}
 			}
@@ -1234,6 +1289,7 @@ zz_ef_bk_distribute = {
 # from the country's map goes from theirs; a key's residual by the share of levels when it grows, by their holdings when
 # it falls; the rest -- «частные банкиры».
 zz_ef_bk_map_alloc = {
+	set_variable = { name = ld_map_hold_$K$ value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		if = {
@@ -1271,11 +1327,19 @@ zz_ef_bk_map_alloc = {
 					set_variable = { name = zz_ef_bk_kh value = var:zz_ef_rq_h }
 					scope:zz_ef_bk_c = {
 						change_variable = { name = zz_ef_bk_kr subtract = prev.var:zz_ef_bk_kh }
-						change_variable = { name = zz_ef_bk_ks add = prev.var:zz_ef_bk_kh }
+						if = { limit = { prev = { OR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } } } change_variable = { name = zz_ef_bk_kv subtract = prev.var:zz_ef_bk_kh } }
+						else = { change_variable = { name = zz_ef_bk_ks add = prev.var:zz_ef_bk_kh } }
 					}
+				}
+				if = {
+					limit = { var:zz_ef_bk_kv < 0 exists = var:zz_ef_bk_dust_box }
+					change_variable = { name = ld_map_hold_$K$ add = var:zz_ef_bk_kv }
+					change_variable = { name = zz_ef_bk_kr subtract = var:zz_ef_bk_kv }
+					set_variable = { name = zz_ef_bk_kv value = 0 }
 				}
 				every_in_list = {
 					variable = zz_ef_bk_subj
+					limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } }
 					set_variable = { name = zz_ef_bk_mv value = var:zz_ef_bk_kh }
 					# Without shares, grow existing claims pro rata. A new
 					# debtor goes entirely to the residual book below.
@@ -1306,22 +1370,27 @@ zz_ef_bk_map_alloc = {
 				}
 				# mv still holds this debtor's position on each subject.
 				if = {
-					limit = { var:zz_ef_bk_kv < 0 }
+					limit = { exists = var:zz_ef_bk_dust_box var:zz_ef_bk_kv < 0 }
 					var:zz_ef_bk_dust_box = { zz_ef_bk_map_dust = { K = $K$ } }
 					if = {
 						limit = { var:zz_ef_bk_kv < 0 }
 						every_in_list = {
 							variable = zz_ef_bk_subj
+						limit = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } }
 							zz_ef_bk_map_dust = { K = $K$ }
 						}
 					}
 				}
 				else_if = {
-					limit = { var:zz_ef_bk_kv > 0 }
+					limit = { exists = var:zz_ef_bk_dust_box var:zz_ef_bk_kv > 0 }
 					var:zz_ef_bk_dust_box = {
 						set_variable = { name = zz_ef_bk_mv value = { value = var:zz_ef_bk_mv min = 0 add = scope:zz_ef_bk_c.var:zz_ef_bk_kv } }
 						zz_ef_bk_map_put = { K = $K$ }
 					}
+				}
+				else_if = {
+					limit = { NOT = { exists = var:zz_ef_bk_dust_box } }
+					change_variable = { name = ld_map_hold_$K$ add = var:zz_ef_bk_kv }
 				}
 			}
 		}
@@ -1386,6 +1455,7 @@ zz_ef_bk_sum_check = {
 }
 zz_ef_bk_diff_add = {
 	set_variable = { name = zz_ef_bk_t1 value = $V$ }
+	if = { limit = { has_variable = ld_hold_$A$ } change_variable = { name = zz_ef_bk_t1 subtract = var:ld_hold_$A$ } }
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_t1 subtract = prev.var:zz_ef_bk_$A$ } }
@@ -1395,6 +1465,7 @@ zz_ef_bk_diff_add = {
 }
 zz_ef_bk_mdiff_add = {
 	set_variable = { name = zz_ef_bk_t1 value = 0 }
+	if = { limit = { has_variable = ld_map_hold_$K$ } change_variable = { name = zz_ef_bk_t1 subtract = var:ld_map_hold_$K$ } }
 	if = {
 		limit = { has_variable_map = zz_ef_rq_bk_$K$ }
 		every_key_in_variable_map = {
@@ -1448,9 +1519,20 @@ zz_ef_bk_subj_log = {
 }
 
 # SUBJECT scope: all its accounts and claims to subject $TO$ (it closes: its company has no "Bank" levels).
+# A disappearing company or branch must survive a failed transfer.
+ld_bk_close_or_hold = {
+	zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+	if = {
+		limit = { NOT = { has_variable = ld_bk_transferred } }
+		set_variable = { name = zz_ef_bk_lv value = 0 }
+		ld_bk_retire = yes
+		scope:zz_ef_bk_c = { add_to_variable_list = { name = zz_ef_bk_subj target = prev } }
+	}
+}
+
 zz_ef_bk_accounts_move = {
 	if = { limit = { exists = var:zz_ef_bk_co var:zz_ef_bk_co = { has_variable = zz_ef_bk_failed } } zz_ef_bk_box_fail = yes }
-	ld_bk_move_balances = { TO = $TO$ }
+	if = { limit = { NOT = { has_variable = ld_bk_liquidating } $TO$ = { NOT = { has_variable = ld_bk_liquidating } } } ld_bk_move_balances = { TO = $TO$ } }
 }
 ld_bk_move_balances = {
 	if = {
@@ -1653,6 +1735,7 @@ zz_ef_bk_fail_step = {
 					limit = {
 						NOT = { local_var:zz_woff_dust = 0 }
 						exists = var:zz_ef_bk_dust_box
+						var:zz_ef_bk_dust_box = { NOT = { has_variable = ld_bk_liquidating } }
 					}
 					var:zz_ef_bk_dust_box = {
 						if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
@@ -1908,10 +1991,36 @@ ld_bk_sleep = {
 	set_variable = { name = zz_ef_bk_free value = 0 }
 }
 
+# Preserve an eligible recipient, otherwise choose a live replacement.
+ld_bk_choose_dust = {
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					exists = var:zz_ef_bk_dust_box
+					is_target_in_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_dust_box }
+					var:zz_ef_bk_dust_box = { NOR = { has_variable = ld_bk_liquidating has_variable = zz_ef_bk_dormant } }
+				}
+
+			}
+		}
+		if = { limit = { has_variable = zz_ef_bk_dust_box } remove_variable = zz_ef_bk_dust_box }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = zz_ef_bk_dormant } }
+			var:zz_ef_bk_cty = { set_variable = { name = zz_ef_bk_dust_box value = prev } }
+		}
+	}
+}
+
 ld_bk_retire = {
 	ld_bk_sleep = yes
 	set_variable = ld_bk_liquidating
-	var:zz_ef_bk_cty = { set_variable = ld_bk_wind_down }
+	set_variable = { name = zz_ef_bk_margin value = 0 }
+	var:zz_ef_bk_cty = {
+		set_variable = ld_bk_wind_down
+		if = { limit = { var:zz_ef_bk_dust_box ?= prev } remove_variable = zz_ef_bk_dust_box }
+	}
 }
 
 # COUNTRY. Move the signed balance and all claims together. A receiver must
@@ -2196,6 +2305,7 @@ zz_ef_bk_div_step = {
 		every_in_list = {
 			variable = zz_ef_bk_subj
 			set_variable = { name = zz_ef_bk_dv value = zz_ef_bk_div_due_v }
+			if = { limit = { has_variable = ld_bk_liquidating } set_variable = { name = zz_ef_bk_dv value = 0 } }
 			if = {
 				limit = { scope:zz_ef_bk_c = { has_variable = ld_restart_month } }
 				set_variable = { name = zz_ef_bk_dv value = 0 }
@@ -2540,6 +2650,7 @@ zz_ef_bk_issue_close = {
 	set_variable = { name = zz_ef_bk_t_bci value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
+		limit = { NOT = { has_variable = ld_bk_liquidating } }
 		if = {
 			limit = { var:zz_ef_bk_bc > 0 }
 			scope:zz_ef_bk_c = {
@@ -2609,17 +2720,36 @@ ld_bk_close_cash = {
 	save_temporary_scope_as = zz_ef_bk_c
 	every_in_list = {
 		variable = zz_ef_bk_subj
-		limit = {
-			NOT = { has_variable = zz_ef_bk_dormant }
-			NOT = { has_variable = ld_bk_liquidating }
-			zz_ef_bk_cash_v < 0
+		limit = { OR = { has_variable = ld_bk_liquidating zz_ef_bk_cash_v < 0 } }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			ld_bk_trace_id = yes
+			set_variable = { name = ld_close_before value = zz_ef_bk_cash_v }
+			set_variable = { name = ld_close_cbd value = var:zz_ef_bk_cbd }
+			set_variable = { name = ld_close_issuer value = 0 }
+			if = { limit = { scope:zz_ef_bk_c = { exists = var:zz_ef_issuer } } set_variable = { name = ld_close_issuer value = 1 } }
 		}
 		if = {
-			limit = { var:zz_ef_bk_cap > 0 scope:zz_ef_bk_c = { exists = var:zz_ef_issuer } }
-			set_local_variable = { name = zz_book_cash value = zz_ef_bk_cash_v }
-			set_local_variable = { name = zz_shortfall value = { value = 0 subtract = local_var:zz_book_cash } }
-			ld_bk_advance = yes
+			limit = {
+				NOT = { has_variable = zz_ef_bk_dormant }
+				NOT = { has_variable = ld_bk_liquidating }
+				ld_bk_operating_cash < 0
+			}
+			if = {
+				limit = { var:zz_ef_bk_cap > 0 scope:zz_ef_bk_c = { exists = var:zz_ef_issuer } }
+				set_local_variable = { name = zz_book_cash value = zz_ef_bk_cash_v }
+				set_local_variable = { name = zz_shortfall value = { value = 0 subtract = ld_bk_operating_cash } }
+				ld_bk_advance = yes
+			}
+			else = { ld_bk_retire = yes }
 		}
-		else = { ld_bk_retire = yes }
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			change_variable = { name = ld_close_cbd multiply = -1 }
+			change_variable = { name = ld_close_cbd add = var:zz_ef_bk_cbd }
+			set_variable = { name = ld_close_liq value = 0 }
+			if = { limit = { has_variable = ld_bk_liquidating } set_variable = { name = ld_close_liq value = 1 } }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|cash_close|id [THIS.Var('ld_book_id').GetValue|0]|before [THIS.Var('ld_close_before').GetValue|5]|after [THIS.ScriptValue('zz_ef_bk_cash_v')|5]|advance [THIS.Var('ld_close_cbd').GetValue|5]|issuer [THIS.Var('ld_close_issuer').GetValue|0]|liq [THIS.Var('ld_close_liq').GetValue|0]|estate [THIS.Var('zz_ef_bk_estate').GetValue|5]|cap [THIS.Var('zz_ef_bk_cap').GetValue|5]|operating [THIS.ScriptValue('ld_bk_operating_cash')|5]|need [THIS.ScriptValue('zz_ef_bk_cash_need_v')|5]|woff [THIS.ScriptValue('zz_ef_log_woff')|5]"
+		}
 	}
 }

@@ -71,6 +71,21 @@ zz_ef_mp_complete = {
 }
 
 # Monthly, from zz_ef_money_model_monthly_step.
+ld_mp_calm_reset = {
+	if = {
+		limit = {
+			OR = { AND = { has_variable = zz_ef_mp_low_months var:zz_ef_mp_low_months > 0 } AND = { has_variable = zz_ef_mp_high_months var:zz_ef_mp_high_months > 0 } has_variable = zz_ef_mp_ai_steps_left }
+		}
+		if = {
+			limit = { zz_ef_logs_on = yes }
+			debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|parity_reset|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]"
+		}
+		set_variable = { name = zz_ef_mp_low_months value = 0 }
+		set_variable = { name = zz_ef_mp_high_months value = 0 }
+		if = { limit = { has_variable = zz_ef_mp_ai_steps_left } remove_variable = zz_ef_mp_ai_steps_left }
+	}
+}
+
 zz_ef_mp_step = {
 	if = {
 		limit = {

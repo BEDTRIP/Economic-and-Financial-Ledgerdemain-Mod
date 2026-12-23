@@ -385,7 +385,7 @@ zz_ef_week_money = {
 	zz_ef_bk_refinance = { OP = subtract FLOW = zz_ef_f_cb_repay }
 	# A commercial charter earns the interest in its own portfolio.
 	if = {
-		limit = { exists = var:zz_ef_issuer NOT = { has_law = law_type:law_ld_cb_state } }
+		limit = { exists = var:zz_ef_issuer var:zz_ef_issuer = { NOT = { has_variable = ld_bk_liquidating } } NOT = { has_law = law_type:law_ld_cb_state } }
 		var:zz_ef_issuer = {
 			if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
 			change_variable = { name = zz_ef_bk_cap add = prev.var:zz_ef_f_cb_interest }
@@ -1714,6 +1714,7 @@ zz_ef_money_model_monthly_step = {
 		}
 		zz_ef_mp_step = yes
 	}
+	else = { ld_mp_calm_reset = yes }
 	if = { limit = { has_variable = zz_ef_fx_smooth zz_ef_cb_metal_standard = yes } zz_ef_fx_record_quote = yes }
 
 	# СТР.5 (CB company dividends -> treasury) removed 5.10: the central bank is the state's again.

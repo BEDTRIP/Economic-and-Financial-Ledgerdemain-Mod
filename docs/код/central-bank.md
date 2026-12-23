@@ -146,7 +146,9 @@ paths: ["common/journal_entries/ld_policy.txt", "common/scripted_effects/ld_poli
    (взвод `zz_ef_mp_armed`); `zz_ef_mp_step` ежемесячно: девальвация печатает `add_treasury` (`zz_ef_mp_issue`),
    ревальвация изымает (`zz_ef_mp_withdraw`); цель достигнута → `zz_ef_mp_complete` (паритет × покрытие / стартовое,
    пауза 730 дней, `zz_ef_risk_parity_changed`, закон → `law_no_monetary_policy`). ИИ без закона: покрытие < 25% или >
-   80% 24 месяца → паритет × `zz_ef_mp_ai_parity_step` (±25%), пауза 5 лет.
+   80% в течение 24 последовательных отсчётов запускает до пяти шагов по 5 %, затем паузу на 5 лет.
+   В спокойной ветке пропуска `ld_mp_calm_reset` обнуляет оба счётчика и снимает остаток серии ИИ.
+   В `parity_reset` записаны значения до сброса. Явная политика и действующая пауза сохраняются.
 6. Премия: `zz_ef_cb_rule_risk` = `zz_ef_cb_rule_rating` (0.6 пп за балл ниже 10 из `country_credit_note_fixe`) +
    `zz_ef_cb_rule_stability` (дефолт, радикалы, легитимность, война, грамотность + `zz_ef_risk_fx` + `zz_ef_risk_debt` +
    `zz_ef_risk_deficit`), 0..8 пп; не входит в ставку ЦБ.

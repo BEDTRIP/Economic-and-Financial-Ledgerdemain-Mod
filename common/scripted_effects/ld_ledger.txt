@@ -543,6 +543,13 @@ zz_ef_reconcile = {
 	}
 	set_variable = { name = zz_ef_f_other value = var:zz_ef_other }
 	change_variable = { name = zz_ef_f_other subtract = var:zz_ef_other_prev }
+	if = {
+		limit = {
+			zz_ef_logs_on = yes
+			OR = { var:zz_ef_f_other > zz_ef_other_tr_jump_min var:zz_ef_f_other < zz_ef_other_tr_jump_min_neg }
+		}
+		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|other_jump|d [THIS.GetCountry.MakeScope.Var('zz_ef_f_other').GetValue|2]|tr [THIS.GetCountry.MakeScope.Var('zz_ef_f_other_tr').GetValue|2]|pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_pool')|2]|book [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bank_book_v')|2]|estate [THIS.GetCountry.MakeScope.ScriptValue('ld_estate_v')|2]|woff [THIS.GetCountry.MakeScope.ScriptValue('ld_woff_v')|2]|refi [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bk_c_cbd_v')|2]"
+	}
 	# the world's sums of the week for the log (EFJ|WORLD; the world pass writes and zeroes them) -- only with the logs on
 	if = {
 		limit = { zz_ef_logs_on = yes }

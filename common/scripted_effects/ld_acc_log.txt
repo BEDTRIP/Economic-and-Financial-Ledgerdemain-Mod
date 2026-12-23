@@ -159,7 +159,7 @@ zz_ef_all_log = {
 			limit = { has_variable_list = zz_ef_bk_subj }
 			every_in_list = {
 				variable = zz_ef_bk_subj
-				if = { limit = { exists = var:zz_ef_bk_cty var:zz_ef_bk_cty = { zz_ef_log_country = yes } } zz_ef_bk_subj_log = yes }
+				if = { limit = { exists = var:zz_ef_bk_cty OR = { has_variable = ld_bk_liquidating zz_ef_bk_cash_v < 0 var:zz_ef_bk_cty = { zz_ef_log_country = yes } } } zz_ef_bk_subj_log = yes }
 				if = { limit = { has_variable = zz_ef_l_inc } remove_variable = zz_ef_l_inc }
 				if = { limit = { has_variable = zz_ef_l_exp } remove_variable = zz_ef_l_exp }
 				if = { limit = { has_variable = zz_ef_l_woff } remove_variable = zz_ef_l_woff }
