@@ -1470,9 +1470,6 @@ zz_ef_bc_debt = {
 	if = { limit = { has_variable = zz_ef_bc_debt } value = var:zz_ef_bc_debt }
 	min = 0
 }
-# R2 closing: the treasury's surplus in the pool (zz_ef_bank_gov_dep) is the banks' borrowed money too --
-# construction on it is the businesses' debt to the banks, not a gift of the treasury (else Qing, deposits ~0, builds on
-# the treasury's 7.9M past the ledger, «прочее» -10.2M)
 # Demand claims overlap the cash buffer in pool_need. Reserve the larger
 # requirement once, without changing either side of the foreign ledger.
 ld_domestic_pool = {
@@ -1481,17 +1478,25 @@ ld_domestic_pool = {
 	min = 0
 }
 
+# Attribute paid construction to domestic funding, including treasury deposits.
+ld_bc_borrowed = {
+	value = zz_ef_bank_cb_debt
+	add = zz_ef_pop_deposits
+	if = { limit = { has_variable = zz_ef_bank_gov_dep } add = var:zz_ef_bank_gov_dep }
+	min = 0
+}
+
 zz_ef_bc_borrowed_share = {
 	value = 0
 	if = {
-		limit = { ld_domestic_pool > 0 }
-		value = zz_ef_bank_cb_debt
-		add = zz_ef_pop_deposits
-		if = { limit = { has_variable = zz_ef_bank_gov_dep } add = var:zz_ef_bank_gov_dep }
-		divide = ld_domestic_pool
+		limit = { ld_bc_borrowed > 0 }
+		value = ld_bc_borrowed
+		divide = {
+			value = investment_pool
+			subtract = { value = zz_ef_nr_dep_v min = 0 }
+			min = ld_bc_borrowed
+		}
 	}
-	min = 0
-	max = 1
 }
 # Elite credit at low literacy; broader access accelerates above 25%.
 zz_ef_bc_access_v = {
@@ -1523,7 +1528,6 @@ ld_bc_request = {
 	multiply = zz_ef_bc_borrowed_share
 	multiply = zz_ef_bc_access_v
 	multiply = zz_ef_bc_expansion
-	max = ld_domestic_pool
 	max = zz_ef_v_f_transfer
 	if = { limit = { has_variable = zz_ef_bk_recovery } multiply = 0.5 }
 	min = 0

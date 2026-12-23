@@ -1083,16 +1083,14 @@ national_debt_per_gdp_1_list = {
 
 
 central_bank_debt_variable_list = {
-	#changement de princuipe ce n'azi plus la dette de la bank qui compter
-	#modifier l'odre de pays acheter en premier à l'avenir avec un score ?
-
     every_country = {
         limit = {
 			exists = capital
-			gold_loaned_to_central_bank < total_debt_80 #tout les pays avec une dette non comblé à au minimum 80% sont éligible
-			central_bank_metal_reserves_state_to_ensure_the_conversion_pourcent < 0.75 #donc besoin investissement
-
 			has_central_bank_SS_BS_GS_GES_NISO = yes
+			# New countries may still lack the parity used by the cover ratio.
+			has_variable = money_value_target_1
+			gold_loaned_to_central_bank < total_debt_80
+			central_bank_metal_reserves_state_to_ensure_the_conversion_pourcent < 0.75
 			zz_ef_bl_room > 0
 			not = {
 				has_modifier = country_credit_rating_D
