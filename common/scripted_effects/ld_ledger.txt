@@ -150,10 +150,21 @@ zz_ef_reconcile = {
 	if = { limit = { NOT = { has_variable = zz_ef_lvl_buy_pool } } set_variable = { name = zz_ef_lvl_buy_pool value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_lvl_buy_tr } } set_variable = { name = zz_ef_lvl_buy_tr value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_other_pool_adj } } set_variable = { name = zz_ef_other_pool_adj value = 0 } }
+	if = { limit = { NOT = { has_variable = zz_ef_lvl_priv_unalloc } } set_variable = { name = zz_ef_lvl_priv_unalloc value = 0 } }
+	if = { limit = { NOT = { has_variable = zz_ef_pool_clamped_adj } } set_variable = { name = zz_ef_pool_clamped_adj value = 0 } }
 	set_variable = { name = zz_ef_f_lvl_buy_pool value = 0 }
 	set_variable = { name = zz_ef_f_lvl_buy_tr value = 0 }
 	set_variable = { name = zz_ef_f_lvl_priv value = 0 }
 	set_variable = { name = zz_ef_t_pmult value = 0 }
+	set_local_variable = { name = zz_ef_t_priv_internal value = 0 }
+	set_local_variable = { name = zz_ef_t_estate_changed value = 0 }
+	if = {
+		limit = {
+			has_variable = zz_ef_estate_prev
+			NOT = { var:zz_ef_estate_prev = ld_estate_v }
+		}
+		set_local_variable = { name = zz_ef_t_estate_changed value = 1 }
+	}
 	if = { limit = { NOT = { has_variable = zz_ef_bank_priv } } set_variable = { name = zz_ef_bank_priv value = 0 } }
 	if = {
 		limit = { has_variable = zz_ef_other_pool }
@@ -164,6 +175,8 @@ zz_ef_reconcile = {
 				subtract = zz_ef_bank_book_v
 				subtract = var:zz_ef_lvl_buy_pool
 				subtract = var:zz_ef_other_pool_adj
+				subtract = var:zz_ef_lvl_priv_unalloc
+				subtract = var:zz_ef_pool_clamped_adj
 				subtract = var:zz_ef_other_pool
 			}
 		}
@@ -180,15 +193,13 @@ zz_ef_reconcile = {
 		}
 		# During inheritance (heir_tr / ld_estate change) or civil war (cw_tr), route any residual pool
 		# jump beyond the 250k * levels cap into zz_ef_other_pool_adj so it does not pollute other_pool.
+		# Subtract the absorbed delta from var:zz_ef_t_lvl to prevent double-counting in buy_v/nat_v.
 		if = {
 			limit = {
 				OR = {
 					has_variable = zz_ef_heir_debt_steps
 					any_civil_war = { always = yes }
-					AND = {
-						has_variable = zz_ef_estate_prev
-						NOT = { var:zz_ef_estate_prev = ld_estate_v }
-					}
+					local_var:zz_ef_t_estate_changed = 1
 				}
 			}
 			set_local_variable = {
@@ -201,6 +212,28 @@ zz_ef_reconcile = {
 			if = {
 				limit = { NOT = { local_var:zz_ef_pool_adj_d = 0 } }
 				change_variable = { name = zz_ef_other_pool_adj add = local_var:zz_ef_pool_adj_d }
+				change_variable = { name = zz_ef_t_lvl subtract = local_var:zz_ef_pool_adj_d }
+			}
+		}
+		# When the engine clamps investment_pool at 0 (pool <= 10 and pool + net_income <= 10),
+		# absorb the clamped negative delta into zz_ef_pool_clamped_adj without altering bank postings.
+		if = {
+			limit = {
+				investment_pool <= 10
+				zz_ef_pool_clamped_v <= 10
+				var:zz_ef_t_lvl < 0
+			}
+			set_local_variable = {
+				name = zz_ef_clamp_d
+				value = {
+					value = var:zz_ef_t_lvl
+					subtract = var:zz_ef_f_lvl_buy_pool
+				}
+			}
+			if = {
+				limit = { local_var:zz_ef_clamp_d < 0 }
+				change_variable = { name = zz_ef_pool_clamped_adj add = local_var:zz_ef_clamp_d }
+				change_variable = { name = zz_ef_t_lvl subtract = local_var:zz_ef_clamp_d }
 			}
 		}
 		# the pool's multiple, a purchase or not -- a privatization at home or abroad may be it
@@ -211,7 +244,11 @@ zz_ef_reconcile = {
 		# a positive multiple: the pool got the price of levels its owners sold (the state's nationalization pays them,
 		# the treasury's line «выкуп уровней»; a sale abroad) -- the same line with the opposite sign, not «прочее»
 		else_if = {
-			limit = { zz_ef_lvl_is_nat_v = 1 }
+			limit = {
+				zz_ef_lvl_is_nat_v = 1
+				zz_ef_v_d_govlv > 0
+				local_var:zz_ef_t_estate_changed = 0
+			}
 			set_variable = { name = zz_ef_f_lvl_buy_pool value = zz_ef_lvl_mult_v }
 			change_variable = { name = zz_ef_lvl_buy_pool add = var:zz_ef_f_lvl_buy_pool }
 		}
@@ -224,6 +261,8 @@ zz_ef_reconcile = {
 			subtract = zz_ef_bank_book_v
 			subtract = var:zz_ef_lvl_buy_pool
 			subtract = var:zz_ef_other_pool_adj
+			subtract = var:zz_ef_lvl_priv_unalloc
+			subtract = var:zz_ef_pool_clamped_adj
 		}
 	}
 	set_variable = { name = zz_ef_estate_prev value = ld_estate_v }
@@ -249,10 +288,22 @@ zz_ef_reconcile = {
 			# deposits do not move). The pool's fall of the step, if it was taken as a company's purchase, is this one.
 			if = {
 				limit = { zz_ef_lvl_priv_own_v = 1 }
+				set_local_variable = { name = zz_ef_t_priv_internal value = 1 }
 				set_variable = { name = zz_ef_f_lvl_priv value = { value = var:zz_ef_f_lvl_buy_tr max = ld_prv_room } }
 				change_variable = { name = zz_ef_bank_priv add = var:zz_ef_f_lvl_priv }
-				# Do NOT add (zz_ef_f_lvl_priv - zz_ef_f_lvl_buy_tr) back into zz_ef_lvl_buy_pool:
-				# that masked unallocated privatization residuals as artificial ±50k/100k/150k jumps in w.other.
+				# Route the uncovered privatization tail (pmult - ld_prv_room) into zz_ef_lvl_priv_unalloc
+				# rather than zz_ef_bank_priv or zz_ef_lvl_buy_pool.
+				set_local_variable = {
+					name = zz_ef_t_priv_tail
+					value = {
+						value = var:zz_ef_f_lvl_buy_tr
+						subtract = var:zz_ef_f_lvl_priv
+					}
+				}
+				if = {
+					limit = { local_var:zz_ef_t_priv_tail > 0 }
+					change_variable = { name = zz_ef_lvl_priv_unalloc add = local_var:zz_ef_t_priv_tail }
+				}
 				if = {
 					limit = { var:zz_ef_f_lvl_buy_pool < 0 }
 					change_variable = { name = zz_ef_lvl_buy_pool subtract = var:zz_ef_f_lvl_buy_pool }
@@ -265,6 +316,8 @@ zz_ef_reconcile = {
 						subtract = zz_ef_bank_book_v
 						subtract = var:zz_ef_lvl_buy_pool
 						if = { limit = { has_variable = zz_ef_other_pool_adj } subtract = var:zz_ef_other_pool_adj }
+						if = { limit = { has_variable = zz_ef_lvl_priv_unalloc } subtract = var:zz_ef_lvl_priv_unalloc }
+						if = { limit = { has_variable = zz_ef_pool_clamped_adj } subtract = var:zz_ef_pool_clamped_adj }
 					}
 				}
 			}
@@ -544,6 +597,8 @@ zz_ef_reconcile = {
 			var:zz_ef_t_pmult < 0
 			var:zz_ef_f_lvl_buy_pool = 0
 			var:zz_ef_f_lvl_priv = 0
+			NOT = { var:zz_ef_f_lvl_buy_tr > 0 }
+			local_var:zz_ef_t_priv_internal = 0
 		}
 		zz_ef_priv_abroad_buyer = yes
 	}
@@ -559,7 +614,7 @@ zz_ef_reconcile = {
 				var:zz_ef_f_other_tr < zz_ef_other_tr_jump_min_neg
 			}
 		}
-		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|tr_jump|d [THIS.GetCountry.MakeScope.Var('zz_ef_f_other_tr').GetValue|0]|gold [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gold_reserves_v')|0]|limit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gold_limit_v')|0]|principal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_principal_v')|0]|credit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_credit_v')|0]|pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_pool')|0]|prev [THIS.GetCountry.MakeScope.Var('zz_ef_tr_prev').GetValue|0]|at_war [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_at_war_v')|0]"
+		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|tr_jump|d [THIS.GetCountry.MakeScope.Var('zz_ef_f_other_tr').GetValue|0]|gold [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gold_reserves_v')|0]|limit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_gold_limit_v')|0]|principal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_principal_v')|0]|credit [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_credit_v')|0]|pool [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_raw_pool')|0]|prev [THIS.GetCountry.MakeScope.Var('zz_ef_tr_prev').GetValue|0]|at_war [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_at_war_v')|0]|net_inc [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_net_total_income_v')|0]|tr_net [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_transfer_money_net_income_v')|0]"
 	}
 	set_variable = { name = zz_ef_tr_prev value = var:zz_ef_t_trnet }
 	set_variable = { name = zz_ef_rec_principal value = principal }
@@ -702,6 +757,8 @@ zz_ef_priv_abroad_buyer = {
 				subtract = zz_ef_bank_book_v
 				subtract = var:zz_ef_lvl_buy_pool
 				if = { limit = { has_variable = zz_ef_other_pool_adj } subtract = var:zz_ef_other_pool_adj }
+				if = { limit = { has_variable = zz_ef_lvl_priv_unalloc } subtract = var:zz_ef_lvl_priv_unalloc }
+				if = { limit = { has_variable = zz_ef_pool_clamped_adj } subtract = var:zz_ef_pool_clamped_adj }
 			}
 		}
 	}
@@ -725,6 +782,8 @@ zz_ef_priv_abroad_post = {
 				subtract = zz_ef_bank_book_v
 				subtract = var:zz_ef_lvl_buy_pool
 				if = { limit = { has_variable = zz_ef_other_pool_adj } subtract = var:zz_ef_other_pool_adj }
+				if = { limit = { has_variable = zz_ef_lvl_priv_unalloc } subtract = var:zz_ef_lvl_priv_unalloc }
+				if = { limit = { has_variable = zz_ef_pool_clamped_adj } subtract = var:zz_ef_pool_clamped_adj }
 			}
 		}
 	}
@@ -765,6 +824,8 @@ zz_ef_lvl_buy_post = {
 				subtract = zz_ef_bank_book_v
 				subtract = var:zz_ef_lvl_buy_pool
 				if = { limit = { has_variable = zz_ef_other_pool_adj } subtract = var:zz_ef_other_pool_adj }
+				if = { limit = { has_variable = zz_ef_lvl_priv_unalloc } subtract = var:zz_ef_lvl_priv_unalloc }
+				if = { limit = { has_variable = zz_ef_pool_clamped_adj } subtract = var:zz_ef_pool_clamped_adj }
 			}
 		}
 	}

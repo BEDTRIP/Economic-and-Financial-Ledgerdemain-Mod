@@ -128,7 +128,7 @@ zz_ef_bk_subj_step = {
 		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
 		var:zz_ef_bk_gov_box = {
 			if = {
-				limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } }
+				limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = ld_bk_reopen_cd } }
 				remove_variable = zz_ef_bk_dormant
 				if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
 			}
@@ -215,7 +215,7 @@ zz_ef_bk_subj_step = {
 	else = {
 		var:zz_ef_bk_pri_box = {
 			if = {
-				limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } }
+				limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = ld_bk_reopen_cd } }
 				remove_variable = zz_ef_bk_dormant
 				if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
 			}
@@ -228,6 +228,47 @@ zz_ef_bk_subj_step = {
 	}
 	if = { limit = { has_variable = ld_bk_wind_down } ld_bk_wind_down_step = yes }
 	ld_bk_choose_dust = yes
+	# Sync country bank capital and book equities in one step when an economy collapses (gdp <= 0)
+	# so cap_residual does not spike while preserving bank_sum = 0, branch = 0, and min dep >= 0.
+	if = {
+		limit = { gdp <= 0 has_variable_list = zz_ef_bk_subj }
+		set_local_variable = { name = ld_gdp0_cap_sum value = 0 }
+		if = {
+			limit = { has_variable = ld_hold_cap }
+			change_local_variable = { name = ld_gdp0_cap_sum add = var:ld_hold_cap }
+		}
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			if = {
+				limit = { has_variable = zz_ef_bk_cap }
+				change_local_variable = { name = ld_gdp0_cap_sum add = var:zz_ef_bk_cap }
+			}
+		}
+		set_local_variable = {
+			name = ld_gdp0_cap_d
+			value = {
+				value = zz_ef_bk_c_cap_v
+				subtract = local_var:ld_gdp0_cap_sum
+			}
+		}
+		if = {
+			limit = { NOT = { local_var:ld_gdp0_cap_d = 0 } }
+			if = {
+				limit = { exists = var:zz_ef_bk_dust_box }
+				var:zz_ef_bk_dust_box = {
+					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+					change_variable = { name = zz_ef_bk_cap add = local_var:ld_gdp0_cap_d }
+				}
+			}
+			else_if = {
+				limit = { exists = var:zz_ef_bk_pri_box }
+				var:zz_ef_bk_pri_box = {
+					if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+					change_variable = { name = zz_ef_bk_cap add = local_var:ld_gdp0_cap_d }
+				}
+			}
+		}
+	}
 	set_variable = { name = zz_ef_bk_shsum value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
@@ -472,7 +513,7 @@ zz_ef_bk_seed_cap = {
 			ld_bk_paid_seed = yes
 		}
 		if = {
-			limit = { has_variable = ld_bk_pending NOT = { has_variable = ld_bk_liquidating } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
+			limit = { has_variable = ld_bk_pending NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = ld_bk_reopen_cd } has_variable = zz_ef_bk_cap var:zz_ef_bk_cap > 0 }
 			remove_variable = ld_bk_pending
 			if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
 		}
@@ -760,7 +801,7 @@ zz_ef_bk_book_step = {
 					if = {
 						limit = { has_variable = ld_bk_pending }
 						remove_variable = ld_bk_pending
-						if = { limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } var:zz_ef_bk_lv > 0 } remove_variable = zz_ef_bk_dormant }
+						if = { limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = ld_bk_reopen_cd } var:zz_ef_bk_lv > 0 } remove_variable = zz_ef_bk_dormant }
 					}
 				}
 			}
@@ -1802,6 +1843,11 @@ zz_ef_bk_fail_step = {
 				if = { limit = { var:zz_ef_bk_restructured <= 0 } remove_variable = zz_ef_bk_restructured }
 			}
 			if = {
+				limit = { has_variable = ld_bk_reopen_cd }
+				change_variable = { name = ld_bk_reopen_cd subtract = 1 }
+				if = { limit = { var:ld_bk_reopen_cd <= 0 } remove_variable = ld_bk_reopen_cd }
+			}
+			if = {
 				limit = { has_variable = ld_bk_liquidating }
 				if = { limit = { NOT = { has_variable = ld_bk_liq_months } } set_variable = { name = ld_bk_liq_months value = 0 } }
 				change_variable = { name = ld_bk_liq_months add = 1 }
@@ -1811,6 +1857,7 @@ zz_ef_bk_fail_step = {
 				limit = {
 					has_variable = ld_bk_liquidating
 					NOT = { has_variable = zz_ef_bk_restructured }
+					NOT = { has_variable = ld_bk_reopen_cd }
 					var:zz_ef_bk_cap > 0
 					var:zz_ef_bk_cap >= ld_restart_target
 					var:zz_ef_bk_cap > zz_ef_bk_cash_need_v
@@ -2162,6 +2209,8 @@ ld_bk_force_close = {
 		}
 		if = { limit = { zz_ef_logs_on = yes } ld_bk_trace = { STATE = timeout_liq } }
 	}
+	ld_bk_sleep = yes
+	set_variable = { name = ld_bk_reopen_cd value = 12 }
 	remove_variable = ld_bk_liquidating
 	if = { limit = { has_variable = ld_bk_liq_months } remove_variable = ld_bk_liq_months }
 }
@@ -2262,6 +2311,7 @@ zz_ef_bk_box_fail = {
 	if = {
 		limit = {
 			NOT = { has_variable = zz_ef_bk_dormant }
+			NOT = { has_variable = ld_bk_reopen_cd }
 			has_variable = zz_ef_bk_lv
 			var:zz_ef_bk_lv > 0
 			has_variable = zz_ef_bk_cap
