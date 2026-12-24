@@ -64,6 +64,11 @@ zz_ef_week_money_open = {
 	set_local_variable = { name = zz_step_sec_2 value = 0 }
 	set_local_variable = { name = zz_step_sec_3 value = 0 }
 	set_local_variable = { name = zz_step_sec_4 value = 0 }
+	# v30: positive private weekly_profit per SME sector in the same single pass (zero extra loops).
+	set_local_variable = { name = zz_step_sec_p_1 value = 0 }
+	set_local_variable = { name = zz_step_sec_p_2 value = 0 }
+	set_local_variable = { name = zz_step_sec_p_3 value = 0 }
+	set_local_variable = { name = zz_step_sec_p_4 value = 0 }
 	set_local_variable = { name = zz_step_fd_lv value = 0 }
 	set_local_variable = { name = zz_step_fd_pub value = 0 }
 	set_local_variable = { name = zz_step_subs_mh_lv value = 0 }
@@ -110,6 +115,7 @@ zz_ef_week_money_open = {
 			if = {
 				limit = { private_ownership_fraction > 0 }
 				set_local_variable = { name = zz_step_plv value = { value = level multiply = private_ownership_fraction } }
+				set_local_variable = { name = zz_step_wp_p value = { value = weekly_profit multiply = private_ownership_fraction min = 0 } }
 				change_local_variable = { name = zz_step_priv_lv add = local_var:zz_step_plv }
 				if = {
 					limit = { is_subsistence_building = yes }
@@ -120,6 +126,7 @@ zz_ef_week_money_open = {
 					if = {
 						limit = { is_building_group = bg_extraction }
 						change_local_variable = { name = zz_step_sec_1 add = local_var:zz_step_plv }
+						change_local_variable = { name = zz_step_sec_p_1 add = local_var:zz_step_wp_p }
 					}
 					else_if = {
 						limit = {
@@ -130,10 +137,12 @@ zz_ef_week_money_open = {
 							}
 						}
 						change_local_variable = { name = zz_step_sec_2 add = local_var:zz_step_plv }
+						change_local_variable = { name = zz_step_sec_p_2 add = local_var:zz_step_wp_p }
 					}
 					else_if = {
 						limit = { is_building_group = bg_manufacturing }
 						change_local_variable = { name = zz_step_sec_3 add = local_var:zz_step_plv }
+						change_local_variable = { name = zz_step_sec_p_3 add = local_var:zz_step_wp_p }
 					}
 					else_if = {
 						limit = {
@@ -145,6 +154,7 @@ zz_ef_week_money_open = {
 							}
 						}
 						change_local_variable = { name = zz_step_sec_4 add = local_var:zz_step_plv }
+						change_local_variable = { name = zz_step_sec_p_4 add = local_var:zz_step_wp_p }
 					}
 				}
 			}
@@ -159,6 +169,10 @@ zz_ef_week_money_open = {
 	set_variable = { name = zz_ef_sec_lv_2 value = local_var:zz_step_sec_2 }
 	set_variable = { name = zz_ef_sec_lv_3 value = local_var:zz_step_sec_3 }
 	set_variable = { name = zz_ef_sec_lv_4 value = local_var:zz_step_sec_4 }
+	set_variable = { name = zz_ef_sec_wp_1 value = local_var:zz_step_sec_p_1 }
+	set_variable = { name = zz_ef_sec_wp_2 value = local_var:zz_step_sec_p_2 }
+	set_variable = { name = zz_ef_sec_wp_3 value = local_var:zz_step_sec_p_3 }
+	set_variable = { name = zz_ef_sec_wp_4 value = local_var:zz_step_sec_p_4 }
 	set_variable = { name = zz_ef_fd_lv value = local_var:zz_step_fd_lv }
 	set_variable = { name = zz_ef_fd_pub value = local_var:zz_step_fd_pub }
 	set_variable = { name = zz_ef_subs_mh_lv value = local_var:zz_step_subs_mh_lv }
@@ -1645,48 +1659,74 @@ zz_ef_consumer_credit_step = {
 	}
 }
 
-# Apply the combined funded amount even for small changes and stops.
-zz_ef_pop_extra_income_step = {
+# v30 (Simulacrum 2.0, Stage III): apply targeted per-stratum state_<poptype>_dependent_wage_mult
+# modifiers (U / M / L; peasants excluded) instead of flat state_dependent_wage_add.
+zz_ef_pop_extra_income_apply_one = {
+	set_local_variable = { name = zz_cc_new value = zz_ef_cc_wage_mult_$S$ }
+	set_local_variable = { name = zz_cc_dirty value = 0 }
 	if = {
 		limit = {
-			has_variable = zz_ef_dependents
-			var:zz_ef_dependents > 0
-		}
-		set_local_variable = { name = zz_cc_new value = zz_ef_cc_wage_add }
-		set_local_variable = { name = zz_cc_dirty value = 0 }
-		if = {
-			limit = {
-				OR = {
-					NOT = { has_modifier = zz_ef_consumer_credit }
-					NOT = { has_variable = zz_ef_cc_mod_applied }
-				}
+			OR = {
+				NOT = { has_modifier = zz_ef_cc_wage_$S$ }
+				NOT = { has_variable = zz_ef_cc_mod_applied_$S$ }
 			}
+		}
+		set_local_variable = { name = zz_cc_dirty value = 1 }
+	}
+	else = {
+		set_local_variable = { name = zz_cc_diff value = { value = local_var:zz_cc_new subtract = var:zz_ef_cc_mod_applied_$S$ } }
+		if = {
+			limit = { NOT = { local_var:zz_cc_diff = 0 } }
 			set_local_variable = { name = zz_cc_dirty value = 1 }
 		}
-		else = {
-			set_local_variable = { name = zz_cc_diff value = { value = local_var:zz_cc_new subtract = var:zz_ef_cc_mod_applied } }
-			if = {
-				limit = { NOT = { local_var:zz_cc_diff = 0 } }
-				set_local_variable = { name = zz_cc_dirty value = 1 }
-			}
-		}
-		if = {
-			limit = { local_var:zz_cc_dirty = 1 }
-			if = { limit = { has_modifier = zz_ef_consumer_credit } remove_modifier = zz_ef_consumer_credit }
-			if = {
-				limit = { NOT = { local_var:zz_cc_new = 0 } }
-				add_modifier = {
-					name = zz_ef_consumer_credit
-					multiplier = local_var:zz_cc_new
-				}
-			}
-			set_variable = { name = zz_ef_cc_mod_applied value = local_var:zz_cc_new }
-		}
 	}
-	else_if = {
+	if = {
+		limit = { local_var:zz_cc_dirty = 1 }
+		if = { limit = { has_modifier = zz_ef_cc_wage_$S$ } remove_modifier = zz_ef_cc_wage_$S$ }
+		if = {
+			limit = { NOT = { local_var:zz_cc_new = 0 } }
+			add_modifier = {
+				name = zz_ef_cc_wage_$S$
+				multiplier = local_var:zz_cc_new
+			}
+		}
+		set_variable = { name = zz_ef_cc_mod_applied_$S$ value = local_var:zz_cc_new }
+	}
+}
+
+zz_ef_pop_extra_income_step = {
+	# Clean up legacy flat modifier from older saves
+	if = {
 		limit = { has_modifier = zz_ef_consumer_credit }
 		remove_modifier = zz_ef_consumer_credit
 		set_variable = { name = zz_ef_cc_mod_applied value = 0 }
+	}
+	if = {
+		limit = { zz_ef_dep_u_v > 0 }
+		zz_ef_pop_extra_income_apply_one = { S = u }
+	}
+	else_if = {
+		limit = { has_modifier = zz_ef_cc_wage_u }
+		remove_modifier = zz_ef_cc_wage_u
+		set_variable = { name = zz_ef_cc_mod_applied_u value = 0 }
+	}
+	if = {
+		limit = { zz_ef_dep_m_v > 0 }
+		zz_ef_pop_extra_income_apply_one = { S = m }
+	}
+	else_if = {
+		limit = { has_modifier = zz_ef_cc_wage_m }
+		remove_modifier = zz_ef_cc_wage_m
+		set_variable = { name = zz_ef_cc_mod_applied_m value = 0 }
+	}
+	if = {
+		limit = { zz_ef_dep_l_v > 0 }
+		zz_ef_pop_extra_income_apply_one = { S = l }
+	}
+	else_if = {
+		limit = { has_modifier = zz_ef_cc_wage_l }
+		remove_modifier = zz_ef_cc_wage_l
+		set_variable = { name = zz_ef_cc_mod_applied_l value = 0 }
 	}
 }
 

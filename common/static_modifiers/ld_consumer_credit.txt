@@ -1,11 +1,38 @@
 ﻿#############################################
 # Weekly household income from net consumer credit and funded withdrawals.
-# zz_ef_pop_extra_income_step annualizes their sum per dependent.
-# Net repayments can outweigh withdrawals. The unit of state_dependent_wage_add is read as money a
-# year per dependent ("к ежегодному доходу от иждивенцев").
+# v30 (Simulacrum 2.0, Stage III): replaces flat state_dependent_wage_add with
+# targeted per-stratum state_<poptype>_dependent_wage_mult modifiers (peasants excluded).
+# Base dependent_wage = 0.5/year per dependent (including capitalists/aristocrats via
+# common/pop_types/ld_pop_types_dependent_wage.txt).
+# Multipliers are clamped to [-0.9, 20.0] in ld_money_model_values.txt.
 #############################################
 
+zz_ef_cc_wage_u = {
+	icon = gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds
+	state_capitalists_dependent_wage_mult = 1
+	state_aristocrats_dependent_wage_mult = 1
+}
+
+zz_ef_cc_wage_m = {
+	icon = gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds
+	state_shopkeepers_dependent_wage_mult = 1
+	state_clerks_dependent_wage_mult = 1
+	state_engineers_dependent_wage_mult = 1
+	state_academics_dependent_wage_mult = 1
+	state_bureaucrats_dependent_wage_mult = 1
+	state_clergymen_dependent_wage_mult = 1
+	state_officers_dependent_wage_mult = 1
+}
+
+zz_ef_cc_wage_l = {
+	icon = gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds
+	state_machinists_dependent_wage_mult = 1
+	state_laborers_dependent_wage_mult = 1
+	state_farmers_dependent_wage_mult = 1
+	state_soldiers_dependent_wage_mult = 1
+}
+
+# Legacy modifier retained empty for save-game compatibility (removed in zz_ef_pop_extra_income_step).
 zz_ef_consumer_credit = {
 	icon = gfx/interface/icons/timed_modifier_icons/modifier_coins_positive.dds
-	state_dependent_wage_add = 1
 }

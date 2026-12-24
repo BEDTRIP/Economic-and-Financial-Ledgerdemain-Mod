@@ -20,10 +20,14 @@ zz_ef_rich_literacy_update = {
 	set_local_variable = { name = zz_lr_rich_all value = 0 }
 	set_local_variable = { name = zz_lr_marg value = 0 }
 	# ADR-0345: 4 population classes (U / M / L / P) tallied in the same single pass (zero extra pop loops)
+	# v30: also tally dependents for U / M / L (peasants excluded from CC/withdrawal modifiers).
 	set_local_variable = { name = zz_cl_u value = 0 }
 	set_local_variable = { name = zz_cl_m value = 0 }
 	set_local_variable = { name = zz_cl_l value = 0 }
 	set_local_variable = { name = zz_cl_p value = 0 }
+	set_local_variable = { name = zz_lr_dep_u value = 0 }
+	set_local_variable = { name = zz_lr_dep_m value = 0 }
+	set_local_variable = { name = zz_lr_dep_l value = 0 }
 	every_scope_pop = {
 		change_local_variable = { name = zz_lr_all add = total_size }
 		change_local_variable = { name = zz_lr_dep add = dependents }
@@ -34,13 +38,16 @@ zz_ef_rich_literacy_update = {
 		else_if = {
 			limit = { strata = upper }
 			change_local_variable = { name = zz_cl_u add = total_size }
+			change_local_variable = { name = zz_lr_dep_u add = dependents }
 		}
 		else_if = {
 			limit = { strata = middle }
 			change_local_variable = { name = zz_cl_m add = total_size }
+			change_local_variable = { name = zz_lr_dep_m add = dependents }
 		}
 		else = {
 			change_local_variable = { name = zz_cl_l add = total_size }
+			change_local_variable = { name = zz_lr_dep_l add = dependents }
 		}
 		if = {
 			limit = { pop_acceptance <= acceptance_status_3 }
@@ -59,6 +66,9 @@ zz_ef_rich_literacy_update = {
 		}
 	}
 	set_variable = { name = zz_ef_dependents value = local_var:zz_lr_dep }
+	set_variable = { name = zz_ef_dep_u value = local_var:zz_lr_dep_u }
+	set_variable = { name = zz_ef_dep_m value = local_var:zz_lr_dep_m }
+	set_variable = { name = zz_ef_dep_l value = local_var:zz_lr_dep_l }
 	set_variable = {
 		name = zz_ef_cl_u
 		value = {

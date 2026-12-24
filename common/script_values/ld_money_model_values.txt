@@ -1330,6 +1330,11 @@ zz_ef_cc_share = {
 zz_ef_cc_limit = {
 	value = gdp
 	divide = 3
+	# v30: scale consumer credit limit by banked population share (floor 0.05) so peasant economies do not borrow up to gdp/3.
+	multiply = {
+		value = zz_ef_banked_share_v
+		min = 0.05
+	}
 	min = 0
 }
 # Reserve construction capacity before rationing, including when room is exhausted.
@@ -1391,10 +1396,120 @@ zz_ef_cc_floor_per_dependent = -0.1
 zz_ef_cc_floor_week = {
 	value = 0
 	if = {
+		limit = { zz_ef_dep_uml_v > 0 }
+		value = zz_ef_dep_uml_v
+		multiply = zz_ef_cc_floor_per_dependent
+		divide = 52
+	}
+	else_if = {
 		limit = { has_variable = zz_ef_dependents }
 		value = var:zz_ef_dependents
 		multiply = zz_ef_cc_floor_per_dependent
 		divide = 52
+	}
+}
+# v30: per-stratum dependents cached in ld_rich_literacy.txt (peasants excluded).
+zz_ef_dep_u_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_dep_u } value = var:zz_ef_dep_u }
+}
+zz_ef_dep_m_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_dep_m } value = var:zz_ef_dep_m }
+}
+zz_ef_dep_l_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_dep_l } value = var:zz_ef_dep_l }
+}
+zz_ef_dep_uml_v = {
+	value = zz_ef_dep_u_v
+	add = zz_ef_dep_m_v
+	add = zz_ef_dep_l_v
+}
+zz_ef_cc_week_v = {
+	value = 0
+	if = { limit = { has_variable = zz_ef_f_cc_net } value = var:zz_ef_f_cc_net }
+	divide = zz_ef_step_weeks_v
+}
+zz_ef_pop_paid_week_v = {
+	value = 0
+	if = { limit = { has_variable = ld_pop_paid } value = var:ld_pop_paid }
+}
+# Upper stratum (U): 70% of funded asset withdrawals (100% if M has no dependents) + proportional share of CC.
+zz_ef_cc_wage_mult_u = {
+	value = 0
+	if = {
+		limit = { zz_ef_dep_u_v > 0 }
+		value = zz_ef_pop_paid_week_v
+		if = {
+			limit = { zz_ef_dep_m_v > 0 }
+			multiply = 0.7
+		}
+		if = {
+			limit = { zz_ef_dep_uml_v > 0 }
+			add = {
+				value = zz_ef_cc_week_v
+				multiply = zz_ef_dep_u_v
+				divide = zz_ef_dep_uml_v
+			}
+		}
+		multiply = 52
+		divide = {
+			value = zz_ef_dep_u_v
+			multiply = 0.5
+			min = 1
+		}
+		min = -0.9
+		max = 20.0
+	}
+}
+# Middle stratum (M): 30% of funded asset withdrawals (100% if U has no dependents) + proportional share of CC.
+zz_ef_cc_wage_mult_m = {
+	value = 0
+	if = {
+		limit = { zz_ef_dep_m_v > 0 }
+		value = zz_ef_pop_paid_week_v
+		if = {
+			limit = { zz_ef_dep_u_v > 0 }
+			multiply = 0.3
+		}
+		if = {
+			limit = { zz_ef_dep_uml_v > 0 }
+			add = {
+				value = zz_ef_cc_week_v
+				multiply = zz_ef_dep_m_v
+				divide = zz_ef_dep_uml_v
+			}
+		}
+		multiply = 52
+		divide = {
+			value = zz_ef_dep_m_v
+			multiply = 0.5
+			min = 1
+		}
+		min = -0.9
+		max = 20.0
+	}
+}
+# Lower urban stratum (L): proportional share of CC only (no asset withdrawals; peasants excluded).
+zz_ef_cc_wage_mult_l = {
+	value = 0
+	if = {
+		limit = {
+			zz_ef_dep_l_v > 0
+			zz_ef_dep_uml_v > 0
+		}
+		value = zz_ef_cc_week_v
+		multiply = zz_ef_dep_l_v
+		divide = zz_ef_dep_uml_v
+		multiply = 52
+		divide = {
+			value = zz_ef_dep_l_v
+			multiply = 0.5
+			min = 1
+		}
+		min = -0.9
+		max = 20.0
 	}
 }
 # Pops' dependents (var:zz_ef_dependents, refreshed monthly: the sum over

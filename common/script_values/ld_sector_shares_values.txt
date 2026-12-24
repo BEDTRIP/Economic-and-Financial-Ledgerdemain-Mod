@@ -39,6 +39,17 @@ zz_ef_sec_lv_tot_v = {
 	add = zz_ef_sec_lv_3_v
 	add = zz_ef_sec_lv_4_v
 }
+# v30: positive private weekly_profit per sector (collected in the single building pass in ld_money_model.txt)
+zz_ef_sec_wp_1_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_wp_1 } value = var:zz_ef_sec_wp_1 } }
+zz_ef_sec_wp_2_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_wp_2 } value = var:zz_ef_sec_wp_2 } }
+zz_ef_sec_wp_3_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_wp_3 } value = var:zz_ef_sec_wp_3 } }
+zz_ef_sec_wp_4_v = { value = 0 if = { limit = { has_variable = zz_ef_sec_wp_4 } value = var:zz_ef_sec_wp_4 } }
+zz_ef_sec_wp_tot_v = {
+	value = zz_ef_sec_wp_1_v
+	add = zz_ef_sec_wp_2_v
+	add = zz_ef_sec_wp_3_v
+	add = zz_ef_sec_wp_4_v
+}
 zz_ef_fd_lv_v = { value = 0 if = { limit = { has_variable = zz_ef_fd_lv } value = var:zz_ef_fd_lv } }
 zz_ef_fd_pub_v = { value = 0 if = { limit = { has_variable = zz_ef_fd_pub } value = var:zz_ef_fd_pub } }
 
@@ -127,10 +138,18 @@ zz_ef_sec_cap_rate_v = {
 	min = 0.02
 }
 
-# Per-sector annualized corporate-eligible earnings (domestic money)
+# Per-sector annualized corporate-eligible earnings (domestic money).
+# v30: weighted by positive private weekly_profit when available, falling back to level share.
 zz_ef_sec_np_e1_v = {
 	value = 0
 	if = {
+		limit = { zz_ef_sec_wp_tot_v > 0 zz_ef_sec_wp_1_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_wp_1_v
+		divide = { value = zz_ef_sec_wp_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+	else_if = {
 		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_1_v > 0 }
 		value = zz_ef_sec_np_y_v
 		multiply = zz_ef_sec_lv_1_v
@@ -141,6 +160,13 @@ zz_ef_sec_np_e1_v = {
 zz_ef_sec_np_e2_v = {
 	value = 0
 	if = {
+		limit = { zz_ef_sec_wp_tot_v > 0 zz_ef_sec_wp_2_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_wp_2_v
+		divide = { value = zz_ef_sec_wp_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+	else_if = {
 		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_2_v > 0 }
 		value = zz_ef_sec_np_y_v
 		multiply = zz_ef_sec_lv_2_v
@@ -151,6 +177,13 @@ zz_ef_sec_np_e2_v = {
 zz_ef_sec_np_e3_v = {
 	value = 0
 	if = {
+		limit = { zz_ef_sec_wp_tot_v > 0 zz_ef_sec_wp_3_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_wp_3_v
+		divide = { value = zz_ef_sec_wp_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+	else_if = {
 		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_3_v > 0 }
 		value = zz_ef_sec_np_y_v
 		multiply = zz_ef_sec_lv_3_v
@@ -161,6 +194,13 @@ zz_ef_sec_np_e3_v = {
 zz_ef_sec_np_e4_v = {
 	value = 0
 	if = {
+		limit = { zz_ef_sec_wp_tot_v > 0 zz_ef_sec_wp_4_v > 0 }
+		value = zz_ef_sec_np_y_v
+		multiply = zz_ef_sec_wp_4_v
+		divide = { value = zz_ef_sec_wp_tot_v min = 1 }
+		multiply = zz_ef_fd_incorporation_share
+	}
+	else_if = {
 		limit = { zz_ef_sec_lv_tot_v > 0 zz_ef_sec_lv_4_v > 0 }
 		value = zz_ef_sec_np_y_v
 		multiply = zz_ef_sec_lv_4_v

@@ -24,6 +24,7 @@
 zz_ef_co_month_step = {
 	save_temporary_scope_as = zz_ef_co_cty
 	set_variable = { name = zz_ef_co_lv_sum value = 0 }
+	set_variable = { name = zz_ef_co_wt_sum value = 0 }
 	every_company = {
 		if = {
 			limit = { exists = var:ld_co_home NOT = { var:ld_co_home = scope:zz_ef_co_cty } }
@@ -36,6 +37,10 @@ zz_ef_co_month_step = {
 						limit = { has_variable = zz_ef_co_lv_sum prev = { has_variable = zz_ef_co_lv } }
 						set_variable = { name = zz_ef_co_lv_sum value = { value = var:zz_ef_co_lv_sum subtract = { value = prev.var:zz_ef_co_lv max = var:zz_ef_co_lv_sum } } }
 					}
+					if = {
+						limit = { has_variable = zz_ef_co_wt_sum prev = { has_variable = zz_ef_co_wt } }
+						set_variable = { name = zz_ef_co_wt_sum value = { value = var:zz_ef_co_wt_sum subtract = { value = prev.var:zz_ef_co_wt max = var:zz_ef_co_wt_sum } } }
+					}
 				}
 			}
 			if = {
@@ -46,7 +51,24 @@ zz_ef_co_month_step = {
 		}
 		else_if = { limit = { NOT = { exists = var:ld_co_home } } set_variable = { name = ld_co_home value = scope:zz_ef_co_cty } }
 		set_variable = { name = zz_ef_co_lv value = company_owned_levels }
-		scope:zz_ef_co_cty = { change_variable = { name = zz_ef_co_lv_sum add = prev.var:zz_ef_co_lv } }
+		# v30: prosperity-weighted earning capacity replaces flat per-level equalization.
+		set_variable = {
+			name = zz_ef_co_wt
+			value = {
+				value = var:zz_ef_co_lv
+				multiply = {
+					value = company_prosperity
+					divide = 50
+					add = 0.20
+					min = 0.20
+					max = 2.20
+				}
+			}
+		}
+		scope:zz_ef_co_cty = {
+			change_variable = { name = zz_ef_co_lv_sum add = prev.var:zz_ef_co_lv }
+			change_variable = { name = zz_ef_co_wt_sum add = prev.var:zz_ef_co_wt }
+		}
 		if = { limit = { NOT = { has_variable = zz_ef_co_in } } set_variable = { name = zz_ef_co_in value = 0 } }
 		if = { limit = { NOT = { has_variable = zz_ef_co_out } } set_variable = { name = zz_ef_co_out value = 0 } }
 		set_variable = { name = zz_ef_co_in_last value = var:zz_ef_co_in }
@@ -326,16 +348,50 @@ zz_ef_co_debt_writeoff = {
 			}
 			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCompany.GetCountry.GetNameNoFormatting]|co_writeoff|[THIS.GetCompany.GetNameNoFormatting]|writeoff [THIS.GetCompany.GetCountry.MakeScope.Var('zz_ef_t_wact').GetValue|0]|bc_debt [THIS.GetCompany.GetCountry.MakeScope.Var('zz_ef_bc_debt').GetValue|0]|bkcap [THIS.GetCompany.GetCountry.MakeScope.Var('zz_ef_bank_capital').GetValue|0]"
 		}
-		scope:zz_ef_co_cty = { remove_variable = zz_ef_t_wact }
+		# v30: real restructuring penalty on company HQ throughput (country scope, like zz_pb_ef_overbuilt_economy)
+		# instead of confiscating buyer deposits.
+		scope:zz_ef_co_cty = {
+			if = {
+				limit = {
+					var:zz_ef_t_wact > 0
+					NOT = { has_modifier = zz_ef_co_default_hq }
+				}
+				add_modifier = {
+					name = zz_ef_co_default_hq
+					months = zz_ef_co_exec_hit_months
+				}
+			}
+			remove_variable = zz_ef_t_wact
+		}
 	}
 	remove_variable = zz_ef_t_wo
 }
 
-# COUNTRY scope. $V$ >= 0 into the accounts of the companies by their levels (var:zz_ef_co_lv / var:zz_ef_co_lv_sum)
-# and into zz_ef_comp_dep; the companies' deposits only move here and in zz_ef_co_take.
+# COUNTRY scope. $V$ >= 0 into the accounts of the companies weighted by prosperity-adjusted profit weight
+# (var:zz_ef_co_wt / var:zz_ef_co_wt_sum, fallback to levels) and into zz_ef_comp_dep.
 zz_ef_co_credit_lv = {
 	set_variable = { name = zz_ef_t_cov value = $V$ }
 	if = {
+		limit = {
+			var:zz_ef_t_cov > 0
+			has_variable = zz_ef_co_wt_sum
+			var:zz_ef_co_wt_sum > 0
+		}
+		set_variable = { name = zz_ef_t_cop value = { value = var:zz_ef_t_cov divide = var:zz_ef_co_wt_sum } }
+		every_company = {
+			limit = {
+				has_variable = zz_ef_co_wt
+				var:zz_ef_co_wt > 0
+			}
+			set_variable = { name = zz_ef_t_coa value = { value = var:zz_ef_co_wt multiply = prev.var:zz_ef_t_cop } }
+			zz_ef_co_acc_add = { V = var:zz_ef_t_coa }
+			remove_variable = zz_ef_t_coa
+		}
+		remove_variable = zz_ef_t_cop
+		if = { limit = { NOT = { has_variable = zz_ef_comp_dep } } set_variable = { name = zz_ef_comp_dep value = 0 } }
+		change_variable = { name = zz_ef_comp_dep add = var:zz_ef_t_cov }
+	}
+	else_if = {
 		limit = {
 			var:zz_ef_t_cov > 0
 			has_variable = zz_ef_co_lv_sum
@@ -366,11 +422,33 @@ zz_ef_co_acc_add = {
 	change_variable = { name = zz_ef_co_in add = $V$ }
 }
 
-# COUNTRY scope. $V$ >= 0 paid out of the accounts of the companies by their levels (the business credit's service,
-# zz_ef_pop_deposits_step) and out of zz_ef_comp_dep.
+# COUNTRY scope. $V$ >= 0 paid out of the accounts of the companies weighted by prosperity-adjusted profit weight
+# (var:zz_ef_co_wt / var:zz_ef_co_wt_sum, fallback to levels) and out of zz_ef_comp_dep.
 zz_ef_co_pay_lv = {
 	set_variable = { name = zz_ef_t_cov value = $V$ }
 	if = {
+		limit = {
+			var:zz_ef_t_cov > 0
+			has_variable = zz_ef_co_wt_sum
+			var:zz_ef_co_wt_sum > 0
+		}
+		set_variable = { name = zz_ef_t_cop value = { value = var:zz_ef_t_cov divide = var:zz_ef_co_wt_sum } }
+		every_company = {
+			limit = {
+				has_variable = zz_ef_co_wt
+				var:zz_ef_co_wt > 0
+			}
+			set_variable = { name = zz_ef_t_coa value = { value = var:zz_ef_co_wt multiply = prev.var:zz_ef_t_cop } }
+			if = { limit = { NOT = { has_variable = zz_ef_co_acc } } set_variable = { name = zz_ef_co_acc value = 0 } }
+			if = { limit = { NOT = { has_variable = zz_ef_co_out } } set_variable = { name = zz_ef_co_out value = 0 } }
+			change_variable = { name = zz_ef_co_acc subtract = var:zz_ef_t_coa }
+			change_variable = { name = zz_ef_co_out add = var:zz_ef_t_coa }
+			remove_variable = zz_ef_t_coa
+		}
+		remove_variable = zz_ef_t_cop
+		change_variable = { name = zz_ef_comp_dep subtract = var:zz_ef_t_cov }
+	}
+	else_if = {
 		limit = {
 			var:zz_ef_t_cov > 0
 			has_variable = zz_ef_co_lv_sum

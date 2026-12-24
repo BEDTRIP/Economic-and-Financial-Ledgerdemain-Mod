@@ -34,11 +34,20 @@ zz_ef_v_f_co_paid = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_f_co_paid } value = var:zz_ef_f_co_paid }
 }
-# COMPANY scope (ADR-0227): its part of the country's business credit -- the companies' share of zz_ef_bc_debt by its
-# levels; its month's interest on it (the business credit's rate zz_ef_bc_rate_v / 12)
+# COMPANY scope (ADR-0227, v30): its part of the country's business credit -- the companies' share of zz_ef_bc_debt
+# weighted by prosperity-adjusted profit weight (var:zz_ef_co_wt), falling back to levels when wt_sum <= 0.
 zz_ef_co_lv_part_v = {
 	value = 0
 	if = {
+		limit = {
+			has_variable = zz_ef_co_wt
+			owner ?= { has_variable = zz_ef_co_wt_sum var:zz_ef_co_wt_sum > 0 has_variable = zz_ef_co_share }
+		}
+		value = var:zz_ef_co_wt
+		divide = owner.var:zz_ef_co_wt_sum
+		multiply = owner.var:zz_ef_co_share
+	}
+	else_if = {
 		limit = {
 			has_variable = zz_ef_co_lv
 			owner ?= { has_variable = zz_ef_co_lv_sum var:zz_ef_co_lv_sum > 0 has_variable = zz_ef_co_share }

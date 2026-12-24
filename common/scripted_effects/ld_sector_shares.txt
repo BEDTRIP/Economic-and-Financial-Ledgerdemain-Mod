@@ -90,8 +90,25 @@ zz_ef_sec_month_country = {
 # and monthly caching of var:zz_ef_sec_px_<K> for O(1) pricing in exchange and fund loops.
 zz_ef_sec_issue_one = {
 	set_local_variable = { name = zz_ef_sc_lv value = zz_ef_sec_lv_$N$_v }
+	set_local_variable = { name = zz_ef_sc_wp value = zz_ef_sec_wp_$N$_v }
+	set_local_variable = { name = zz_ef_sc_wpt value = zz_ef_sec_wp_tot_v }
 	set_local_variable = { name = zz_ef_sc_fair value = 0 }
+	# v30: weight fair capitalization by positive private weekly_profit when available, else levels.
 	if = {
+		limit = { local_var:zz_ef_sc_wpt > 0 local_var:zz_ef_sc_wp > 0 }
+		set_local_variable = {
+			name = zz_ef_sc_fair
+			value = {
+				value = local_var:zz_ef_sc_npy
+				multiply = local_var:zz_ef_sc_wp
+				divide = { value = local_var:zz_ef_sc_wpt min = 1 }
+				multiply = local_var:zz_ef_sc_inc
+				divide = { value = var:zz_ef_sec_cap_rate min = 0.02 }
+				min = 0
+			}
+		}
+	}
+	else_if = {
 		limit = { local_var:zz_ef_sc_lv > 0 }
 		set_local_variable = {
 			name = zz_ef_sc_fair
