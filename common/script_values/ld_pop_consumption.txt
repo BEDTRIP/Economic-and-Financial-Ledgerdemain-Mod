@@ -13,9 +13,9 @@ ld_pop_budget = {
 	divide = ld_pop_window
 	multiply = ld_pop_income_share
 	add = { value = local_var:ld_excess multiply = ld_pop_stock_share }
-	max = { value = gdp divide = 52 multiply = 0.01 }
 	if = { limit = { local_var:ld_excess > 0 } max = local_var:ld_excess }
 	if = { limit = { has_variable = zz_ef_pop_savings var:zz_ef_pop_savings > 0 } max = zz_ef_pop_savings }
+	max = ld_pop_gdp_cap
 	min = 0
 }
 # Weekly country cap on household asset liquidation for consumption (1% of weekly GDP).

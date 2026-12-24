@@ -130,7 +130,7 @@ ld_rt_order = {
    set_variable = { name = ld_rt_log_type value = flag:$B$ }
    set_variable = { name = ld_rt_log_started value = prev.var:ld_rt_started_$B$ }
    set_variable = { name = ld_rt_log_overdue value = 0 }
-   if = { limit = { prev = { var:ld_rt_started_$B$ = 0 var:ld_rt_pm_$B$ = 0 } } set_variable = { name = ld_rt_log_overdue value = 1 } }
+   if = { limit = { prev = { var:ld_rt_days_$B$ < 0 } } set_variable = { name = ld_rt_log_overdue value = 1 } }
    ld_rt_snapshot = yes
   }
  }

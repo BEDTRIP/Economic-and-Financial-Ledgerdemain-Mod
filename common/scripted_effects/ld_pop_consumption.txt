@@ -39,20 +39,26 @@ ld_pop_settle = {
 		set_variable = { name = ld_pop_pending value = 0 }
 	}
 	set_variable = { name = ld_pop_paid value = 0 }
+	set_local_variable = { name = ld_gdp_cap value = ld_pop_gdp_cap }
 	# Settle any queued metal-sale proceeds from last week's secondary market output (Variant A).
+	# Strictly capped by weekly GDP cap (ld_gdp_cap) and paired with zz_ef_other_pool_adj so it
+	# never drains unbooked pool equity into w.other.
 	if = {
-		limit = { has_variable = ld_pop_metal_rev var:ld_pop_metal_rev > 0 }
+		limit = { has_variable = ld_pop_metal_rev var:ld_pop_metal_rev > 0 local_var:ld_gdp_cap > 0 }
 		set_local_variable = {
 			name = ld_mrev_pay
 			value = {
 				value = var:ld_pop_metal_rev
 				max = { value = investment_pool min = 0 }
+				max = local_var:ld_gdp_cap
 				min = 0
 			}
 		}
 		if = {
 			limit = { local_var:ld_mrev_pay > 0 }
 			zz_ef_eng_sub_pool = { V = local_var:ld_mrev_pay }
+			if = { limit = { NOT = { has_variable = zz_ef_other_pool_adj } } set_variable = { name = zz_ef_other_pool_adj value = 0 } }
+			change_variable = { name = zz_ef_other_pool_adj subtract = local_var:ld_mrev_pay }
 			change_variable = { name = ld_pop_paid add = local_var:ld_mrev_pay }
 			change_variable = { name = ld_pop_metal_rev subtract = local_var:ld_mrev_pay }
 			if = { limit = { var:ld_pop_metal_rev <= 0 } remove_variable = ld_pop_metal_rev }
@@ -73,7 +79,15 @@ ld_pop_settle = {
 			}
 		}
 		set_local_variable = { name = ld_excess value = ld_pop_excess }
-		set_local_variable = { name = ld_left_pop value = ld_pop_budget }
+		set_local_variable = {
+			name = ld_left_pop
+			value = {
+				value = ld_pop_budget
+				max = local_var:ld_gdp_cap
+				subtract = var:ld_pop_paid
+				min = 0
+			}
+		}
 		save_temporary_scope_as = ld_payer_country
 
 		# STEP 1: Excess cash (zz_ef_notes above target). Allowed even during stress.
@@ -207,6 +221,11 @@ ld_pop_settle = {
 			if = { limit = { NOT = { has_variable = ld_pop_month } } set_variable = { name = ld_pop_month value = 0 } }
 			change_variable = { name = ld_pop_month add = var:ld_pop_paid }
 		}
+	}
+	else_if = {
+		limit = { zz_ef_logs_on = yes var:ld_pop_paid > 0 }
+		if = { limit = { NOT = { has_variable = ld_pop_month } } set_variable = { name = ld_pop_month value = 0 } }
+		change_variable = { name = ld_pop_month add = var:ld_pop_paid }
 	}
 	zz_ef_pop_extra_income_step = yes
 }

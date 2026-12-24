@@ -28,18 +28,32 @@ def test_consumption():
 
     def settle(books, reserve, savings, pool, obligations, realized, stress,
                notes=0, notes_target=0, fund_cash=0, fund_val=0, xch_pos=None,
-               popm_g=0, popm_s=0, gdp=10**9, g_price=100, s_price=50):
+               popm_g=0, popm_s=0, gdp=10**9, g_price=100, s_price=50,
+               metal_rev=0, buyback_g=0, buyback_s=0, dishoard_frac=Decimal(0)):
         # Each pair in books is (deposit, spare cash after liquidity requirements).
         dep = sum(d for d, _ in books)
         excess = max(0, dep - reserve)
-        gdp_cap = gdp * Decimal(1) / 52 * Decimal("0.01")
-        target = max(0, realized) * income / weeks + stock * excess
-        left = int(min(target, gdp_cap))
-        if excess > 0:
-            left = min(left, excess)
-        if savings > 0:
-            left = min(left, savings)
+        gdp_cap = int(gdp * Decimal(1) / 52 * Decimal("0.01"))
         paid = 0
+
+        # Pre-step: settle queued metal-sale proceeds (ld_pop_metal_rev), strictly capped by gdp_cap
+        # and balanced with other_pool_adj so pool withdrawal does not leak into w.other.
+        mrev_pay = 0
+        other_pool_adj = 0
+        if metal_rev > 0 and gdp_cap > 0:
+            mrev_pay = min(metal_rev, max(0, pool), gdp_cap)
+            pool -= mrev_pay
+            other_pool_adj -= mrev_pay
+            metal_rev -= mrev_pay
+            paid += mrev_pay
+
+        target = max(0, realized) * income / weeks + stock * excess
+        budget = int(min(target, gdp_cap))
+        if excess > 0:
+            budget = min(budget, excess)
+        if savings > 0:
+            budget = min(budget, savings)
+        left = max(0, min(budget, gdp_cap) - paid)
 
         # Step 1: excess cash (allowed even in stress)
         d_cash = min(left, max(0, notes - notes_target))
@@ -84,23 +98,36 @@ def test_consumption():
         m_out_g = m_out_s = 0
         if left > 0 and g_price > 0 and popm_g > 0:
             goods_g = min(left // g_price, popm_g // 100)
-            m_out_g = goods_g * 100
+            m_out_g = min(goods_g * 100, max(0, popm_g))
             left -= goods_g * g_price
         if left > 0 and s_price > 0 and popm_s > 0:
             goods_s = min(left // s_price, popm_s // 775)
-            m_out_s = goods_s * 775
+            m_out_s = min(goods_s * 775, max(0, popm_s))
             left -= goods_s * s_price
-        # World metal conservation (mrest_g/s = 0/0): sold == stock_add == wm_sell
-        assert 0 <= m_out_g <= popm_g and 0 <= m_out_s <= popm_s
-        mrest_g = (popm_g - m_out_g) - popm_g + m_out_g
-        mrest_s = (popm_s - m_out_s) - popm_s + m_out_s
+        popm_g_after = popm_g - m_out_g
+        popm_s_after = popm_s - m_out_s
+        # CB buyback + dishoarding clamped against remaining popm (Bug A invariant).
+        bb_g = min(max(0, buyback_g), max(0, popm_g_after))
+        bb_s = min(max(0, buyback_s), max(0, popm_s_after))
+        popm_g_after -= bb_g
+        popm_s_after -= bb_s
+        dh_g = min(int(popm_g_after * dishoard_frac), max(0, popm_g_after))
+        dh_s = min(int(popm_s_after * dishoard_frac), max(0, popm_s_after))
+        popm_g_after -= dh_g
+        popm_s_after -= dh_s
+        assert popm_g_after >= 0 and popm_s_after >= 0
+        # World metal conservation (mrest_g/s = 0/0): sold + buyback + dishoard == total out
+        mrest_g = popm_g_after - popm_g + (m_out_g + bb_g + dh_g)
+        mrest_s = popm_s_after - popm_s + (m_out_s + bb_s + dh_s)
         assert mrest_g == 0 and mrest_s == 0
+        # Pool withdrawal for mrev_pay must be offset 1:1 by other_pool_adj (Bug C invariant).
+        assert mrev_pay + other_pool_adj == 0
 
         bank_sum = sum(remaining) - (dep - dep_paid)
         assert bank_sum == 0 and min(remaining) >= 0
         assert pool - dep_paid - sum(remaining) == pool - dep
         assert notes_after >= min(notes, notes_target)
-        assert paid <= int(gdp_cap)
+        assert paid <= gdp_cap
         if stress:
             assert dep_paid == 0 and fund_paid == 0 and xch_paid == 0
         return paid
@@ -120,6 +147,15 @@ def test_consumption():
                   xch_pos={"s": 1000, "m": 500, "b": 400}) == 46
     # Weekly GDP cap: 1% of GDP / 52.
     assert settle(books, 0, 100000, 100000, 0, 100000, False, gdp=520000) == 100
+    # Bug B regression: large queued ld_pop_metal_rev + cash/dep cannot exceed 1% GDP / 52.
+    assert settle(books, 0, 100000, 100000, 0, 100000, False, gdp=520000,
+                  notes=5000, notes_target=0, metal_rev=78073) == 100
+    assert settle(books, 0, 100000, 100000, 0, 100000, True, gdp=476561,
+                  metal_rev=14453) == int(476561 * Decimal(1) / 52 * Decimal("0.01"))
+    # Bug A regression: popm_gold/silver remain >= 0 under sell + CB buyback + dishoard with mrest=0.
+    assert settle(books, 0, 12000, 500, 100, 1300, True, notes=0, notes_target=0,
+                  popm_g=500, popm_s=1550, buyback_g=99999, buyback_s=99999,
+                  dishoard_frac=Decimal("1.0")) == 0
     # Stress metal liquidation: mrest_g/s = 0/0.
     assert settle(books, 0, 12000, 500, 100, 1300, True, notes=0, notes_target=0,
                   popm_g=500, popm_s=1550) == 0
@@ -131,7 +167,23 @@ def test_consumption():
                notes=rng.randrange(1000), notes_target=rng.randrange(500),
                fund_cash=rng.randrange(500), fund_val=rng.randrange(500),
                xch_pos={"s": rng.randrange(5000), "m": rng.randrange(5000), "b": rng.randrange(5000)},
-               popm_g=rng.randrange(1000), popm_s=rng.randrange(5000))
+               popm_g=rng.randrange(1000), popm_s=rng.randrange(5000),
+               metal_rev=rng.randrange(0, 80000),
+               buyback_g=rng.randrange(0, 1500), buyback_s=rng.randrange(0, 6000),
+               dishoard_frac=Decimal(rng.randrange(0, 101)) / 100)
+
+    # Verify script_value/scripted_effect wiring for v26b invariants.
+    assert "max = ld_pop_gdp_cap" in values
+    assert "max = local_var:ld_gdp_cap" in effects
+    assert "zz_ef_other_pool_adj" in effects
+    metal_effects = (root / "scripted_effects/ld_metal_accounts.txt").read_text(encoding="utf-8-sig")
+    assert "var:ld_pop_out_g > var:zz_ef_popm_gold" in metal_effects
+    assert "var:ld_pop_out_s > var:zz_ef_popm_silver" in metal_effects
+    assert "var:zz_ef_f_mt_buyback > var:zz_ef_popm_gold" in metal_effects
+    assert "var:zz_ef_f_mt_buyback > var:zz_ef_popm_silver" in metal_effects
+    bank_effects = (root / "scripted_effects/ld_bank_subjects.txt").read_text(encoding="utf-8-sig")
+    assert "ld_log_status value = flag:act }" in bank_effects
+    assert "ld_log_status value = flag:active" not in bank_effects
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
