@@ -165,13 +165,13 @@ zz_ef_reconcile = {
 		change_variable = { name = zz_ef_f_other_tr subtract = var:zz_ef_tr_prev }
 		change_variable = { name = zz_ef_f_other_tr subtract = zz_ef_budget_steps_v }
 		change_variable = { name = zz_ef_f_other_tr subtract = zz_ef_tr_posted_v }
-		# v31b: lightweight privatization recognition for treasury only (25k/50k multiple when gov levels fell).
-		# No other_pool / priv_abroad / bank_priv heuristics.
+		# v31c: lightweight privatization recognition for treasury only (25k/50k multiple).
+		# No zz_ef_v_d_govlv < 0 filter (round treasury privatizations can coincide with a completed gov level)
+		# and no other_pool / priv_abroad / bank_priv heuristics.
 		set_variable = { name = zz_ef_t_lvl value = { value = var:zz_ef_f_other_tr multiply = -1 } }
 		if = {
 			limit = {
 				zz_ef_lvl_is_buy_v = 1
-				zz_ef_v_d_govlv < 0
 			}
 			set_variable = { name = zz_ef_f_lvl_buy_tr value = { value = zz_ef_lvl_mult_v multiply = -1 } }
 			change_variable = { name = zz_ef_lvl_buy_tr add = var:zz_ef_f_lvl_buy_tr }

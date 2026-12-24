@@ -198,12 +198,13 @@ def test_consumption():
     assert "zz_ef_other_pool_adj" not in effects
     assert "set_variable = { name = zz_ef_other_pool value = 0 }" in ledger_effects
     assert "value = zz_ef_ledger_deposits_v\n\t\t\t\tmultiply = 0.12\n\t\t\t\tmin = 1000" in ledger_effects
-    # v31b: lightweight treasury privatization classification (25k/50k multiple when gov levels fell);
+    # v31c: lightweight treasury privatization classification (25k/50k multiple without d_govlv < 0 filter);
     # no other_pool / priv_abroad / bank_priv heuristics.
     assert "zz_ef_lvl_is_buy_v" in ledger_values
     assert "zz_ef_lvl_is_nat_v" not in ledger_values
     assert "zz_ef_lvl_priv_own_v" not in ledger_values
-    assert "zz_ef_v_d_govlv < 0" in ledger_effects_code
+    assert "zz_ef_v_d_govlv < 0" not in ledger_effects_code
+    assert "zz_ef_lvl_is_buy_v = 1" in ledger_effects_code
     assert "zz_ef_net_total_income_v" in ledger_effects
     assert "zz_ef_transfer_money_net_income_v" in ledger_effects
     # Verify internal cash decoupling: only BC gateway mutates investment_pool.
@@ -228,15 +229,15 @@ def test_consumption():
     assert "add_investment_pool =" not in money_txt
     assert "zz_ef_eng_add_pool = { V = var:zz_ef_f_bc_new }" in money_txt
     assert "zz_ef_eng_sub_pool = { V = local_var:ld_bc_pool_repay }" in money_txt
-    # v31b: 4-week pool working buffer prevents BC repayments from starving private construction.
+    # v31c: 8-week pool working buffer prevents BC repayments from starving private construction.
     assert "ld_bc_pool_floor" in money_txt
-    assert "investment_pool_gross_income multiply = 4" in money_txt
+    assert "investment_pool_gross_income multiply = 8" in money_txt
     assert "subtract = local_var:ld_bc_pool_floor" in money_txt
-    # v31b: business deposits in M1 inside the existing single building pass (2% profit, 5% GDP cap, 1.5%/wk outflow).
+    # v31c: business deposits in M1 inside the existing single building pass (4% profit, 0.1%/wk cap, 8% GDP cap, 1.5%/wk outflow).
     assert "cash_reserves_ratio >= 0.90" in money_txt
-    assert "multiply = 0.02" in money_txt
-    assert "multiply = 0.0005" in money_txt
-    assert "multiply = 0.05" in money_txt
+    assert "multiply = 0.04" in money_txt
+    assert "multiply = 0.001" in money_txt
+    assert "multiply = 0.08" in money_txt
     assert "zz_comp_dep_out" in money_txt
     assert "multiply = 0.015" in money_txt
     assert "zz_step_comp_dep_in" in money_txt
