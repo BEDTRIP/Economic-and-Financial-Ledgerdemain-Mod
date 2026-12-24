@@ -7,9 +7,9 @@ zz_ef_trust_fiat_rad_k = 0.25
 zz_ef_trust_susp_rad_k = 0.25
 zz_ef_trust_susp_pen = 0.35
 zz_ef_trust_default_pen = 0.25
-zz_ef_trust_capr_thr = 0.08
-zz_ef_trust_capr_pen = 0.35
-zz_ef_trust_fx_thr = 0.85
+zz_ef_trust_capr_thr = 0.05
+zz_ef_trust_capr_pen = 0.25
+zz_ef_trust_fx_thr = 0.75
 zz_ef_trust_fx_pen = 0.20
 zz_ef_trust_inf_thr = 0.08
 zz_ef_trust_inf_k = 1.5
@@ -67,7 +67,7 @@ zz_ef_trust_now_v = {
 		limit = { in_default = yes }
 		subtract = zz_ef_trust_default_pen
 	}
-	# Financial stress 2: low bank capital ratio (cap_ratio < 8%)
+	# Financial stress 2: low bank capital ratio (cap_ratio < 5%)
 	if = {
 		limit = {
 			has_variable = zz_ef_bk_capr
@@ -82,7 +82,7 @@ zz_ef_trust_now_v = {
 			multiply = zz_ef_trust_capr_pen
 		}
 	}
-	# Financial stress 3: currency devaluation below 85% of parity
+	# Financial stress 3: currency devaluation below 75% of parity
 	if = {
 		limit = { zz_ef_value_to_parity < zz_ef_trust_fx_thr }
 		subtract = {

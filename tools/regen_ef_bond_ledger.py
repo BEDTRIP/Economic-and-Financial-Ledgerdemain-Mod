@@ -154,6 +154,10 @@ zz_ef_bond_ledger_step = {{
 	zz_ef_bl_hold_map = {{ H = fd FB = bl INTO = treasury }}
 	every_in_list = {{
 		variable = zz_ef_funds
+		set_variable = {{ name = zz_ef_f_bl_int_in value = 0 }}
+		set_variable = {{ name = zz_ef_f_bl_back value = 0 }}
+		set_variable = {{ name = zz_ef_f_bl_lost value = 0 }}
+		set_variable = {{ name = zz_ef_f_bl_int_short value = 0 }}
 		zz_ef_bl_hold_map = {{ H = fd FB = bl INTO = fund }}
 	}}
 	if = {{
@@ -215,6 +219,7 @@ zz_ef_bl_writeoff = {{
 	set_variable = {{ name = zz_ef_rq_neg value = {{ value = var:zz_ef_bl_x multiply = -1 }} }}
 	zz_ef_rq_add = {{ H = $H$ K = b D = scope:zz_ef_bl_seller V = var:zz_ef_rq_neg }}
 	change_variable = {{ name = zz_ef_rq_h subtract = var:zz_ef_bl_x }}
+	if = {{ limit = {{ NOT = {{ has_variable = zz_ef_f_bl_lost }} }} set_variable = {{ name = zz_ef_f_bl_lost value = 0 }} }}
 	change_variable = {{ name = zz_ef_f_bl_lost add = var:zz_ef_bl_x }}
 	scope:zz_ef_bl_seller = {{ zz_ef_bl_acc_add = {{ F = woff V = prev.var:zz_ef_bl_x }} }}
 	zz_ef_bl_woff_$INTO$ = yes
@@ -252,6 +257,7 @@ zz_ef_bl_hold_one = {{
 		set_variable = {{ name = zz_ef_bl_x value = var:zz_ef_rq_h }}
 		set_variable = {{ name = zz_ef_rq_neg value = {{ value = var:zz_ef_bl_x multiply = -1 }} }}
 		zz_ef_rq_add = {{ H = $H$ K = b D = scope:zz_ef_bl_seller V = var:zz_ef_rq_neg }}
+		if = {{ limit = {{ NOT = {{ has_variable = zz_ef_f_bl_lost }} }} set_variable = {{ name = zz_ef_f_bl_lost value = 0 }} }}
 		change_variable = {{ name = zz_ef_f_bl_lost add = var:zz_ef_bl_x }}
 		zz_ef_bl_woff_$INTO$ = yes
 	}}
@@ -407,6 +413,8 @@ zz_ef_bl_icap_fund = {{ }}
 # treasury) or our pool (pool, private banks); the seller sums it under $F$, we under var:$TO$; what its pool could not
 # pay -- under var:$SHORT$. var:zz_ef_bl_x is left as paid.
 zz_ef_bl_pay = {{
+	if = {{ limit = {{ NOT = {{ has_variable = $SHORT$ }} }} set_variable = {{ name = $SHORT$ value = 0 }} }}
+	if = {{ limit = {{ NOT = {{ has_variable = $TO$ }} }} set_variable = {{ name = $TO$ value = 0 }} }}
 	set_variable = {{ name = zz_ef_bl_x0 value = var:zz_ef_bl_x }}
 	change_variable = {{ name = $SHORT$ add = var:zz_ef_bl_x }}
 	set_variable = {{
@@ -422,12 +430,12 @@ zz_ef_bl_pay = {{
 	}}
 	scope:zz_ef_bl_seller = {{
 		add_investment_pool = {{
-			value = root.var:zz_ef_bl_x
+			value = prev.var:zz_ef_bl_x
 			multiply = -1
 		}}
 		# R2, step 7: paid by the seller's banks (their capital)
-		zz_ef_bl_seller_capital_out = {{ V = root.var:zz_ef_bl_x }}
-		zz_ef_bl_acc_add = {{ F = $F$ V = root.var:zz_ef_bl_x }}
+		zz_ef_bl_seller_capital_out = {{ V = prev.var:zz_ef_bl_x }}
+		zz_ef_bl_acc_add = {{ F = $F$ V = prev.var:zz_ef_bl_x }}
 	}}
 	zz_ef_bl_into_$INTO$ = yes
 	change_variable = {{ name = $TO$ add = var:zz_ef_bl_x }}

@@ -4,7 +4,17 @@
 # Unified counterparty war-block predicate for coupons, exchange, and clearing.
 # Works independently of any convertibility suspension decision.
 ld_counterparty_blocked_by_war = {
-	has_war_with = $TARGET$
+	OR = {
+		AND = {
+			NOT = { has_variable = zz_ef_home }
+			has_war_with = $TARGET$
+		}
+		AND = {
+			has_variable = zz_ef_home
+			exists = var:zz_ef_home
+			var:zz_ef_home = { has_war_with = $TARGET$ }
+		}
+	}
 }
 
 ld_can_settle_with_target = {
