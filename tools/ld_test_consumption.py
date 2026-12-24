@@ -172,10 +172,15 @@ def test_consumption():
                buyback_g=rng.randrange(0, 1500), buyback_s=rng.randrange(0, 6000),
                dishoard_frac=Decimal(rng.randrange(0, 101)) / 100)
 
-    # Verify script_value/scripted_effect wiring for v26b invariants.
+    # Verify script_value/scripted_effect wiring for v26b/v26c invariants.
     assert "max = ld_pop_gdp_cap" in values
     assert "max = local_var:ld_gdp_cap" in effects
     assert "zz_ef_other_pool_adj" in effects
+    ledger_effects = (root / "scripted_effects/ld_ledger.txt").read_text(encoding="utf-8-sig")
+    other_pool_blocks = ledger_effects.split("name = zz_ef_other_pool\n")[1:]
+    assert len(other_pool_blocks) == 5, f"expected 5 zz_ef_other_pool assignments, got {len(other_pool_blocks)}"
+    for i, blk in enumerate(other_pool_blocks, 1):
+        assert "subtract = var:zz_ef_other_pool_adj" in blk.split("\t\t}")[0], f"zz_ef_other_pool block #{i} missing zz_ef_other_pool_adj"
     metal_effects = (root / "scripted_effects/ld_metal_accounts.txt").read_text(encoding="utf-8-sig")
     assert "var:ld_pop_out_g > var:zz_ef_popm_gold" in metal_effects
     assert "var:ld_pop_out_s > var:zz_ef_popm_silver" in metal_effects
