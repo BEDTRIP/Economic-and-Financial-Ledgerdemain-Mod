@@ -187,9 +187,24 @@ def test_consumption():
     assert "change_variable = { name = zz_ef_t_lvl subtract = local_var:zz_ef_pool_adj_d }" in ledger_effects
     assert "zz_ef_v_d_govlv > 0" in ledger_effects
     assert "local_var:zz_ef_t_estate_changed = 0" in ledger_effects
-    # v27 B: internal privatization sets zz_ef_t_priv_internal and gates zz_ef_priv_abroad_buyer.
+    # v27 B / v27b: internal privatization sets zz_ef_t_priv_internal, gates zz_ef_priv_abroad_buyer,
+    # and subtracts the uncovered privatization tail into zz_ef_lvl_priv_unalloc (negative polarity).
     assert "set_local_variable = { name = zz_ef_t_priv_internal value = 1 }" in ledger_effects
-    assert "change_variable = { name = zz_ef_lvl_priv_unalloc add = local_var:zz_ef_t_priv_tail }" in ledger_effects
+    assert "change_variable = { name = zz_ef_lvl_priv_unalloc subtract = local_var:zz_ef_t_priv_tail }" in ledger_effects
+    # Numeric sign check for internal privatization:
+    # investment_pool drops by 200k, zz_ef_bank_priv takes 30k (bank_book drops by 30k),
+    # uncovered tail 170k goes to zz_ef_lvl_priv_unalloc = -170k => other_pool stays 0.
+    investment_pool_d = -200_000
+    f_lvl_buy_tr = 200_000
+    ld_prv_room = 30_000
+    f_lvl_priv = min(f_lvl_buy_tr, ld_prv_room)
+    bank_book_d = -f_lvl_priv
+    priv_tail = f_lvl_buy_tr - f_lvl_priv
+    priv_unalloc = -priv_tail
+    lvl_buy_pool = 0
+    other_pool = investment_pool_d - bank_book_d - lvl_buy_pool - priv_unalloc
+    assert priv_unalloc == -170_000, priv_unalloc
+    assert other_pool == 0, other_pool
     assert "NOT = { var:zz_ef_f_lvl_buy_tr > 0 }" in ledger_effects
     assert "local_var:zz_ef_t_priv_internal = 0" in ledger_effects
     # v27 C: zz_ef_lvl_buy_grown_v includes gov level sales.
