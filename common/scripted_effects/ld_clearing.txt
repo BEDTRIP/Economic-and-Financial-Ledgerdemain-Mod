@@ -24,7 +24,7 @@ zz_ef_clr_step = {
 	zz_ef_clr_take_acc = yes
 	set_variable = { name = zz_ef_f_clr_net value = var:zz_ef_f_ext_net }
 	if = {
-		limit = { zz_ef_clr_gpm_own > 0 }
+		limit = { is_country_alive = yes zz_ef_clr_gpm_own > 0 }
 		set_variable = { name = zz_ef_clr_gpm value = zz_ef_clr_gpm_own }
 		if = {
 			limit = { NOT = { has_variable = zz_ef_clr_pos } }
@@ -318,7 +318,7 @@ zz_ef_clr_settle = {
 	set_global_variable = { name = zz_ef_clr_w_corr value = 0 }
 	every_in_global_list = {
 		variable = zz_ef_clr_list
-		limit = { has_variable = zz_ef_clr_pos }
+		limit = { is_country_alive = yes has_variable = zz_ef_clr_pos }
 		set_variable = {
 			name = zz_ef_clr_x
 			value = {
@@ -351,6 +351,7 @@ zz_ef_clr_settle = {
 	every_in_global_list = {
 		variable = zz_ef_clr_list
 		limit = {
+			is_country_alive = yes
 			has_variable = zz_ef_clr_pos
 			NOT = { var:zz_ef_clr_pos = 0 }
 		}

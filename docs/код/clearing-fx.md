@@ -81,6 +81,9 @@ paths: ["common/scripted_effects/ld_clearing.txt", "common/script_values/ld_clea
     `01_economic_currency_scripted_value.txt:285996…` — `trade_balance_in_gold*`.
 
 ## Поток / порядок
+
+Страна участвует в клиринге только пока жива. Проверка при формировании групп исключает выбывших
+между постановкой в очередь и расчётом. Выкуп валюты в кризис требует живых эмитента и продавца.
 - Неделя страны (`zz_ef_money_model_step`): `zz_ef_clr_take_hume` перед `zz_ef_metal_week_step` (металл ЦБ, сдвинутый
   расчётом, — `var:zz_ef_f_hume`, его сверка видит), затем `zz_ef_cb_hume_step` → `zz_ef_clr_step`: итоги прошлого
   расчёта (`zz_ef_clr_take_acc`) и позиция недели. В шаге биржи (`zz_ef_xch_step`) — `zz_ef_clr_post_needs`.

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT.parent / "vic3_mods_out/.vanillaVIC3/common"
 COMMON = ROOT / "common"
 NAME = "ld_pm_retooling"
-DAYS, SHARE, LOSS = 180, 0.275, 0.15
+DAYS, SHARE, LOSS = 180, 0.14, 0.10
 GOODS = {"wood": 130, "iron": 92, "steel": 70, "arc_welded": 70}
 
 

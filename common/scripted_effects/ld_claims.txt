@@ -494,6 +494,7 @@ zz_ef_rq_crisis_resell = {
 	scope:target_country = { save_scope_as = overrated_currency_country_owner }
 	every_country = {
 		limit = {
+			is_country_alive = yes
 			zz_ef_am_holder = yes
 			NOT = { this = scope:target_country }
 			has_variable_map = zz_ef_rq_cb_m
@@ -505,7 +506,7 @@ zz_ef_rq_crisis_resell = {
 		set_variable = { name = ld_fx_before value = var:zz_ef_rq_h }
 		set_variable = { name = ld_fx_redeemed value = 0 }
 		if = {
-			limit = { scope:target_country = { zz_ef_am_holder = yes money_value_target_real > 0 } }
+			limit = { scope:target_country = { is_country_alive = yes zz_ef_am_holder = yes money_value_target_real > 0 } }
 			set_variable = { name = ld_fx_price value = scope:target_country.money_value_target_real }
 			set_variable = { name = zz_ef_crisis_due value = { value = var:ld_fx_before multiply = var:ld_fx_price min = 0 } }
 			zz_ef_crisis_redeem = yes

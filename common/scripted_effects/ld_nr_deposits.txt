@@ -34,6 +34,8 @@ zz_ef_nr_dep_step = {
 		limit = {
 			zz_ef_nr_issuer = yes
 			has_variable = zz_ef_model_started
+			# Settle past interest above, but stop quoting while the whole sector is in resolution.
+			OR = { NOT = { has_variable = ld_bk_wind_down } exists = var:zz_ef_bk_dust_box }
 		}
 		set_variable = {
 			name = zz_ef_rq_rate_w

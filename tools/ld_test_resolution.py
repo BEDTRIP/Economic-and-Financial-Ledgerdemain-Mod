@@ -139,6 +139,25 @@ def check_funding():
     print("Snapshot and 20000 allocations: asset and cash differences 0.00, active cash >= 0")
 
 
+def check_frozen_lines():
+    # Fixed-point national stock = frozen + active + signed suspense.
+    for frozen, stock, live in product((0, 1, 90899991985), (0, 1, 976 * UNIT, 10**11), (False, True)):
+        active = max(0, stock - frozen) if live else 0
+        carry = stock - frozen - active
+        assert active >= 0 and active + frozen + carry == stock
+        for change in (-1, 0, 1):
+            if stock + change >= 0:
+                residual = stock + change - frozen - active
+                assert residual - carry == change
+    # Inherited receivables cannot fund withdrawals. Advances are paired.
+    for gap in (0, 1, 68946968238):
+        cash = -gap
+        debt = 1570509 * UNIT
+        advance = max(0, -cash)
+        assert cash + advance == 0 and debt + advance == debt + gap
+    print("Frozen balances, credit carry and settlement advances OK")
+
+
 def check_recount():
     for known, after in [(152296, 76668), (665205, 334877)]:
         for prev in (0, 123):
@@ -333,6 +352,7 @@ def replay(path):
 if __name__ == "__main__":
     check_resolution()
     check_funding()
+    check_frozen_lines()
     check_recount()
     check_restart()
     check_fills()

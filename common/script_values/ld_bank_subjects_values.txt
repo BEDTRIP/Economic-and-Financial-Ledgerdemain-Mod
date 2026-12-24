@@ -197,7 +197,7 @@ zz_ef_bk_capr_v = {
 zz_ef_bk_prem_v = {
 	value = 0
 	if = {
-		limit = { NOT = { var:zz_ef_bk_kind ?= flag:gov } }
+		limit = { NOT = { var:zz_ef_bk_kind ?= flag:gov } exists = var:zz_ef_bk_cty var:zz_ef_bk_cty = { has_variable = zz_ef_bk_capr } }
 		value = zz_ef_bk_capr_v
 		subtract = var:zz_ef_bk_cty.var:zz_ef_bk_capr
 		multiply = zz_ef_bk_prem_k
@@ -244,7 +244,7 @@ zz_ef_bk_w_cbd_v = {
 	if = { limit = { has_variable = zz_ef_bk_cbd } subtract = var:zz_ef_bk_cbd }
 	min = 0
 	add = var:zz_ef_bk_sh
-	if = { limit = { var:zz_ef_bk_cty.var:zz_ef_issuer ?= this var:zz_ef_bk_cty = { NOT = { has_law = law_type:law_ld_cb_state } } } value = 0 }
+	if = { limit = { exists = var:zz_ef_bk_cty var:zz_ef_bk_cty.var:zz_ef_issuer ?= this var:zz_ef_bk_cty = { NOT = { has_law = law_type:law_ld_cb_state } } } value = 0 }
 }
 zz_ef_bk_w_cap_v = {
 	value = zz_ef_bk_assets_v
@@ -330,14 +330,14 @@ zz_ef_bk_liquid_backing_v = {
 	if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl min = 0 multiply = 0.5 } }
 	if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd min = 0 multiply = 0.5 } }
 	if = {
-		limit = { has_variable = zz_ef_bk_sh var:zz_ef_bk_cty = { has_modifier = has_central_bank exists = var:zz_ef_issuer } }
+		limit = { has_variable = zz_ef_bk_sh exists = var:zz_ef_bk_cty var:zz_ef_bk_cty = { has_modifier = has_central_bank exists = var:zz_ef_issuer } }
 		add = { value = var:zz_ef_bk_cty.zz_ef_refi_room multiply = var:zz_ef_bk_sh }
 	}
 }
 zz_ef_bk_cash_need_v = {
 	value = zz_ef_bk_deposits_v
 	multiply = 0.025
-	if = { limit = { var:zz_ef_bk_cty = { has_variable = zz_ef_panic } } multiply = zz_ef_panic_mult }
+	if = { limit = { exists = var:zz_ef_bk_cty var:zz_ef_bk_cty = { has_variable = zz_ef_panic } } multiply = zz_ef_panic_mult }
 	if = { limit = { has_variable = zz_ef_bk_rate } add = { value = zz_ef_bk_deposits_v multiply = var:zz_ef_bk_rate divide = 52 } }
 	multiply = 4
 }
@@ -362,7 +362,7 @@ ld_book_spare = {
 		min = 0
 	}
 	if = {
-		limit = { var:zz_ef_bk_cty = { has_variable = ld_cash_committed } }
+		limit = { exists = var:zz_ef_bk_cty var:zz_ef_bk_cty = { has_variable = ld_cash_committed } }
 		subtract = var:zz_ef_bk_cty.var:ld_cash_committed
 	}
 	min = 0
@@ -472,11 +472,6 @@ zz_ef_bk_mv_v = {
 }
 # SUBJECT scope: its part of the banks' cash (the pool): liabilities and capital less its earning assets
 ld_estate_v = { value = 0 if = { limit = { has_variable = ld_estate } value = var:ld_estate } }
-# Do not monetize a succession gap. Keep the signed book cash for reporting and credit limits.
-ld_bk_operating_cash = {
-	value = zz_ef_bk_cash_v
-	if = { limit = { has_variable = zz_ef_bk_estate var:zz_ef_bk_estate > 0 } add = var:zz_ef_bk_estate }
-}
 zz_ef_bk_cash_v = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_bk_estate } subtract = var:zz_ef_bk_estate }
