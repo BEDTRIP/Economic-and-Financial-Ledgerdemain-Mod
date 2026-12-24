@@ -364,6 +364,23 @@ zz_ef_week_money = {
 		add = { value = var:ld_reserved_cb multiply = ld_bridge_spread divide = 52 }
 		max = investment_pool min = 0
 	} }
+	# Stop charging CB interest when no active (non-liquidating, non-dormant) bank exists,
+	# so frozen ld_bk_liquidating books cannot accumulate operating losses indefinitely.
+	if = {
+		limit = {
+			has_variable_list = zz_ef_bk_subj
+			NOT = {
+				any_in_list = {
+					variable = zz_ef_bk_subj
+					NOR = {
+						has_variable = ld_bk_liquidating
+						has_variable = zz_ef_bk_dormant
+					}
+				}
+			}
+		}
+		set_variable = { name = zz_ef_f_cb_interest value = 0 }
+	}
 	zz_ef_sw = { F = cb_interest }
 	set_variable = { name = zz_ef_f_cb_borrow value = zz_ef_cb_borrow }
 	set_variable = { name = zz_ef_f_cb_repay value = { value = zz_ef_cb_repay max = ld_cash_available

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT.parent / "vic3_mods_out/.vanillaVIC3/common"
 COMMON = ROOT / "common"
 NAME = "ld_pm_retooling"
-DAYS, SHARE, LOSS = 180, 0.14, 0.10
+DAYS, SHARE, LOSS = 180, 0.16, 0.10
 GOODS = {"wood": 130, "iron": 92, "steel": 70, "arc_welded": 70}
 
 
@@ -277,6 +277,9 @@ ld_rt_order = {
    set_variable = { name = ld_rt_log_pm value = prev.var:ld_rt_pm_$B$ }
    set_variable = { name = ld_rt_log_days value = prev.var:ld_rt_days_$B$ }
    set_variable = { name = ld_rt_log_type value = flag:$B$ }
+   set_variable = { name = ld_rt_log_started value = prev.var:ld_rt_started_$B$ }
+   set_variable = { name = ld_rt_log_overdue value = 0 }
+   if = { limit = { prev = { var:ld_rt_started_$B$ = 0 var:ld_rt_pm_$B$ = 0 } } set_variable = { name = ld_rt_log_overdue value = 1 } }
    ld_rt_snapshot = yes
   }
  }
@@ -419,7 +422,7 @@ def generate():
     samples = [f"ld_rt_buy_{g} = {{ value = market.mg:{g}.market_goods_buy_orders }}" for g in goods]
     fields = "|".join(f"{g} [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_{g}')|3]" for g in goods)
     snapshot = """ld_rt_snapshot = {
- debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|retool|type [THIS.GetCountry.MakeScope.Var('ld_rt_log_type').GetFlagName]|days [THIS.GetCountry.MakeScope.Var('ld_rt_log_days').GetValue|0]|pm [THIS.GetCountry.MakeScope.Var('ld_rt_log_pm').GetValue|0]|""" + fields + '"\n}'
+ debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|retool|type [THIS.GetCountry.MakeScope.Var('ld_rt_log_type').GetFlagName]|days [THIS.GetCountry.MakeScope.Var('ld_rt_log_days').GetValue|0]|pm [THIS.GetCountry.MakeScope.Var('ld_rt_log_pm').GetValue|0]|""" + fields + """|started [THIS.GetCountry.MakeScope.Var('ld_rt_log_started').GetValue|0]|overdue [THIS.GetCountry.MakeScope.Var('ld_rt_log_overdue').GetValue|0]"\n}"""
     yield "script_values", "\n".join([*ranks(), *samples])
     yield "on_actions", ACTIONS
     effects = EFFECTS.replace("@term", str(DAYS)).replace("@tail", str(DAYS % 7 or 7))

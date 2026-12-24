@@ -131,9 +131,12 @@ zz_ef_fund_orders = {
 }
 
 # Country scope: panic or NAV-distress redemption of pop fund shares back into pop deposits (strict 0/0).
+# When local_var:ld_fd_direct_pop = 1 (called from ld_pop_settle step 3), proceeds go directly to
+# ld_pop_paid (and reduce local_var:ld_left_pop) instead of round-tripping through pop deposits.
 zz_ef_fund_redeem_step = {
 	save_temporary_scope_as = zz_ef_fd_h
 	set_variable = { name = zz_ef_t_red value = local_var:zz_fd_redeem }
+	set_variable = { name = zz_ef_fd_red_paid value = 0 }
 	# 1) Redeem from domestic independent funds first (up to available fund cash & pop_units)
 	if = {
 		limit = { scope:zz_ef_fd_c = this has_variable_list = zz_ef_funds var:zz_ef_t_red > 0 }
@@ -162,8 +165,16 @@ zz_ef_fund_redeem_step = {
 				change_variable = { name = zz_ef_equity subtract = local_var:zz_ef_f_red }
 				var:zz_ef_lender = { change_variable = { name = zz_ef_fcash subtract = local_var:zz_ef_f_red } }
 				scope:zz_ef_fd_h = {
-					change_variable = { name = zz_ef_pop_deposits add = local_var:zz_ef_f_red }
-					change_variable = { name = zz_ef_pop_savings add = local_var:zz_ef_f_red }
+					if = {
+						limit = { has_local_variable = ld_fd_direct_pop local_var:ld_fd_direct_pop = 1 }
+						change_variable = { name = ld_pop_paid add = local_var:zz_ef_f_red }
+						change_local_variable = { name = ld_left_pop subtract = local_var:zz_ef_f_red }
+					}
+					else = {
+						change_variable = { name = zz_ef_pop_deposits add = local_var:zz_ef_f_red }
+						change_variable = { name = zz_ef_pop_savings add = local_var:zz_ef_f_red }
+					}
+					change_variable = { name = zz_ef_fd_red_paid add = local_var:zz_ef_f_red }
 					change_variable = { name = zz_ef_t_red subtract = local_var:zz_ef_f_red }
 					set_local_variable = { name = zz_ef_fd_to_g value = { value = local_var:zz_ef_f_red multiply = zz_ef_xch_gpm_v } }
 					zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
@@ -191,8 +202,16 @@ zz_ef_fund_redeem_step = {
 			set_local_variable = { name = zz_ef_d_u value = { value = local_var:zz_ef_d_red divide = { value = zz_ef_fd_nav_v min = 0.05 } multiply = -1 } }
 			zz_ef_rq_add = { H = pp K = f D = scope:zz_ef_fd_c V = local_var:zz_ef_d_u }
 			change_variable = { name = zz_ef_fd_dep subtract = local_var:zz_ef_d_red }
-			change_variable = { name = zz_ef_pop_deposits add = local_var:zz_ef_d_red }
-			change_variable = { name = zz_ef_pop_savings add = local_var:zz_ef_d_red }
+			if = {
+				limit = { has_local_variable = ld_fd_direct_pop local_var:ld_fd_direct_pop = 1 }
+				change_variable = { name = ld_pop_paid add = local_var:zz_ef_d_red }
+				change_local_variable = { name = ld_left_pop subtract = local_var:zz_ef_d_red }
+			}
+			else = {
+				change_variable = { name = zz_ef_pop_deposits add = local_var:zz_ef_d_red }
+				change_variable = { name = zz_ef_pop_savings add = local_var:zz_ef_d_red }
+			}
+			change_variable = { name = zz_ef_fd_red_paid add = local_var:zz_ef_d_red }
 			set_local_variable = { name = zz_ef_fd_to_g value = { value = local_var:zz_ef_d_red multiply = zz_ef_xch_gpm_v } }
 			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
 			zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }

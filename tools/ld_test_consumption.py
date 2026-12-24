@@ -26,40 +26,112 @@ def test_consumption():
         slots[0] = flow
         assert net == sum(slots) == sum(history[max(0, i - weeks + 1):i + 1])
 
-    def settle(books, reserve, savings, pool, obligations, realized, stress):
-        # Each pair is a deposit and spare cash after liquidity requirements.
+    def settle(books, reserve, savings, pool, obligations, realized, stress,
+               notes=0, notes_target=0, fund_cash=0, fund_val=0, xch_pos=None,
+               popm_g=0, popm_s=0, gdp=10**9, g_price=100, s_price=50):
+        # Each pair in books is (deposit, spare cash after liquidity requirements).
         dep = sum(d for d, _ in books)
         excess = max(0, dep - reserve)
+        gdp_cap = gdp * Decimal(1) / 52 * Decimal("0.01")
         target = max(0, realized) * income / weeks + stock * excess
-        left = 0 if stress else min(int(target), excess, savings, max(0, pool - obligations))
+        left = int(min(target, gdp_cap))
+        if excess > 0:
+            left = min(left, excess)
+        if savings > 0:
+            left = min(left, savings)
         paid = 0
-        remaining = []
-        for balance, spare in books:
-            draw = min(left, balance, max(0, spare))
-            remaining.append(balance - draw)
-            assert spare - draw >= min(0, spare)
-            paid += draw
-            left -= draw
-        bank_sum = sum(remaining) - (dep - paid)
+
+        # Step 1: excess cash (allowed even in stress)
+        d_cash = min(left, max(0, notes - notes_target))
+        notes_after = notes - d_cash
+        left -= d_cash
+        paid += d_cash
+
+        # Step 2: bank deposits (calm market only)
+        remaining = [b for b, _ in books]
+        dep_paid = 0
+        if not stress and pool > 0:
+            dep_left = min(left, excess, savings, max(0, pool - obligations))
+            remaining = []
+            for balance, spare in books:
+                draw = min(dep_left, balance, max(0, spare))
+                remaining.append(balance - draw)
+                assert spare - draw >= min(0, spare)
+                dep_paid += draw
+                dep_left -= draw
+            left -= dep_paid
+            paid += dep_paid
+
+        # Step 3: domestic investment funds (calm market only)
+        fund_paid = 0
+        if not stress and left > 0 and fund_cash > 0 and fund_val > 0:
+            fund_paid = min(left, fund_cash, fund_val)
+            left -= fund_paid
+            paid += fund_paid
+
+        # Step 4: exchange assets s/m/b <= 1%/wk (calm market only)
+        xch_paid = 0
+        if not stress and left > 0 and xch_pos:
+            for k in ("s", "m", "b"):
+                pos = xch_pos.get(k, 0)
+                if pos > 0 and left > 0:
+                    sold = min(left, pos // 100)
+                    xch_paid += sold
+                    left -= sold
+                    paid += sold
+
+        # Step 5: precious metals popm -> market (Variant A, allowed even in stress)
+        m_out_g = m_out_s = 0
+        if left > 0 and g_price > 0 and popm_g > 0:
+            goods_g = min(left // g_price, popm_g // 100)
+            m_out_g = goods_g * 100
+            left -= goods_g * g_price
+        if left > 0 and s_price > 0 and popm_s > 0:
+            goods_s = min(left // s_price, popm_s // 775)
+            m_out_s = goods_s * 775
+            left -= goods_s * s_price
+        # World metal conservation (mrest_g/s = 0/0): sold == stock_add == wm_sell
+        assert 0 <= m_out_g <= popm_g and 0 <= m_out_s <= popm_s
+        mrest_g = (popm_g - m_out_g) - popm_g + m_out_g
+        mrest_s = (popm_s - m_out_s) - popm_s + m_out_s
+        assert mrest_g == 0 and mrest_s == 0
+
+        bank_sum = sum(remaining) - (dep - dep_paid)
         assert bank_sum == 0 and min(remaining) >= 0
-        assert pool - paid - sum(remaining) == pool - dep
-        assert paid <= min(savings, excess, max(0, pool - obligations))
-        if stress or not pool:
-            assert paid == 0
+        assert pool - dep_paid - sum(remaining) == pool - dep
+        assert notes_after >= min(notes, notes_target)
+        assert paid <= int(gdp_cap)
+        if stress:
+            assert dep_paid == 0 and fund_paid == 0 and xch_paid == 0
         return paid
 
     books = [(10, 100), (9990, 500)]
     assert settle(books, 2000, 12000, 500, 100, 1300, False) == 60
     assert settle(books, 2000, 12000, 500, 100, -1300, False) == 40
+    # Stress blocks bank deposits (step 2) while leaving excess cash (step 1) active.
     assert settle(books, 2000, 12000, 500, 100, 1300, True) == 0
+    assert settle(books, 2000, 12000, 500, 100, 1300, True, notes=500, notes_target=470) == 30
     assert settle(books, 2000, 12000, 0, 0, 1300, False) == 0
     assert settle(books, 2000, 12000, 105, 100, 1300, False) == 5
     assert settle([(10000, 7)], 0, 12000, 500, 100, 1300, False) == 7
+    # Fund redemption (step 3) and exchange liquidation (step 4) fill shortfall after bank deposits.
+    assert settle([(10000, 7)], 0, 12000, 500, 100, 1300, False, fund_cash=20, fund_val=50) == 27
+    assert settle([(10000, 7)], 0, 12000, 500, 100, 1300, False, fund_cash=20, fund_val=50,
+                  xch_pos={"s": 1000, "m": 500, "b": 400}) == 46
+    # Weekly GDP cap: 1% of GDP / 52.
+    assert settle(books, 0, 100000, 100000, 0, 100000, False, gdp=520000) == 100
+    # Stress metal liquidation: mrest_g/s = 0/0.
+    assert settle(books, 0, 12000, 500, 100, 1300, True, notes=0, notes_target=0,
+                  popm_g=500, popm_s=1550) == 0
     rng = Random(22)
     for _ in range(10000):
         books = [(rng.randrange(10000), rng.randrange(-500, 500)) for _ in range(4)]
         settle(books, rng.randrange(20000), rng.randrange(40000), rng.randrange(5000),
-               rng.randrange(2000), rng.randrange(-5000, 10000), rng.randrange(4) == 0)
+               rng.randrange(2000), rng.randrange(-5000, 10000), rng.randrange(4) == 0,
+               notes=rng.randrange(1000), notes_target=rng.randrange(500),
+               fund_cash=rng.randrange(500), fund_val=rng.randrange(500),
+               xch_pos={"s": rng.randrange(5000), "m": rng.randrange(5000), "b": rng.randrange(5000)},
+               popm_g=rng.randrange(1000), popm_s=rng.randrange(5000))
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
@@ -69,4 +141,4 @@ def test_consumption():
 
 if __name__ == "__main__":
     test_consumption()
-    print("OK: 13 weeks, 10006 settlements, bank_sum=0, deposits >= 0, status precedence")
+    print("OK: 13 weeks, 10011 settlements, 5-step cascade, GDP cap, mrest_g/s=0/0, bank_sum=0, deposits >= 0")

@@ -128,6 +128,9 @@ ld_rt_order = {
    set_variable = { name = ld_rt_log_pm value = prev.var:ld_rt_pm_$B$ }
    set_variable = { name = ld_rt_log_days value = prev.var:ld_rt_days_$B$ }
    set_variable = { name = ld_rt_log_type value = flag:$B$ }
+   set_variable = { name = ld_rt_log_started value = prev.var:ld_rt_started_$B$ }
+   set_variable = { name = ld_rt_log_overdue value = 0 }
+   if = { limit = { prev = { var:ld_rt_started_$B$ = 0 var:ld_rt_pm_$B$ = 0 } } set_variable = { name = ld_rt_log_overdue value = 1 } }
    ld_rt_snapshot = yes
   }
  }
@@ -250,7 +253,7 @@ ld_rt_daily = {
  set_global_variable = ld_rt_scheduler
 }
 ld_rt_snapshot = {
- debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|retool|type [THIS.GetCountry.MakeScope.Var('ld_rt_log_type').GetFlagName]|days [THIS.GetCountry.MakeScope.Var('ld_rt_log_days').GetValue|0]|pm [THIS.GetCountry.MakeScope.Var('ld_rt_log_pm').GetValue|0]|wood_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_wood_construction')|3]|iron_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_iron_construction')|3]|steel_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_steel_construction')|3]|arc_welded_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_arc_welded_construction')|3]|tools [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_tools')|3]|engines [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_engines')|3]"
+ debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|retool|type [THIS.GetCountry.MakeScope.Var('ld_rt_log_type').GetFlagName]|days [THIS.GetCountry.MakeScope.Var('ld_rt_log_days').GetValue|0]|pm [THIS.GetCountry.MakeScope.Var('ld_rt_log_pm').GetValue|0]|wood_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_wood_construction')|3]|iron_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_iron_construction')|3]|steel_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_steel_construction')|3]|arc_welded_construction [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_arc_welded_construction')|3]|tools [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_tools')|3]|engines [THIS.GetCountry.MakeScope.ScriptValue('ld_rt_buy_engines')|3]|started [THIS.GetCountry.MakeScope.Var('ld_rt_log_started').GetValue|0]|overdue [THIS.GetCountry.MakeScope.Var('ld_rt_log_overdue').GetValue|0]"
 }
 ld_rt_visit = {
  if = { limit = { is_building_type = building_arms_industry }
@@ -542,12 +545,27 @@ ld_rt_market = {
    divide = local_var:ld_rt_size
   } }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 38.716 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 44.247 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 1 }
    }
    else = {
     set_local_variable = { name = ld_rt_choice value = 2 }
+   }
+   set_local_variable = { name = ld_rt_next value = 4 }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 44.247 multiply = 0.9 } }
+   market.owner = {
+    if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 44.247 } }
+   }
+  }
+  if = {
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 38.716 }
+   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
+    set_local_variable = { name = ld_rt_choice value = 3 }
+   }
+   else = {
+    set_local_variable = { name = ld_rt_choice value = 4 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
    set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 38.716 multiply = 0.9 } }
@@ -557,22 +575,7 @@ ld_rt_market = {
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 33.877 }
-   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
-    set_local_variable = { name = ld_rt_choice value = 3 }
-   }
-   else = {
-    set_local_variable = { name = ld_rt_choice value = 4 }
-   }
-   set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.877 multiply = 0.9 } }
-   market.owner = {
-    if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 33.877 } }
-   }
-  }
-  if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 29.037 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 33.185 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 5 }
    }
@@ -580,14 +583,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 6 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 29.037 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.185 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 29.037 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 33.185 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 24.198 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 27.654 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 7 }
    }
@@ -595,14 +598,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 8 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 24.198 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 27.654 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 24.198 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 27.654 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 19.358 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 22.123 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 9 }
    }
@@ -610,14 +613,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 10 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 19.358 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 22.123 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 19.358 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 22.123 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 14.519 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 16.593 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 11 }
    }
@@ -625,14 +628,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 12 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 14.519 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 16.593 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 14.519 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 16.593 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 9.679 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 11.062 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 13 }
    }
@@ -640,14 +643,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 14 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 9.679 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 11.062 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 9.679 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 11.062 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 7.259 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 8.296 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 15 }
    }
@@ -655,14 +658,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 16 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 7.259 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 8.296 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 7.259 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 8.296 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 4.84 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 5.531 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 17 }
    }
@@ -670,14 +673,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 18 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 4.84 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 5.531 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 4.84 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 5.531 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.42 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.765 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 19 }
    }
@@ -685,14 +688,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 20 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.42 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.765 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 2.42 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 2.765 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.21 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.383 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 21 }
    }
@@ -700,14 +703,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 22 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.21 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.383 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 1.21 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 1.383 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.484 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.553 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 23 }
    }
@@ -715,10 +718,10 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 24 }
    }
    set_local_variable = { name = ld_rt_next value = 4 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.484 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.553 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_arc_welded } } set_variable = { name = ld_rt_hold_arc_welded value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 0.484 } }
+    change_variable = { name = ld_rt_hold_arc_welded add = { value = local_var:ld_rt_size multiply = 0.553 } }
    }
   }
  }
@@ -733,12 +736,27 @@ ld_rt_market = {
    divide = local_var:ld_rt_size
   } }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 38.716 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 44.247 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 25 }
    }
    else = {
     set_local_variable = { name = ld_rt_choice value = 26 }
+   }
+   set_local_variable = { name = ld_rt_next value = 3 }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 44.247 multiply = 0.9 } }
+   market.owner = {
+    if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 44.247 } }
+   }
+  }
+  if = {
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 38.716 }
+   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
+    set_local_variable = { name = ld_rt_choice value = 27 }
+   }
+   else = {
+    set_local_variable = { name = ld_rt_choice value = 28 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
    set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 38.716 multiply = 0.9 } }
@@ -748,22 +766,7 @@ ld_rt_market = {
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 33.877 }
-   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
-    set_local_variable = { name = ld_rt_choice value = 27 }
-   }
-   else = {
-    set_local_variable = { name = ld_rt_choice value = 28 }
-   }
-   set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.877 multiply = 0.9 } }
-   market.owner = {
-    if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 33.877 } }
-   }
-  }
-  if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 29.037 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 33.185 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 29 }
    }
@@ -771,14 +774,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 30 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 29.037 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.185 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 29.037 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 33.185 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 24.198 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 27.654 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 31 }
    }
@@ -786,14 +789,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 32 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 24.198 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 27.654 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 24.198 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 27.654 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 19.358 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 22.123 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 33 }
    }
@@ -801,14 +804,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 34 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 19.358 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 22.123 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 19.358 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 22.123 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 14.519 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 16.593 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 35 }
    }
@@ -816,14 +819,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 36 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 14.519 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 16.593 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 14.519 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 16.593 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 9.679 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 11.062 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 37 }
    }
@@ -831,14 +834,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 38 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 9.679 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 11.062 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 9.679 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 11.062 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 7.259 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 8.296 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 39 }
    }
@@ -846,14 +849,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 40 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 7.259 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 8.296 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 7.259 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 8.296 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 4.84 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 5.531 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 41 }
    }
@@ -861,14 +864,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 42 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 4.84 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 5.531 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 4.84 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 5.531 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.42 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.765 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 43 }
    }
@@ -876,14 +879,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 44 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.42 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.765 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 2.42 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 2.765 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.21 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.383 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 45 }
    }
@@ -891,14 +894,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 46 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.21 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.383 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 1.21 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 1.383 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.484 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.553 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 47 }
    }
@@ -906,10 +909,10 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 48 }
    }
    set_local_variable = { name = ld_rt_next value = 3 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.484 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.553 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_steel } } set_variable = { name = ld_rt_hold_steel value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 0.484 } }
+    change_variable = { name = ld_rt_hold_steel add = { value = local_var:ld_rt_size multiply = 0.553 } }
    }
   }
  }
@@ -924,12 +927,27 @@ ld_rt_market = {
    divide = local_var:ld_rt_size
   } }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 38.716 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 44.247 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 49 }
    }
    else = {
     set_local_variable = { name = ld_rt_choice value = 50 }
+   }
+   set_local_variable = { name = ld_rt_next value = 2 }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 44.247 multiply = 0.9 } }
+   market.owner = {
+    if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 44.247 } }
+   }
+  }
+  if = {
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 38.716 }
+   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
+    set_local_variable = { name = ld_rt_choice value = 51 }
+   }
+   else = {
+    set_local_variable = { name = ld_rt_choice value = 52 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
    set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 38.716 multiply = 0.9 } }
@@ -939,22 +957,7 @@ ld_rt_market = {
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 33.877 }
-   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
-    set_local_variable = { name = ld_rt_choice value = 51 }
-   }
-   else = {
-    set_local_variable = { name = ld_rt_choice value = 52 }
-   }
-   set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.877 multiply = 0.9 } }
-   market.owner = {
-    if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 33.877 } }
-   }
-  }
-  if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 29.037 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 33.185 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 53 }
    }
@@ -962,14 +965,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 54 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 29.037 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.185 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 29.037 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 33.185 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 24.198 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 27.654 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 55 }
    }
@@ -977,14 +980,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 56 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 24.198 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 27.654 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 24.198 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 27.654 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 19.358 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 22.123 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 57 }
    }
@@ -992,14 +995,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 58 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 19.358 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 22.123 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 19.358 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 22.123 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 14.519 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 16.593 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 59 }
    }
@@ -1007,14 +1010,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 60 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 14.519 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 16.593 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 14.519 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 16.593 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 9.679 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 11.062 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 61 }
    }
@@ -1022,14 +1025,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 62 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 9.679 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 11.062 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 9.679 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 11.062 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 7.259 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 8.296 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 63 }
    }
@@ -1037,14 +1040,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 64 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 7.259 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 8.296 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 7.259 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 8.296 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 4.84 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 5.531 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 65 }
    }
@@ -1052,14 +1055,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 66 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 4.84 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 5.531 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 4.84 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 5.531 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.42 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.765 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 67 }
    }
@@ -1067,14 +1070,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 68 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.42 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.765 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 2.42 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 2.765 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.21 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.383 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 69 }
    }
@@ -1082,14 +1085,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 70 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.21 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.383 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 1.21 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 1.383 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.484 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.553 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 71 }
    }
@@ -1097,10 +1100,10 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 72 }
    }
    set_local_variable = { name = ld_rt_next value = 2 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.484 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.553 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_iron } } set_variable = { name = ld_rt_hold_iron value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 0.484 } }
+    change_variable = { name = ld_rt_hold_iron add = { value = local_var:ld_rt_size multiply = 0.553 } }
    }
   }
  }
@@ -1115,12 +1118,27 @@ ld_rt_market = {
    divide = local_var:ld_rt_size
   } }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 38.716 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 800 local_var:ld_rt_room >= 44.247 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 73 }
    }
    else = {
     set_local_variable = { name = ld_rt_choice value = 74 }
+   }
+   set_local_variable = { name = ld_rt_next value = 1 }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 44.247 multiply = 0.9 } }
+   market.owner = {
+    if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 44.247 } }
+   }
+  }
+  if = {
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 38.716 }
+   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
+    set_local_variable = { name = ld_rt_choice value = 75 }
+   }
+   else = {
+    set_local_variable = { name = ld_rt_choice value = 76 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
    set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 38.716 multiply = 0.9 } }
@@ -1130,22 +1148,7 @@ ld_rt_market = {
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 700 local_var:ld_rt_room >= 33.877 }
-   if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
-    set_local_variable = { name = ld_rt_choice value = 75 }
-   }
-   else = {
-    set_local_variable = { name = ld_rt_choice value = 76 }
-   }
-   set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.877 multiply = 0.9 } }
-   market.owner = {
-    if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 33.877 } }
-   }
-  }
-  if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 29.037 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 600 local_var:ld_rt_room >= 33.185 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 77 }
    }
@@ -1153,14 +1156,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 78 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 29.037 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 33.185 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 29.037 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 33.185 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 24.198 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 500 local_var:ld_rt_room >= 27.654 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 79 }
    }
@@ -1168,14 +1171,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 80 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 24.198 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 27.654 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 24.198 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 27.654 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 19.358 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 400 local_var:ld_rt_room >= 22.123 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 81 }
    }
@@ -1183,14 +1186,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 82 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 19.358 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 22.123 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 19.358 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 22.123 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 14.519 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 300 local_var:ld_rt_room >= 16.593 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 83 }
    }
@@ -1198,14 +1201,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 84 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 14.519 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 16.593 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 14.519 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 16.593 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 9.679 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 200 local_var:ld_rt_room >= 11.062 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 85 }
    }
@@ -1213,14 +1216,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 86 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 9.679 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 11.062 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 9.679 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 11.062 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 7.259 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 150 local_var:ld_rt_room >= 8.296 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 87 }
    }
@@ -1228,14 +1231,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 88 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 7.259 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 8.296 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 7.259 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 8.296 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 4.84 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 100 local_var:ld_rt_room >= 5.531 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 89 }
    }
@@ -1243,14 +1246,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 90 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 4.84 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 5.531 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 4.84 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 5.531 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.42 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 50 local_var:ld_rt_room >= 2.765 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 91 }
    }
@@ -1258,14 +1261,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 92 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.42 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 2.765 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 2.42 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 2.765 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.21 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 25 local_var:ld_rt_room >= 1.383 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 93 }
    }
@@ -1273,14 +1276,14 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 94 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.21 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 1.383 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 1.21 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 1.383 } }
    }
   }
   if = {
-   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.484 }
+   limit = { local_var:ld_rt_choice = 0 local_var:ld_rt_cost >= 10 local_var:ld_rt_room >= 0.553 }
    if = { limit = { local_var:ld_rt_use = 1 market.mg:engines.market_goods_sell_orders > 0 }
     set_local_variable = { name = ld_rt_choice value = 95 }
    }
@@ -1288,10 +1291,10 @@ ld_rt_market = {
     set_local_variable = { name = ld_rt_choice value = 96 }
    }
    set_local_variable = { name = ld_rt_next value = 1 }
-   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.484 multiply = 0.9 } }
+   set_local_variable = { name = ld_rt_new_qty value = { value = local_var:ld_rt_size multiply = 0.553 multiply = 0.9 } }
    market.owner = {
     if = { limit = { NOT = { has_variable = ld_rt_hold_wood } } set_variable = { name = ld_rt_hold_wood value = 0 days = 1 } }
-    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 0.484 } }
+    change_variable = { name = ld_rt_hold_wood add = { value = local_var:ld_rt_size multiply = 0.553 } }
    }
   }
  }

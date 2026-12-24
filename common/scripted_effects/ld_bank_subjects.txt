@@ -1535,7 +1535,13 @@ zz_ef_bk_subj_log = {
 		limit = { var:zz_ef_bk_kind ?= flag:company }
 		debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book_co|[THIS.Var('zz_ef_bk_co').GetCompany.GetNameNoFormatting]"
 	}
-	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|local [THIS.Var('ld_log_local').GetValue|0]|id [THIS.Var('ld_book_id').GetValue|0]|dormant [THIS.Var('ld_log_sleep').GetValue|0]|liquidating [THIS.Var('ld_log_liq').GetValue|0]|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|calm [THIS.Var('ld_calm').GetValue|0]|dep_cap [THIS.Var('ld_dep_cap').GetValue|5]|bind_r [THIS.Var('ld_bind_r').GetValue|0]|l4w_u [THIS.Var('ld_l4w_u').GetValue|0]|bc_new_m [THIS.Var('ld_bc_new_m').GetValue|2]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|liquid_assets [THIS.ScriptValue('zz_ef_bk_liquid_v')|3]|4w_outflow [THIS.ScriptValue('zz_ef_bk_cash_need_v')|3]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|room [THIS.Var('ld_room').GetValue|5]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]|bonds=[THIS.Var('zz_ef_bk_bnd').GetValue|3]|inc_month=[THIS.ScriptValue('zz_ef_log_inc')|3]|exp=[THIS.ScriptValue('zz_ef_log_exp')|3]|woff=[THIS.ScriptValue('zz_ef_log_woff')|3]"
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		set_variable = { name = ld_log_status value = flag:active }
+		if = { limit = { has_variable = zz_ef_bk_dormant } set_variable = { name = ld_log_status value = flag:dormant } }
+		if = { limit = { has_variable = ld_bk_liquidating } set_variable = { name = ld_log_status value = flag:liq } }
+	}
+	debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_book|local [THIS.Var('ld_log_local').GetValue|0]|id [THIS.Var('ld_book_id').GetValue|0]|dormant [THIS.Var('ld_log_sleep').GetValue|0]|liquidating [THIS.Var('ld_log_liq').GetValue|0]|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|calm [THIS.Var('ld_calm').GetValue|0]|dep_cap [THIS.Var('ld_dep_cap').GetValue|5]|bind_r [THIS.Var('ld_bind_r').GetValue|0]|l4w_u [THIS.Var('ld_l4w_u').GetValue|0]|bc_new_m [THIS.Var('ld_bc_new_m').GetValue|2]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|share [THIS.Var('zz_ef_bk_sh').GetValue|3]|rate [THIS.Var('zz_ef_bk_rate').GetValue|4]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]|dep [THIS.Var('zz_ef_bk_dep').GetValue|0]|cc [THIS.Var('zz_ef_bk_cc').GetValue|0]|bc [THIS.Var('zz_ef_bk_bc').GetValue|0]|cbd [THIS.Var('zz_ef_bk_cbd').GetValue|0]|inv [THIS.Var('zz_ef_bk_inv').GetValue|0]|mg [THIS.Var('zz_ef_bk_mg').GetValue|0]|ms [THIS.Var('zz_ef_bk_ms').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|0]|liquid_assets [THIS.ScriptValue('zz_ef_bk_liquid_v')|3]|4w_outflow [THIS.ScriptValue('zz_ef_bk_cash_need_v')|3]|inc [THIS.ScriptValue('zz_ef_bk_inc_v')|0]|room [THIS.Var('ld_room').GetValue|5]|free [THIS.Var('zz_ef_bk_free').GetValue|0]|lrate [THIS.Var('zz_ef_bk_lrate').GetValue|4]|new [THIS.Var('zz_ef_bk_issue_bc').GetValue|2]|paper [THIS.Var('zz_ef_bk_paper').GetValue|2]|bonds=[THIS.Var('zz_ef_bk_bnd').GetValue|3]|inc_month=[THIS.ScriptValue('zz_ef_log_inc')|3]|exp=[THIS.ScriptValue('zz_ef_log_exp')|3]|woff=[THIS.ScriptValue('zz_ef_log_woff')|3]|status [THIS.Var('ld_log_status').GetFlagName]"
 	set_variable = { name = ld_bc_new_m value = 0 }
 	set_variable = { name = ld_l4w_u value = 0 }
 	set_variable = { name = zz_ef_bk_issue_bc value = 0 }
@@ -1572,6 +1578,7 @@ ld_bk_transfer_once = {
 	}
 	# A reused slot is a new book. The transferred estate has no claims left.
 	if = { limit = { has_variable = ld_bk_liquidating } remove_variable = ld_bk_liquidating }
+	if = { limit = { has_variable = ld_bk_liq_months } remove_variable = ld_bk_liq_months }
 	if = { limit = { has_variable = zz_ef_bk_restructured } remove_variable = zz_ef_bk_restructured }
 	ld_bk_sleep = yes
 	save_temporary_scope_as = zz_ef_bk_from
@@ -1794,6 +1801,11 @@ zz_ef_bk_fail_step = {
 				change_variable = { name = zz_ef_bk_restructured subtract = 1 }
 				if = { limit = { var:zz_ef_bk_restructured <= 0 } remove_variable = zz_ef_bk_restructured }
 			}
+			if = {
+				limit = { has_variable = ld_bk_liquidating }
+				if = { limit = { NOT = { has_variable = ld_bk_liq_months } } set_variable = { name = ld_bk_liq_months value = 0 } }
+				change_variable = { name = ld_bk_liq_months add = 1 }
+			}
 			# A solvent estate can reopen without public support.
 			if = {
 				limit = {
@@ -1985,6 +1997,7 @@ ld_bk_restart = {
 			if = {
 				limit = { var:ld_paid >= var:ld_recap var:zz_ef_bk_cap > zz_ef_bk_cash_need_v }
 				if = { limit = { has_variable = ld_bk_liquidating } remove_variable = ld_bk_liquidating }
+				if = { limit = { has_variable = ld_bk_liq_months } remove_variable = ld_bk_liq_months }
 				if = { limit = { has_variable = zz_ef_bk_dormant } remove_variable = zz_ef_bk_dormant }
 				set_variable = { name = zz_ef_bk_sh value = 1 }
 				scope:zz_ef_bk_c = {
@@ -2041,6 +2054,7 @@ ld_bk_choose_dust = {
 ld_bk_retire = {
 	ld_bk_sleep = yes
 	set_variable = ld_bk_liquidating
+	if = { limit = { NOT = { has_variable = ld_bk_liq_months } } set_variable = { name = ld_bk_liq_months value = 0 } }
 	set_variable = { name = zz_ef_bk_margin value = 0 }
 	if = {
 		limit = { exists = var:zz_ef_bk_cty }
@@ -2051,8 +2065,110 @@ ld_bk_retire = {
 	}
 }
 
+# SUBJECT scope: forced liquidation closure after timeout (zz_ef_bk_resolution_months) with no solvent receiver.
+# Writes off negative equity against CB debt, then deposits/fund deposits, then treasury rescue to cap = 0
+# so bank_sum = 0, branch = 0, min dep >= 0 hold identically.
+ld_bk_force_close = {
+	if = {
+		limit = { has_variable = zz_ef_bk_cap var:zz_ef_bk_cap < 0 exists = var:zz_ef_bk_cty }
+		if = { limit = { zz_ef_logs_on = yes } set_variable = { name = ld_cap_due value = var:zz_ef_bk_cap } }
+		set_local_variable = { name = ld_fc_hole value = { value = 0 subtract = var:zz_ef_bk_cap } }
+		# 1) Write down CB refinancing debt first
+		if = {
+			limit = { has_variable = zz_ef_bk_cbd var:zz_ef_bk_cbd > 0 }
+			set_local_variable = {
+				name = ld_fc_cb
+				value = {
+					value = local_var:ld_fc_hole
+					max = var:zz_ef_bk_cbd
+					max = var:zz_ef_bk_cty.zz_ef_bk_c_cbd_v
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:ld_fc_cb > 0 }
+				change_variable = { name = zz_ef_bk_cbd subtract = local_var:ld_fc_cb }
+				change_variable = { name = zz_ef_bk_cap add = local_var:ld_fc_cb }
+				change_local_variable = { name = ld_fc_hole subtract = local_var:ld_fc_cb }
+				var:zz_ef_bk_cty = {
+					change_variable = { name = zz_ef_bank_cb_debt subtract = local_var:ld_fc_cb }
+					change_variable = { name = zz_ef_bank_capital add = local_var:ld_fc_cb }
+					if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
+					change_variable = { name = zz_ef_cb_retained subtract = local_var:ld_fc_cb }
+					if = {
+						limit = { exists = var:zz_ef_issuer }
+						var:zz_ef_issuer = { change_variable = { name = zz_ef_refi subtract = local_var:ld_fc_cb } }
+					}
+				}
+			}
+		}
+		# 2) Bail-in remaining hole against the book's own pop/fund deposits (never below 0)
+		set_local_variable = { name = ld_fc_dep value = 0 }
+		if = {
+			limit = { local_var:ld_fc_hole > 0 has_variable = zz_ef_bk_dep var:zz_ef_bk_dep > 0 }
+			set_local_variable = {
+				name = ld_fc_dep
+				value = {
+					value = local_var:ld_fc_hole
+					max = var:zz_ef_bk_dep
+					max = var:zz_ef_bk_cty.zz_ef_ledger_deposits_v
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:ld_fc_dep > 0 }
+				change_variable = { name = zz_ef_bk_dep subtract = local_var:ld_fc_dep }
+				change_variable = { name = zz_ef_bk_cap add = local_var:ld_fc_dep }
+				change_local_variable = { name = ld_fc_hole subtract = local_var:ld_fc_dep }
+				var:zz_ef_bk_cty = {
+					ld_pop_record = { OP = subtract V = local_var:ld_fc_dep }
+					zz_ef_post = { FROM = zz_ef_pop_deposits TO = zz_ef_bank_capital V = local_var:ld_fc_dep }
+					if = { limit = { has_variable = zz_ef_pop_savings } change_variable = { name = zz_ef_pop_savings subtract = local_var:ld_fc_dep } }
+				}
+			}
+		}
+		set_local_variable = { name = ld_fc_fdd value = 0 }
+		if = {
+			limit = { local_var:ld_fc_hole > 0 has_variable = zz_ef_bk_fdd var:zz_ef_bk_fdd > 0 }
+			set_local_variable = {
+				name = ld_fc_fdd
+				value = {
+					value = local_var:ld_fc_hole
+					max = var:zz_ef_bk_fdd
+					max = var:zz_ef_bk_cty.zz_ef_fd_dep_v
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:ld_fc_fdd > 0 }
+				change_variable = { name = zz_ef_bk_fdd subtract = local_var:ld_fc_fdd }
+				change_variable = { name = zz_ef_bk_cap add = local_var:ld_fc_fdd }
+				change_local_variable = { name = ld_fc_hole subtract = local_var:ld_fc_fdd }
+				var:zz_ef_bk_cty = {
+					if = {
+						limit = { has_variable = zz_ef_fd_dep }
+						zz_ef_post = { FROM = zz_ef_fd_dep TO = zz_ef_bank_capital V = local_var:ld_fc_fdd }
+					}
+				}
+			}
+		}
+		# 3) Treasury covers any residual deficit to bring equity exactly to 0 (bank_sum = 0)
+		if = {
+			limit = { local_var:ld_fc_hole > 0 }
+			change_variable = { name = zz_ef_bk_cap add = local_var:ld_fc_hole }
+			var:zz_ef_bk_cty = {
+				zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_capital V = local_var:ld_fc_hole }
+			}
+		}
+		if = { limit = { zz_ef_logs_on = yes } ld_bk_trace = { STATE = timeout_liq } }
+	}
+	remove_variable = ld_bk_liquidating
+	if = { limit = { has_variable = ld_bk_liq_months } remove_variable = ld_bk_liq_months }
+}
+
 # COUNTRY. Move the signed balance and all claims together. A receiver must
-# remain solvent. Otherwise the estate stays on the national ledger, frozen.
+# remain solvent. After zz_ef_bk_resolution_months (36m) without a receiver,
+# force-close the book via ld_bk_force_close so no zombie book drains forever.
 ld_bk_wind_down_step = {
 	save_temporary_scope_as = zz_ef_bk_c
 	every_in_list = {
@@ -2083,6 +2199,15 @@ ld_bk_wind_down_step = {
 				}
 				add_to_variable_list = { name = ld_retired target = scope:ld_estate }
 				remove_variable = ld_receiver
+			}
+			else_if = {
+				limit = {
+					scope:ld_estate = {
+						has_variable = ld_bk_liq_months
+						var:ld_bk_liq_months >= zz_ef_bk_resolution_months
+					}
+				}
+				scope:ld_estate = { ld_bk_force_close = yes }
 			}
 		}
 	}

@@ -39,67 +39,293 @@ ld_pop_settle = {
 		set_variable = { name = ld_pop_pending value = 0 }
 	}
 	set_variable = { name = ld_pop_paid value = 0 }
+	# Settle any queued metal-sale proceeds from last week's secondary market output (Variant A).
+	if = {
+		limit = { has_variable = ld_pop_metal_rev var:ld_pop_metal_rev > 0 }
+		set_local_variable = {
+			name = ld_mrev_pay
+			value = {
+				value = var:ld_pop_metal_rev
+				max = { value = investment_pool min = 0 }
+				min = 0
+			}
+		}
+		if = {
+			limit = { local_var:ld_mrev_pay > 0 }
+			zz_ef_eng_sub_pool = { V = local_var:ld_mrev_pay }
+			change_variable = { name = ld_pop_paid add = local_var:ld_mrev_pay }
+			change_variable = { name = ld_pop_metal_rev subtract = local_var:ld_mrev_pay }
+			if = { limit = { var:ld_pop_metal_rev <= 0 } remove_variable = ld_pop_metal_rev }
+		}
+	}
 	if = {
 		limit = {
-			has_variable_list = zz_ef_bk_subj
 			zz_ef_v_dependents > 0
-			zz_ef_ledger_deposits_v > 0
-			zz_ef_pop_savings > 0
-			zz_ef_credit_calm = yes
-			NOT = { has_variable = zz_ef_panic_watch }
-			NOT = { has_variable = ld_bank_recovery }
-			ld_domestic_pool > 0
+			OR = {
+				AND = { has_variable = zz_ef_notes var:zz_ef_notes > 0 }
+				AND = { has_variable_list = zz_ef_bk_subj zz_ef_ledger_deposits_v > 0 zz_ef_pop_savings > 0 }
+				AND = { has_variable = zz_ef_popm_gold var:zz_ef_popm_gold > 0 }
+				AND = { has_variable = zz_ef_popm_silver var:zz_ef_popm_silver > 0 }
+				has_variable_map = zz_ef_rq_pp_f
+				has_variable_map = zz_ef_rq_pp_s
+				has_variable_map = zz_ef_rq_pp_m
+				has_variable_map = zz_ef_rq_pp_b
+			}
 		}
 		set_local_variable = { name = ld_excess value = ld_pop_excess }
 		set_local_variable = { name = ld_left_pop value = ld_pop_budget }
 		save_temporary_scope_as = ld_payer_country
-		# Cash is derived from liabilities less assets. Debit the same book that funds the withdrawal.
-		every_in_list = {
-			variable = zz_ef_bk_subj
+
+		# STEP 1: Excess cash (zz_ef_notes above target). Allowed even during stress.
+		if = {
 			limit = {
 				local_var:ld_left_pop > 0
-				NOT = { has_variable = zz_ef_bk_dormant }
-				NOT = { has_variable = ld_bk_liquidating }
-				NOT = { has_variable = zz_ef_bk_restructured }
-				exists = var:zz_ef_bk_cty
-				var:zz_ef_bk_cty = scope:ld_payer_country
-				has_variable = zz_ef_bk_dep
-				var:zz_ef_bk_dep > 0
-				has_variable = zz_ef_bk_cap
-				var:zz_ef_bk_cap > 0
+				has_variable = zz_ef_notes
+				var:zz_ef_notes > zz_ef_pop_cash_target_v
 			}
-			set_local_variable = { name = ld_draw_pop value = {
-				value = local_var:ld_left_pop
-				max = var:zz_ef_bk_dep
-				max = ld_book_spare
-				max = { value = zz_ef_bk_cash_v subtract = zz_ef_bk_cash_need_v }
-				min = 0
-			} }
+			set_local_variable = {
+				name = ld_draw_cash
+				value = {
+					value = var:zz_ef_notes
+					subtract = zz_ef_pop_cash_target_v
+					max = local_var:ld_left_pop
+					min = 0
+				}
+			}
 			if = {
-				limit = { local_var:ld_draw_pop > 0 }
-				change_variable = { name = zz_ef_bk_dep subtract = local_var:ld_draw_pop }
-				change_local_variable = { name = ld_left_pop subtract = local_var:ld_draw_pop }
-				scope:ld_payer_country = { change_variable = { name = ld_pop_paid add = local_var:ld_draw_pop } }
+				limit = { local_var:ld_draw_cash > 0 }
+				change_variable = { name = zz_ef_notes subtract = local_var:ld_draw_cash }
+				change_local_variable = { name = ld_left_pop subtract = local_var:ld_draw_cash }
+				change_variable = { name = ld_pop_paid add = local_var:ld_draw_cash }
 			}
 		}
+
+		# Calm market check: steps 2, 3, and 4 are paused during banking stress.
+		set_local_variable = { name = ld_pop_calm value = 0 }
 		if = {
-			limit = { var:ld_pop_paid > 0 }
-			change_variable = { name = zz_ef_pop_deposits subtract = var:ld_pop_paid }
-			change_variable = { name = zz_ef_pop_savings subtract = var:ld_pop_paid }
-			zz_ef_eng_sub_pool = { V = var:ld_pop_paid }
-			if = { limit = { has_variable = ld_cash_budget } set_variable = { name = ld_cash_budget value = { value = var:ld_cash_budget subtract = var:ld_pop_paid min = 0 } } }
-			# Day six infers construction spending from the day-five snapshot in depleted pools.
-			if = {
-				limit = { global_var:zz_ef_sched_d = 5 has_variable = zz_ef_pool_prev_d5 }
-				change_variable = { name = zz_ef_pool_prev_d5 subtract = var:ld_pop_paid }
+			limit = {
+				zz_ef_credit_calm = yes
+				NOT = { has_variable = zz_ef_panic_watch }
+				NOT = { has_variable = ld_bank_recovery }
 			}
-			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_bank_pop V = var:ld_pop_paid } }
-			if = {
-				limit = { zz_ef_logs_on = yes }
-				if = { limit = { NOT = { has_variable = ld_pop_month } } set_variable = { name = ld_pop_month value = 0 } }
-				change_variable = { name = ld_pop_month add = var:ld_pop_paid }
+			set_local_variable = { name = ld_pop_calm value = 1 }
+		}
+
+		# STEP 2: Bank deposits (zz_ef_bk_dep). Calm market only.
+		if = {
+			limit = {
+				local_var:ld_pop_calm = 1
+				local_var:ld_left_pop > 0
+				has_variable_list = zz_ef_bk_subj
+				zz_ef_ledger_deposits_v > 0
+				zz_ef_pop_savings > 0
+				ld_domestic_pool > 0
 			}
+			set_local_variable = { name = ld_left_dep value = ld_pop_dep_budget }
+			set_local_variable = { name = ld_dep_paid value = 0 }
+			# Cash is derived from liabilities less assets. Debit the same book that funds the withdrawal.
+			every_in_list = {
+				variable = zz_ef_bk_subj
+				limit = {
+					local_var:ld_left_dep > 0
+					NOT = { has_variable = zz_ef_bk_dormant }
+					NOT = { has_variable = ld_bk_liquidating }
+					NOT = { has_variable = zz_ef_bk_restructured }
+					exists = var:zz_ef_bk_cty
+					var:zz_ef_bk_cty = scope:ld_payer_country
+					has_variable = zz_ef_bk_dep
+					var:zz_ef_bk_dep > 0
+					has_variable = zz_ef_bk_cap
+					var:zz_ef_bk_cap > 0
+				}
+				set_local_variable = { name = ld_draw_pop value = {
+					value = local_var:ld_left_dep
+					max = var:zz_ef_bk_dep
+					max = ld_book_spare
+					max = { value = zz_ef_bk_cash_v subtract = zz_ef_bk_cash_need_v }
+					min = 0
+				} }
+				if = {
+					limit = { local_var:ld_draw_pop > 0 }
+					change_variable = { name = zz_ef_bk_dep subtract = local_var:ld_draw_pop }
+					change_local_variable = { name = ld_left_dep subtract = local_var:ld_draw_pop }
+					change_local_variable = { name = ld_dep_paid add = local_var:ld_draw_pop }
+				}
+			}
+			if = {
+				limit = { local_var:ld_dep_paid > 0 }
+				change_variable = { name = zz_ef_pop_deposits subtract = local_var:ld_dep_paid }
+				change_variable = { name = zz_ef_pop_savings subtract = local_var:ld_dep_paid }
+				zz_ef_eng_sub_pool = { V = local_var:ld_dep_paid }
+				change_local_variable = { name = ld_left_pop subtract = local_var:ld_dep_paid }
+				change_variable = { name = ld_pop_paid add = local_var:ld_dep_paid }
+				if = { limit = { has_variable = ld_cash_budget } set_variable = { name = ld_cash_budget value = { value = var:ld_cash_budget subtract = local_var:ld_dep_paid min = 0 } } }
+				# Day six infers construction spending from the day-five snapshot in depleted pools.
+				if = {
+					limit = { global_var:zz_ef_sched_d = 5 has_variable = zz_ef_pool_prev_d5 }
+					change_variable = { name = zz_ef_pool_prev_d5 subtract = local_var:ld_dep_paid }
+				}
+				if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_bank_pop V = local_var:ld_dep_paid } }
+			}
+		}
+
+		# STEP 3: Domestic investment funds (f). Calm market only. Direct output to ld_pop_paid.
+		if = {
+			limit = {
+				local_var:ld_pop_calm = 1
+				local_var:ld_left_pop > 0
+				OR = {
+					has_variable_list = zz_ef_funds
+					has_variable_map = zz_ef_rq_pp_f
+				}
+			}
+			set_local_variable = { name = zz_fd_redeem value = local_var:ld_left_pop }
+			set_local_variable = { name = ld_fd_direct_pop value = 1 }
+			save_temporary_scope_as = zz_ef_fd_c
+			zz_ef_fund_redeem_step = yes
+			set_local_variable = { name = ld_fd_direct_pop value = 0 }
+		}
+
+		# STEP 4: Exchange assets (s, m, b) <= 1%/wk into ld_pop_paid. Calm market only.
+		if = {
+			limit = {
+				local_var:ld_pop_calm = 1
+				local_var:ld_left_pop > 0
+				has_variable = zz_ef_xch
+				zz_ef_venue_open = { E = var:zz_ef_xch }
+			}
+			ld_pop_xch_sell_step = { K = s }
+			ld_pop_xch_sell_step = { K = m }
+			ld_pop_xch_sell_step = { K = b }
+		}
+
+		# STEP 5: Secondary market precious metals (popm -> market, Variant A). Allowed even during stress.
+		ld_pop_metal_sell_order = yes
+
+		if = {
+			limit = { zz_ef_logs_on = yes var:ld_pop_paid > 0 }
+			if = { limit = { NOT = { has_variable = ld_pop_month } } set_variable = { name = ld_pop_month value = 0 } }
+			change_variable = { name = ld_pop_month add = var:ld_pop_paid }
 		}
 	}
 	zz_ef_pop_extra_income_step = yes
+}
+
+# COUNTRY scope: sell up to 1% per week of a household claim position (s/m/b) on the exchange
+# without touching the bank book (bank_sum = 0, EFI = 0, EFQ = 0).
+ld_pop_xch_sell_step = {
+	if = {
+		limit = {
+			local_var:ld_left_pop > 0
+			has_variable_map = zz_ef_rq_pp_$K$
+		}
+		save_temporary_scope_as = ld_pop_xch_h
+		set_local_variable = { name = ld_xch_sold value = 0 }
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_pp_$K$
+			limit = { scope:ld_pop_xch_h = { local_var:ld_left_pop > 0 } }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:ld_pop_xch_h = {
+				zz_ef_rq_pp_$K$_read = yes
+				set_local_variable = {
+					name = ld_xch_qty
+					value = {
+						value = var:zz_ef_rq_h
+						multiply = 0.01
+						max = local_var:ld_left_pop
+						min = 0
+					}
+				}
+				if = {
+					limit = { local_var:ld_xch_qty > 0 }
+					set_local_variable = { name = ld_xch_neg value = { value = local_var:ld_xch_qty multiply = -1 } }
+					zz_ef_rq_add = { H = pp K = $K$ D = scope:zz_ef_rq_key V = local_var:ld_xch_neg }
+					set_local_variable = { name = ld_xch_got value = { value = var:zz_ef_rq_dlt multiply = -1 } }
+					if = {
+						limit = { local_var:ld_xch_got > 0 }
+						change_local_variable = { name = ld_left_pop subtract = local_var:ld_xch_got }
+						change_local_variable = { name = ld_xch_sold add = local_var:ld_xch_got }
+						change_variable = { name = ld_pop_paid add = local_var:ld_xch_got }
+					}
+				}
+			}
+		}
+	}
+}
+
+# COUNTRY scope: schedule secondary-market output of household metal hoards (gold/silver)
+# on the largest building_zz_ef_bank for the coming week (Variant A, dirty-check flag).
+ld_pop_metal_sell_order = {
+	if = {
+		limit = { has_variable = ld_pop_metal_sell_active }
+		every_scope_state = {
+			limit = { has_building = building_zz_ef_bank }
+			b:building_zz_ef_bank = {
+				if = { limit = { has_modifier = ld_pop_gold_sell } remove_modifier = ld_pop_gold_sell }
+				if = { limit = { has_modifier = ld_pop_silver_sell } remove_modifier = ld_pop_silver_sell }
+			}
+		}
+		remove_variable = ld_pop_metal_sell_active
+	}
+	set_variable = { name = ld_pop_sell_g_ord value = 0 }
+	set_variable = { name = ld_pop_sell_s_ord value = 0 }
+	if = {
+		limit = {
+			local_var:ld_left_pop > 0
+			any_scope_state = { has_building = building_zz_ef_bank }
+		}
+		set_local_variable = { name = ld_ms_want value = local_var:ld_left_pop }
+		if = {
+			limit = { has_variable = zz_ef_popm_gold var:zz_ef_popm_gold > 0 zz_ef_gold_price > 0 }
+			set_variable = {
+				name = ld_pop_sell_g_ord
+				value = {
+					value = local_var:ld_ms_want
+					divide = zz_ef_gold_price
+					max = { value = var:zz_ef_popm_gold divide = zz_ef_gold_units_per_good }
+					min = 0
+				}
+			}
+			change_local_variable = {
+				name = ld_ms_want
+				subtract = { value = var:ld_pop_sell_g_ord multiply = zz_ef_gold_price }
+			}
+		}
+		if = {
+			limit = { local_var:ld_ms_want > 0 has_variable = zz_ef_popm_silver var:zz_ef_popm_silver > 0 zz_ef_silver_price > 0 }
+			set_variable = {
+				name = ld_pop_sell_s_ord
+				value = {
+					value = local_var:ld_ms_want
+					divide = zz_ef_silver_price
+					max = { value = var:zz_ef_popm_silver divide = zz_ef_silver_units_per_good }
+					min = 0
+				}
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					var:ld_pop_sell_g_ord > 0
+					var:ld_pop_sell_s_ord > 0
+				}
+			}
+			ordered_scope_state = {
+				limit = { has_building = building_zz_ef_bank }
+				order_by = b:building_zz_ef_bank.level
+				max = 1
+				b:building_zz_ef_bank = {
+					if = {
+						limit = { root.var:ld_pop_sell_g_ord > 0 }
+						add_modifier = { name = ld_pop_gold_sell multiplier = root.var:ld_pop_sell_g_ord }
+					}
+					if = {
+						limit = { root.var:ld_pop_sell_s_ord > 0 }
+						add_modifier = { name = ld_pop_silver_sell multiplier = root.var:ld_pop_sell_s_ord }
+					}
+				}
+			}
+			set_variable = ld_pop_metal_sell_active
+		}
+	}
 }

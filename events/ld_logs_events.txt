@@ -6,9 +6,16 @@ zz_ef_logs.1 = {
 	hidden = yes
 	orphan = yes # only the console calls it
 
+	trigger = {
+		exists = this
+	}
+
 	immediate = {
-		set_global_variable = zz_ef_logs_on
-		if = { limit = { has_global_variable = zz_ef_logs_off } remove_global_variable = zz_ef_logs_off }
+		if = {
+			limit = { exists = this }
+			set_global_variable = zz_ef_logs_on
+			if = { limit = { has_global_variable = zz_ef_logs_off } remove_global_variable = zz_ef_logs_off }
+		}
 	}
 }
 

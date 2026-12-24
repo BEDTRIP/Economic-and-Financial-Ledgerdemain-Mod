@@ -149,6 +149,7 @@ zz_ef_reconcile = {
 	# treasury, the banks' asset zz_ef_bank_priv), negative -- the state bought them (nationalization).
 	if = { limit = { NOT = { has_variable = zz_ef_lvl_buy_pool } } set_variable = { name = zz_ef_lvl_buy_pool value = 0 } }
 	if = { limit = { NOT = { has_variable = zz_ef_lvl_buy_tr } } set_variable = { name = zz_ef_lvl_buy_tr value = 0 } }
+	if = { limit = { NOT = { has_variable = zz_ef_other_pool_adj } } set_variable = { name = zz_ef_other_pool_adj value = 0 } }
 	set_variable = { name = zz_ef_f_lvl_buy_pool value = 0 }
 	set_variable = { name = zz_ef_f_lvl_buy_tr value = 0 }
 	set_variable = { name = zz_ef_f_lvl_priv value = 0 }
@@ -162,6 +163,7 @@ zz_ef_reconcile = {
 				value = investment_pool
 				subtract = zz_ef_bank_book_v
 				subtract = var:zz_ef_lvl_buy_pool
+				subtract = var:zz_ef_other_pool_adj
 				subtract = var:zz_ef_other_pool
 			}
 		}
@@ -175,6 +177,31 @@ zz_ef_reconcile = {
 			}
 			set_variable = { name = zz_ef_f_lvl_buy_pool value = zz_ef_lvl_buy_grown_v }
 			change_variable = { name = zz_ef_lvl_buy_pool add = var:zz_ef_f_lvl_buy_pool }
+		}
+		# During inheritance (heir_tr / ld_estate change) or civil war (cw_tr), route any residual pool
+		# jump beyond the 250k * levels cap into zz_ef_other_pool_adj so it does not pollute other_pool.
+		if = {
+			limit = {
+				OR = {
+					has_variable = zz_ef_heir_debt_steps
+					any_civil_war = { always = yes }
+					AND = {
+						has_variable = zz_ef_estate_prev
+						NOT = { var:zz_ef_estate_prev = ld_estate_v }
+					}
+				}
+			}
+			set_local_variable = {
+				name = zz_ef_pool_adj_d
+				value = {
+					value = var:zz_ef_t_lvl
+					subtract = var:zz_ef_f_lvl_buy_pool
+				}
+			}
+			if = {
+				limit = { NOT = { local_var:zz_ef_pool_adj_d = 0 } }
+				change_variable = { name = zz_ef_other_pool_adj add = local_var:zz_ef_pool_adj_d }
+			}
 		}
 		# the pool's multiple, a purchase or not -- a privatization at home or abroad may be it
 		if = {
@@ -196,8 +223,10 @@ zz_ef_reconcile = {
 			value = investment_pool
 			subtract = zz_ef_bank_book_v
 			subtract = var:zz_ef_lvl_buy_pool
+			subtract = var:zz_ef_other_pool_adj
 		}
 	}
+	set_variable = { name = zz_ef_estate_prev value = ld_estate_v }
 	# the treasury's part: from the second reconciliation on (the first one takes the snapshot)
 	if = { limit = { NOT = { has_variable = zz_ef_other_tr } } set_variable = { name = zz_ef_other_tr value = 0 } }
 	set_variable = { name = zz_ef_f_other_tr value = 0 }
@@ -220,9 +249,10 @@ zz_ef_reconcile = {
 			# deposits do not move). The pool's fall of the step, if it was taken as a company's purchase, is this one.
 			if = {
 				limit = { zz_ef_lvl_priv_own_v = 1 }
-			set_variable = { name = zz_ef_f_lvl_priv value = { value = var:zz_ef_f_lvl_buy_tr max = ld_prv_room } }
-			change_variable = { name = zz_ef_bank_priv add = var:zz_ef_f_lvl_priv }
-			change_variable = { name = zz_ef_lvl_buy_pool add = { value = var:zz_ef_f_lvl_priv subtract = var:zz_ef_f_lvl_buy_tr } }
+				set_variable = { name = zz_ef_f_lvl_priv value = { value = var:zz_ef_f_lvl_buy_tr max = ld_prv_room } }
+				change_variable = { name = zz_ef_bank_priv add = var:zz_ef_f_lvl_priv }
+				# Do NOT add (zz_ef_f_lvl_priv - zz_ef_f_lvl_buy_tr) back into zz_ef_lvl_buy_pool:
+				# that masked unallocated privatization residuals as artificial ±50k/100k/150k jumps in w.other.
 				if = {
 					limit = { var:zz_ef_f_lvl_buy_pool < 0 }
 					change_variable = { name = zz_ef_lvl_buy_pool subtract = var:zz_ef_f_lvl_buy_pool }
