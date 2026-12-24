@@ -305,6 +305,14 @@ zz_ef_week_money = {
 	if = {
 		limit = { NOT = { has_variable = zz_ef_model_started } }
 		set_variable = zz_ef_model_started
+		if = {
+			limit = {
+				NOT = { has_variable = zz_ef_par_base }
+				has_variable = money_value_target_1
+				var:money_value_target_1 > 0
+			}
+			set_variable = { name = zz_ef_par_base value = var:money_value_target_1 }
+		}
 		zz_ef_metal_start_step = yes
 	}
 	if = {
@@ -1562,13 +1570,11 @@ zz_ef_consumer_credit_step = {
 		zz_ef_bk_originate = { A = cc CONSUMER = yes BUSINESS = no FLOW = cc_issue }
 		zz_ef_sw = { F = cc_repay }
 		zz_ef_sw = { F = cc_int }
-		# the interest due is the banks' income (paid now, or added to the debt below) -- their capital
-		change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_cc_int }
 		set_variable = { name = zz_ef_f_cc_net value = var:zz_ef_f_cc_issue }
 		change_variable = { name = zz_ef_f_cc_net subtract = var:zz_ef_f_cc_repay }
 		change_variable = { name = zz_ef_f_cc_net subtract = var:zz_ef_f_cc_int }
 		# pops cannot pay more than the floor (values file): cut the repayment,
-		# then the interest, which is added to the debt
+		# then the interest; unpaid interest stays in zz_ef_cc_arrears (not booked into bank capital/debt).
 		set_variable = { name = zz_ef_cc_short value = zz_ef_cc_floor_week }
 		change_variable = { name = zz_ef_cc_short subtract = var:zz_ef_f_cc_net }
 		if = {
@@ -1578,7 +1584,9 @@ zz_ef_consumer_credit_step = {
 				change_variable = { name = zz_ef_cc_short subtract = var:zz_ef_f_cc_repay }
 				set_variable = { name = zz_ef_f_cc_repay value = 0 }
 				change_variable = { name = zz_ef_f_cc_int subtract = var:zz_ef_cc_short }
-				change_variable = { name = zz_ef_cc_debt add = var:zz_ef_cc_short }
+				if = { limit = { var:zz_ef_f_cc_int < 0 } set_variable = { name = zz_ef_f_cc_int value = 0 } }
+				if = { limit = { NOT = { has_variable = zz_ef_cc_arrears } } set_variable = { name = zz_ef_cc_arrears value = 0 } }
+				change_variable = { name = zz_ef_cc_arrears add = var:zz_ef_cc_short }
 				if = {
 					limit = { zz_ef_logs_on = yes }
 					zz_ef_flow_add = { KEY = cc_bank_pop V = var:zz_ef_cc_short }
@@ -1590,6 +1598,11 @@ zz_ef_consumer_credit_step = {
 			set_variable = { name = zz_ef_f_cc_net value = zz_ef_cc_floor_week }
 		}
 		remove_variable = zz_ef_cc_short
+		# v28: credit bank capital ONLY with actually paid interest (preserves bank_sum = 0).
+		if = {
+			limit = { var:zz_ef_f_cc_int > 0 }
+			change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_cc_int }
+		}
 		change_variable = { name = zz_ef_cc_debt add = var:zz_ef_f_cc_issue }
 		if = {
 			limit = { zz_ef_logs_on = yes }
@@ -2095,9 +2108,17 @@ zz_ef_business_credit_step = {
 		limit = { zz_ef_logs_on = yes }
 		zz_ef_flow_add = { KEY = bc_bank_business V = var:zz_ef_f_bc_new }
 	}
-	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_int }
-	# the interest accrues -- the banks' claim grows, so does their capital (ld_ledger.txt, the banks' book)
-	change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_bc_int }
+	# v28: book ONLY actually collected interest into bc_debt and bank capital (unpaid stays in ld_bc_arrears).
+	set_local_variable = {
+		name = ld_bc_int_paid
+		value = {
+			value = var:zz_ef_f_bc_int
+			max = var:zz_ef_f_bc_paid
+			min = 0
+		}
+	}
+	change_variable = { name = zz_ef_bc_debt add = local_var:ld_bc_int_paid }
+	change_variable = { name = zz_ef_bank_capital add = local_var:ld_bc_int_paid }
 	change_variable = { name = zz_ef_bc_debt subtract = var:zz_ef_f_bc_paid }
 	if = {
 		limit = { zz_ef_logs_on = yes }

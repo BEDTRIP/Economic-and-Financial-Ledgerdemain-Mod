@@ -734,16 +734,23 @@ zz_ef_metal_week_step = {
 	# the treasury's hoard: its purchases and sales on the market through the Banks (ld_treasury_metal.txt)
 	zz_ef_trm_market_settle = yes
 	# Secondary market sales of household precious metal hoards (popm -> market, Variant A).
+	# v28: blocked during panic and scaled by actual market sell fill_rate (preserves mrest_g/s = 0/0).
 	set_variable = { name = ld_pop_out_g value = 0 }
 	set_variable = { name = ld_pop_out_s value = 0 }
 	if = {
-		limit = { has_variable = ld_pop_sell_g_ord var:ld_pop_sell_g_ord > 0 var:zz_ef_popm_gold > 0 }
+		limit = {
+			NOT = { has_variable = zz_ef_panic }
+			has_variable = ld_pop_sell_g_ord
+			var:ld_pop_sell_g_ord > 0
+			var:zz_ef_popm_gold > 0
+		}
 		set_variable = {
 			name = ld_pop_out_g
 			value = {
 				value = var:ld_pop_sell_g_ord
 				multiply = zz_ef_gold_units_per_good
 				multiply = zz_ef_step_weeks_v
+				multiply = ld_pop_metal_sell_fill_gold
 				max = var:zz_ef_popm_gold
 				min = 0
 			}
@@ -757,14 +764,24 @@ zz_ef_metal_week_step = {
 		}
 		set_variable = { name = ld_pop_sell_g_ord value = 0 }
 	}
+	else_if = {
+		limit = { has_variable = ld_pop_sell_g_ord var:ld_pop_sell_g_ord > 0 }
+		set_variable = { name = ld_pop_sell_g_ord value = 0 }
+	}
 	if = {
-		limit = { has_variable = ld_pop_sell_s_ord var:ld_pop_sell_s_ord > 0 var:zz_ef_popm_silver > 0 }
+		limit = {
+			NOT = { has_variable = zz_ef_panic }
+			has_variable = ld_pop_sell_s_ord
+			var:ld_pop_sell_s_ord > 0
+			var:zz_ef_popm_silver > 0
+		}
 		set_variable = {
 			name = ld_pop_out_s
 			value = {
 				value = var:ld_pop_sell_s_ord
 				multiply = zz_ef_silver_units_per_good
 				multiply = zz_ef_step_weeks_v
+				multiply = ld_pop_metal_sell_fill_silver
 				max = var:zz_ef_popm_silver
 				min = 0
 			}
@@ -775,6 +792,10 @@ zz_ef_metal_week_step = {
 			change_variable = { name = zz_ef_popm_silver subtract = var:ld_pop_out_s }
 			zz_ef_wm_add = { KEY = sell_silver VALUE = var:ld_pop_out_s }
 		}
+		set_variable = { name = ld_pop_sell_s_ord value = 0 }
+	}
+	else_if = {
+		limit = { has_variable = ld_pop_sell_s_ord var:ld_pop_sell_s_ord > 0 }
 		set_variable = { name = ld_pop_sell_s_ord value = 0 }
 	}
 	if = {

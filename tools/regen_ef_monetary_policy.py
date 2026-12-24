@@ -73,6 +73,14 @@ def effects():
 # The law came into force: start = target = today's cover. The AI arms it at once with its
 # target (zz_ef_mp_ai_target); the player arms it by moving the target (scripted guis).
 zz_ef_mp_init = {{
+	if = {{
+		limit = {{
+			NOT = {{ has_variable = zz_ef_par_base }}
+			has_variable = money_value_target_1
+			var:money_value_target_1 > 0
+		}}
+		set_variable = {{ name = zz_ef_par_base value = var:money_value_target_1 }}
+	}}
 	set_variable = {{ name = zz_ef_mp_cum value = 0 }}
 	set_variable = {{ name = zz_ef_mp_dyn value = 0 }}
 	set_variable = {{ name = zz_ef_mp_flow value = 0 }}
@@ -265,6 +273,14 @@ zz_ef_mp_step = {{
 			}}
 			if = {{
 				limit = {{ local_var:ld_next_parity > 0 NOT = {{ local_var:ld_next_parity = var:money_value_target_1 }} }}
+				if = {{
+					limit = {{
+						NOT = {{ has_variable = zz_ef_par_base }}
+						has_variable = money_value_target_1
+						var:money_value_target_1 > 0
+					}}
+					set_variable = {{ name = zz_ef_par_base value = var:money_value_target_1 }}
+				}}
 				set_variable = {{ name = zz_ef_mp_parity_before value = var:money_value_target_1 }}
 				set_variable = {{ name = money_value_target_1 value = local_var:ld_next_parity }}
 				if = {{ limit = {{ zz_ef_logs_on = yes }} debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|ai_parity|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|low [THIS.GetCountry.MakeScope.Var('zz_ef_mp_low_months').GetValue|0]|high [THIS.GetCountry.MakeScope.Var('zz_ef_mp_high_months').GetValue|0]|parity_before [THIS.GetCountry.MakeScope.Var('zz_ef_mp_parity_before').GetValue|8]|parity [THIS.GetCountry.MakeScope.Var('money_value_target_1').GetValue|8]" }}

@@ -15,17 +15,35 @@
 zz_ef_gold_units_per_good = 100
 zz_ef_silver_units_per_good = 775
 
+# Dimensionless parity index: money_value_target_1 / zz_ef_par_base (1 when base unset or <= 0, clamped 0.1..5.0).
+# Devaluation lowers money_value_target_1 -> lowers zz_ef_par_index -> raises zz_ef_cb_cover without changing physical metal.
+zz_ef_par_index = {
+	value = 1
+	if = {
+		limit = {
+			has_variable = money_value_target_1
+			var:money_value_target_1 > 0
+			has_variable = zz_ef_par_base
+			var:zz_ef_par_base > 0
+		}
+		value = var:money_value_target_1
+		divide = var:zz_ef_par_base
+		min = 0.1
+		max = 5.0
+	}
+}
+
 # the engine's money is one unit for every country -- 1 unit of money = 1 gold unit of the reserves
-# at the base price (gold costs 100 = one good). The metal is counted in it at a fixed rate, the parity is not in it
-# (the parity -- var:money_value_target_1, E&F's historical one -- sets only the rate between currencies and the labels
-# in national units). Native metal units per unit of money: gold and bimetallism (counted in gold) 1, a silver
-# standard -- silver at the market rate.
+# at the base price (gold costs 100 = one good). Native metal units per unit of money: gold and bimetallism
+# (counted in gold) 1, a silver standard -- silver at the market rate, scaled by zz_ef_par_index so parity
+# changes (devaluation / revaluation) move zz_ef_cb_cover while leaving physical metal untouched.
 zz_ef_metal_per_money = {
 	value = 1
 	if = {
 		limit = { zz_ef_metal_silver = yes }
 		value = gold_to_silver_rate
 	}
+	multiply = zz_ef_par_index
 }
 # Gold per unit of money: 1 (ADR-0039).
 zz_ef_gold_per_money_par = 1
@@ -381,6 +399,27 @@ zz_ef_metal_fill_silver = {
 		}
 		value = market.mg:silver.market_goods_sell_orders
 		divide = market.mg:silver.market_goods_buy_orders
+		max = 1
+	}
+}
+# Secondary-market sell fill rate for household metal hoards (buyer demand / total supply, 0..1).
+ld_pop_metal_sell_fill_gold = {
+	value = 0
+	if = {
+		limit = { exists = market market.mg:gold.market_goods_sell_orders > 0 }
+		value = market.mg:gold.market_goods_buy_orders
+		divide = market.mg:gold.market_goods_sell_orders
+		min = 0
+		max = 1
+	}
+}
+ld_pop_metal_sell_fill_silver = {
+	value = 0
+	if = {
+		limit = { exists = market market.mg:silver.market_goods_sell_orders > 0 }
+		value = market.mg:silver.market_goods_buy_orders
+		divide = market.mg:silver.market_goods_sell_orders
+		min = 0
 		max = 1
 	}
 }

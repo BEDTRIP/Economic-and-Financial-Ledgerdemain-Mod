@@ -55,9 +55,10 @@ def test_consumption():
             budget = min(budget, savings)
         left = max(0, min(budget, gdp_cap) - paid)
 
-        # Step 1: excess cash (allowed even in stress)
+        # Step 1: excess cash (allowed even in stress) -- v28 keeps savings == deposits + notes
         d_cash = min(left, max(0, notes - notes_target))
         notes_after = notes - d_cash
+        savings_after = max(0, savings - d_cash)
         left -= d_cash
         paid += d_cash
 
@@ -83,14 +84,18 @@ def test_consumption():
             left -= fund_paid
             paid += fund_paid
 
-        # Step 4: exchange assets s/m/b <= 1%/wk (calm market only)
+        # Step 4: exchange assets s/m/b <= 1%/wk sold to dealer fund (fd) funded from free pool cash (v28)
         xch_paid = 0
-        if not stress and left > 0 and xch_pos:
+        if not stress and left > 0 and xch_pos and pool > 0:
+            xch_cash = min(left, max(0, pool - obligations))
             for k in ("s", "m", "b"):
                 pos = xch_pos.get(k, 0)
-                if pos > 0 and left > 0:
-                    sold = min(left, pos // 100)
+                if pos > 0 and xch_cash > 0:
+                    sold = min(xch_cash, pos // 100)
+                    pool -= sold
+                    other_pool_adj -= sold
                     xch_paid += sold
+                    xch_cash -= sold
                     left -= sold
                     paid += sold
 
@@ -120,13 +125,14 @@ def test_consumption():
         mrest_g = popm_g_after - popm_g + (m_out_g + bb_g + dh_g)
         mrest_s = popm_s_after - popm_s + (m_out_s + bb_s + dh_s)
         assert mrest_g == 0 and mrest_s == 0
-        # Pool withdrawal for mrev_pay must be offset 1:1 by other_pool_adj (Bug C invariant).
-        assert mrev_pay + other_pool_adj == 0
+        # Pool withdrawals for mrev_pay and xch_paid must be offset 1:1 by other_pool_adj (Bug C / v28 invariant).
+        assert mrev_pay + xch_paid + other_pool_adj == 0
 
         bank_sum = sum(remaining) - (dep - dep_paid)
         assert bank_sum == 0 and min(remaining) >= 0
         assert pool - dep_paid - sum(remaining) == pool - dep
         assert notes_after >= min(notes, notes_target)
+        assert savings_after == max(0, savings - d_cash)
         assert paid <= gdp_cap
         if stress:
             assert dep_paid == 0 and fund_paid == 0 and xch_paid == 0
@@ -226,6 +232,35 @@ def test_consumption():
     # v27 E: timeout forced close puts book dormant with 12-month reopen cooldown and gdp<=0 sync.
     assert "set_variable = { name = ld_bk_reopen_cd value = 12 }" in bank_effects
     assert "limit = { gdp <= 0 has_variable_list = zz_ef_bk_subj }" in bank_effects
+
+    # v28 invariants (Simulacrum 2.0 Stage I)
+    metal_values = (root / "script_values/ld_metal_accounts_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_par_index = {" in metal_values
+    assert "multiply = zz_ef_par_index" in metal_values
+    assert "ld_pop_metal_sell_fill_gold = {" in metal_values
+    assert "ld_pop_metal_sell_fill_silver = {" in metal_values
+    money_values = (root / "script_values/ld_money_model_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_convertible_cover_min = 0.20" in money_values
+    assert "zz_ef_cb_cover >= zz_ef_convertible_cover_min" in money_values
+    ref_values = (root / "script_values/ld_reference_currency_values.txt").read_text(encoding="utf-8-sig")
+    assert "multiply = zz_ef_par_index" in ref_values
+    cb_size_values = (root / "script_values/ld_cb_size_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_cb_mint_fiat = 400" in cb_size_values
+    assert "zz_ef_cb_mint_metal = 150" in cb_size_values
+    assert "zz_ef_cb_mint_exchange = 200" in cb_size_values
+    dyn_mods = (root / "static_modifiers/00_ef_dynamic_modifier_country.txt").read_text(encoding="utf-8-sig")
+    assert "building_group_bg_manufacturing_throughput_add = -0.35" in dyn_mods
+    money_effects = (root / "scripted_effects/ld_money_model.txt").read_text(encoding="utf-8-sig")
+    assert "ld_bc_int_paid" in money_effects
+    assert "zz_ef_cc_arrears" in money_effects
+    assert "zz_ef_rq_add = { H = fd K = $K$" in effects
+    assert "NOT = { has_variable = zz_ef_panic }" in effects
+    assert "NOT = { has_variable = zz_ef_panic }" in metal_effects
+    assert "if = { limit = { local_var:ld_excess > 0 }" not in values
+    rt_effects = (root / "scripted_effects/ld_pm_retooling.txt").read_text(encoding="utf-8-sig")
+    assert "limit = { var:ld_rt_started_$B$ = 1 }" in rt_effects
+    ds_effects = (root / "scripted_effects/ld_pb_ai_sector_downsize_effects.txt").read_text(encoding="utf-8-sig")
+    assert "limit = { zz_pb_ef_state_css_buyout <= 0 }" in ds_effects
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"

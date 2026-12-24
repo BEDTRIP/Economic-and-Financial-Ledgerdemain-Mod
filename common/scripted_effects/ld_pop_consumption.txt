@@ -109,6 +109,17 @@ ld_pop_settle = {
 			if = {
 				limit = { local_var:ld_draw_cash > 0 }
 				change_variable = { name = zz_ef_notes subtract = local_var:ld_draw_cash }
+				if = {
+					limit = { has_variable = zz_ef_pop_savings }
+					set_variable = {
+						name = zz_ef_pop_savings
+						value = {
+							value = var:zz_ef_pop_savings
+							subtract = local_var:ld_draw_cash
+							min = 0
+						}
+					}
+				}
 				change_local_variable = { name = ld_left_pop subtract = local_var:ld_draw_cash }
 				change_variable = { name = ld_pop_paid add = local_var:ld_draw_cash }
 			}
@@ -213,8 +224,11 @@ ld_pop_settle = {
 			ld_pop_xch_sell_step = { K = b }
 		}
 
-		# STEP 5: Secondary market precious metals (popm -> market, Variant A). Allowed even during stress.
-		ld_pop_metal_sell_order = yes
+		# STEP 5: Secondary market precious metals (popm -> market, Variant A). Blocked during banking panic (v28).
+		if = {
+			limit = { NOT = { has_variable = zz_ef_panic } }
+			ld_pop_metal_sell_order = yes
+		}
 
 		if = {
 			limit = { zz_ef_logs_on = yes var:ld_pop_paid > 0 }
@@ -230,41 +244,90 @@ ld_pop_settle = {
 	zz_ef_pop_extra_income_step = yes
 }
 
-# COUNTRY scope: sell up to 1% per week of a household claim position (s/m/b) on the exchange
-# without touching the bank book (bank_sum = 0, EFI = 0, EFQ = 0).
+# COUNTRY scope: sell up to 1% per week of a household claim position (s/m/b) to the domestic dealer fund (fd)
+# at the market bid price (zz_ef_xq_gold_$K$ * zz_ef_xr_bid_ratio_v / zz_ef_xch_gpm_v), funded from free pool cash.
+# Two-sided transfer pp -> fd preserves EFQ = 0, EFI = 0, bank_sum = 0; no money created out of thin air (v28).
 ld_pop_xch_sell_step = {
 	if = {
 		limit = {
 			local_var:ld_left_pop > 0
 			has_variable_map = zz_ef_rq_pp_$K$
+			ld_domestic_pool > 0
+			zz_ef_pool_free > 0
 		}
 		save_temporary_scope_as = ld_pop_xch_h
 		set_local_variable = { name = ld_xch_sold value = 0 }
 		every_key_in_variable_map = {
 			variable = zz_ef_rq_pp_$K$
-			limit = { scope:ld_pop_xch_h = { local_var:ld_left_pop > 0 } }
+			limit = {
+				scope:ld_pop_xch_h = {
+					local_var:ld_left_pop > 0
+					ld_domestic_pool > 0
+				}
+			}
 			save_temporary_scope_as = zz_ef_rq_key
 			scope:ld_pop_xch_h = {
-				zz_ef_rq_pp_$K$_read = yes
 				set_local_variable = {
-					name = ld_xch_qty
+					name = ld_xch_px
 					value = {
-						value = var:zz_ef_rq_h
-						multiply = 0.01
-						max = local_var:ld_left_pop
+						value = scope:zz_ef_rq_key.zz_ef_xq_gold_$K$
+						multiply = zz_ef_xr_bid_ratio_v
+						divide = zz_ef_xch_gpm_v
+						min = 0
+					}
+				}
+				set_local_variable = {
+					name = ld_xch_cash
+					value = {
+						value = local_var:ld_left_pop
+						max = ld_domestic_pool
+						max = {
+							value = zz_ef_pool_free
+							if = { limit = { has_variable = ld_bid_hold } subtract = var:ld_bid_hold }
+							min = 0
+						}
 						min = 0
 					}
 				}
 				if = {
-					limit = { local_var:ld_xch_qty > 0 }
-					set_local_variable = { name = ld_xch_neg value = { value = local_var:ld_xch_qty multiply = -1 } }
-					zz_ef_rq_add = { H = pp K = $K$ D = scope:zz_ef_rq_key V = local_var:ld_xch_neg }
-					set_local_variable = { name = ld_xch_got value = { value = var:zz_ef_rq_dlt multiply = -1 } }
+					limit = { local_var:ld_xch_px > 0 local_var:ld_xch_cash > 0 }
+					zz_ef_rq_pp_$K$_read = yes
+					set_local_variable = {
+						name = ld_xch_qty
+						value = {
+							value = var:zz_ef_rq_h
+							multiply = 0.01
+							max = { value = local_var:ld_xch_cash divide = local_var:ld_xch_px }
+							min = 0
+						}
+					}
 					if = {
-						limit = { local_var:ld_xch_got > 0 }
-						change_local_variable = { name = ld_left_pop subtract = local_var:ld_xch_got }
-						change_local_variable = { name = ld_xch_sold add = local_var:ld_xch_got }
-						change_variable = { name = ld_pop_paid add = local_var:ld_xch_got }
+						limit = { local_var:ld_xch_qty > 0 }
+						set_local_variable = { name = ld_xch_neg value = { value = local_var:ld_xch_qty multiply = -1 } }
+						zz_ef_rq_add = { H = pp K = $K$ D = scope:zz_ef_rq_key V = local_var:ld_xch_neg }
+						set_local_variable = { name = ld_xch_got value = { value = var:zz_ef_rq_dlt multiply = -1 } }
+						if = {
+							limit = { local_var:ld_xch_got > 0 }
+							zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_rq_key V = local_var:ld_xch_got }
+							set_local_variable = {
+								name = ld_xch_pay
+								value = {
+									value = local_var:ld_xch_got
+									multiply = local_var:ld_xch_px
+									max = local_var:ld_xch_cash
+									min = 0
+								}
+							}
+							if = {
+								limit = { local_var:ld_xch_pay > 0 }
+								zz_ef_eng_sub_pool = { V = local_var:ld_xch_pay }
+								if = { limit = { NOT = { has_variable = zz_ef_other_pool_adj } } set_variable = { name = zz_ef_other_pool_adj value = 0 } }
+								change_variable = { name = zz_ef_other_pool_adj subtract = local_var:ld_xch_pay }
+								change_local_variable = { name = ld_left_pop subtract = local_var:ld_xch_pay }
+								change_local_variable = { name = ld_xch_sold add = local_var:ld_xch_pay }
+								change_variable = { name = ld_pop_paid add = local_var:ld_xch_pay }
+							}
+						}
 					}
 				}
 			}

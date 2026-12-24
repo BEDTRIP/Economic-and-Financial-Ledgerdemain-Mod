@@ -52,6 +52,10 @@ zz_ef_resume_parity_effect = {
 zz_ef_resume_devalue_effect = {
 	if = {
 		limit = { has_variable = money_value_target_1 var:money_value_target_1 > 0 }
+		if = {
+			limit = { NOT = { has_variable = zz_ef_par_base } }
+			set_variable = { name = zz_ef_par_base value = var:money_value_target_1 }
+		}
 		set_variable = { name = zz_ef_mp_parity_before value = var:money_value_target_1 }
 		set_variable = {
 			name = zz_ef_dev_ratio

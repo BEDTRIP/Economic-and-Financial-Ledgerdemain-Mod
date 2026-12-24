@@ -155,13 +155,20 @@ ld_rt_order = {
   }
   set_variable = ld_rt_active
   if = {
-   limit = { var:ld_rt_days_$B$ > 7 }
-   change_variable = { name = ld_rt_days_$B$ subtract = 7 }
-   set_variable = { name = ld_rt_wait_$B$ value = yes days = 7 }
+   limit = { var:ld_rt_started_$B$ = 1 }
+   if = {
+    limit = { var:ld_rt_days_$B$ > 7 }
+    change_variable = { name = ld_rt_days_$B$ subtract = 7 }
+    set_variable = { name = ld_rt_wait_$B$ value = yes days = 7 }
+   }
+   else = {
+    set_variable = { name = ld_rt_days_$B$ value = 0 }
+    set_variable = { name = ld_rt_wait_$B$ value = yes days = 5 }
+   }
   }
   else = {
-   set_variable = { name = ld_rt_days_$B$ value = 0 }
-   set_variable = { name = ld_rt_wait_$B$ value = yes days = 5 }
+   # Waiting for construction-goods surplus: do not decrement term for free.
+   set_variable = { name = ld_rt_wait_$B$ value = yes days = 7 }
   }
  }
  else = {

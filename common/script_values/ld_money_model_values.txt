@@ -978,7 +978,9 @@ zz_ef_reserves_in_gold = {
 # (script_values/00_economic_scripted_value.txt:5408).
 zz_ef_value_floor_cover = 0.25
 # 1 if the CB redeems its notes in metal (ADR-0075, ADR-0344, ADR-0345): metal standard, convertibility not
-# politically suspended, and CB physically holds metal (cbm > 0). Decoupled from cover >= 25% so golden points hold.
+# politically suspended, CB physically holds metal (cbm > 0), and cover >= 0.20 (clearing redemption threshold)
+# so severely depleted reserves release the exchange rate from the golden points 0.985..1.015.
+zz_ef_convertible_cover_min = 0.20
 zz_ef_convertible_v = {
 	value = 0
 	if = {
@@ -986,6 +988,7 @@ zz_ef_convertible_v = {
 			zz_ef_cb_metal_standard = yes
 			NOT = { zz_ef_metal_unredeemed = yes }
 			zz_ef_cb_metal > 0
+			zz_ef_cb_cover >= zz_ef_convertible_cover_min
 		}
 		value = 1
 	}

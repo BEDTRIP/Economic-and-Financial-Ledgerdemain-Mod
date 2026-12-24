@@ -89,6 +89,10 @@ zz_ef_std_switch_after = {
 				}
 			}
 			change_variable = { name = zz_ef_std_parity_new multiply = silver_to_gold_rate }
+			if = {
+				limit = { has_variable = zz_ef_par_base var:zz_ef_par_base > 0 }
+				change_variable = { name = zz_ef_par_base multiply = silver_to_gold_rate }
+			}
 		}
 		# gold or bimetallism -> silver: the parity into silver
 		if = {
@@ -97,6 +101,10 @@ zz_ef_std_switch_after = {
 				zz_ef_metal_silver = yes
 			}
 			change_variable = { name = zz_ef_std_parity_new multiply = gold_to_silver_rate }
+			if = {
+				limit = { has_variable = zz_ef_par_base var:zz_ef_par_base > 0 }
+				change_variable = { name = zz_ef_par_base multiply = gold_to_silver_rate }
+			}
 		}
 		# the reserves stay as they are: the CB keeps both metals, its cover counts them at the world's price
 		# (zz_ef_reserves_in_gold; ADR-0163 -- metal does not turn into the other)

@@ -86,6 +86,11 @@ ef_on_monthly_pulse_country = {
 		ef_on_monthly_pulse_recurence = yes
 		# the CB follows the central bank law (scripted_effects/ld_cb_law.txt, ADR-0149)
 		zz_ef_cb_law_follow = yes
+		# v28: apply inflation modifier to all countries (not only those with a CB)
+		if = {
+			limit = { has_variable = zz_ef_price_ema_q }
+			inflation_modifier = yes
+		}
 
 		#has_central_bank
 		if  = {

@@ -6475,10 +6475,24 @@ inflation_value = {
 	value = zz_ef_inflation
 }
 
+# v28: nonlinear curve -- neutral (0) for moderate inflation 2..6%, ramping to 1.0 at hyperinflation (50%+).
+# Deflation keeps -1..0 below -2%.
 inflation_value_for_modifier = {
-	value = inflation_value
-	max = 1
-	min = -1
+	value = 0
+	if = {
+		limit = { inflation_value > 0.06 }
+		value = inflation_value
+		subtract = 0.06
+		divide = 0.44
+		min = 0
+		max = 1
+	}
+	else_if = {
+		limit = { inflation_value < -0.02 }
+		value = inflation_value
+		min = -1
+		max = 0
+	}
 }
 
 #inflation_on_consumer_goods
