@@ -940,7 +940,7 @@ zz_ef_bk_book_step = {
 	# across off-weeks, release settled payments only after reconciliation.
 	set_variable = { name = ld_cash_committed value = 0 }
 	if = { limit = { has_variable = ld_bid_hold } set_variable = { name = ld_cash_committed value = var:ld_bid_hold } }
-	set_variable = { name = ld_cash_budget value = { value = investment_pool min = 0 } }
+	set_variable = { name = ld_cash_budget value = { value = zz_ef_bank_book_v min = 0 } }
 	set_variable = { name = zz_ef_bk_free_cr value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
@@ -2039,7 +2039,7 @@ ld_bk_restart = {
 						var:ld_retained_open >= prev.var:ld_recap
 					}
 					set_local_variable = { name = ld_payment value = prev.var:ld_recap }
-					zz_ef_post_to_eng = { FROM = zz_ef_cb_retained ENG = pool V = local_var:ld_payment }
+					change_variable = { name = zz_ef_cb_retained subtract = local_var:ld_payment }
 					change_variable = { name = zz_ef_bank_capital add = local_var:ld_payment }
 					prev = {
 						change_variable = { name = zz_ef_bk_cap add = local_var:ld_payment }
@@ -2590,7 +2590,8 @@ zz_ef_bk_div_step = {
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_bk_dv_pop }
 		if = {
 			limit = { var:zz_ef_bk_dv_tr > 0 }
-			zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_capital V = var:zz_ef_bk_dv_tr }
+			change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_bk_dv_tr }
+			zz_ef_eng_add_treasury = { V = var:zz_ef_bk_dv_tr }
 		}
 		# the cards' flows (summed till the week's window roll, ld_money_model.txt)
 		if = { limit = { NOT = { has_variable = zz_ef_f_bk_div_pop } } set_variable = { name = zz_ef_f_bk_div_pop value = 0 } }
@@ -2616,7 +2617,7 @@ zz_ef_bk_originate = {
 		limit = { var:zz_ef_bk_demand > 0 has_variable = zz_ef_bk_free_cr var:zz_ef_bk_free_cr > 0 }
 		set_variable = { name = zz_ef_bk_demand value = {
 			value = var:zz_ef_bk_demand
-			max = { value = investment_pool subtract = var:ld_cash_committed min = 0 }
+			max = { value = zz_ef_bank_book_v subtract = var:ld_cash_committed min = 0 }
 		} }
 		every_in_list = {
 			variable = zz_ef_bk_subj
@@ -2824,7 +2825,6 @@ ld_bk_advance = {
 	change_variable = { name = zz_ef_bk_cbd add = local_var:zz_shortfall }
 	scope:zz_ef_bk_c = {
 		set_variable = { name = zz_ef_cash_advance value = local_var:zz_shortfall }
-		add_investment_pool = var:zz_ef_cash_advance
 		zz_ef_bk_refinance = { OP = add FLOW = zz_ef_cash_advance }
 		if = { limit = { NOT = { has_variable = zz_ef_f_cb_borrow } } set_variable = { name = zz_ef_f_cb_borrow value = 0 } }
 		change_variable = { name = zz_ef_f_cb_borrow add = var:zz_ef_cash_advance }

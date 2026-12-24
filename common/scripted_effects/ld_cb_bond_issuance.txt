@@ -54,18 +54,18 @@ zz_ef_term_refinance = {
 			limit = {
 				local_var:zz_recall = 1
 				exists = var:zz_ef_issuer
-				local_var:zz_release > investment_pool
+				local_var:zz_release > zz_ef_bank_book_v
 			}
 			set_variable = { name = zz_ef_term_bridge value = {
 				value = local_var:zz_release
-				subtract = { value = investment_pool min = 0 }
+				subtract = { value = zz_ef_bank_book_v min = 0 }
 			} }
-			add_investment_pool = var:zz_ef_term_bridge
 			zz_ef_bk_refinance = { OP = add FLOW = zz_ef_term_bridge }
 			remove_variable = zz_ef_term_bridge
 		}
-		set_local_variable = { name = zz_release value = { value = local_var:zz_release max = investment_pool min = 0 } }
-		zz_ef_post_eng_paid = { FROM = pool TO = treasury PAYER = zz_ef_bank_gov_dep V = local_var:zz_release }
+		set_local_variable = { name = zz_release value = { value = local_var:zz_release max = zz_ef_bank_book_v min = 0 } }
+		change_variable = { name = zz_ef_bank_gov_dep subtract = local_var:zz_release }
+		zz_ef_eng_add_treasury = { V = local_var:zz_release }
 		change_variable = { name = zz_ef_term_fund subtract = local_var:zz_release }
 		if = { limit = { var:zz_ef_term_fund <= 0 } set_variable = { name = zz_ef_term_amort value = 0 } }
 	}

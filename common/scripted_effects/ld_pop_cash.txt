@@ -25,7 +25,7 @@ zz_ef_pop_cash_step = {
 				value = {
 					value = local_var:zz_t_cm
 					max = { value = var:zz_ef_pop_deposits min = 0 }
-					max = { value = investment_pool min = 0 }
+					max = { value = zz_ef_bank_book_v min = 0 }
 					if = {
 						limit = { has_law = law_type:law_ld_cb_none has_variable = zz_ef_bk_cover_left }
 						max = var:zz_ef_bk_cover_left
@@ -39,7 +39,6 @@ zz_ef_pop_cash_step = {
 		set_variable = { name = zz_ef_f_cash_dep value = { value = local_var:zz_t_cm multiply = -1 } }
 		change_variable = { name = zz_ef_notes add = local_var:zz_t_cm }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_cash_dep }
-		zz_ef_eng_add_pool = { V = var:zz_ef_f_cash_dep }
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			zz_ef_flow_add = { KEY = notes_issuer_pop V = local_var:zz_t_cm }

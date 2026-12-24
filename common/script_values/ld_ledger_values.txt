@@ -42,7 +42,7 @@ zz_ef_raw_pool = { value = investment_pool }
 # the engine's pool income this week, gross and net of its spending (the EFJ line)
 zz_ef_pool_gross_v = { value = investment_pool_gross_income }
 zz_ef_pool_net_v = { value = investment_pool_net_income }
-# <= 1 when the engine clamped investment_pool_net_income to -investment_pool after draining the pool
+# v31 (Variant A): legacy 25k/50k privatization-guess heuristics removed; zero stubs kept for compatibility.
 zz_ef_pool_clamped_v = {
 	value = investment_pool
 	add = investment_pool_net_income
@@ -55,117 +55,7 @@ zz_ef_f_other_abs_v = {
 		if = { limit = { var:zz_ef_f_other < 0 } multiply = -1 }
 	}
 }
-# steps 10 and 12: the engine's price of a privatized building level is 250 x its construction points
-# (PRIVATIZATION_PER_LEVEL_COST), the points a multiple of 100 -- the unit of the reconciliation's line «выкуп уровней»
 zz_ef_lvl_unit = 25000
-zz_ef_lvl_unit_neg = -25000
-# a step's change within this of a whole multiple of the unit: the multiple is levels bought, the rest -- other money of
-# the same step (it stays «прочее»). A small multiple -- zz_ef_lvl_tolerance_small: a noisy week of a large country
-# often lands near one by chance; from zz_ef_lvl_big_buy (a railway level, 200 000) the pool's other moves of the same
-# week (~5 000 in a large country) are allowed for, such a jump is rarely noise
-zz_ef_lvl_tolerance_small = 1000
-# the private owners' levels grown in a step that make a pool's multiple a purchase (the ownership fractions' noise below it)
-zz_ef_lvl_privlv_min = 0.5
-zz_ef_lvl_tolerance_big = 6000
-zz_ef_lvl_big_buy = 100000
-zz_ef_lvl_tolerance = {
-	value = zz_ef_lvl_tolerance_small
-	if = {
-		limit = {
-			OR = {
-				zz_ef_lvl_mult_v >= zz_ef_lvl_big_buy
-				zz_ef_lvl_mult_v <= zz_ef_lvl_big_buy_neg
-			}
-		}
-		value = zz_ef_lvl_tolerance_big
-	}
-}
-zz_ef_lvl_big_buy_neg = {
-	value = zz_ef_lvl_big_buy
-	multiply = -1
-}
-# 1 if var:zz_ef_t_lvl (a step's change, the pool's sign) is within zz_ef_lvl_tolerance of a whole negative multiple of
-# the unit, else 0
-zz_ef_lvl_is_buy_v = {
-	value = 0
-	if = {
-		limit = {
-			zz_ef_lvl_mult_v <= -24999
-			zz_ef_lvl_rest_v <= zz_ef_lvl_tolerance
-			zz_ef_lvl_rest_v >= zz_ef_lvl_tolerance_neg
-		}
-		value = 1
-	}
-}
-# 1 if var:zz_ef_t_lvl is within zz_ef_lvl_tolerance of a whole positive multiple of the unit (the treasury's sign
-# turned: the state paid -- the engine's nationalization of building levels), else 0
-zz_ef_lvl_is_nat_v = {
-	value = 0
-	if = {
-		limit = {
-			zz_ef_lvl_mult_v >= 24999
-			zz_ef_lvl_rest_v <= zz_ef_lvl_tolerance
-			zz_ef_lvl_rest_v >= zz_ef_lvl_tolerance_neg
-		}
-		value = 1
-	}
-}
-# 1 if our pool paid the state's levels sold this step: its multiple is the treasury's, the other sign (ADR-0199)
-zz_ef_lvl_priv_own_v = {
-	value = 0
-	if = {
-		limit = {
-			var:zz_ef_t_pmult < 0
-			zz_ef_lvl_pmult_tr_sum_v = 0
-		}
-		value = 1
-	}
-}
-zz_ef_lvl_pmult_tr_sum_v = {
-	value = var:zz_ef_t_pmult
-	add = var:zz_ef_f_lvl_buy_tr
-}
-# ADR-0200: a step's fall of the pool's part (var:zz_ef_t_lvl < 0) taken as the levels grown's price, at most their
-# count x zz_ef_lvl_price_max (a level costs 45-65K in Britain, multiples up to 200K)
-zz_ef_lvl_price_max = 250000
-zz_ef_d_govlv_sold_v = {
-	value = 0
-	if = {
-		limit = { zz_ef_v_d_govlv < 0 }
-		value = zz_ef_v_d_govlv
-		multiply = -1
-	}
-}
-# (min = a lower bound: the fall, but not below the levels' price; the levels grown -- the larger count, at least 1)
-zz_ef_lvl_buy_grown_v = {
-	value = var:zz_ef_t_lvl
-	min = {
-		value = var:zz_ef_d_complv
-		min = var:zz_ef_d_privlv
-		min = zz_ef_d_govlv_sold_v
-		min = 1
-		multiply = zz_ef_lvl_price_max
-		multiply = -1
-	}
-}
-zz_ef_lvl_tolerance_neg = {
-	value = zz_ef_lvl_tolerance
-	multiply = -1
-}
-# the whole multiple of the unit nearest to var:zz_ef_t_lvl
-zz_ef_lvl_mult_v = {
-	value = var:zz_ef_t_lvl
-	divide = zz_ef_lvl_unit
-	round = yes
-	multiply = zz_ef_lvl_unit
-}
-zz_ef_lvl_rest_v = {
-	value = var:zz_ef_t_lvl
-	divide = zz_ef_lvl_unit
-	round = yes
-	multiply = zz_ef_lvl_unit
-	subtract = var:zz_ef_t_lvl
-}
 zz_ef_v_other = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_other } value = var:zz_ef_other }

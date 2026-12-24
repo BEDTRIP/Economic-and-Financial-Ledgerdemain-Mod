@@ -324,7 +324,7 @@ zz_ef_bl_hold_one = {{
 			if = {{
 				limit = {{
 					scope:zz_ef_bl_seller = {{ in_default = no }}
-					scope:zz_ef_bl_seller.investment_pool >= var:zz_ef_rq_h
+					scope:zz_ef_bl_seller.zz_ef_bank_book_v >= var:zz_ef_rq_h
 					OR = {{
 						local_var:zz_ef_bl_hold_g < zz_ef_bl_dust_gold
 						AND = {{
@@ -390,7 +390,8 @@ zz_ef_bl_into_treasury = {{
 	add_treasury = var:zz_ef_bl_x
 	zz_ef_tr_mark = {{ V = var:zz_ef_bl_x }}
 }}
-zz_ef_bl_into_pool = {{ add_investment_pool = var:zz_ef_bl_x }}
+# v31 (Variant A): internal bank cash is decoupled from investment_pool.
+zz_ef_bl_into_pool = {{ }}
 zz_ef_bl_into_fund = {{
 	if = {{
 		limit = {{ exists = var:zz_ef_home }}
@@ -422,18 +423,14 @@ zz_ef_bl_pay = {{
 		value = {{
 			value = var:zz_ef_bl_x
 			max = {{
-				value = scope:zz_ef_bl_seller.investment_pool
+				value = scope:zz_ef_bl_seller.zz_ef_bank_book_v
 				min = 0
 			}}
 			min = 0
 		}}
 	}}
 	scope:zz_ef_bl_seller = {{
-		add_investment_pool = {{
-			value = prev.var:zz_ef_bl_x
-			multiply = -1
-		}}
-		# R2, step 7: paid by the seller's banks (their capital)
+		# R2, step 7: paid by the seller's banks (their capital); internal cash decoupled from investment_pool (v31)
 		zz_ef_bl_seller_capital_out = {{ V = prev.var:zz_ef_bl_x }}
 		zz_ef_bl_acc_add = {{ F = $F$ V = prev.var:zz_ef_bl_x }}
 	}}

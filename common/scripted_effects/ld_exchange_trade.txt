@@ -1564,7 +1564,7 @@ zz_ef_xch_fund_cash = {
 	zz_ef_fund_pool = yes
 }
 zz_ef_fund_pool = {
-	add_investment_pool = var:zz_ef_xd_xe
+	# v31 (Variant A): internal bank cash decoupled from investment_pool.
 	if = { limit = { NOT = { has_variable = zz_ef_xch_pool_acc } } set_variable = { name = zz_ef_xch_pool_acc value = 0 } }
 	change_variable = { name = zz_ef_xch_pool_acc add = var:zz_ef_xd_xe }
 }
@@ -1655,7 +1655,7 @@ zz_ef_xch_pay_ob_b = {
 	zz_ef_xch_pool_pay = yes
 }
 zz_ef_xch_pool_pay = {
-	add_investment_pool = { value = var:zz_ef_xd_x multiply = -1 }
+	# v31 (Variant A): internal bank cash decoupled from investment_pool.
 	change_variable = { name = zz_ef_f_xch_pool subtract = var:zz_ef_xd_x }
 }
 

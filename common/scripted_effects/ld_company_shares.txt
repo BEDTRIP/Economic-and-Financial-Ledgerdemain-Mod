@@ -220,7 +220,7 @@ zz_ef_co_div_cross = {
 }
 # COUNTRY scope, var:zz_ef_xd_xe: money in (+) / out (-) of the pool from / to abroad
 zz_ef_co_flow_abroad = {
-	add_investment_pool = var:zz_ef_xd_xe
+	# v31 (Variant A): internal bank cash decoupled from investment_pool.
 	if = { limit = { NOT = { has_variable = zz_ef_xch_pool_acc } } set_variable = { name = zz_ef_xch_pool_acc value = 0 } }
 	change_variable = { name = zz_ef_xch_pool_acc add = var:zz_ef_xd_xe }
 	zz_ef_xch_ext_in = yes

@@ -81,7 +81,6 @@ ld_tax_fund = {
 			set_local_variable = { name = ld_tax value = { value = local_var:ld_fund_div multiply = ld_income_tax max = zz_ef_pool_free min = 0 } }
 			if = {
 				limit = { local_var:ld_tax > 0 }
-				zz_ef_eng_sub_pool = { V = local_var:ld_tax }
 				zz_ef_eng_add_treasury = { V = local_var:ld_tax }
 				ld_policy_log = { K = tax ACTION = use V = local_var:ld_tax }
 			}
@@ -199,7 +198,7 @@ ld_bridge_service = {
 					value = ld_bridge_stock
 					max = zz_ef_bk_cash_v
 					max = scope:zz_ef_bk_c.ld_cash_available
-					max = scope:zz_ef_bk_c.investment_pool
+					max = scope:zz_ef_bk_c.zz_ef_bank_book_v
 					min = 0
 				} }
 				if = {
@@ -209,7 +208,6 @@ ld_bridge_service = {
 					scope:zz_ef_bk_c = {
 						set_variable = { name = ld_bridge_paid value = local_var:ld_payment }
 						change_variable = { name = ld_cash_committed add = local_var:ld_payment }
-						add_investment_pool = { value = local_var:ld_payment multiply = -1 }
 						zz_ef_bk_refinance = { OP = subtract FLOW = ld_bridge_paid }
 						ld_policy_log = { K = bridge ACTION = repay V = local_var:ld_payment }
 					}

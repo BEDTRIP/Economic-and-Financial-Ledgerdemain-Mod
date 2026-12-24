@@ -41,24 +41,20 @@ ld_pop_settle = {
 	set_variable = { name = ld_pop_paid value = 0 }
 	set_local_variable = { name = ld_gdp_cap value = ld_pop_gdp_cap }
 	# Settle any queued metal-sale proceeds from last week's secondary market output (Variant A).
-	# Strictly capped by weekly GDP cap (ld_gdp_cap) and paired with zz_ef_other_pool_adj so it
-	# never drains unbooked pool equity into w.other.
+	# Strictly capped by weekly GDP cap (ld_gdp_cap) and internal bank cash (v31).
 	if = {
 		limit = { has_variable = ld_pop_metal_rev var:ld_pop_metal_rev > 0 local_var:ld_gdp_cap > 0 }
 		set_local_variable = {
 			name = ld_mrev_pay
 			value = {
 				value = var:ld_pop_metal_rev
-				max = { value = investment_pool min = 0 }
+				max = { value = zz_ef_bank_book_v min = 0 }
 				max = local_var:ld_gdp_cap
 				min = 0
 			}
 		}
 		if = {
 			limit = { local_var:ld_mrev_pay > 0 }
-			zz_ef_eng_sub_pool = { V = local_var:ld_mrev_pay }
-			if = { limit = { NOT = { has_variable = zz_ef_other_pool_adj } } set_variable = { name = zz_ef_other_pool_adj value = 0 } }
-			change_variable = { name = zz_ef_other_pool_adj subtract = local_var:ld_mrev_pay }
 			change_variable = { name = ld_pop_paid add = local_var:ld_mrev_pay }
 			change_variable = { name = ld_pop_metal_rev subtract = local_var:ld_mrev_pay }
 			if = { limit = { var:ld_pop_metal_rev <= 0 } remove_variable = ld_pop_metal_rev }
@@ -181,7 +177,6 @@ ld_pop_settle = {
 				limit = { local_var:ld_dep_paid > 0 }
 				change_variable = { name = zz_ef_pop_deposits subtract = local_var:ld_dep_paid }
 				change_variable = { name = zz_ef_pop_savings subtract = local_var:ld_dep_paid }
-				zz_ef_eng_sub_pool = { V = local_var:ld_dep_paid }
 				change_local_variable = { name = ld_left_pop subtract = local_var:ld_dep_paid }
 				change_variable = { name = ld_pop_paid add = local_var:ld_dep_paid }
 				if = { limit = { has_variable = ld_cash_budget } set_variable = { name = ld_cash_budget value = { value = var:ld_cash_budget subtract = local_var:ld_dep_paid min = 0 } } }
@@ -320,9 +315,6 @@ ld_pop_xch_sell_step = {
 							}
 							if = {
 								limit = { local_var:ld_xch_pay > 0 }
-								zz_ef_eng_sub_pool = { V = local_var:ld_xch_pay }
-								if = { limit = { NOT = { has_variable = zz_ef_other_pool_adj } } set_variable = { name = zz_ef_other_pool_adj value = 0 } }
-								change_variable = { name = zz_ef_other_pool_adj subtract = local_var:ld_xch_pay }
 								change_local_variable = { name = ld_left_pop subtract = local_var:ld_xch_pay }
 								change_local_variable = { name = ld_xch_sold add = local_var:ld_xch_pay }
 								change_variable = { name = ld_pop_paid add = local_var:ld_xch_pay }

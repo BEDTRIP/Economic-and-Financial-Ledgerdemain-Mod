@@ -79,7 +79,7 @@ zz_ef_nr_dep_step = {
 					value = var:zz_ef_f_nr_dep
 					multiply = -1
 					subtract = {
-						value = investment_pool
+						value = zz_ef_bank_book_v
 						min = 0
 					}
 					min = 0
@@ -101,7 +101,7 @@ zz_ef_nr_dep_step = {
 			set_variable = { name = zz_ef_nr_unsettled value = { value = var:zz_ef_f_nr_short subtract = var:zz_ef_f_nr_refi } }
 			if = { limit = { zz_ef_logs_on = yes } debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|nr_short|short [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_short').GetValue|0]|paid [THIS.GetCountry.MakeScope.Var('zz_ef_f_nr_dep').GetValue|0]|cb [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_has_cb_v')|0]" }
 		}
-		add_investment_pool = var:zz_ef_f_nr_dep
+		# v31 (Variant A): internal bank cash decoupled from investment_pool.
 	}
 	if = {
 		limit = { has_modifier = zz_ef_fx_holders_demand }

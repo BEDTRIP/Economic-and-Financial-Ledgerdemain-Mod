@@ -55,7 +55,7 @@ zz_ef_gov_loan_step = {
 		else_if = {
 			limit = { var:zz_ef_t_gl_d > 0 }
 			# Engine debt can also be held outside the banks. Only book what banks fund.
-			set_variable = { name = zz_ef_f_gl_issue value = { value = var:zz_ef_t_gl_d max = investment_pool min = 0 } }
+			set_variable = { name = zz_ef_f_gl_issue value = { value = var:zz_ef_t_gl_d max = zz_ef_bank_book_v min = 0 } }
 			zz_ef_bk_originate = { A = gvl CONSUMER = no BUSINESS = no FLOW = gl_issue }
 			set_variable = { name = zz_ef_f_gl_pool value = { value = var:zz_ef_f_gl_issue multiply = -1 } }
 			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_f_gl_issue }
@@ -127,7 +127,7 @@ zz_ef_gov_loan_step = {
 				change_variable = { name = zz_ef_bank_capital add = local_var:zz_ef_f_gl_ext_int }
 			}
 		}
-		zz_ef_eng_add_pool = { V = var:zz_ef_f_gl_pool }
+		# v31 (Variant A): internal bank cash decoupled from investment_pool.
 	}
 	ld_term_step = yes
 	set_variable = { name = zz_ef_gl_prev_p value = var:zz_ef_t_gl_p }

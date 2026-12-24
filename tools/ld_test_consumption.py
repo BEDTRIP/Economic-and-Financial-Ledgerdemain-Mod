@@ -178,49 +178,58 @@ def test_consumption():
                buyback_g=rng.randrange(0, 1500), buyback_s=rng.randrange(0, 6000),
                dishoard_frac=Decimal(rng.randrange(0, 101)) / 100)
 
-    # Verify script_value/scripted_effect wiring for v26b/v26c/v27 invariants.
+    # Verify script_value/scripted_effect wiring for v26b/v26c/v31 invariants.
     assert "max = ld_pop_gdp_cap" in values
     assert "max = local_var:ld_gdp_cap" in effects
-    assert "zz_ef_other_pool_adj" in effects
     ledger_effects = (root / "scripted_effects/ld_ledger.txt").read_text(encoding="utf-8-sig")
-    other_pool_blocks = ledger_effects.split("name = zz_ef_other_pool\n")[1:]
-    assert len(other_pool_blocks) == 5, f"expected 5 zz_ef_other_pool assignments, got {len(other_pool_blocks)}"
-    for i, blk in enumerate(other_pool_blocks, 1):
-        body = blk.split("\t\t}")[0]
-        for acc in ("zz_ef_other_pool_adj", "zz_ef_lvl_priv_unalloc", "zz_ef_pool_clamped_adj"):
-            assert f"subtract = var:{acc}" in body, f"zz_ef_other_pool block #{i} missing {acc}"
-    # v27 A: pool_adj must be subtracted from zz_ef_t_lvl; nat_v requires d_govlv > 0 and unchanged estate.
-    assert "change_variable = { name = zz_ef_t_lvl subtract = local_var:zz_ef_pool_adj_d }" in ledger_effects
-    assert "zz_ef_v_d_govlv > 0" in ledger_effects
-    assert "local_var:zz_ef_t_estate_changed = 0" in ledger_effects
-    # v27 B / v27b: internal privatization sets zz_ef_t_priv_internal, gates zz_ef_priv_abroad_buyer,
-    # and subtracts the uncovered privatization tail into zz_ef_lvl_priv_unalloc (negative polarity).
-    assert "set_local_variable = { name = zz_ef_t_priv_internal value = 1 }" in ledger_effects
-    assert "change_variable = { name = zz_ef_lvl_priv_unalloc subtract = local_var:zz_ef_t_priv_tail }" in ledger_effects
-    # Numeric sign check for internal privatization:
-    # investment_pool drops by 200k, zz_ef_bank_priv takes 30k (bank_book drops by 30k),
-    # uncovered tail 170k goes to zz_ef_lvl_priv_unalloc = -170k => other_pool stays 0.
-    investment_pool_d = -200_000
-    f_lvl_buy_tr = 200_000
-    ld_prv_room = 30_000
-    f_lvl_priv = min(f_lvl_buy_tr, ld_prv_room)
-    bank_book_d = -f_lvl_priv
-    priv_tail = f_lvl_buy_tr - f_lvl_priv
-    priv_unalloc = -priv_tail
-    lvl_buy_pool = 0
-    other_pool = investment_pool_d - bank_book_d - lvl_buy_pool - priv_unalloc
-    assert priv_unalloc == -170_000, priv_unalloc
-    assert other_pool == 0, other_pool
-    assert "NOT = { var:zz_ef_f_lvl_buy_tr > 0 }" in ledger_effects
-    assert "local_var:zz_ef_t_priv_internal = 0" in ledger_effects
-    # v27 C: zz_ef_lvl_buy_grown_v includes gov level sales.
+    ledger_effects_code = "\n".join(line.split("#", 1)[0] for line in ledger_effects.splitlines())
     ledger_values = (root / "script_values/ld_ledger_values.txt").read_text(encoding="utf-8-sig")
-    assert "zz_ef_d_govlv_sold_v" in ledger_values
-    assert "min = zz_ef_d_govlv_sold_v" in ledger_values
-    # v27 D: pool clamp accumulator and tr_jump diagnostic markers.
-    assert "change_variable = { name = zz_ef_pool_clamped_adj add = local_var:zz_ef_clamp_d }" in ledger_effects
+    # v31 (Variant A — Credit Gateway): legacy pool/privatization heuristics removed,
+    # zero stubs preserved for EFJ|other log compatibility, clean bank capital init.
+    for removed in (
+        "zz_ef_other_pool_adj",
+        "zz_ef_lvl_priv_unalloc",
+        "zz_ef_pool_clamped_adj",
+        "zz_ef_priv_abroad_seller",
+        "zz_ef_priv_abroad_buyer",
+        "zz_ef_lvl_buy_post",
+    ):
+        assert removed not in ledger_effects_code, f"{removed} should be removed from ld_ledger.txt"
+    assert "zz_ef_other_pool_adj" not in effects
+    assert "set_variable = { name = zz_ef_other_pool value = 0 }" in ledger_effects
+    assert "value = zz_ef_ledger_deposits_v\n\t\t\t\tmultiply = 0.12\n\t\t\t\tmin = 1000" in ledger_effects
+    assert "zz_ef_lvl_is_buy_v" not in ledger_values
+    assert "zz_ef_lvl_is_nat_v" not in ledger_values
     assert "zz_ef_net_total_income_v" in ledger_effects
     assert "zz_ef_transfer_money_net_income_v" in ledger_effects
+    # Verify internal cash decoupling: only BC gateway mutates investment_pool.
+    for rel in (
+        "scripted_effects/ld_bank_subjects.txt",
+        "scripted_effects/ld_bond_ledger.txt",
+        "scripted_effects/ld_cb_bond_issuance.txt",
+        "scripted_effects/ld_company_shares.txt",
+        "scripted_effects/ld_exchange_trade.txt",
+        "scripted_effects/ld_gov_loan.txt",
+        "scripted_effects/ld_investment_fund.txt",
+        "scripted_effects/ld_metal_accounts.txt",
+        "scripted_effects/ld_nr_deposits.txt",
+        "scripted_effects/ld_pop_cash.txt",
+        "scripted_effects/ld_pop_consumption.txt",
+        "scripted_effects/ld_state_policy.txt",
+    ):
+        txt = (root / rel).read_text(encoding="utf-8-sig")
+        for tok in ("add_investment_pool", "zz_ef_eng_add_pool", "zz_ef_eng_sub_pool"):
+            assert tok not in txt, f"{rel} still contains {tok}"
+    money_txt = (root / "scripted_effects/ld_money_model.txt").read_text(encoding="utf-8-sig")
+    assert "add_investment_pool =" not in money_txt
+    assert "zz_ef_eng_add_pool = { V = var:zz_ef_f_bc_new }" in money_txt
+    assert "zz_ef_eng_sub_pool = { V = local_var:ld_bc_pool_repay }" in money_txt
+    # v31: business deposits in M1 inside the existing single building pass.
+    assert "cash_reserves_ratio >= 0.90" in money_txt
+    assert "zz_step_comp_dep_in" in money_txt
+    assert "change_variable = { name = zz_ef_comp_dep add = local_var:zz_comp_dep_add }" in money_txt
+    # v31: UTF-8 BOM on dependent wage file (err_fork = 0).
+    assert (root / "pop_types/ld_pop_types_dependent_wage.txt").read_bytes().startswith(b"\xef\xbb\xbf")
     metal_effects = (root / "scripted_effects/ld_metal_accounts.txt").read_text(encoding="utf-8-sig")
     assert "var:ld_pop_out_g > var:zz_ef_popm_gold" in metal_effects
     assert "var:ld_pop_out_s > var:zz_ef_popm_silver" in metal_effects

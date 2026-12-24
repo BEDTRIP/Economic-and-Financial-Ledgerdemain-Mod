@@ -401,7 +401,6 @@ zz_ef_popm_dishoard = {
 			change_variable = { name = zz_ef_bankm_silver add = var:zz_ef_f_popm_s }
 			change_variable = { name = zz_ef_pop_savings add = var:zz_ef_t_pm }
 			change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_t_pm }
-			zz_ef_eng_add_pool = { V = var:zz_ef_t_pm }
 			set_variable = { name = zz_ef_f_popm_bank value = var:zz_ef_t_pm }
 			if = {
 				limit = { zz_ef_logs_on = yes }
@@ -426,7 +425,7 @@ zz_ef_popm_dishoard = {
 			var:zz_ef_pop_deposits > 0
 			zz_ef_bankm_money > 0
 			zz_ef_popm_target_v > zz_ef_popm_money
-			investment_pool > 0
+			zz_ef_bank_book_v > 0
 		}
 		set_variable = {
 			name = zz_ef_t_pf
@@ -436,7 +435,7 @@ zz_ef_popm_dishoard = {
 				multiply = zz_ef_popm_dishoard_speed
 				max = var:zz_ef_pop_deposits
 				max = var:zz_ef_pop_savings
-				max = investment_pool
+				max = zz_ef_bank_book_v
 				min = 0
 				divide = zz_ef_bankm_money
 				max = 1
@@ -467,7 +466,6 @@ zz_ef_popm_dishoard = {
 		change_variable = { name = zz_ef_popm_silver subtract = var:zz_ef_f_popm_s }
 		change_variable = { name = zz_ef_pop_savings add = var:zz_ef_f_popm_bank }
 		change_variable = { name = zz_ef_pop_deposits add = var:zz_ef_f_popm_bank }
-		zz_ef_eng_add_pool = { V = var:zz_ef_f_popm_bank }
 		if = {
 			limit = { zz_ef_logs_on = yes }
 			set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_f_popm_g multiply = -1 } }
@@ -729,7 +727,6 @@ zz_ef_metal_week_step = {
 	# (ADR-0201): the revenue stays in the Banks' cash -- outside M1 / M2, money taken out of circulation; the pool and
 	# the capital do not pay it (a CB that keeps selling would take them below 0)
 	set_variable = { name = zz_ef_f_cb_metal_pay value = { value = zz_ef_cb_metal_net_cost min = 0 } }
-	zz_ef_eng_add_pool = { V = var:zz_ef_f_cb_metal_pay }
 	change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_cb_metal_pay }
 	# the treasury's hoard: its purchases and sales on the market through the Banks (ld_treasury_metal.txt)
 	zz_ef_trm_market_settle = yes

@@ -91,9 +91,8 @@ zz_ef_fund_orders = {
 		# a fund abroad: the money leaves the pool, as far as it goes
 		if = {
 			limit = { NOT = { scope:zz_ef_fd_c = this } }
-			set_variable = { name = zz_ef_f_fd_pp value = { value = var:zz_ef_f_fd_pp max = { value = investment_pool min = 0 } } }
+			set_variable = { name = zz_ef_f_fd_pp value = { value = var:zz_ef_f_fd_pp max = { value = zz_ef_bank_book_v min = 0 } } }
 			set_variable = { name = zz_ef_f_fd_out value = var:zz_ef_f_fd_pp }
-			zz_ef_eng_sub_pool = { V = var:zz_ef_f_fd_out }
 		}
 		change_variable = { name = zz_ef_pop_deposits subtract = var:zz_ef_f_fd_pp }
 		if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = dep_bank_pop V = var:zz_ef_f_fd_pp } }
@@ -239,7 +238,6 @@ zz_ef_fund_week_step = {
 		limit = { has_variable = zz_ef_fd_in_for }
 		set_variable = { name = zz_ef_f_fd_in value = var:zz_ef_fd_in_for }
 		remove_variable = zz_ef_fd_in_for
-		zz_ef_eng_add_pool = { V = var:zz_ef_f_fd_in }
 		zz_ef_fd_dep_add = { V = var:zz_ef_f_fd_in }
 	}
 	if = {
