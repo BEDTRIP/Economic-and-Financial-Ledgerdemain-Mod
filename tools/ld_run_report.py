@@ -1197,6 +1197,7 @@ def read_profile_csv(path):
             'loc': loc_str,
             'desc': sub_desc,
             'cat': 'Форк',
+            'captured': matched is not None,
             'incl_ms': round(incl_v, 4),
             'excl_ms': round(excl_v, 4),
             'calls': calls_v,
@@ -5078,6 +5079,10 @@ function renderProfile(){
     const maxS=Math.max(...subs.map(r=>r.incl_ms||0),0.01);
     html+='<h4 class="prof-sub-h">10 корневых подсистем планировщика (<code>ld_sched_*</code>)</h4><div style="margin:6px 0 12px">';
     subs.forEach(r=>{
+      if(r.captured===false){
+        html+=`<div class="bar-row"><div><code>${escH(r.sub)}</code> <span style="font-size:11px;color:var(--mut)">(${escH(r.loc)})</span><div style="font-size:11.5px;color:var(--mut)">${escH(r.desc)}</div></div><div class="bar-track"><div class="bar-fill" style="width:0%;background:var(--mut)"></div></div><div class="n" style="font-family:var(--mono);text-align:right;color:var(--mut)">не снято</div></div>`;
+        return;
+      }
       const v=r.incl_ms||0, w=Math.max(1,100*v/maxS);
       html+=`<div class="bar-row"><div><code>${escH(r.sub)}</code> <span style="font-size:11px;color:var(--mut)">(${escH(r.loc)})</span><div style="font-size:11.5px;color:var(--mut)">${escH(r.desc)}</div></div><div class="bar-track"><div class="bar-fill bar-fork" style="width:${w.toFixed(1)}%"></div></div><div class="n" style="font-family:var(--mono);text-align:right"><b>${fms(v)} мс/тик</b> (${fx(r.pct_sched)}%)</div></div>`;
     });

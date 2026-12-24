@@ -942,6 +942,7 @@ zz_ef_bk_book_step = {
 	if = { limit = { has_variable = ld_bid_hold } set_variable = { name = ld_cash_committed value = var:ld_bid_hold } }
 	set_variable = { name = ld_cash_budget value = { value = zz_ef_bank_book_v min = 0 } }
 	set_variable = { name = zz_ef_bk_free_cr value = 0 }
+	set_variable = { name = zz_ef_bk_room_cr value = 0 }
 	every_in_list = {
 		variable = zz_ef_bk_subj
 		if = {
@@ -1058,7 +1059,7 @@ zz_ef_bk_book_step = {
 		}
 		set_variable = { name = ld_room value = {
 			value = 0
-			if = { limit = { OR = { local_var:ld_spare > 0 has_variable = ld_soft_reserve zz_ef_logs_on = yes } } value = zz_ef_bk_room_v }
+			if = { limit = { OR = { local_var:ld_spare > 0 has_variable = ld_soft_reserve var:zz_ef_bk_cap > 0 zz_ef_logs_on = yes } } value = zz_ef_bk_room_v }
 		} }
 		set_variable = { name = zz_ef_bk_free value = {
 			value = local_var:ld_spare
@@ -1066,7 +1067,10 @@ zz_ef_bk_book_step = {
 			min = 0
 			max = var:ld_room
 		} }
-		scope:zz_ef_bk_c = { change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free } }
+		scope:zz_ef_bk_c = {
+			change_variable = { name = zz_ef_bk_free_cr add = prev.var:zz_ef_bk_free }
+			change_variable = { name = zz_ef_bk_room_cr add = prev.var:ld_room }
+		}
 	}
 	zz_ef_bk_issue_close = yes
 	# Refresh cached money rate after call-rate update so cross-country reads stay O(1)
@@ -2608,13 +2612,61 @@ zz_ef_bk_div_step = {
 	}
 }
 
-# Demand is a ceiling. Both markets draw on the same remaining headroom.
+# Demand is a ceiling. Consumer/fund/gov draw on cash headroom; Variant A business credit uses capital/deposit room.
 zz_ef_bk_originate = {
 	save_temporary_scope_as = zz_ef_bk_market
 	set_variable = { name = zz_ef_bk_demand value = var:zz_ef_f_$FLOW$ }
 	set_variable = { name = zz_ef_f_$FLOW$ value = 0 }
 	if = {
-		limit = { var:zz_ef_bk_demand > 0 has_variable = zz_ef_bk_free_cr var:zz_ef_bk_free_cr > 0 }
+		limit = {
+			always = $BUSINESS$
+			var:zz_ef_bk_demand > 0
+			has_variable = zz_ef_bk_room_cr
+			var:zz_ef_bk_room_cr > 0
+		}
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = { has_variable = ld_room var:ld_room > 0 NOT = { has_variable = zz_ef_bk_dormant } NOT = { has_variable = ld_bk_liquidating } }
+			set_variable = { name = zz_ef_bk_issue_$A$ value = {
+				value = scope:zz_ef_bk_market.var:zz_ef_bk_demand
+				max = scope:zz_ef_bk_market.var:zz_ef_bk_room_cr
+				divide = scope:zz_ef_bk_market.var:zz_ef_bk_room_cr
+				multiply = var:ld_room
+				max = zz_ef_bk_free_bc_v
+				max = { value = scope:zz_ef_bk_market.var:zz_ef_bk_demand subtract = scope:zz_ef_bk_market.var:zz_ef_f_$FLOW$ }
+				min = 0
+				max = var:ld_room
+			} }
+			if = {
+				limit = {
+					var:zz_ef_bk_issue_$A$ > 0
+					var:zz_ef_bk_cap > zz_ef_bk_cap_keep_v
+					ld_bridge_stock <= 0
+					NOT = { has_variable = zz_ef_bk_restructured }
+					scope:zz_ef_bk_market = { has_variable = ld_mode_bc ld_safe_budget = yes ld_build_gap = yes }
+				}
+				scope:zz_ef_bk_market = {
+					change_variable = { name = ld_bc_first_coupon add = { value = prev.var:zz_ef_bk_issue_$A$ multiply = ld_bc_share } }
+				}
+			}
+			if = {
+				limit = { zz_ef_logs_on = yes }
+				if = { limit = { NOT = { has_variable = ld_bc_new_m } } set_variable = { name = ld_bc_new_m value = 0 } }
+				if = {
+					limit = { var:zz_ef_bk_issue_$A$ > 0 }
+					ld_bk_trace_id = yes
+					debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bc_issue|id [THIS.Var('ld_book_id').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|5]|backing [THIS.ScriptValue('zz_ef_bk_liquid_backing_v')|5]|need [THIS.ScriptValue('zz_ef_bk_cash_need_v')|5]|committed [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('ld_cash_committed').GetValue|5]|release [THIS.Var('zz_ef_bk_release').GetValue|5]|room [THIS.ScriptValue('zz_ef_bk_room_v')|5]|free [THIS.Var('zz_ef_bk_free').GetValue|5]|free_v [THIS.ScriptValue('zz_ef_bk_free_bc_v')|5]|amount [THIS.Var('zz_ef_bk_issue_bc').GetValue|5]"
+				}
+				change_variable = { name = ld_bc_new_m add = var:zz_ef_bk_issue_$A$ }
+			}
+			change_variable = { name = zz_ef_bk_$A$ add = var:zz_ef_bk_issue_$A$ }
+			change_variable = { name = ld_room subtract = var:zz_ef_bk_issue_$A$ }
+			scope:zz_ef_bk_market = { change_variable = { name = zz_ef_f_$FLOW$ add = prev.var:zz_ef_bk_issue_$A$ } }
+		}
+		change_variable = { name = zz_ef_bk_room_cr subtract = var:zz_ef_f_$FLOW$ }
+	}
+	else_if = {
+		limit = { NOT = { always = $BUSINESS$ } var:zz_ef_bk_demand > 0 has_variable = zz_ef_bk_free_cr var:zz_ef_bk_free_cr > 0 }
 		set_variable = { name = zz_ef_bk_demand value = {
 			value = var:zz_ef_bk_demand
 			max = { value = zz_ef_bank_book_v subtract = var:ld_cash_committed min = 0 }
@@ -2643,29 +2695,6 @@ zz_ef_bk_originate = {
 					max = { value = var:zz_ef_bk_free subtract = { value = var:zz_ef_bk_free multiply = zz_ef_bk_recovery_step } }
 				}
 			} }
-			if = {
-				limit = {
-					always = $BUSINESS$
-					var:zz_ef_bk_issue_$A$ > 0
-					var:zz_ef_bk_cap > zz_ef_bk_cap_keep_v
-					ld_bridge_stock <= 0
-					NOT = { has_variable = zz_ef_bk_restructured }
-					scope:zz_ef_bk_market = { has_variable = ld_mode_bc ld_safe_budget = yes ld_build_gap = yes }
-				}
-				scope:zz_ef_bk_market = {
-					change_variable = { name = ld_bc_first_coupon add = { value = prev.var:zz_ef_bk_issue_$A$ multiply = ld_bc_share } }
-				}
-			}
-			if = {
-				limit = { always = $BUSINESS$ zz_ef_logs_on = yes }
-				if = { limit = { NOT = { has_variable = ld_bc_new_m } } set_variable = { name = ld_bc_new_m value = 0 } }
-				if = {
-					limit = { var:zz_ef_bk_issue_$A$ > 0 }
-					ld_bk_trace_id = yes
-					debug_log = "EFJ|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bc_issue|id [THIS.Var('ld_book_id').GetValue|0]|cash [THIS.ScriptValue('zz_ef_bk_cash_v')|5]|backing [THIS.ScriptValue('zz_ef_bk_liquid_backing_v')|5]|need [THIS.ScriptValue('zz_ef_bk_cash_need_v')|5]|committed [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('ld_cash_committed').GetValue|5]|release [THIS.Var('zz_ef_bk_release').GetValue|5]|room [THIS.ScriptValue('zz_ef_bk_room_v')|5]|free [THIS.Var('zz_ef_bk_free').GetValue|5]|free_v [THIS.ScriptValue('zz_ef_bk_free_v')|5]|amount [THIS.Var('zz_ef_bk_issue_bc').GetValue|5]"
-				}
-				change_variable = { name = ld_bc_new_m add = var:zz_ef_bk_issue_$A$ }
-			}
 			change_variable = { name = zz_ef_bk_$A$ add = var:zz_ef_bk_issue_$A$ }
 			change_variable = { name = zz_ef_bk_free subtract = var:zz_ef_bk_issue_$A$ }
 			scope:zz_ef_bk_market = { change_variable = { name = zz_ef_f_$FLOW$ add = prev.var:zz_ef_bk_issue_$A$ } }

@@ -150,6 +150,9 @@ zz_ef_metal_heir_apply = {
 	}
 	zz_ef_inherit_reserve = { METAL = gold M = g }
 	zz_ef_inherit_reserve = { METAL = silver M = s }
+	# v32: reset the heir's reconciliation baseline on revolutionary/tag switch so no spurious EFQ fires.
+	if = { limit = { has_variable = zz_ef_mt_prev_g } remove_variable = zz_ef_mt_prev_g }
+	if = { limit = { has_variable = zz_ef_mt_prev_s } remove_variable = zz_ef_mt_prev_s }
 	# the treasury's hoard (ADR-0171)
 	zz_ef_metal_heir_take = { V = trm_gold }
 	zz_ef_metal_heir_take = { V = trm_silver }

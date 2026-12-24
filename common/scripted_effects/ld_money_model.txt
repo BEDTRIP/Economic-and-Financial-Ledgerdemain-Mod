@@ -2216,6 +2216,22 @@ zz_ef_business_credit_step = {
 	set_variable = { name = zz_ef_f_bc_due value = { value = var:zz_ef_f_bc_due max = { value = local_var:ld_bc_open add = var:zz_ef_f_bc_int } } }
 	set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	set_variable = { name = ld_bc_arrears value = { value = var:zz_ef_f_bc_due subtract = var:zz_ef_f_bc_paid min = 0 } }
+	# v32: restructure dead arrears above 50% of active business debt (off-balance schedule; keeps bank_sum = 0).
+	set_local_variable = { name = ld_bc_arrears_cap value = { value = var:zz_ef_bc_debt multiply = 0.5 min = 0 } }
+	if = {
+		limit = {
+			var:zz_ef_bc_debt > 0
+			var:ld_bc_arrears > local_var:ld_bc_arrears_cap
+		}
+		set_variable = { name = ld_bc_arrears value = local_var:ld_bc_arrears_cap }
+	}
+	else_if = {
+		limit = {
+			var:zz_ef_bc_debt <= 0
+			var:ld_bc_arrears > 0
+		}
+		set_variable = { name = ld_bc_arrears value = 0 }
+	}
 	set_variable = { name = zz_ef_bc_svc value = { value = var:zz_ef_bc_svc max = zz_ef_bc_svc_max } }
 	change_variable = { name = zz_ef_bc_debt add = var:zz_ef_f_bc_new }
 	# v31 (Variant A — Construction Gateway): banks fund private construction via investment_pool (+bc_new / -bc_paid).

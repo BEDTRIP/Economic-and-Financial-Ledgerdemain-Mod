@@ -597,14 +597,19 @@ zz_ef_metal_week_step = {
 	change_variable = { name = zz_ef_f_mt_cb_out_g subtract = var:zz_ef_f_mt_tr_out_g }
 	change_variable = { name = zz_ef_f_mt_cb_out_g multiply = zz_ef_gold_units_per_good }
 	change_variable = { name = zz_ef_f_mt_cb_out_g multiply = zz_ef_step_weeks_v }
+	# v32: scale CB/treasury market sales by actual buy_orders/sell_orders fill rate (matches ld_pop_out, kills unbacked sell spikes).
+	change_variable = { name = zz_ef_f_mt_cb_out_g multiply = ld_pop_metal_sell_fill_gold }
 	set_variable = { name = zz_ef_f_mt_cb_out_s value = { value = local_var:zz_mt_silver min = 0 } }
 	change_variable = { name = zz_ef_f_mt_cb_out_s subtract = var:zz_ef_f_mt_tr_out_s }
 	change_variable = { name = zz_ef_f_mt_cb_out_s multiply = zz_ef_silver_units_per_good }
 	change_variable = { name = zz_ef_f_mt_cb_out_s multiply = zz_ef_step_weeks_v }
+	change_variable = { name = zz_ef_f_mt_cb_out_s multiply = ld_pop_metal_sell_fill_silver }
 	change_variable = { name = zz_ef_f_mt_tr_out_g multiply = zz_ef_gold_units_per_good }
 	change_variable = { name = zz_ef_f_mt_tr_out_g multiply = zz_ef_step_weeks_v }
+	change_variable = { name = zz_ef_f_mt_tr_out_g multiply = ld_pop_metal_sell_fill_gold }
 	change_variable = { name = zz_ef_f_mt_tr_out_s multiply = zz_ef_silver_units_per_good }
 	change_variable = { name = zz_ef_f_mt_tr_out_s multiply = zz_ef_step_weeks_v }
+	change_variable = { name = zz_ef_f_mt_tr_out_s multiply = ld_pop_metal_sell_fill_silver }
 	# a sale never more than the hoard holds
 	if = { limit = { var:zz_ef_f_mt_tr_out_g > var:zz_ef_trm_gold } set_variable = { name = zz_ef_f_mt_tr_out_g value = var:zz_ef_trm_gold } }
 	if = { limit = { var:zz_ef_f_mt_tr_out_s > var:zz_ef_trm_silver } set_variable = { name = zz_ef_f_mt_tr_out_s value = var:zz_ef_trm_silver } }

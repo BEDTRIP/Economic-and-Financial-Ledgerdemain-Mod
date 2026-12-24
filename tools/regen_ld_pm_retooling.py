@@ -270,8 +270,16 @@ ld_rt_order = {
  if = {
   limit = {
    zz_ef_logs_on = yes exists = owner.market
-   OR = { var:ld_rt_days_$B$ = @term var:ld_rt_days_$B$ = @week var:ld_rt_days_$B$ = 0
-    AND = { var:ld_rt_started_$B$ = 0 var:ld_rt_pm_$B$ > 0 } }
+   OR = {
+    AND = { var:ld_rt_days_$B$ = @term NOT = { has_variable = ld_rt_wait_logged_$B$ } }
+    var:ld_rt_days_$B$ = @week
+    var:ld_rt_days_$B$ = 0
+    AND = { var:ld_rt_started_$B$ = 0 var:ld_rt_pm_$B$ > 0 }
+   }
+  }
+  if = {
+   limit = { var:ld_rt_days_$B$ = @term var:ld_rt_started_$B$ = 0 var:ld_rt_pm_$B$ <= 0 }
+   set_variable = ld_rt_wait_logged_$B$
   }
   owner = {
    set_variable = { name = ld_rt_log_pm value = prev.var:ld_rt_pm_$B$ }
@@ -291,6 +299,7 @@ ld_rt_order = {
    # Waiting for supply does not consume any of the paid term.
    set_variable = { name = ld_rt_days_$B$ value = @term }
    set_variable = { name = ld_rt_started_$B$ value = 1 }
+   if = { limit = { has_variable = ld_rt_wait_logged_$B$ } remove_variable = ld_rt_wait_logged_$B$ }
    set_local_variable = { name = ld_rt_paid value = var:ld_rt_bill_$B$ }
    owner = {
     if = {
