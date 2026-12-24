@@ -56,6 +56,55 @@ zz_ef_f_other_abs_v = {
 	}
 }
 zz_ef_lvl_unit = 25000
+# v31b: lightweight treasury privatization recognition (25k/50k multiple when gov levels fell);
+# no other_pool / priv_abroad / bank_priv heuristics.
+zz_ef_lvl_tolerance_small = 1000
+zz_ef_lvl_tolerance_big = 6000
+zz_ef_lvl_big_buy = 100000
+zz_ef_lvl_big_buy_neg = {
+	value = zz_ef_lvl_big_buy
+	multiply = -1
+}
+zz_ef_lvl_tolerance = {
+	value = zz_ef_lvl_tolerance_small
+	if = {
+		limit = {
+			OR = {
+				zz_ef_lvl_mult_v >= zz_ef_lvl_big_buy
+				zz_ef_lvl_mult_v <= zz_ef_lvl_big_buy_neg
+			}
+		}
+		value = zz_ef_lvl_tolerance_big
+	}
+}
+zz_ef_lvl_tolerance_neg = {
+	value = zz_ef_lvl_tolerance
+	multiply = -1
+}
+zz_ef_lvl_mult_v = {
+	value = var:zz_ef_t_lvl
+	divide = zz_ef_lvl_unit
+	round = yes
+	multiply = zz_ef_lvl_unit
+}
+zz_ef_lvl_rest_v = {
+	value = var:zz_ef_t_lvl
+	divide = zz_ef_lvl_unit
+	round = yes
+	multiply = zz_ef_lvl_unit
+	subtract = var:zz_ef_t_lvl
+}
+zz_ef_lvl_is_buy_v = {
+	value = 0
+	if = {
+		limit = {
+			zz_ef_lvl_mult_v <= -24999
+			zz_ef_lvl_rest_v <= zz_ef_lvl_tolerance
+			zz_ef_lvl_rest_v >= zz_ef_lvl_tolerance_neg
+		}
+		value = 1
+	}
+}
 zz_ef_v_other = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_other } value = var:zz_ef_other }

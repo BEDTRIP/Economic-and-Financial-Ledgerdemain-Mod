@@ -125,7 +125,7 @@ zz_ef_week_money_open = {
 				}
 				else_if = {
 					limit = { NOT = { is_building_group = bg_owner_buildings } }
-					# v31: profitable private firms with nearly full cash_reserves (>= 90%) accumulate 10%
+					# v31b: profitable private firms with nearly full cash_reserves (>= 90%) accumulate 2%
 					# of excess weekly profit into corporate M1 deposits (zz_ef_comp_dep).
 					if = {
 						limit = {
@@ -135,7 +135,7 @@ zz_ef_week_money_open = {
 						}
 						change_local_variable = {
 							name = zz_step_comp_dep_in
-							add = { value = local_var:zz_step_wp_p multiply = 0.10 }
+							add = { value = local_var:zz_step_wp_p multiply = 0.02 }
 						}
 					}
 					if = {
@@ -192,7 +192,8 @@ zz_ef_week_money_open = {
 	set_variable = { name = zz_ef_fd_pub value = local_var:zz_step_fd_pub }
 	set_variable = { name = zz_ef_subs_mh_lv value = local_var:zz_step_subs_mh_lv }
 	set_variable = { name = zz_ef_sec_gov_lv_2 value = local_var:zz_step_sec_2_gov }
-	# v31: book excess private building profit into zz_ef_comp_dep (capped at 25% of GDP; bank books allocate cpd).
+	# v31b: book excess private building profit into zz_ef_comp_dep (weekly cap 0.05% GDP, stock cap 5% GDP;
+	# bank books allocate cpd) with natural 1.5%/wk working-capital outflow.
 	if = {
 		limit = { local_var:zz_step_comp_dep_in > 0 }
 		if = { limit = { NOT = { has_variable = zz_ef_comp_dep } } set_variable = { name = zz_ef_comp_dep value = 0 } }
@@ -200,14 +201,37 @@ zz_ef_week_money_open = {
 			name = zz_comp_dep_add
 			value = {
 				value = local_var:zz_step_comp_dep_in
-				max = { value = gdp multiply = 0.002 min = 100 }
-				max = { value = gdp multiply = 0.25 subtract = var:zz_ef_comp_dep min = 0 }
+				max = { value = gdp multiply = 0.0005 min = 25 }
+				max = { value = gdp multiply = 0.05 subtract = var:zz_ef_comp_dep min = 0 }
 				min = 0
 			}
 		}
 		if = {
 			limit = { local_var:zz_comp_dep_add > 0 }
 			change_variable = { name = zz_ef_comp_dep add = local_var:zz_comp_dep_add }
+		}
+	}
+	if = {
+		limit = {
+			has_variable = zz_ef_comp_dep
+			var:zz_ef_comp_dep > 0
+		}
+		set_local_variable = {
+			name = zz_comp_dep_out
+			value = {
+				value = var:zz_ef_comp_dep
+				multiply = 0.015
+				max = var:zz_ef_comp_dep
+				min = 0
+			}
+		}
+		if = {
+			limit = { local_var:zz_comp_dep_out > 0 }
+			change_variable = { name = zz_ef_comp_dep subtract = local_var:zz_comp_dep_out }
+		}
+		if = {
+			limit = { var:zz_ef_comp_dep < 0 }
+			set_variable = { name = zz_ef_comp_dep value = 0 }
 		}
 	}
 	# Cache gov risk premium once per step (O(1) for exchange/bond/company loops; refreshed after zz_ef_reconcile)
@@ -2217,11 +2241,23 @@ zz_ef_business_credit_step = {
 	change_variable = { name = zz_ef_bc_debt subtract = var:zz_ef_f_bc_paid }
 	if = {
 		limit = { var:zz_ef_f_bc_paid > 0 }
+		# v31b: deduct from investment_pool only excess above 4-week private construction buffer
+		# (internal bc_debt reduction and bank_capital interest stay full so bank_sum = 0).
+		set_local_variable = {
+			name = ld_bc_pool_floor
+			value = {
+				value = gdp
+				divide = 52
+				multiply = 4
+				min = { value = investment_pool_gross_income multiply = 4 }
+				min = 0
+			}
+		}
 		set_local_variable = {
 			name = ld_bc_pool_repay
 			value = {
 				value = var:zz_ef_f_bc_paid
-				max = { value = investment_pool min = 0 }
+				max = { value = investment_pool subtract = local_var:ld_bc_pool_floor min = 0 }
 				min = 0
 			}
 		}
