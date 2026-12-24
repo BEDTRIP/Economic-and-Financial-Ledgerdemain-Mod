@@ -69,29 +69,8 @@ zz_ef_term_refinance = {
 		change_variable = { name = zz_ef_term_fund subtract = local_var:zz_release }
 		if = { limit = { var:zz_ef_term_fund <= 0 } set_variable = { name = zz_ef_term_amort value = 0 } }
 	}
-	if = {
-		limit = {
-			has_variable = zz_ef_gl_prev_p
-			local_var:zz_paid_down > 0
-			zz_ef_budget_week > 0
-			zz_ef_gov_guard_load < zz_ef_term_entry
-			in_default = no
-			NOT = { has_modifier = declared_bankruptcy }
-			has_variable = zz_ef_bank_gov_dep
-		}
-		set_local_variable = { name = zz_roll value = {
-			value = local_var:zz_paid_down
-			max = { value = zz_ef_budget_week multiply = zz_ef_step_weeks_v }
-			multiply = 0.75
-			max = { value = zz_ef_real_credit_limit multiply = zz_ef_term_entry subtract = principal }
-			if = { limit = { credit > 0 } max = { value = credit multiply = zz_ef_term_entry subtract = principal } }
-			max = { value = gdp multiply = 0.15 subtract = principal }
-			min = 0
-		} }
-		zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_bank_gov_dep V = local_var:zz_roll }
-		change_variable = { name = zz_ef_term_fund add = local_var:zz_roll }
-		change_variable = { name = zz_ef_term_amort add = { value = local_var:zz_roll divide = 520 } }
-	}
+	# v29: disabled forced 0%-return 75% roll-back of debt repayment into zz_ef_bank_gov_dep during surplus.
+	# Existing zz_ef_term_fund balances unwind cleanly through the amortization/recall block above.
 }
 zz_ef_cb_bond_issuance_update = {
 	set_variable = { name = zz_ef_cb_bond_pts value = 0 }

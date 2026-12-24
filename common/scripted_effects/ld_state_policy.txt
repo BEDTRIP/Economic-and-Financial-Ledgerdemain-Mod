@@ -161,7 +161,12 @@ ld_bridge_decide = {
 			scope:zz_ef_bk_c = { ld_policy_log = { K = bridge ACTION = use V = local_var:zz_shortfall } }
 			set_local_variable = { name = zz_book_liquid value = { value = local_var:zz_book_cash add = zz_ef_bk_liquid_backing_v } }
 		}
-		else = { ld_strict_resolution = yes }
+		else_if = {
+			# v29: do not freeze solvent banks (zz_ef_bk_cap > 0) into 24-month resolution;
+			# their liquidity coverage ratio already constrains new lending.
+			limit = { var:zz_ef_bk_cap <= 0 }
+			ld_strict_resolution = yes
+		}
 	}
 }
 ld_strict_resolution = {
@@ -210,7 +215,7 @@ ld_bridge_service = {
 					}
 				}
 				if = {
-					limit = { ld_bridge_stock > 0 NOT = { has_variable = zz_ef_bk_restructured } var:zz_ef_bk_cap > 0 }
+					limit = { ld_bridge_stock > 0 NOT = { has_variable = zz_ef_bk_restructured } var:zz_ef_bk_cap <= 0 }
 					ld_strict_resolution = yes
 				}
 			}

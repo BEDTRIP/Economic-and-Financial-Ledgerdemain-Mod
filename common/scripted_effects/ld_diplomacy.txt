@@ -32,16 +32,19 @@ ld_creditor_bond_sum = {
 }
 
 # Sample before the register clears claims. A cooldown expiry is never an event.
+# v29: hysteresis on default_enter/exit (ld_default_hyst cooldown of 180 days) prevents weekly chatter.
 ld_sovereign_step = {
 	if = {
-		limit = { in_default = yes NOT = { has_variable = ld_in_default } }
+		limit = { in_default = yes NOT = { has_variable = ld_in_default } NOT = { has_variable = ld_default_hyst } }
 		set_variable = ld_in_default
+		set_variable = { name = ld_default_hyst value = 1 days = 180 }
 		ld_sovereign_log = { EVENT = default_enter }
 		ld_default_dip_check = yes
 	}
 	else_if = {
-		limit = { has_variable = ld_in_default in_default = no }
+		limit = { has_variable = ld_in_default in_default = no NOT = { has_variable = ld_default_hyst } }
 		remove_variable = ld_in_default
+		set_variable = { name = ld_default_hyst value = 1 days = 180 }
 		set_variable = { name = ld_debt_recovery value = 1 days = ld_recovery_days }
 		ld_sovereign_log = { EVENT = default_exit }
 	}

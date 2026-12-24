@@ -1,10 +1,16 @@
-﻿# Trust in money (scripted_effects/ld_trust.txt; ADR-0235, ADR-0342).
-# the loyalists' weight in trust (ADR-0235: ½)
-zz_ef_trust_loyalist_k = 0.5
-# distrust amplification under fiat or suspended metal convertibility, and high inflation (>8 %/yr)
-zz_ef_trust_fiat_rad_k = 1.5
-zz_ef_trust_susp_rad_k = 1.5
-zz_ef_trust_susp_pen = 0.15
+﻿# Trust in money (scripted_effects/ld_trust.txt; ADR-0235, ADR-0342, v29).
+# Political radicals are a small secondary factor; trust is driven primarily by financial fundamentals
+# (CB metal cover / suspension, sovereign default, bank capital ratio, currency devaluation, high inflation).
+zz_ef_trust_loyalist_k = 0.15
+zz_ef_trust_rad_k = 0.15
+zz_ef_trust_fiat_rad_k = 0.25
+zz_ef_trust_susp_rad_k = 0.25
+zz_ef_trust_susp_pen = 0.35
+zz_ef_trust_default_pen = 0.25
+zz_ef_trust_capr_thr = 0.08
+zz_ef_trust_capr_pen = 0.35
+zz_ef_trust_fx_thr = 0.85
+zz_ef_trust_fx_pen = 0.20
 zz_ef_trust_inf_thr = 0.08
 zz_ef_trust_inf_k = 1.5
 # Smooth severity (0..1) of low metal cover below zz_ef_value_floor_cover (0.25 -> 0.05); 1 on formal suspension.
@@ -31,20 +37,21 @@ zz_ef_trust_now_v = {
 	value = 1
 	if = {
 		limit = { has_law = law_type:law_fiat_standard }
-		subtract = { value = radical_fraction multiply = zz_ef_trust_fiat_rad_k }
+		subtract = { value = radical_fraction multiply = zz_ef_trust_fiat_rad_k max = 0.20 }
 	}
 	else_if = {
 		limit = { zz_ef_cb_metal_standard = yes }
 		subtract = {
 			value = radical_fraction
 			multiply = {
-				value = 1
+				value = zz_ef_trust_rad_k
 				add = {
 					value = zz_ef_trust_susp_rad_k
-					subtract = 1
+					subtract = zz_ef_trust_rad_k
 					multiply = zz_ef_trust_unred_frac
 				}
 			}
+			max = 0.20
 		}
 		subtract = {
 			value = zz_ef_trust_susp_pen
@@ -52,9 +59,42 @@ zz_ef_trust_now_v = {
 		}
 	}
 	else = {
-		subtract = radical_fraction
+		subtract = { value = radical_fraction multiply = zz_ef_trust_rad_k max = 0.15 }
 	}
-	add = { value = loyalist_fraction multiply = zz_ef_trust_loyalist_k }
+	add = { value = loyalist_fraction multiply = zz_ef_trust_loyalist_k max = 0.10 }
+	# Financial stress 1: sovereign default
+	if = {
+		limit = { in_default = yes }
+		subtract = zz_ef_trust_default_pen
+	}
+	# Financial stress 2: low bank capital ratio (cap_ratio < 8%)
+	if = {
+		limit = {
+			has_variable = zz_ef_bk_capr
+			var:zz_ef_bk_capr < zz_ef_trust_capr_thr
+		}
+		subtract = {
+			value = zz_ef_trust_capr_thr
+			subtract = var:zz_ef_bk_capr
+			divide = zz_ef_trust_capr_thr
+			min = 0
+			max = 1
+			multiply = zz_ef_trust_capr_pen
+		}
+	}
+	# Financial stress 3: currency devaluation below 85% of parity
+	if = {
+		limit = { zz_ef_value_to_parity < zz_ef_trust_fx_thr }
+		subtract = {
+			value = zz_ef_trust_fx_thr
+			subtract = zz_ef_value_to_parity
+			divide = 0.35
+			min = 0
+			max = 1
+			multiply = zz_ef_trust_fx_pen
+		}
+	}
+	# Financial stress 4: high inflation (>8 %/yr)
 	if = {
 		limit = { zz_ef_inflation > zz_ef_trust_inf_thr }
 		subtract = {

@@ -1181,6 +1181,30 @@ zz_ef_pop_deposits_step = {
 		}
 		if = { limit = { NOT = { has_variable = zz_ef_bank_priv } } set_variable = { name = zz_ef_bank_priv value = 0 } }
 		change_variable = { name = zz_ef_bank_priv add = local_var:zz_ef_bank_priv_add }
+		# v29: gently amortize non-earning zz_ef_bank_priv (~10%/yr, 1/520 per week) into direct owner equity
+		# off the banks' balance sheet by retiring matching pop_deposits (and pop_savings), keeping bank_book 0/0.
+		if = {
+			limit = {
+				var:zz_ef_bank_priv > 0
+				var:zz_ef_pop_deposits > 0
+			}
+			set_local_variable = {
+				name = zz_ef_priv_amort
+				value = {
+					value = var:zz_ef_bank_priv
+					multiply = zz_ef_step_weeks_v
+					divide = 520
+					max = { value = var:zz_ef_pop_deposits min = 0 }
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:zz_ef_priv_amort > 0 }
+				change_variable = { name = zz_ef_bank_priv subtract = local_var:zz_ef_priv_amort }
+				change_variable = { name = zz_ef_pop_deposits subtract = local_var:zz_ef_priv_amort }
+				change_variable = { name = zz_ef_pop_savings subtract = local_var:zz_ef_priv_amort }
+			}
+		}
 	}
 	# what entered the pops' savings this step (the cash-at-hand card: zz_ef_v_w_inflow)
 	set_variable = { name = zz_ef_f_inflow value = var:zz_ef_f_dep_contrib }

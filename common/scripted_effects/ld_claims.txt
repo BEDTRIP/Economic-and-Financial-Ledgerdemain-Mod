@@ -151,22 +151,32 @@ zz_ef_rq_heir_holdings = {
 }
 # HOLDER (country or fund) scope, scope:zz_ef_mh_dead and scope:zz_ef_rq_he (the heir): the holder's claim of kind K
 # on the gone country in map zz_ef_rq_$H$_$K$ moves to the heir at the day's rate (zz_ef_rq_gpm_v).
+# v29: for ordinary annexations (no zz_ef_rv_heir), the engine destroys the annexed country's debt principal;
+# write off external bond claims (K = b) cleanly instead of transferring them to the annexer (EFI = 0 preserved).
 zz_ef_rq_heir_debtor_k = {
 	if = {
 		limit = { is_key_in_variable_map = { name = zz_ef_rq_$H$_$K$ target = scope:zz_ef_mh_dead } }
 		zz_ef_rq_get = { MAP = zz_ef_rq_$H$_$K$ D = scope:zz_ef_mh_dead }
 		set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_rq_h multiply = -1 } }
-		set_variable = {
-			name = zz_ef_rq_mv
-			value = {
-				value = var:zz_ef_rq_h
-				multiply = scope:zz_ef_mh_dead.zz_ef_rq_gpm_v
-				divide = { value = scope:zz_ef_rq_he.zz_ef_rq_gpm_v min = 0.0001 }
-			}
-		}
 		zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_mh_dead V = var:zz_ef_rq_neg }
-		zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_rq_he V = var:zz_ef_rq_mv }
-		remove_variable = zz_ef_rq_mv
+		if = {
+			limit = {
+				OR = {
+					NOT = { flag:$K$ = flag:b }
+					scope:zz_ef_mh_dead = { has_variable = zz_ef_rv_heir }
+				}
+			}
+			set_variable = {
+				name = zz_ef_rq_mv
+				value = {
+					value = var:zz_ef_rq_h
+					multiply = scope:zz_ef_mh_dead.zz_ef_rq_gpm_v
+					divide = { value = scope:zz_ef_rq_he.zz_ef_rq_gpm_v min = 0.0001 }
+				}
+			}
+			zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_rq_he V = var:zz_ef_rq_mv }
+			remove_variable = zz_ef_rq_mv
+		}
 	}
 }
 zz_ef_rq_heir_debtor = { zz_ef_rq_heir_debtor_k = { H = $H$ K = m } }

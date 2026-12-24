@@ -684,7 +684,7 @@ zz_ef_bk_book_step = {
 			}
 			set_variable = { name = zz_ef_bk_quote value = zz_ef_bk_competitive_rate }
 		}
-		# Quote both sides together. Realized income can still bind the deposit offer.
+		# v29: smooth EMA transmission of the CB key rate + spread in calm times too (no hard 5.0-5.8% / 3.0-3.6% clamp).
 		set_local_variable = { name = zz_calm_book value = 0 }
 		if = {
 			limit = {
@@ -692,10 +692,9 @@ zz_ef_bk_book_step = {
 				NOT = { has_variable = zz_ef_bk_restructured }
 			}
 			set_local_variable = { name = zz_calm_book value = 1 }
-			set_variable = { name = zz_ef_bk_quote value = zz_ef_bk_calm_quote }
 		}
 		if = {
-			limit = { has_variable = zz_ef_bk_lrate local_var:zz_calm_book = 0 }
+			limit = { has_variable = zz_ef_bk_lrate }
 			change_variable = { name = zz_ef_bk_lrate add = { value = var:zz_ef_bk_quote subtract = var:zz_ef_bk_lrate multiply = zz_ef_bk_lrate_reset } }
 		}
 		else = { set_variable = { name = zz_ef_bk_lrate value = var:zz_ef_bk_quote } }
@@ -727,12 +726,6 @@ zz_ef_bk_book_step = {
 				value = local_var:zz_bk_dep_r
 				add = var:zz_ef_bk_prem
 				min = local_var:zz_bk_floor
-				if = {
-					limit = { local_var:zz_calm_book = 1 }
-					value = var:zz_ef_bk_lrate
-					subtract = zz_ef_bk_calm_spread
-					max = zz_ef_bk_calm_dep_max
-				}
 				multiply = local_var:ld_bid_weight
 				min = 0
 			}
@@ -757,7 +750,7 @@ zz_ef_bk_book_step = {
 		}
 		set_local_variable = { name = zz_bk_dep_tgt value = { value = local_var:zz_bk_dep_tgt max = local_var:zz_bk_dep_cap } }
 		if = {
-			limit = { has_variable = zz_ef_bk_rate local_var:zz_calm_book = 0 }
+			limit = { has_variable = zz_ef_bk_rate }
 			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
 			if = {
 				limit = { var:zz_ef_bk_rate < { value = local_var:zz_bk_floor multiply = local_var:ld_bid_weight } }
@@ -829,6 +822,8 @@ zz_ef_bk_book_step = {
 				value = var:zz_ef_bk_bc
 				multiply = var:zz_ef_bk_lrate
 				add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
+				if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
+				if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl multiply = local_var:ld_gvl_r } }
 				subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
 				subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
 				subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
@@ -839,7 +834,14 @@ zz_ef_bk_book_step = {
 			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
 			if = {
 				limit = { zz_ef_logs_on = yes }
-				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+				set_local_variable = { name = zz_ef_log_input value = {
+					value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate
+					add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
+					if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
+					if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl multiply = local_var:ld_gvl_r } }
+					divide = 52
+					multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
+				} }
 				zz_ef_flow_add = { KEY = inc V = local_var:zz_ef_log_input }
 				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
 				zz_ef_flow_add = { KEY = exp V = local_var:zz_ef_log_input }
@@ -889,6 +891,8 @@ zz_ef_bk_book_step = {
 				value = var:zz_ef_bk_bc
 				multiply = var:zz_ef_bk_lrate
 				add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
+				if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
+				if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl multiply = local_var:ld_gvl_r } }
 				subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
 				subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
 				subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
@@ -899,7 +903,14 @@ zz_ef_bk_book_step = {
 			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_margin }
 			if = {
 				limit = { zz_ef_logs_on = yes }
-				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+				set_local_variable = { name = zz_ef_log_input value = {
+					value = var:zz_ef_bk_bc multiply = var:zz_ef_bk_lrate
+					add = { value = var:zz_ef_bk_cc multiply = local_var:zz_bk_cc_r }
+					if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
+					if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl multiply = local_var:ld_gvl_r } }
+					divide = 52
+					multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
+				} }
 				zz_ef_flow_add = { KEY = inc V = local_var:zz_ef_log_input }
 				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
 				zz_ef_flow_add = { KEY = exp V = local_var:zz_ef_log_input }

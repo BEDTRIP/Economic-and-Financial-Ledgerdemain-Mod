@@ -53,8 +53,13 @@ zz_ef_bond_ledger_step = {
 		every_country = {
 			zz_ef_bl_restructure = { H = tr POP = no INTO = treasury }
 			zz_ef_bl_restructure = { H = bk POP = no INTO = pool }
+			zz_ef_bl_restructure = { H = cb POP = no INTO = treasury }
 			zz_ef_bl_restructure = { H = pp POP = yes INTO = treasury }
 			zz_ef_bl_restructure = { H = fd POP = no INTO = treasury }
+			every_in_list = {
+				variable = zz_ef_funds
+				zz_ef_bl_restructure = { H = fd POP = no INTO = fund }
+			}
 		}
 		set_variable = { name = zz_ef_bl_ratio value = 1 }
 	}
@@ -72,6 +77,13 @@ zz_ef_bond_ledger_step = {
 	set_variable = { name = zz_ef_f_pb_int_in value = 0 }
 	zz_ef_bl_hold_map = { H = tr FB = bl INTO = treasury }
 	zz_ef_bl_hold_map = { H = bk FB = pb INTO = pool }
+	zz_ef_bl_hold_map = { H = cb FB = bl INTO = treasury }
+	zz_ef_bl_hold_map = { H = pp FB = bl INTO = treasury }
+	zz_ef_bl_hold_map = { H = fd FB = bl INTO = treasury }
+	every_in_list = {
+		variable = zz_ef_funds
+		zz_ef_bl_hold_map = { H = fd FB = bl INTO = fund }
+	}
 	if = {
 		limit = {
 			OR = {
@@ -304,12 +316,23 @@ zz_ef_bl_into_treasury = {
 	zz_ef_tr_mark = { V = var:zz_ef_bl_x }
 }
 zz_ef_bl_into_pool = { add_investment_pool = var:zz_ef_bl_x }
+zz_ef_bl_into_fund = {
+	if = {
+		limit = { exists = var:zz_ef_home }
+		var:zz_ef_home = {
+			add_treasury = prev.var:zz_ef_bl_x
+			zz_ef_tr_mark = { V = prev.var:zz_ef_bl_x }
+		}
+	}
+}
 # the private banks' parts are in their book (zz_ef_bank_bonds): a part written off and the interest paid go to their
 # capital; the treasury's parts are not in the banks' book
 zz_ef_bl_woff_pool = { change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_bl_x } }
 zz_ef_bl_woff_treasury = { }
+zz_ef_bl_woff_fund = { }
 zz_ef_bl_icap_pool = { change_variable = { name = zz_ef_bank_capital add = var:zz_ef_bl_x } }
 zz_ef_bl_icap_treasury = { }
+zz_ef_bl_icap_fund = { }
 
 # Holder scope: var:zz_ef_bl_x from scope:zz_ef_bl_seller's pool (at most what it holds) to our treasury ($INTO$ =
 # treasury) or our pool (pool, private banks); the seller sums it under $F$, we under var:$TO$; what its pool could not
@@ -362,6 +385,7 @@ zz_ef_bl_seller_capital_out = {
 # their capital; the treasury's parts are not in the banks' book.
 zz_ef_bl_short_pool = { change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_bl_s } }
 zz_ef_bl_short_treasury = { }
+zz_ef_bl_short_fund = { }
 
 # Seller scope: var:zz_ef_bl_acc_$F$ += $V$.
 zz_ef_bl_acc_add = {

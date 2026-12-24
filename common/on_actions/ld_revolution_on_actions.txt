@@ -120,7 +120,13 @@ on_secession_end = {
 }
 zz_ef_rv_on_secession_end = {
 	effect = {
-		scope:target ?= { set_variable = { name = zz_ef_sec_from value = root } }
+		scope:target ?= {
+			set_variable = { name = zz_ef_sec_from value = root }
+			if = {
+				limit = { is_country_alive = no root = { is_country_alive = yes } }
+				set_variable = { name = zz_ef_rv_heir value = root }
+			}
+		}
 		if = { limit = { zz_ef_logs_on = yes } debug_log = "EFV|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|sec_end|target [SCOPE.sC('target').GetNameNoFormatting]" }
 	}
 }

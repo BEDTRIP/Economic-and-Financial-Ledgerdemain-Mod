@@ -84,7 +84,9 @@ zz_ef_gov_loan_step = {
 			if = { limit = { zz_ef_logs_on = yes } zz_ef_flow_add = { KEY = bond_holder_issuer V = var:zz_ef_f_gl_pool } }
 			change_variable = { name = zz_ef_bank_gov_loan add = var:zz_ef_t_gl_d }
 		}
-		# the interest on the banks' part of the debt, the week(s) since the last step
+		# v29: return the engine-deducted interest for BOTH domestic banks (zz_ef_f_gl_int)
+		# and foreign-held bonds (zz_ef_f_gl_ext_int) so zz_ef_bl_pay does not double-charge
+		# domestic banks' capital when paying foreign coupons.
 		if = {
 			limit = {
 				var:zz_ef_t_gl_p > 0
@@ -102,6 +104,28 @@ zz_ef_gov_loan_step = {
 			}
 			change_variable = { name = zz_ef_f_gl_pool add = var:zz_ef_f_gl_int }
 			change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_gl_int }
+		}
+		if = {
+			limit = {
+				var:zz_ef_t_gl_p > 0
+				var:zz_ef_t_gl_h > 0
+			}
+			set_local_variable = {
+				name = zz_ef_f_gl_ext_int
+				value = {
+					value = var:zz_ef_t_gl_h
+					max = { value = var:zz_ef_t_gl_p subtract = { value = var:zz_ef_bank_gov_loan min = 0 } min = 0 }
+					divide = var:zz_ef_t_gl_p
+					multiply = zz_ef_v_g_ipay
+					multiply = zz_ef_step_weeks_v
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:zz_ef_f_gl_ext_int > 0 }
+				change_variable = { name = zz_ef_f_gl_pool add = local_var:zz_ef_f_gl_ext_int }
+				change_variable = { name = zz_ef_bank_capital add = local_var:zz_ef_f_gl_ext_int }
+			}
 		}
 		zz_ef_eng_add_pool = { V = var:zz_ef_f_gl_pool }
 	}

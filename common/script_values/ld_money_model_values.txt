@@ -847,11 +847,8 @@ zz_ef_active_deposit_rate = {
 	}
 	add = zz_ef_deposit_demand_floor
 	min = zz_ef_deposit_rate_floor
-	if = {
-		limit = { zz_ef_credit_calm = yes }
-		min = zz_ef_bk_calm_dep_min
-		max = zz_ef_bk_calm_dep_max
-	}
+	min = zz_ef_bk_calm_dep_min
+	max = zz_ef_bk_calm_dep_max
 	# One blended ceiling. A second BC-only ceiling would discard the CC premium.
 	max = { value = zz_ef_bank_loan_yield multiply = zz_ef_dep_util_cap }
 }
@@ -1149,7 +1146,8 @@ zz_ef_ext_net_week = {
 	# the exchange's deals with abroad (ld_exchange_trade.txt): + got, - paid
 	add = zz_ef_v_f_xch_net
 }
-# Historical monetary base for CB cover (Peel's Bank Charter Act 1844): notes + 25% reserve share of deposits + FX liabilities.
+# Historical monetary base for CB cover (Peel's Bank Charter Act 1844):
+# notes + 25% reserve share of deposits (pop + company + fund, v29) + FX liabilities.
 zz_ef_cover_dep_weight = 0.25
 zz_ef_cover_base = {
 	if = {
@@ -1157,6 +1155,8 @@ zz_ef_cover_base = {
 		value = zz_ef_pop_cash
 		add = {
 			value = zz_ef_pop_deposits
+			add = zz_ef_comp_dep_v
+			add = zz_ef_fd_dep_v
 			multiply = zz_ef_cover_dep_weight
 		}
 		add = zz_ef_fx_liab_all
@@ -1308,7 +1308,8 @@ zz_ef_cc_debt = {
 zz_ef_cc_rate = {
 	value = zz_ef_money_rate
 	add = zz_ef_cc_credit_premium
-	if = { limit = { zz_ef_credit_calm = yes } min = 0.05 max = 0.07 }
+	min = 0.02
+	max = 0.25
 }
 # ADR-0345: consumer credit premium 1.8 pp (was 3.0 pp), business credit base premium 1.2 pp
 zz_ef_cc_credit_premium = 0.018
@@ -1316,7 +1317,8 @@ zz_ef_bc_credit_premium = 0.012
 zz_ef_bc_base_rate = {
 	value = zz_ef_money_rate
 	add = zz_ef_bc_credit_premium
-	if = { limit = { zz_ef_credit_calm = yes } min = 0.05 max = 0.07 }
+	min = 0.02
+	max = 0.25
 }
 zz_ef_cc_share = {
 	value = 0.12
@@ -2746,6 +2748,7 @@ zz_ef_gov_spread_limit = {
 		value = ld_recovery_spread
 	}
 	else_if = {
+		# v29: do not spike spread to 6% on already-defaulted principal (breaks procyclical default loop)
 		limit = {
 			OR = {
 				in_default = yes
@@ -2753,7 +2756,7 @@ zz_ef_gov_spread_limit = {
 				AND = { has_variable = country_credit_note_fixe var:country_credit_note_fixe < zz_ef_gov_junk_cutoff }
 			}
 		}
-		value = 0.06
+		value = 0.03
 	}
 	else_if = {
 		limit = { has_variable = country_credit_note_fixe var:country_credit_note_fixe >= zz_ef_gov_prime_grade }
@@ -2790,8 +2793,13 @@ zz_ef_gov_rate_premium_live = {
 zz_ef_gov_rate_target = {
 	value = zz_ef_money_rate
 	if = { limit = { has_variable = ld_debt_recovery in_default = no } max = ld_recovery_base }
-	# Normalize the base too: a spread ceiling alone cannot lower a high policy rate.
+	# v29: cap base policy rate applied to already-defaulted principal so default cannot self-amplify.
 	if = {
+		limit = { in_default = yes }
+		max = 0.05
+	}
+	# Normalize the base too: a spread ceiling alone cannot lower a high policy rate.
+	else_if = {
 		limit = {
 			has_variable = country_credit_note_fixe
 			var:country_credit_note_fixe >= zz_ef_gov_prime_grade

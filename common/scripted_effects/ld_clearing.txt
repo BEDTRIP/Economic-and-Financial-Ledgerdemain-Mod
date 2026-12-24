@@ -352,10 +352,16 @@ zz_ef_clr_settle = {
 		variable = zz_ef_clr_list
 		limit = {
 			is_country_alive = yes
-			has_variable = zz_ef_clr_pos
-			NOT = { var:zz_ef_clr_pos = 0 }
+			OR = {
+				AND = { has_variable = zz_ef_clr_pos NOT = { var:zz_ef_clr_pos = 0 } }
+				AND = { has_variable = zz_ef_clr_carry NOT = { var:zz_ef_clr_carry = 0 } }
+			}
 		}
-		set_variable = { name = zz_ef_clr_left value = var:zz_ef_clr_pos }
+		set_variable = { name = zz_ef_clr_left value = 0 }
+		if = { limit = { has_variable = zz_ef_clr_pos } change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_pos } }
+		if = { limit = { has_variable = zz_ef_clr_carry } change_variable = { name = zz_ef_clr_left add = var:zz_ef_clr_carry } }
+		if = {
+			limit = { NOT = { var:zz_ef_clr_left = 0 } }
 		save_temporary_scope_as = zz_ef_clr_c
 		change_global_variable = { name = zz_ef_clr_w_n add = 1 }
 		if = {
@@ -394,12 +400,13 @@ zz_ef_clr_settle = {
 		}
 		var:zz_ef_clr_rep = {
 			if = {
-				limit = { scope:zz_ef_clr_c.var:zz_ef_clr_pos > 0 }
-				change_variable = { name = zz_ef_clr_gp add = scope:zz_ef_clr_c.var:zz_ef_clr_pos }
+				limit = { scope:zz_ef_clr_c.var:zz_ef_clr_left > 0 }
+				change_variable = { name = zz_ef_clr_gp add = scope:zz_ef_clr_c.var:zz_ef_clr_left }
 			}
 			else = {
-				change_variable = { name = zz_ef_clr_gm subtract = scope:zz_ef_clr_c.var:zz_ef_clr_pos }
+				change_variable = { name = zz_ef_clr_gm subtract = scope:zz_ef_clr_c.var:zz_ef_clr_left }
 			}
+		}
 		}
 	}
 	# Each side consumes the same target. Round against the remaining totals so the last quota closes exactly.
@@ -443,10 +450,36 @@ zz_ef_clr_settle = {
 				change_global_variable = { name = zz_ef_clr_w_unr add = var:zz_ef_clr_left }
 			}
 			else = { change_global_variable = { name = zz_ef_clr_w_unp subtract = var:zz_ef_clr_left } }
+			# v29: carry unmatched clearing balance into next week with gentle 0.85 decay
+			# and cap at 4x weekly absolute flow so it cannot explode under permanent blockade.
+			set_variable = { name = zz_ef_clr_carry value = { value = var:zz_ef_clr_left multiply = 0.85 } }
+			if = {
+				limit = { has_variable = zz_ef_clr_pos }
+				set_local_variable = {
+					name = zz_clr_cap
+					value = {
+						value = var:zz_ef_clr_pos
+						if = { limit = { var:zz_ef_clr_pos < 0 } multiply = -1 }
+						multiply = 4
+					}
+				}
+				if = {
+					limit = { local_var:zz_clr_cap > 0 }
+					clamp_variable = {
+						name = zz_ef_clr_carry
+						min = { value = local_var:zz_clr_cap multiply = -1 }
+						max = local_var:zz_clr_cap
+					}
+				}
+			}
 			remove_variable = zz_ef_clr_left
 			remove_variable = zz_ef_clr_amt
 			remove_variable = zz_ef_clr_due
 			if = { limit = { exists = var:zz_ef_mu_head } var:zz_ef_mu_head = { if = { limit = { has_variable = zz_ef_clr_union } remove_variable = zz_ef_clr_union } } }
+		}
+		else_if = {
+			limit = { has_variable = zz_ef_clr_carry }
+			set_variable = { name = zz_ef_clr_carry value = 0 }
 		}
 		if = { limit = { has_variable = zz_ef_clr_a } remove_variable = zz_ef_clr_a }
 		if = { limit = { has_variable = zz_ef_clr_x } remove_variable = zz_ef_clr_x }
@@ -527,11 +560,17 @@ zz_ef_clr_pair = {
 		limit = { ld_weak_currency = yes scope:zz_ef_clr_r = { ld_protect_reserves = yes } }
 		set_variable = { name = zz_ef_clr_x value = 0 }
 	}
-	# between members of a currency union -- the one money, as inside a country (ADR-0130)
+	# between members of a Tier III currency union (shared central bank) -- the one money, as inside a country (ADR-0130, v29)
 	if = {
 		limit = {
 			has_variable = zz_ef_mu_id
-			scope:zz_ef_clr_r = { var:zz_ef_mu_id ?= scope:zz_ef_clr_p.var:zz_ef_mu_id }
+			has_variable = zz_ef_mu_tier
+			var:zz_ef_mu_tier >= 3
+			scope:zz_ef_clr_r = {
+				var:zz_ef_mu_id ?= scope:zz_ef_clr_p.var:zz_ef_mu_id
+				has_variable = zz_ef_mu_tier
+				var:zz_ef_mu_tier >= 3
+			}
 		}
 		set_variable = { name = zz_ef_clr_x value = var:zz_ef_clr_a }
 	}

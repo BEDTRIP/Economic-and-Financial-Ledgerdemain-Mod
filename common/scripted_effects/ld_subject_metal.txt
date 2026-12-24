@@ -49,8 +49,11 @@ zz_ef_metal_heir_world = {
 			# Sandbox handoff (ADR-0209) even with model logs off. Only log once an heir exists.
 			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|gone|tag [THIS.GetCountry.GetTagName]"
 			var:zz_ef_mh_region = {
-				random_scope_state = {
+				ordered_scope_state = {
 					limit = { owner = { is_country_alive = yes NOT = { is_country_type = decentralized } } }
+					order_by = state_population
+					max = 1
+					check_range_bounds = no
 					owner = {
 						zz_ef_metal_heir_apply = yes
 					}
@@ -70,8 +73,11 @@ zz_ef_metal_heir_world = {
 			# Sandbox handoff (ADR-0209) even with model logs off. Only log once an heir exists.
 			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|gone|tag [THIS.GetCountry.GetTagName]"
 			var:zz_ef_mh_region = {
-				random_scope_state = {
+				ordered_scope_state = {
 					limit = { owner = { is_country_alive = yes } }
+					order_by = state_population
+					max = 1
+					check_range_bounds = no
 					owner = {
 						zz_ef_metal_heir_apply = yes
 					}
