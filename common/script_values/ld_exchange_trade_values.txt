@@ -459,6 +459,15 @@ zz_ef_xch_fund_bid_px_v = {
 zz_ef_xch_fund_ask_px_v = {
 	value = 1
 	add = zz_ef_xch_fund_half_px_v
+	if = {
+		limit = {
+			has_variable = zz_ef_fd_capital
+			zz_ef_fd_capital_v > 0
+			zz_ef_fd_dep_v < { value = zz_ef_fd_capital_v multiply = 0.30 }
+		}
+		subtract = 0.005
+		min = 1
+	}
 }
 zz_ef_xch_fund_half_v = {
 	value = zz_ef_xch_fund_half_px_v

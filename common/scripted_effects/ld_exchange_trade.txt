@@ -101,6 +101,43 @@ zz_ef_xch_step = {
 			# Cache country- and venue-level rates/fees once per country before asset loops (O(1) per asset)
 			set_local_variable = { name = zz_xo_holder_gpm value = zz_ef_xch_gpm_v }
 			set_local_variable = { name = zz_ef_xc_dep_r value = zz_ef_deposit_rate }
+			# v36: distinct hurdle rates for pp (long-term savers) and bk (liquidity/yield managers)
+			set_local_variable = { name = zz_ef_xc_pp_r value = { value = local_var:zz_ef_xc_dep_r subtract = 0.008 } }
+			if = {
+				limit = { OR = { has_variable = zz_ef_panic zz_ef_trust_v < 0.50 } }
+				set_local_variable = { name = zz_ef_xc_pp_r value = { value = local_var:zz_ef_xc_dep_r add = 0.030 } }
+			}
+			set_local_variable = { name = zz_ef_xc_bk_r value = local_var:zz_ef_xc_dep_r }
+			if = {
+				limit = { zz_ef_bank_util_v < 0.65 }
+				set_local_variable = {
+					name = zz_ef_xc_bk_r
+					value = {
+						value = local_var:zz_ef_xc_dep_r
+						subtract = {
+							value = 0.65
+							subtract = zz_ef_bank_util_v
+							divide = 0.65
+							multiply = 0.006
+						}
+					}
+				}
+			}
+			else_if = {
+				limit = { zz_ef_bank_util_v > 0.75 }
+				set_local_variable = {
+					name = zz_ef_xc_bk_r
+					value = {
+						value = local_var:zz_ef_xc_dep_r
+						add = {
+							value = zz_ef_bank_util_v
+							subtract = 0.75
+							divide = 0.25
+							multiply = 0.025
+						}
+					}
+				}
+			}
 			set_local_variable = { name = zz_ef_xc_mon_r value = zz_ef_money_rate }
 			set_local_variable = { name = zz_ef_xc_fee_e_nr value = { value = zz_ef_xch_fee_e_v add = zz_ef_xch_nonres_v } }
 			set_variable = { name = zz_ef_xo_e value = var:zz_ef_xch }
@@ -118,12 +155,9 @@ zz_ef_xch_step = {
 			}
 			if = {
 				limit = { NOT = { has_law_or_variant = law_type:law_isolationism } }
-				if = {
-					limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-					zz_ef_xch_post_sells = { T = cb K = m }
-					zz_ef_xch_post_sells = { T = bk K = m }
-					zz_ef_xch_post_sells = { T = pp K = m }
-				}
+				zz_ef_xch_post_sells = { T = cb K = m }
+				zz_ef_xch_post_sells = { T = bk K = m }
+				zz_ef_xch_post_sells = { T = pp K = m }
 				zz_ef_xch_post_sells = { T = tr K = b }
 				zz_ef_xch_post_sells = { T = bk K = b }
 				zz_ef_xch_post_sells = { T = pp K = b }
@@ -136,17 +170,14 @@ zz_ef_xch_step = {
 				zz_ef_xch_post_sells_ob = yes
 				zz_ef_xch_post_sells_s = { T = pp }
 				zz_ef_xch_post_sells_s = { T = bk }
-				if = {
-					limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-					zz_ef_xch_post_sells_e = { T = pp K = e1 }
-					zz_ef_xch_post_sells_e = { T = bk K = e1 }
-					zz_ef_xch_post_sells_e = { T = pp K = e2 }
-					zz_ef_xch_post_sells_e = { T = bk K = e2 }
-					zz_ef_xch_post_sells_e = { T = pp K = e3 }
-					zz_ef_xch_post_sells_e = { T = bk K = e3 }
-					zz_ef_xch_post_sells_e = { T = pp K = e4 }
-					zz_ef_xch_post_sells_e = { T = bk K = e4 }
-				}
+				zz_ef_xch_post_sells_e = { T = pp K = e1 }
+				zz_ef_xch_post_sells_e = { T = bk K = e1 }
+				zz_ef_xch_post_sells_e = { T = pp K = e2 }
+				zz_ef_xch_post_sells_e = { T = bk K = e2 }
+				zz_ef_xch_post_sells_e = { T = pp K = e3 }
+				zz_ef_xch_post_sells_e = { T = bk K = e3 }
+				zz_ef_xch_post_sells_e = { T = pp K = e4 }
+				zz_ef_xch_post_sells_e = { T = bk K = e4 }
 			}
 			zz_ef_xch_post_buys = yes
 			if = {
@@ -159,10 +190,7 @@ zz_ef_xch_step = {
 				}
 				zz_ef_xch_post_buys_s = yes
 			}
-			if = {
-				limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-				zz_ef_xch_post_buys_e = yes
-			}
+			zz_ef_xch_post_buys_e = yes
 			if = {
 				limit = { OR = { has_variable_map = zz_ef_rq_pp_f has_variable_map = zz_ef_rq_bk_f } }
 				zz_ef_xch_units = yes
@@ -239,13 +267,10 @@ zz_ef_xch_units_fill = {
 		set_local_variable = { name = zz_ef_unit_gold value = { value = var:zz_ef_xd_x multiply = zz_ef_xch_gpm_v } }
 		change_variable = { name = zz_ef_xd_x multiply = -1 }
 		zz_ef_xch_pay_$SELL$_s = yes
-		if = {
-			limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-			scope:zz_ef_xch_e = {
-				zz_ef_xmo_add = { N = to V = local_var:zz_ef_unit_gold }
-				zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_unit_gold }
-				zz_ef_xmo_add = { N = n V = 1 }
-			}
+		scope:zz_ef_xch_e = {
+			zz_ef_xmo_add = { N = to V = local_var:zz_ef_unit_gold }
+			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_unit_gold }
+			zz_ef_xmo_add = { N = n V = 1 }
 		}
 	}
 }
@@ -278,8 +303,8 @@ zz_ef_xch_eval_cov_m = {
 zz_ef_xch_eval_cov_b = { }
 # the gain of the holder T -> local_var:zz_ef_xe_g
 zz_ef_xch_g_cb = { set_local_variable = { name = zz_ef_xe_g value = { value = local_var:zz_ef_xe_base subtract = local_var:zz_ef_xe_rcb } } }
-zz_ef_xch_g_bk = { set_local_variable = { name = zz_ef_xe_g value = { value = local_var:zz_ef_xe_base subtract = local_var:zz_ef_xe_r } } }
-zz_ef_xch_g_pp = { set_local_variable = { name = zz_ef_xe_g value = { value = local_var:zz_ef_xe_base subtract = local_var:zz_ef_xe_r } } }
+zz_ef_xch_g_bk = { set_local_variable = { name = zz_ef_xe_g value = { value = local_var:zz_ef_xe_base subtract = local_var:zz_ef_xc_bk_r } } }
+zz_ef_xch_g_pp = { set_local_variable = { name = zz_ef_xe_g value = { value = local_var:zz_ef_xe_base subtract = local_var:zz_ef_xc_pp_r } } }
 zz_ef_xch_g_tr = { set_local_variable = { name = zz_ef_xe_g value = { value = local_var:zz_ef_xe_base subtract = local_var:zz_ef_xe_rtr } } }
 
 # Holder scope, scope:zz_ef_xch_e: the sell orders of the holder T for its claims of kind K.
@@ -324,23 +349,31 @@ zz_ef_xch_sell_one = {
 					zz_ef_xch_eval_y_$K$ = yes
 					zz_ef_xch_eval = { K = $K$ }
 					zz_ef_xch_g_$T$ = yes
+					# v36: alternating session rotation (zz_ef_xch_rot_side_$T$) guards BOTH g <= fee and g > fee
+					# so pp and bk never self-wash both sides simultaneously; crisis dump and xmul > 1.10 bypass it.
 					if = {
-						limit = {
-							NOT = {
-								AND = {
-									zz_ef_xch_buys_$T$_$K$ = yes
-									local_var:zz_ef_xe_g > local_var:zz_ef_xe_fee
+						limit = { zz_ef_xch_rot_side_$T$ = yes }
+						if = {
+							limit = {
+								NOT = {
+									AND = {
+										zz_ef_xch_buys_$T$_$K$ = yes
+										local_var:zz_ef_xe_g > local_var:zz_ef_xe_fee
+									}
 								}
 							}
+							set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
 						}
-						set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
+						else = {
+							set_variable = { name = zz_ef_xo_frac value = 0.006 }
+						}
 					}
 					if = {
 						limit = { zz_ef_xch_dump_$T$_$K$ = yes }
 						change_variable = { name = zz_ef_xo_frac add = zz_ef_xch_distress_$T$ }
 					}
 					if = {
-						limit = { scope:zz_ef_xch_d.zz_ef_xmul_$K$_v > zz_ef_xch_profit_thr }
+						limit = { scope:zz_ef_xch_d.zz_ef_xmul_$K$_v > 1.10 }
 						change_variable = {
 							name = zz_ef_xo_frac
 							add = {
@@ -863,7 +896,7 @@ zz_ef_xch_weigh_issue = {
 				limit = {
 					OR = {
 						local_var:zz_ef_xe_base > var:zz_ef_xo_rmin
-						scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.98
+						scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.99
 					}
 				}
 				zz_ef_xch_eval = { K = m }
@@ -872,7 +905,7 @@ zz_ef_xch_weigh_issue = {
 					zz_ef_xch_best = { T = cb K = m }
 				}
 				zz_ef_xch_best = { T = bk K = m }
-				zz_ef_xch_keep_best = { T = pp K = m }
+				zz_ef_xch_best = { T = pp K = m }
 			}
 		}
 		if = {
@@ -882,12 +915,12 @@ zz_ef_xch_weigh_issue = {
 				limit = {
 					OR = {
 						local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r
-						scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.98
+						scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.99
 					}
 				}
 				zz_ef_xch_eval = { K = b }
 				zz_ef_xch_best = { T = bk K = b }
-				zz_ef_xch_keep_best = { T = pp K = b }
+				zz_ef_xch_best = { T = pp K = b }
 			}
 		}
 	}
@@ -900,21 +933,31 @@ zz_ef_xch_post_buys = {
 	set_variable = { name = zz_ef_xo_bv_pp_m value = 0 }
 	set_variable = { name = zz_ef_xo_bv_bk_b value = 0 }
 	set_variable = { name = zz_ef_xo_bv_pp_b value = 0 }
-	# Domestic tradable bonds (consols/rentes, ADR-0345 2A+4B): banks and pops bid when yield beats deposit rate or at discount
+	# v36: 50/50 domestic/foreign slot split for bonds (O(1) on `this`, no extra loops)
+	set_local_variable = { name = zz_xb_bk_for value = zz_ef_xch_budget_bk }
+	set_local_variable = { name = zz_xb_pp_for value = zz_ef_xch_budget_pp }
 	if = {
 		limit = { zz_ef_bl_principal > 0 }
+		set_local_variable = { name = zz_xb_bk_dom value = { value = local_var:zz_xb_bk_for multiply = 0.50 } }
+		set_local_variable = { name = zz_xb_pp_dom value = { value = local_var:zz_xb_pp_for multiply = 0.50 } }
+		set_local_variable = { name = zz_xb_bk_for value = local_var:zz_xb_bk_dom }
+		set_local_variable = { name = zz_xb_pp_for value = local_var:zz_xb_pp_dom }
 		save_temporary_scope_as = zz_ef_xch_d
 		zz_ef_xch_eval_y_b = yes
 		if = {
 			limit = {
 				OR = {
 					local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r
-					scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.98
+					scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.99
 				}
 			}
 			zz_ef_xch_eval = { K = b }
 			zz_ef_xch_best = { T = bk K = b }
-			zz_ef_xch_keep_best = { T = pp K = b }
+			zz_ef_xch_best = { T = pp K = b }
+			zz_ef_xch_buy_budgeted = { T = bk K = b BUDGET = local_var:zz_xb_bk_dom }
+			zz_ef_xch_buy_budgeted = { T = pp K = b BUDGET = local_var:zz_xb_pp_dom }
+			set_variable = { name = zz_ef_xo_bv_bk_b value = 0 }
+			set_variable = { name = zz_ef_xo_bv_pp_b value = 0 }
 		}
 	}
 	# the lowest rate to beat: 0 for a CB of an exchange standard (a claim in its cover), else our deposit rate (the
@@ -933,14 +976,11 @@ zz_ef_xch_post_buys = {
 		zz_ef_xch_foreign_bids = yes
 	}
 	remove_variable = zz_ef_xo_rmin
-	if = {
-		limit = { scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1 }
-		zz_ef_xch_buy_put = { T = cb K = m }
-		zz_ef_xch_buy_put = { T = bk K = m }
-		zz_ef_xch_buy_put = { T = pp K = m }
-	}
-	zz_ef_xch_buy_put = { T = bk K = b }
-	zz_ef_xch_buy_put = { T = pp K = b }
+	zz_ef_xch_buy_put = { T = cb K = m }
+	zz_ef_xch_buy_put = { T = bk K = m }
+	zz_ef_xch_buy_put = { T = pp K = m }
+	zz_ef_xch_buy_budgeted = { T = bk K = b BUDGET = local_var:zz_xb_bk_for }
+	zz_ef_xch_buy_budgeted = { T = pp K = b BUDGET = local_var:zz_xb_pp_for }
 	zz_ef_xch_buyback = yes
 }
 # Holder scope, scope:zz_ef_xch_e (ADR-0224): the banks offer a part of their loan to our government -- the debt at home
@@ -1009,7 +1049,7 @@ zz_ef_xch_keep_best = {
 		else_if = {
 			limit = {
 				var:zz_ef_xo_bv_$T$_$K$ < 0.005
-				scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.98
+				scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99
 			}
 			set_variable = { name = zz_ef_xo_bv_$T$_$K$ value = 0.005 }
 			set_variable = { name = zz_ef_xo_bd_$T$_$K$ value = scope:zz_ef_xch_d }
@@ -2624,22 +2664,10 @@ zz_ef_xmo_add = {
 # through (scope:zz_ef_xch_e): the turnover -- the auction half on each side (its buys and sells meet, the exchange's
 # country settles the rest), the other sides whole; by kind; the deals; the part of the holders from abroad; by the
 # holder's kind T and side.
-# Single-member venues exclude bilateral FX clearing and domestic self-fills from floor turnover.
+# v36: record real internal deals on all active exchanges (including single-member venues)
 zz_ef_xch_month_add = {
 	if = {
-		limit = {
-			OR = {
-				scope:zz_ef_xch_e.zz_ef_xlm_mem_v > 1
-				AND = {
-					NOT = { zz_ef_xl_code_$K$ = 1 }
-					OR = {
-						NOT = { scope:zz_ef_xch_e = this }
-						var:zz_ef_xd_f = 3
-						var:zz_ef_xd_f = 4
-					}
-				}
-			}
-		}
+		limit = { always = yes }
 		set_variable = { name = zz_ef_xd_gt value = var:zz_ef_xd_g }
 		if = { limit = { var:zz_ef_xd_gt < 0 } change_variable = { name = zz_ef_xd_gt multiply = -1 } }
 		if = { limit = { var:zz_ef_xd_f = 0 } change_variable = { name = zz_ef_xd_gt multiply = 0.5 } }

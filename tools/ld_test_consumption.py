@@ -294,12 +294,15 @@ def test_consumption():
     assert "change_variable = { name = zz_ef_bk_cap subtract = local_var:ld_bc_woff_one }" in money_effects
     assert "change_variable = { name = zz_ef_bank_capital subtract = local_var:ld_bc_woff_dact }" in money_effects
     ex_trig = (root / "scripted_triggers/ld_exchange_trade_triggers.txt").read_text(encoding="utf-8-sig")
-    assert "zz_ef_xch_rot_side_pp = { $X$ >= 1 }" in ex_trig
-    assert "zz_ef_xch_rot_side_bk = { $X$ < 1 }" in ex_trig
+    # v36: alternating mod4 session rotation (replaces v33 xmul-based split)
+    assert "zz_ef_xch_rot_side_pp = { zz_ef_sched_week_mod4 < 2 }" in ex_trig
+    assert "zz_ef_xch_rot_side_bk = { zz_ef_sched_week_mod4 >= 2 }" in ex_trig
+    assert "zz_ef_xch_rot_side_cb = { always = yes }" in ex_trig
+    assert "zz_ef_xch_rot_side_tr = { always = yes }" in ex_trig
     sec_eff = (root / "scripted_effects/ld_sector_shares.txt").read_text(encoding="utf-8-sig")
     co_eff = (root / "scripted_effects/ld_company_shares.txt").read_text(encoding="utf-8-sig")
-    assert "zz_ef_xch_rot_side_$T$ = { X = scope:zz_ef_xch_d.zz_ef_xmul_$K$_v }" in sec_eff
-    assert "zz_ef_xch_rot_side_$T$ = { X = scope:zz_ef_xch_d.zz_ef_xmul_s_v }" in co_eff
+    assert "zz_ef_xch_rot_side_$T$ = yes" in sec_eff
+    assert "zz_ef_xch_rot_side_$T$ = yes" in co_eff
     war_eff = (root / "scripted_effects/ld_war_monetary.txt").read_text(encoding="utf-8-sig")
     assert "zz_ef_cb_cover >= 0.35" in war_eff
     assert "zz_ef_resume_parity_effect = yes" in war_eff
@@ -363,11 +366,11 @@ def test_consumption():
     pol_eff = (root / "scripted_effects/ld_policy.txt").read_text(encoding="utf-8-sig")
     assert pol_eff.count("change_variable = { name = zz_ef_rate_bias max = 0.02 }") == 2
     assert pol_eff.count("change_variable = { name = zz_ef_rate_bias min = -0.015 }") == 2
-    # v35b: asset_s separate bk/pp hurdle, discount value-buys (< 0.98), float rotation 1.5% >= 1.0
+    # v35b: asset_s separate bk/pp hurdle, discount value-buys (< 0.99 in v36), float rotation
     co_eff = (root / "scripted_effects/ld_company_shares.txt").read_text(encoding="utf-8-sig")
     assert "zz_xs_net_bk" in co_eff and "zz_xs_net_pp" in co_eff and "zz_ef_xch_g_pp = yes" in co_eff
-    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.98" in co_eff and "multiply = 0.35" in co_eff
-    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v >= 1.0" in co_eff and "value = 0.015" in co_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99" in co_eff and "multiply = 0.35" in co_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v >= 1.0" in co_eff and "value = 0.012" in co_eff
     # v35c: 4 P0 + 2 P1 audit clamp fixes
     crunch_part = mm_vals.split("zz_ef_crunch_limit_part = {", 1)[1].split("zz_ef_crunch_rate_part = {", 1)[0]
     assert "var:zz_ef_bk_room_cr" in crunch_part and "var:zz_ef_bk_free_cr" not in crunch_part
@@ -377,15 +380,34 @@ def test_consumption():
     fund_books = (root / "scripted_effects/ld_fund_books.txt").read_text(encoding="utf-8-sig")
     assert "divide = local_var:zz_ef_tot_u max = 100" in fund_books and "divide = local_var:zz_ef_tot_u max = 5" not in fund_books
     assert "zz_ef_xch_keep_best_e" in sec_eff and "zz_ef_xch_g_pp = yes" in sec_eff and "multiply = 0.35" in sec_eff
-    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.98" in sec_eff
-    assert "scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.98" in xch_eff and "scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.98" in xch_eff
-    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.98" in xch_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99" in sec_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.99" in xch_eff and "scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.99" in xch_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99" in xch_eff
     inv_fund = (root / "scripted_effects/ld_investment_fund.txt").read_text(encoding="utf-8-sig")
     assert "zz_ef_fd_rebalance = yes" in inv_fund and "ld_fd_rebal_need" in inv_fund and "multiply = 0.025" in inv_fund
     assert "zz_ef_bk_lev_max = 16" in bk_vals and "multiply = zz_ef_bk_lev_max" in bk_vals
     assert "multiply = 12" not in bk_vals.split("zz_ef_bk_room_v = {", 1)[1].split("zz_ef_bk_cap_keep_v = {", 1)[0]
     metal_vals = (root / "script_values/ld_metal_accounts_values.txt").read_text(encoding="utf-8-sig")
     assert "max = 100000" in metal_vals.split("zz_ef_bank_mult_silver = {", 1)[1].split("zz_ef_mt_k_min", 1)[0]
+
+    # v36 invariants: exchange simulacrum fixes (no mem>1 gate, split pp/bk hurdle rates,
+    # alternating mod4 rot_side on both g<=fee and g>fee with crisis/overheat bypass,
+    # domestic demand slots 50/50 bonds & 60/40 sectors, 2nd fund slot pre-mutual_funds,
+    # 5% deleverage hysteresis + 1.02 profit-take, dealer ask-spread compression).
+    assert "zz_ef_xlm_mem_v > 1" not in xch_eff
+    assert "zz_ef_xlm_mem_v > 1" not in fund_books
+    assert "zz_ef_xc_pp_r" in xch_eff and "zz_ef_xc_bk_r" in xch_eff
+    assert "subtract = local_var:zz_ef_xc_bk_r" in xch_eff
+    assert "subtract = local_var:zz_ef_xc_pp_r" in xch_eff
+    assert "zz_ef_xch_rot_side_$T$ = yes" in xch_eff
+    assert "zz_ef_xch_d.zz_ef_xmul_$K$_v > 1.10" in xch_eff
+    assert "zz_ef_xch_d.zz_ef_xmul_s_v > 1.10" in co_eff
+    assert "zz_ef_xch_d.zz_ef_xmul_$K$_v > 1.10" in sec_eff
+    assert "zz_xb_bk_dom" in xch_eff and "zz_xb_pp_dom" in xch_eff
+    assert "zz_ef_xch_post_buy_e_dom" in sec_eff and "multiply = 0.60" in sec_eff and "multiply = 0.40" in sec_eff
+    assert "multiply = 1.05" in fund_books and "zz_ef_xmul_$K$_v > 1.02" in fund_books
+    assert "literacy_rate >= 0.35" in fund_vals.split("else_if =", 1)[1]
+    assert "subtract = 0.005" in xch_vals.split("zz_ef_xch_fund_ask_px_v = {", 1)[1].split("zz_ef_xch_fund_half_v", 1)[0]
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
