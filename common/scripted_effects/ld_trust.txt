@@ -13,6 +13,7 @@ zz_ef_panic_shock = {
 			zz_ef_ledger_deposits_v >= 50000
 		}
 		set_variable = zz_ef_panic
+		set_variable = { name = ld_panic_start_week value = global_var:zz_ef_sched_week }
 		trigger_event = { id = ld_panic.1 }
 	}
 	if = { limit = { has_variable = zz_ef_panic_watch } remove_variable = zz_ef_panic_watch }
@@ -69,7 +70,20 @@ zz_ef_panic_week = {
 	}
 	else_if = {
 		limit = { has_variable = zz_ef_panic }
+		# v35: cap acute panic phase at 78 weeks (~1.5 years) to prevent multi-decade permanent panics.
 		if = {
+			limit = {
+				has_variable = ld_panic_start_week
+				global_var:zz_ef_sched_week >= { value = var:ld_panic_start_week add = 78 }
+			}
+			remove_variable = zz_ef_panic
+			remove_variable = ld_panic_start_week
+			if = { limit = { has_variable = zz_ef_calm_since } remove_variable = zz_ef_calm_since }
+			set_variable = { name = ld_panic_cd value = 1 days = 365 }
+			set_variable = { name = ld_bank_recovery value = 1 days = ld_recovery_days }
+			trigger_event = { id = ld_panic.2 }
+		}
+		else_if = {
 			limit = { zz_ef_trust_v < zz_ef_panic_trust_end }
 			if = { limit = { has_variable = zz_ef_calm_since } remove_variable = zz_ef_calm_since }
 		}
@@ -81,6 +95,7 @@ zz_ef_panic_week = {
 			limit = { global_var:zz_ef_sched_week >= { value = var:zz_ef_calm_since add = zz_ef_panic_calm_weeks } }
 			remove_variable = zz_ef_calm_since
 			remove_variable = zz_ef_panic
+			if = { limit = { has_variable = ld_panic_start_week } remove_variable = ld_panic_start_week }
 			set_variable = { name = ld_panic_cd value = 1 days = 365 }
 			set_variable = { name = ld_bank_recovery value = 1 days = ld_recovery_days }
 			trigger_event = { id = ld_panic.2 }

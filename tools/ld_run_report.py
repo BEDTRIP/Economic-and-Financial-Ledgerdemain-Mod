@@ -245,7 +245,7 @@ SCHED_SUBSYSTEM_SPEC = [
      'Мировое закрытие недели: закрытие и очистка стаканов бирж'),
     ('ld_sched_world', [('ld_scheduler.txt', '298'), ('ld_scheduler.txt', '296'), ('ld_scheduler.txt', '226'), ('ld_scheduler.txt', '231')],
      'Мировое закрытие: мировое окно EFG, валютные союзы, биржи и фонды'),
-    ('zz_ef_sched_monthly', [('ld_scheduler.txt', '205'), ('ld_scheduler.txt', '200'), ('ld_scheduler.txt', '284')],
+    ('zz_ef_sched_monthly', [('ld_scheduler.txt', '205'), ('ld_scheduler.txt', '194'), ('ld_scheduler.txt', '186'), ('ld_scheduler.txt', '284')],
      'Месячные шаги стран (денежная модель, банки, ставки ЦБ, капитализация)'),
 ]
 
@@ -2538,12 +2538,14 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
             elif m in cd.get('gdp', {}):
                 in_crunch.discard(c)
             if c in bk_mo and m in bk_mo[c]:
+                # v35: gold-weight (x gpm) world bank rates/spreads so devalued currencies do not skew aggregates.
+                gpm_w = rates.get(c) or 1.0
                 for vals in bk_mo[c][m].values():
                     lvw = vals.get('_lv_w', 0.0)
                     if lvw > 0:
-                        bk_dr_num += vals.get('_rate_w', 0.0)
-                        bk_lr_num += vals.get('_lrate_w', 0.0)
-                        bk_lv_den += lvw
+                        bk_dr_num += vals.get('_rate_w', 0.0) * gpm_w
+                        bk_lr_num += vals.get('_lrate_w', 0.0) * gpm_w
+                        bk_lv_den += lvw * gpm_w
         if g_inf_den > 0:
             w_infl[m] = g_inf_num / g_inf_den
         if g_gr_den > 0:
@@ -3374,9 +3376,11 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         if row.get('calm') and (row.get('dep') or 0) > 0 and 'spread_pp' in row:
             groups[tuple(row['binding_reason'] or ['NONE'])].append(row)
     for reasons, rows in groups.items():
-        weight = sum(r['dep'] for r in rows)
-        emit(['calm_banks', '+'.join(reasons)], dict(books=len(rows), deposits=weight,
-             **{k: sum(r[k]*r['dep'] for r in rows)/weight for k in ('drate', 'lrate', 'spread_pp')}))
+        # v35: gold-weight (x gpm) calm bank spread/rate aggregates when gpm is available.
+        gpm_of = lambda row: row.get('gpm') or ((D.get('countries') or {}).get(row.get('country')) or {}).get('gpm') or 1.0
+        weight = sum(r['dep'] * gpm_of(r) for r in rows)
+        emit(['calm_banks', '+'.join(reasons)], dict(books=len(rows), deposits=sum(r['dep'] for r in rows),
+             **{k: sum(r[k]*r['dep']*gpm_of(r) for r in rows)/weight for k in ('drate', 'lrate', 'spread_pp')}))
     emit(['early_finance_houses'], {
         'before': 'mutual_funds', 'pop_units_class': 'U',
         'subscriptions': detail.get('subscriptions', []),

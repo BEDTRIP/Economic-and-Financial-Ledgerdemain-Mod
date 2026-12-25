@@ -2358,8 +2358,15 @@ zz_ef_bk_box_fail = {
 		}
 		if = {
 			limit = { var:zz_ef_bk_cap < local_var:ld_fail_thr }
+			# v35: allow repeat restructure/CB support if the country has a CB and the hole is within -3% of deposits.
 			if = {
-				limit = { has_variable = zz_ef_bk_restructured }
+				limit = {
+					has_variable = zz_ef_bk_restructured
+					OR = {
+						var:zz_ef_bk_cty = { has_law = law_type:law_ld_cb_none }
+						var:zz_ef_bk_cap < { value = local_var:ld_fail_dep multiply = -0.03 }
+					}
+				}
 				ld_bk_retire = yes
 				if = { limit = { zz_ef_logs_on = yes } ld_bk_trace = { STATE = liquidation } }
 			}
@@ -2446,24 +2453,45 @@ zz_ef_bk_restructure = {
 			add = local_var:zz_ef_bk_buf
 		}
 	}
-	set_variable = { name = zz_ef_bk_loss value = { value = local_var:zz_ef_bk_need max = var:zz_ef_bk_liab min = 0 } }
 	set_variable = { name = zz_ef_bk_home_dep value = var:zz_ef_bk_cty.zz_ef_bk_home_dep_v }
 	set_variable = { name = zz_ef_bk_xd value = 0 }
 	set_variable = { name = zz_ef_bk_xf value = 0 }
+	# v35: if a CB covers the full hole (hole <= 0), fund the +5% capital buffer via CB retained earnings
+	# instead of bailing in depositors (strict bank_sum = 0, zz_ef_bk_xd = zz_ef_bk_xf = 0).
 	if = {
-		limit = { var:zz_ef_bk_liab > 0 }
-		if = { limit = { has_variable = zz_ef_bk_dep } set_variable = { name = zz_ef_bk_xd value = { value = local_var:ld_pop_base divide = var:zz_ef_bk_liab multiply = var:zz_ef_bk_loss max = local_var:ld_pop_base max = var:zz_ef_bk_loss min = 0 } } }
-		if = { limit = { has_variable = zz_ef_bk_fdd } set_variable = { name = zz_ef_bk_xf value = { value = var:zz_ef_bk_loss subtract = var:zz_ef_bk_xd max = local_var:ld_fd_base min = 0 } } }
+		limit = {
+			var:zz_ef_bk_hole <= 0
+			var:zz_ef_bk_cty = { NOT = { has_law = law_type:law_ld_cb_none } }
+		}
+		set_variable = { name = zz_ef_bk_loss value = 0 }
+		set_variable = { name = zz_ef_bk_rescue value = 0 }
+		if = {
+			limit = { has_variable = zz_ef_bk_cap }
+			change_variable = { name = zz_ef_bk_cap add = local_var:zz_ef_bk_buf }
+		}
+		var:zz_ef_bk_cty = {
+			change_variable = { name = zz_ef_bank_capital add = local_var:zz_ef_bk_buf }
+			if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
+			change_variable = { name = zz_ef_cb_retained subtract = local_var:zz_ef_bk_buf }
+		}
 	}
-	if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_dep subtract = var:zz_ef_bk_xd } }
-	if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_fdd subtract = var:zz_ef_bk_xf } }
-	# A book without convertible deposits still needs a paid-in positive balance.
-	set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole add = ld_bk_min_equity subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
-	if = {
-		limit = { has_variable = zz_ef_bk_cap }
-		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xd }
-		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xf }
-		change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_rescue }
+	else = {
+		set_variable = { name = zz_ef_bk_loss value = { value = local_var:zz_ef_bk_need max = var:zz_ef_bk_liab min = 0 } }
+		if = {
+			limit = { var:zz_ef_bk_liab > 0 }
+			if = { limit = { has_variable = zz_ef_bk_dep } set_variable = { name = zz_ef_bk_xd value = { value = local_var:ld_pop_base divide = var:zz_ef_bk_liab multiply = var:zz_ef_bk_loss max = local_var:ld_pop_base max = var:zz_ef_bk_loss min = 0 } } }
+			if = { limit = { has_variable = zz_ef_bk_fdd } set_variable = { name = zz_ef_bk_xf value = { value = var:zz_ef_bk_loss subtract = var:zz_ef_bk_xd max = local_var:ld_fd_base min = 0 } } }
+		}
+		if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_dep subtract = var:zz_ef_bk_xd } }
+		if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_fdd subtract = var:zz_ef_bk_xf } }
+		# A book without convertible deposits still needs a paid-in positive balance.
+		set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole add = ld_bk_min_equity subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
+		if = {
+			limit = { has_variable = zz_ef_bk_cap }
+			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xd }
+			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xf }
+			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_rescue }
+		}
 	}
 	var:zz_ef_bk_cty = {
 		set_variable = { name = zz_ef_bk_fxd value = prev.var:zz_ef_bk_xd }

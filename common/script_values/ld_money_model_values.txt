@@ -2922,6 +2922,28 @@ zz_ef_gov_rate_premium_live = {
 		add = zz_ef_gov_spread_limit
 	}
 }
+# v35: mild sovereign spread adjustment from credit rating (AAA/AA -25bp, A/BBB 0, BB/B +40bp, CCC..D +100bp).
+zz_ef_rating_spread_adj = {
+	value = 0
+	if = {
+		limit = { has_variable = country_credit_note_fixe }
+		if = {
+			limit = { var:country_credit_note_fixe >= 8 }
+			value = -0.0025
+		}
+		else_if = {
+			limit = { var:country_credit_note_fixe >= 6 }
+			value = 0
+		}
+		else_if = {
+			limit = { var:country_credit_note_fixe >= 4 }
+			value = 0.004
+		}
+		else = {
+			value = 0.01
+		}
+	}
+}
 zz_ef_gov_rate_target = {
 	value = zz_ef_money_rate
 	if = { limit = { has_variable = ld_debt_recovery in_default = no } max = ld_recovery_base }
@@ -2943,6 +2965,8 @@ zz_ef_gov_rate_target = {
 		max = 0.035
 	}
 	add = zz_ef_gov_rate_premium
+	add = zz_ef_rating_spread_adj
+	min = 0.005
 }
 zz_ef_gov_rate_premium_pp = {
 	value = zz_ef_gov_rate_premium

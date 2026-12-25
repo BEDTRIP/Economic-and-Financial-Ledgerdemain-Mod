@@ -499,68 +499,59 @@ country_credit_pondered_mean = {
 		add = 1
 	}
 }
+# v35: lightweight O(1) credit score (0..100) driven by fork fundamentals.
 country_credit_score = {
-	value = 0
-
+	value = 85
+	# Debt-to-GDP penalty (up to -35)
+	subtract = {
+		value = zz_ef_debt_principal
+		divide = { value = gdp min = 1 }
+		min = 0
+		multiply = 35
+		max = 35
+	}
+	# Default / bankruptcy penalties
 	if = {
-		limit = {
-			has_modifier = has_central_bank
-		}
-
-		add = { #4 x 1 = 4
-			add = country_credit_country_rank #40
-			multiply = 4
-		}
-
-		add = { #2 x 8 = 16
-			add = country_credit_rating_ratio_gdp_per_capital #20
-			add = country_credit_rating_GDP_grow #20
-
-			add = country_credit_rating_money_value #20
-			add = country_credit_rating_inflation #20
-
-			add = country_credit_rating_ratio_with_national_capacity_reference_currency #20
-			add = country_credit_rating_ratio_with_country_indice_reference_currency #20
-			add = country_credit_rating_national_debt_compared_gdp #20
-
-			add = country_credit_rating_is_losing_power_rank #20
-
-			multiply = 2
-		}
-
-		#autre 11
-		add = country_credit_rating_sol #10
-		add = country_credit_rating_literacy_rate  #10
-		add = country_credit_rating_infamy #10
-		add = country_credit_rating_government_legitimacy #10
-
-		add = country_credit_rating_army_size #10
-		add = country_credit_rating_navy_size #10
-
-		add = country_credit_rating_government_wage_level_value #10
-		add = country_credit_rating_military_wage_level_value #10
-		add = country_credit_rating_tax_level_value #10
-
-		add = country_credit_rating_radical_fraction #10
-		add = country_credit_rating_loyalist_fraction #10
+		limit = { in_default = yes }
+		subtract = 45
 	}
 	if = {
-		limit = {
-			not = {
-				has_modifier = has_central_bank
-			}
-			not = {
-				country_rank >= rank_value:decentralized_power
-			}
-		}
-		add = 25
+		limit = { has_modifier = declared_bankruptcy }
+		subtract = 55
 	}
+	# Trust in money contribution (-20..+10)
+	add = {
+		value = zz_ef_trust_v
+		subtract = 0.70
+		multiply = 35
+		min = -20
+		max = 10
+	}
+	# CB reserve cover contribution for metal standards (-15..+10)
 	if = {
-		limit = {
-			country_rank = rank_value:decentralized_power
+		limit = { zz_ef_cb_metal_standard = yes }
+		add = {
+			value = zz_ef_cb_cover
+			subtract = 0.40
+			multiply = 40
+			min = -15
+			max = 10
 		}
-		add = 1
 	}
+	# Inflation penalty (up to -15)
+	subtract = {
+		value = zz_ef_inflation
+		min = 0
+		multiply = 100
+		max = 15
+	}
+	# Active banking panic penalty
+	if = {
+		limit = { has_variable = zz_ef_panic }
+		subtract = 15
+	}
+	min = 0
+	max = 100
 }
 country_credit_country_rank = {
 	value = 0

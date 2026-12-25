@@ -343,6 +343,26 @@ def test_consumption():
     assert "ld_panic_cd" in trust_eff and "days = 365" in trust_eff and "zz_ef_ledger_deposits_v >= 50000" in trust_eff
     dip_eff = (root / "scripted_effects/ld_diplomacy.txt").read_text(encoding="utf-8-sig")
     assert "ld_default_hyst value = 1 days = 365" in dip_eff
+    # v35: crisis fixes (CB bail-out buffer, contagion cooldown, 78w panic cap, exit hyst, repeat restructure)
+    assert "var:zz_ef_bk_hole <= 0" in bank_effects and "NOT = { has_law = law_type:law_ld_cb_none }" in bank_effects
+    assert "multiply = -0.03" in bank_effects
+    crisis_pol = (root / "scripted_effects/ld_crisis_policy.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_panic_shock = yes" in crisis_pol and "trigger_event = { id = ld_panic.1 }" not in crisis_pol
+    assert "ld_panic_start_week" in trust_eff and "add = 78" in trust_eff
+    assert "limit = { has_variable = ld_in_default in_default = no }" in dip_eff
+    # v35: credit score O(1), rating spread adj, foreign bond demand mult
+    fin_vals = (root / "script_values/00_financial_scripted_value.txt").read_text(encoding="utf-8-sig")
+    assert "value = 85" in fin_vals and "zz_ef_debt_principal" in fin_vals and "zz_ef_trust_v" in fin_vals
+    mm_vals = (root / "script_values/ld_money_model_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_rating_spread_adj" in mm_vals and "add = zz_ef_rating_spread_adj" in mm_vals
+    xch_vals = (root / "script_values/ld_exchange_trade_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_xch_rating_demand_mult_v" in xch_vals and "zz_ef_xch_bid_rating_mult_b" in xch_vals
+    xch_eff = (root / "scripted_effects/ld_exchange_trade.txt").read_text(encoding="utf-8-sig")
+    assert "multiply = zz_ef_xch_bid_rating_mult_$K$" in xch_eff
+    # v35: rate bias clamp
+    pol_eff = (root / "scripted_effects/ld_policy.txt").read_text(encoding="utf-8-sig")
+    assert pol_eff.count("change_variable = { name = zz_ef_rate_bias max = 0.02 }") == 2
+    assert pol_eff.count("change_variable = { name = zz_ef_rate_bias min = -0.015 }") == 2
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"

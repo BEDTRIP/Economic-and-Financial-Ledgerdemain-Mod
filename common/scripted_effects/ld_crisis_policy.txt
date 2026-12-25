@@ -4,11 +4,8 @@ zz_ef_crash_contagion = {
 	if = {
 		limit = { has_law = law_type:law_ld_cb_none }
 		set_variable = { name = zz_ef_free_run value = 1 days = zz_ef_run_days }
-		if = {
-			limit = { NOT = { has_variable = zz_ef_panic } }
-			set_variable = zz_ef_panic
-			trigger_event = { id = ld_panic.1 }
-		}
+		# v35: route through zz_ef_panic_shock to enforce ld_panic_cd and min deposit filter.
+		zz_ef_panic_shock = yes
 	}
 	else_if = {
 		limit = { has_law = law_type:law_ld_cb_private var:zz_ef_issuer ?= prev }
