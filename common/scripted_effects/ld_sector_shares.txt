@@ -43,6 +43,22 @@ zz_ef_sec_month_country = {
 			}
 		}
 	}
+	# v37: slow ~24-month EMA fundamental earnings base (0.95 * base + 0.05 * np_y).
+	if = {
+		limit = { NOT = { has_variable = zz_ef_sec_np_base } }
+		set_variable = { name = zz_ef_sec_np_base value = { value = var:zz_ef_sec_np_y min = 0 } }
+	}
+	else = {
+		change_variable = {
+			name = zz_ef_sec_np_base
+			add = {
+				value = var:zz_ef_sec_np_y
+				min = 0
+				subtract = var:zz_ef_sec_np_base
+				multiply = 0.05
+			}
+		}
+	}
 	# Cache monthly incorporation share once per country for issuance and EFW|all telemetry (ADR-0346)
 	set_variable = { name = zz_ef_sec_inc value = zz_ef_fd_incorporation_share }
 	if = {
@@ -56,7 +72,7 @@ zz_ef_sec_month_country = {
 		set_local_variable = { name = zz_ef_sec_any value = 0 }
 		set_local_variable = { name = zz_ef_sc_inc value = var:zz_ef_sec_inc }
 		set_local_variable = { name = zz_ef_sc_tot value = { value = zz_ef_sec_lv_tot_v min = 1 } }
-		set_local_variable = { name = zz_ef_sc_npy value = zz_ef_sec_np_y_v }
+		set_local_variable = { name = zz_ef_sc_npy value = zz_ef_sec_np_base_v }
 		set_variable = { name = zz_ef_sec_cap_rate value = zz_ef_sec_cap_rate_v }
 		zz_ef_sec_issue_one = { K = e1 N = 1 }
 		zz_ef_sec_issue_one = { K = e2 N = 2 }
@@ -381,6 +397,27 @@ zz_ef_xch_sell_one_e = {
 						else = {
 							set_variable = { name = zz_ef_xo_frac value = 0.008 }
 						}
+					}
+					# v37: speculative profit-taking (xmul > 1.04) and bearish earnings-drop selling (np_y < 0.92 * np_base).
+					# Strong drop (< 0.85) or overheat (> 1.06) bypasses rot_side.
+					if = {
+						limit = {
+							OR = {
+								scope:zz_ef_xch_d.zz_ef_sec_np_y_v < { value = scope:zz_ef_xch_d.zz_ef_sec_np_base_v multiply = 0.85 }
+								scope:zz_ef_xch_d.zz_ef_xmul_$K$_v > 1.06
+							}
+						}
+						change_variable = { name = zz_ef_xo_frac add = 0.04 }
+					}
+					else_if = {
+						limit = {
+							zz_ef_xch_rot_side_$T$ = yes
+							OR = {
+								scope:zz_ef_xch_d.zz_ef_sec_np_y_v < { value = scope:zz_ef_xch_d.zz_ef_sec_np_base_v multiply = 0.92 }
+								scope:zz_ef_xch_d.zz_ef_xmul_$K$_v > 1.04
+							}
+						}
+						change_variable = { name = zz_ef_xo_frac add = 0.02 }
 					}
 					if = {
 						limit = { zz_ef_xch_dump_$T$_m = yes }

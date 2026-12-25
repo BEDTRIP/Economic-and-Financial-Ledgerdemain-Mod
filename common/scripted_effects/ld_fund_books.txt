@@ -541,6 +541,16 @@ zz_ef_fund_sec_buy_one = {
 					value = var:zz_ef_cash
 					multiply = 0.45
 					add = local_var:zz_ef_sp_line
+					# v37: bullish momentum when sector earnings exceed slow base and price is not overheated
+					if = {
+						limit = {
+							scope:zz_ef_fh = {
+								zz_ef_sec_np_y_v > { value = zz_ef_sec_np_base_v multiply = 1.05 }
+								zz_ef_xmul_$K$_v < 1.15
+							}
+						}
+						multiply = 1.25
+					}
 					max = { value = var:zz_ef_equity multiply = 0.35 min = 100 }
 					max = { value = local_var:zz_ef_sp_h multiply = local_var:zz_ef_sp_px multiply = 0.04 }
 					min = 0
@@ -604,6 +614,7 @@ zz_ef_fund_sec_sell_one = {
 				var:zz_ef_debt > { value = var:zz_ef_target_debt multiply = 1.05 }
 				scope:zz_ef_fh.zz_ef_xmul_$K$_v > 1.02
 				scope:zz_ef_fh.zz_ef_xmul_$K$_v >= 1.0
+				scope:zz_ef_fh.zz_ef_sec_np_y_v < { value = scope:zz_ef_fh.zz_ef_sec_np_base_v multiply = 0.90 }
 			}
 		}
 		scope:zz_ef_fh = {
@@ -616,7 +627,12 @@ zz_ef_fund_sec_sell_one = {
 			# v36: 5% deleverage hysteresis stops NAV=100 churn; lower profit-taking (>1.02) + 5% calm rotation
 			set_local_variable = { name = zz_ef_sp_frac value = 0.05 }
 			if = {
-				limit = { scope:zz_ef_fh.zz_ef_xmul_$K$_v > 1.02 }
+				limit = {
+					OR = {
+						scope:zz_ef_fh.zz_ef_xmul_$K$_v > 1.04
+						scope:zz_ef_fh.zz_ef_sec_np_y_v < { value = scope:zz_ef_fh.zz_ef_sec_np_base_v multiply = 0.90 }
+					}
+				}
 				set_local_variable = { name = zz_ef_sp_frac value = 0.25 }
 			}
 			if = {

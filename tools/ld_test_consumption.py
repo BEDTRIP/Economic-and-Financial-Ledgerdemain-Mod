@@ -405,9 +405,40 @@ def test_consumption():
     assert "zz_ef_xch_d.zz_ef_xmul_$K$_v > 1.10" in sec_eff
     assert "zz_xb_bk_dom" in xch_eff and "zz_xb_pp_dom" in xch_eff
     assert "zz_ef_xch_post_buy_e_dom" in sec_eff and "multiply = 0.60" in sec_eff and "multiply = 0.40" in sec_eff
-    assert "multiply = 1.05" in fund_books and "zz_ef_xmul_$K$_v > 1.02" in fund_books
+    assert "multiply = 1.05" in fund_books and "zz_ef_xmul_$K$_v > 1.04" in fund_books
     assert "literacy_rate >= 0.35" in fund_vals.split("else_if =", 1)[1]
     assert "subtract = 0.005" in xch_vals.split("zz_ef_xch_fund_ask_px_v = {", 1)[1].split("zz_ef_xch_fund_half_v", 1)[0]
+
+    # v37 invariants: Block A (bailout cap, CB retained buffer cap, lv-scaled fail_thr, heir_rate clamp)
+    assert "zz_ef_bk_bailouts" in bank_effects
+    assert "var:zz_ef_bk_bailouts >= 1" in bank_effects
+    assert "remove_variable = zz_ef_bk_bailouts" in bank_effects
+    assert "ld_cb_buf" in bank_effects and "var:zz_ef_cb_retained > 0" in bank_effects
+    assert "ld_buf_rem" in bank_effects and "subtract = local_var:ld_cb_buf" in bank_effects
+    assert "max = { value = var:zz_ef_bk_lv multiply = -50 }" in bank_effects
+    # Verify Paradox max (= ceiling / math min) semantics for ld_fail_thr
+    def _ld_fail_thr(dep, lv):
+        return min(dep * -0.01, lv * -50, -100)
+    assert _ld_fail_thr(0, 31) == -1550
+    assert _ld_fail_thr(1_000_000, 5) == -10_000
+    assert _ld_fail_thr(0, 1) == -100
+    claims_eff = (root / "scripted_effects/ld_claims.txt").read_text(encoding="utf-8-sig")
+    heir_block = claims_eff.split("name = ld_heir_rate", 1)[1].split("ld_heir_account", 1)[0]
+    assert "min = 0.25" in heir_block and "max = 2.0" in heir_block
+
+    # v37 invariants: Block B (dividend-speculative rework for s and e1..e4)
+    co_vals = (root / "script_values/ld_company_shares_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_co_np_base_v" in co_vals
+    assert "value = zz_ef_co_np_base_v" in co_vals.split("zz_ef_co_cap_fair_v = {", 1)[1].split("zz_ef_xmul_s_v", 1)[0]
+    assert "zz_ef_co_np_base" in co_eff and "multiply = 0.05" in co_eff
+    assert "zz_ef_xmul_s_v > 1.06" in co_eff and "zz_ef_xmul_s_v > 1.04" in co_eff
+    sec_vals = (root / "script_values/ld_sector_shares_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_sec_np_base_v" in sec_vals
+    assert "divide = { value = zz_ef_sec_np_base_v min = 1 }" in sec_vals
+    assert "zz_ef_sec_np_base" in sec_eff and "multiply = 0.05" in sec_eff
+    assert "zz_ef_xmul_$K$_v > 1.06" in sec_eff and "zz_ef_xmul_$K$_v > 1.04" in sec_eff
+    assert "zz_ef_sec_np_base_v" in fund_books and "multiply = 1.25" in fund_books
+    assert "zz_ef_xmul_revert = 0.01" in xch_vals
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"

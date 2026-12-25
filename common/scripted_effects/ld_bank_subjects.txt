@@ -1648,6 +1648,7 @@ ld_bk_transfer_once = {
 	if = { limit = { has_variable = ld_bk_liquidating } remove_variable = ld_bk_liquidating }
 	if = { limit = { has_variable = ld_bk_liq_months } remove_variable = ld_bk_liq_months }
 	if = { limit = { has_variable = zz_ef_bk_restructured } remove_variable = zz_ef_bk_restructured }
+	if = { limit = { has_variable = zz_ef_bk_bailouts } remove_variable = zz_ef_bk_bailouts }
 	ld_bk_sleep = yes
 	save_temporary_scope_as = zz_ef_bk_from
 	zz_ef_bk_acc_move = { A = interoffice TO = $TO$ }
@@ -1867,7 +1868,11 @@ zz_ef_bk_fail_step = {
 			if = {
 				limit = { local_var:ld_in_resolution = 1 }
 				change_variable = { name = zz_ef_bk_restructured subtract = 1 }
-				if = { limit = { var:zz_ef_bk_restructured <= 0 } remove_variable = zz_ef_bk_restructured }
+				if = {
+					limit = { var:zz_ef_bk_restructured <= 0 }
+					remove_variable = zz_ef_bk_restructured
+					if = { limit = { has_variable = zz_ef_bk_bailouts } remove_variable = zz_ef_bk_bailouts }
+				}
 			}
 			if = {
 				limit = { has_variable = ld_bk_reopen_cd }
@@ -2344,8 +2349,8 @@ zz_ef_bk_box_fail = {
 			has_variable = zz_ef_bk_cap
 			var:zz_ef_bk_cap <= 0
 		}
-		# v34: require material hole (cap < min(-0.01 * dep, -100)) to trigger bank_fail/restructure.
-		# Micro-holes under 1% of deposits and 100 are quietly cleared (strict bank_sum = 0, min dep >= 0).
+		# v34/v37: require material hole (cap < min(-0.01 * dep, -50 * lv, -100)) to trigger bank_fail/restructure.
+		# Micro-holes below threshold are quietly cleared (strict bank_sum = 0, min dep >= 0).
 		set_local_variable = { name = ld_fail_dep value = 0 }
 		if = { limit = { has_variable = zz_ef_bk_dep } set_local_variable = { name = ld_fail_dep value = var:zz_ef_bk_dep } }
 		set_local_variable = {
@@ -2353,16 +2358,18 @@ zz_ef_bk_box_fail = {
 			value = {
 				value = local_var:ld_fail_dep
 				multiply = -0.01
+				max = { value = var:zz_ef_bk_lv multiply = -50 }
 				max = -100
 			}
 		}
 		if = {
 			limit = { var:zz_ef_bk_cap < local_var:ld_fail_thr }
-			# v35: allow repeat restructure/CB support if the country has a CB and the hole is within -3% of deposits.
+			# v35/v37: allow at most 1 repeat CB restructure per episode; bailouts >= 1, no CB, or hole < -3% -> retire.
 			if = {
 				limit = {
 					has_variable = zz_ef_bk_restructured
 					OR = {
+						AND = { has_variable = zz_ef_bk_bailouts var:zz_ef_bk_bailouts >= 1 }
 						var:zz_ef_bk_cty = { has_law = law_type:law_ld_cb_none }
 						var:zz_ef_bk_cap < { value = local_var:ld_fail_dep multiply = -0.03 }
 					}
@@ -2370,7 +2377,17 @@ zz_ef_bk_box_fail = {
 				ld_bk_retire = yes
 				if = { limit = { zz_ef_logs_on = yes } ld_bk_trace = { STATE = liquidation } }
 			}
-			else = { zz_ef_bk_restructure = yes }
+			else = {
+				if = {
+					limit = { has_variable = zz_ef_bk_restructured }
+					if = { limit = { NOT = { has_variable = zz_ef_bk_bailouts } } set_variable = { name = zz_ef_bk_bailouts value = 0 } }
+					change_variable = { name = zz_ef_bk_bailouts add = 1 }
+				}
+				else = {
+					set_variable = { name = zz_ef_bk_bailouts value = 0 }
+				}
+				zz_ef_bk_restructure = yes
+			}
 		}
 		else_if = {
 			limit = { var:zz_ef_bk_cap < 0 }
@@ -2456,27 +2473,61 @@ zz_ef_bk_restructure = {
 	set_variable = { name = zz_ef_bk_home_dep value = var:zz_ef_bk_cty.zz_ef_bk_home_dep_v }
 	set_variable = { name = zz_ef_bk_xd value = 0 }
 	set_variable = { name = zz_ef_bk_xf value = 0 }
-	# v35: if a CB covers the full hole (hole <= 0), fund the +5% capital buffer via CB retained earnings
-	# instead of bailing in depositors (strict bank_sum = 0, zz_ef_bk_xd = zz_ef_bk_xf = 0).
+	# v35/v37: if a CB covers the full hole (hole <= 0), fund the +5% capital buffer via CB retained earnings
+	# ONLY up to its positive balance max(0, zz_ef_cb_retained); any shortfall uses standard bail-in / rescue.
+	set_local_variable = { name = ld_cb_buf value = 0 }
 	if = {
 		limit = {
 			var:zz_ef_bk_hole <= 0
-			var:zz_ef_bk_cty = { NOT = { has_law = law_type:law_ld_cb_none } }
+			var:zz_ef_bk_cty = {
+				NOT = { has_law = law_type:law_ld_cb_none }
+				has_variable = zz_ef_cb_retained
+				var:zz_ef_cb_retained > 0
+			}
 		}
-		set_variable = { name = zz_ef_bk_loss value = 0 }
-		set_variable = { name = zz_ef_bk_rescue value = 0 }
+		set_local_variable = {
+			name = ld_cb_buf
+			value = {
+				value = local_var:zz_ef_bk_buf
+				max = { value = var:zz_ef_bk_cty.var:zz_ef_cb_retained min = 0 }
+				min = 0
+			}
+		}
 		if = {
-			limit = { has_variable = zz_ef_bk_cap }
-			change_variable = { name = zz_ef_bk_cap add = local_var:zz_ef_bk_buf }
-		}
-		var:zz_ef_bk_cty = {
-			change_variable = { name = zz_ef_bank_capital add = local_var:zz_ef_bk_buf }
-			if = { limit = { NOT = { has_variable = zz_ef_cb_retained } } set_variable = { name = zz_ef_cb_retained value = 0 } }
-			change_variable = { name = zz_ef_cb_retained subtract = local_var:zz_ef_bk_buf }
+			limit = { local_var:ld_cb_buf > 0 }
+			if = {
+				limit = { has_variable = zz_ef_bk_cap }
+				change_variable = { name = zz_ef_bk_cap add = local_var:ld_cb_buf }
+			}
+			var:zz_ef_bk_cty = {
+				change_variable = { name = zz_ef_bank_capital add = local_var:ld_cb_buf }
+				change_variable = { name = zz_ef_cb_retained subtract = local_var:ld_cb_buf }
+			}
 		}
 	}
+	set_local_variable = {
+		name = ld_buf_rem
+		value = {
+			value = local_var:zz_ef_bk_buf
+			subtract = local_var:ld_cb_buf
+			min = 0
+		}
+	}
+	set_local_variable = {
+		name = ld_need_rem
+		value = {
+			value = var:zz_ef_bk_hole
+			add = local_var:ld_buf_rem
+			min = 0
+		}
+	}
+	if = {
+		limit = { local_var:ld_need_rem <= 0 }
+		set_variable = { name = zz_ef_bk_loss value = 0 }
+		set_variable = { name = zz_ef_bk_rescue value = 0 }
+	}
 	else = {
-		set_variable = { name = zz_ef_bk_loss value = { value = local_var:zz_ef_bk_need max = var:zz_ef_bk_liab min = 0 } }
+		set_variable = { name = zz_ef_bk_loss value = { value = local_var:ld_need_rem max = var:zz_ef_bk_liab min = 0 } }
 		if = {
 			limit = { var:zz_ef_bk_liab > 0 }
 			if = { limit = { has_variable = zz_ef_bk_dep } set_variable = { name = zz_ef_bk_xd value = { value = local_var:ld_pop_base divide = var:zz_ef_bk_liab multiply = var:zz_ef_bk_loss max = local_var:ld_pop_base max = var:zz_ef_bk_loss min = 0 } } }
@@ -2485,7 +2536,7 @@ zz_ef_bk_restructure = {
 		if = { limit = { has_variable = zz_ef_bk_dep } change_variable = { name = zz_ef_bk_dep subtract = var:zz_ef_bk_xd } }
 		if = { limit = { has_variable = zz_ef_bk_fdd } change_variable = { name = zz_ef_bk_fdd subtract = var:zz_ef_bk_xf } }
 		# A book without convertible deposits still needs a paid-in positive balance.
-		set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole add = ld_bk_min_equity subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
+		set_variable = { name = zz_ef_bk_rescue value = { value = var:zz_ef_bk_hole add = ld_bk_min_equity subtract = local_var:ld_cb_buf subtract = var:zz_ef_bk_xd subtract = var:zz_ef_bk_xf min = 0 } }
 		if = {
 			limit = { has_variable = zz_ef_bk_cap }
 			change_variable = { name = zz_ef_bk_cap add = var:zz_ef_bk_xd }

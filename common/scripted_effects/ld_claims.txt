@@ -380,9 +380,12 @@ zz_ef_rq_heir_take = {
 	# The engine pool does not follow the claims. Keep the net estate separate from
 	# spendable cash, earning assets and distributable profit. Each transfer clears its source.
 	set_variable = { name = zz_ef_t_om0 value = { value = zz_ef_rq_out_m_v subtract = var:zz_ef_t_om0 } }
+	# v37: clamp annexation conversion rate to [0.25, 2.0] to prevent x6-x10 M2/deposit spikes.
 	set_local_variable = { name = ld_heir_rate value = {
 		value = scope:zz_ef_mh_dead.zz_ef_rq_gpm_v
 		divide = { value = zz_ef_rq_gpm_v min = 0.0001 }
+		min = 0.25
+		max = 2.0
 	} }
 	ld_heir_account = { V = pop_deposits }
 	ld_heir_account = { V = notes }

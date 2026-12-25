@@ -13,6 +13,11 @@ zz_ef_co_np_y_v = {
 	value = 0
 	if = { limit = { has_variable = zz_ef_co_np_y } value = var:zz_ef_co_np_y }
 }
+# v37: slow ~24-month EMA fundamental earnings base so current profit swings move yield & price via trades.
+zz_ef_co_np_base_v = {
+	value = zz_ef_co_np_y_v
+	if = { limit = { has_variable = zz_ef_co_np_base } value = var:zz_ef_co_np_base }
+}
 # COMPANY scope: the rate a share is capitalized at -- its country's government's rate + the equity premium
 zz_ef_co_cap_rate_v = {
 	value = zz_ef_equity_premium
@@ -22,10 +27,10 @@ zz_ef_co_cap_rate_v = {
 	}
 	min = 0.01
 }
-# COMPANY scope: the capitalization at the fair price (ADR-0229) -- the year's net profit / the rate, at least the account
-# and 1
+# COMPANY scope: the capitalization at the fair price (ADR-0229, v37) -- the slow earnings base / the rate, at least the account
+# and 1, so current profit changes move yield instead of canceling out.
 zz_ef_co_cap_fair_v = {
-	value = zz_ef_co_np_y_v
+	value = zz_ef_co_np_base_v
 	min = 0
 	divide = zz_ef_co_cap_rate_v
 	min = zz_ef_co_acc_v

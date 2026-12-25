@@ -85,6 +85,22 @@ zz_ef_co_np_update = {
 			divide = zz_ef_co_np_months
 		}
 	}
+	# v37: slow ~24-month EMA fundamental earnings base (0.95 * base + 0.05 * np_y).
+	if = {
+		limit = { NOT = { has_variable = zz_ef_co_np_base } }
+		set_variable = { name = zz_ef_co_np_base value = { value = var:zz_ef_co_np_y min = 0 } }
+	}
+	else = {
+		change_variable = {
+			name = zz_ef_co_np_base
+			add = {
+				value = var:zz_ef_co_np_y
+				min = 0
+				subtract = var:zz_ef_co_np_base
+				multiply = 0.05
+			}
+		}
+	}
 }
 
 # COUNTRY scope, monthly (zz_ef_co_month_step): the holders' totals of shares by the maps' passes -- a gone company's
@@ -327,6 +343,27 @@ zz_ef_xch_sell_one_s = {
 								set_variable = { name = zz_ef_xo_frac value = 0.008 }
 							}
 						}
+					}
+					# v37: speculative profit-taking (xmul > 1.04) and bearish earnings-drop selling (np_y < 0.92 * np_base).
+					# Strong drop (< 0.85) or overheat (> 1.06) bypasses rot_side.
+					if = {
+						limit = {
+							OR = {
+								scope:zz_ef_xch_d.zz_ef_co_np_y_v < { value = scope:zz_ef_xch_d.zz_ef_co_np_base_v multiply = 0.85 }
+								scope:zz_ef_xch_d.zz_ef_xmul_s_v > 1.06
+							}
+						}
+						change_variable = { name = zz_ef_xo_frac add = 0.04 }
+					}
+					else_if = {
+						limit = {
+							zz_ef_xch_rot_side_$T$ = yes
+							OR = {
+								scope:zz_ef_xch_d.zz_ef_co_np_y_v < { value = scope:zz_ef_xch_d.zz_ef_co_np_base_v multiply = 0.92 }
+								scope:zz_ef_xch_d.zz_ef_xmul_s_v > 1.04
+							}
+						}
+						change_variable = { name = zz_ef_xo_frac add = 0.02 }
 					}
 					if = {
 						limit = { zz_ef_xch_dump_$T$_m = yes }

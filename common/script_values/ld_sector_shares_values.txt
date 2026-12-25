@@ -129,6 +129,12 @@ zz_ef_sec_np_y_v = {
 	if = { limit = { has_variable = zz_ef_sec_np_y } value = var:zz_ef_sec_np_y }
 	min = { value = gdp multiply = 0.04 }
 }
+# v37: slow ~24-month EMA fundamental earnings base so sector profit swings move yield & price via trades.
+zz_ef_sec_np_base_v = {
+	value = zz_ef_sec_np_y_v
+	if = { limit = { has_variable = zz_ef_sec_np_base } value = var:zz_ef_sec_np_base }
+	min = { value = gdp multiply = 0.04 }
+}
 
 # Capitalization rate for 2nd-tier SME sector equities: gov_rate + equity_premium + 1.5 pp SME risk spread
 zz_ef_sec_cap_rate_v = {
@@ -249,22 +255,62 @@ zz_ef_xk_base_e2_v = { value = zz_ef_sec_px_e2_v multiply = zz_ef_xch_gpm_v }
 zz_ef_xk_base_e3_v = { value = zz_ef_sec_px_e3_v multiply = zz_ef_xch_gpm_v }
 zz_ef_xk_base_e4_v = { value = zz_ef_sec_px_e4_v multiply = zz_ef_xch_gpm_v }
 
-# Market earnings yield per sector (cached cap_rate / xmul): undervalued sectors yield more, driving rotation
+# v37: Market earnings yield per sector scales with current earnings vs slow fundamental base (np_y / np_base).
 zz_ef_sec_yield_e1_v = {
 	value = 0
-	if = { limit = { has_variable = zz_ef_sec_px_e1 var:zz_ef_sec_px_e1 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e1_v min = 0.25 } }
+	if = {
+		limit = { has_variable = zz_ef_sec_px_e1 var:zz_ef_sec_px_e1 > 0 has_variable = zz_ef_sec_cap_rate }
+		value = var:zz_ef_sec_cap_rate
+		multiply = {
+			value = zz_ef_sec_np_y_v
+			divide = { value = zz_ef_sec_np_base_v min = 1 }
+			min = 0.25
+			max = 2.5
+		}
+		divide = { value = zz_ef_xmul_e1_v min = 0.25 }
+	}
 }
 zz_ef_sec_yield_e2_v = {
 	value = 0
-	if = { limit = { has_variable = zz_ef_sec_px_e2 var:zz_ef_sec_px_e2 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e2_v min = 0.25 } }
+	if = {
+		limit = { has_variable = zz_ef_sec_px_e2 var:zz_ef_sec_px_e2 > 0 has_variable = zz_ef_sec_cap_rate }
+		value = var:zz_ef_sec_cap_rate
+		multiply = {
+			value = zz_ef_sec_np_y_v
+			divide = { value = zz_ef_sec_np_base_v min = 1 }
+			min = 0.25
+			max = 2.5
+		}
+		divide = { value = zz_ef_xmul_e2_v min = 0.25 }
+	}
 }
 zz_ef_sec_yield_e3_v = {
 	value = 0
-	if = { limit = { has_variable = zz_ef_sec_px_e3 var:zz_ef_sec_px_e3 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e3_v min = 0.25 } }
+	if = {
+		limit = { has_variable = zz_ef_sec_px_e3 var:zz_ef_sec_px_e3 > 0 has_variable = zz_ef_sec_cap_rate }
+		value = var:zz_ef_sec_cap_rate
+		multiply = {
+			value = zz_ef_sec_np_y_v
+			divide = { value = zz_ef_sec_np_base_v min = 1 }
+			min = 0.25
+			max = 2.5
+		}
+		divide = { value = zz_ef_xmul_e3_v min = 0.25 }
+	}
 }
 zz_ef_sec_yield_e4_v = {
 	value = 0
-	if = { limit = { has_variable = zz_ef_sec_px_e4 var:zz_ef_sec_px_e4 > 0 has_variable = zz_ef_sec_cap_rate } value = var:zz_ef_sec_cap_rate divide = { value = zz_ef_xmul_e4_v min = 0.25 } }
+	if = {
+		limit = { has_variable = zz_ef_sec_px_e4 var:zz_ef_sec_px_e4 > 0 has_variable = zz_ef_sec_cap_rate }
+		value = var:zz_ef_sec_cap_rate
+		multiply = {
+			value = zz_ef_sec_np_y_v
+			divide = { value = zz_ef_sec_np_base_v min = 1 }
+			min = 0.25
+			max = 2.5
+		}
+		divide = { value = zz_ef_xmul_e4_v min = 0.25 }
+	}
 }
 
 zz_ef_fund_yield_e1 = { value = zz_ef_sec_yield_e1_v }
