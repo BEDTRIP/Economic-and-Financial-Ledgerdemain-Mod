@@ -363,6 +363,11 @@ def test_consumption():
     pol_eff = (root / "scripted_effects/ld_policy.txt").read_text(encoding="utf-8-sig")
     assert pol_eff.count("change_variable = { name = zz_ef_rate_bias max = 0.02 }") == 2
     assert pol_eff.count("change_variable = { name = zz_ef_rate_bias min = -0.015 }") == 2
+    # v35b: asset_s separate bk/pp hurdle, discount value-buys (< 0.98), float rotation 1.5% >= 1.0
+    co_eff = (root / "scripted_effects/ld_company_shares.txt").read_text(encoding="utf-8-sig")
+    assert "zz_xs_net_bk" in co_eff and "zz_xs_net_pp" in co_eff and "zz_ef_xch_g_pp = yes" in co_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.98" in co_eff and "multiply = 0.35" in co_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v >= 1.0" in co_eff and "value = 0.015" in co_eff
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
