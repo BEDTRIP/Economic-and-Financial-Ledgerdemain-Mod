@@ -1647,11 +1647,28 @@ zz_ef_bc_expansion = {
 }
 ld_bc_request = {
 	value = zz_ef_v_f_transfer
+	# v33: cap credit demand by real solvency (gross pool income) so bc_new -> pool -> pcon -> bc_new cannot run away.
+	max = { value = zz_ef_v_f_contrib multiply = 2.0 min = 0 }
 	multiply = zz_ef_bc_borrowed_share
 	multiply = zz_ef_bc_access_v
 	multiply = zz_ef_bc_expansion
 	max = zz_ef_v_f_transfer
 	if = { limit = { has_variable = zz_ef_bk_recovery } multiply = 0.5 }
+	# v33: hard stop-valve on new business credit during banking panic, sovereign default, or >5% arrears.
+	if = {
+		limit = {
+			OR = {
+				has_variable = zz_ef_panic
+				in_default = yes
+				AND = {
+					has_variable = ld_bc_arrears
+					zz_ef_bc_debt > 0
+					var:ld_bc_arrears > { value = zz_ef_bc_debt multiply = 0.05 }
+				}
+			}
+		}
+		value = 0
+	}
 	min = 0
 }
 zz_ef_bc_new = {

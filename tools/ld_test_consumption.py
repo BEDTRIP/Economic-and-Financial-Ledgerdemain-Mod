@@ -285,6 +285,27 @@ def test_consumption():
     ds_effects = (root / "scripted_effects/ld_pb_ai_sector_downsize_effects.txt").read_text(encoding="utf-8-sig")
     assert "limit = { zz_pb_ef_state_css_buyout <= 0 }" in ds_effects
 
+    # v33 invariants: BC feedback-loop stop-valve + write-off, split equity float rotation, convertibility auto-resume.
+    assert "max = { value = zz_ef_v_f_contrib multiply = 2.0 min = 0 }" in money_values
+    assert "var:ld_bc_arrears > { value = zz_ef_bc_debt multiply = 0.05 }" in money_values
+    assert "ld_bc_arrears_woff_thr" in money_effects
+    assert "ld_bc_woff_dact" in money_effects
+    assert "change_variable = { name = zz_ef_bk_bc subtract = local_var:ld_bc_woff_one }" in money_effects
+    assert "change_variable = { name = zz_ef_bk_cap subtract = local_var:ld_bc_woff_one }" in money_effects
+    assert "change_variable = { name = zz_ef_bank_capital subtract = local_var:ld_bc_woff_dact }" in money_effects
+    ex_trig = (root / "scripted_triggers/ld_exchange_trade_triggers.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_xch_rot_side_pp = { $X$ >= 1 }" in ex_trig
+    assert "zz_ef_xch_rot_side_bk = { $X$ < 1 }" in ex_trig
+    sec_eff = (root / "scripted_effects/ld_sector_shares.txt").read_text(encoding="utf-8-sig")
+    co_eff = (root / "scripted_effects/ld_company_shares.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_xch_rot_side_$T$ = { X = scope:zz_ef_xch_d.zz_ef_xmul_$K$_v }" in sec_eff
+    assert "zz_ef_xch_rot_side_$T$ = { X = scope:zz_ef_xch_d.zz_ef_xmul_s_v }" in co_eff
+    war_eff = (root / "scripted_effects/ld_war_monetary.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_cb_cover >= 0.35" in war_eff
+    assert "zz_ef_resume_parity_effect = yes" in war_eff
+    war_dec = (root / "decisions/ld_war_convertibility.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_cb_cover >= 0.35" in war_dec
+
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
     assert account_facts({"bkcap": 10}) == {}

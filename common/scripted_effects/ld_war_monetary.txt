@@ -120,12 +120,24 @@ zz_ef_war_monetary_month = {
 		limit = { has_variable = zz_ef_metal_arrears }
 		remove_variable = zz_ef_metal_arrears
 	}
-	# 3. Post-war choice: once peace returns after wartime suspension, offer return to parity vs devaluation.
+	# 3. Post-war / reserve-recovery resumption:
+	# - v33: cleanly resume parity once peace returns with healthy cover (>= 0.35), no default, no panic, and no cooldown.
+	# - Otherwise, after wartime suspension, offer return to parity vs devaluation via ld_war_conv.1.
 	if = {
 		limit = { has_variable = zz_ef_convertibility_suspended }
 		if = {
 			limit = { is_at_war = yes }
 			set_variable = { name = zz_ef_susp_in_war value = yes }
+		}
+		else_if = {
+			limit = {
+				zz_ef_cb_metal_standard = yes
+				in_default = no
+				NOT = { has_variable = zz_ef_panic }
+				NOT = { has_variable = zz_ef_conv_cooldown }
+				zz_ef_cb_cover >= 0.35
+			}
+			zz_ef_resume_parity_effect = yes
 		}
 		else_if = {
 			limit = {

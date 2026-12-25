@@ -2216,6 +2216,63 @@ zz_ef_business_credit_step = {
 	set_variable = { name = zz_ef_f_bc_due value = { value = var:zz_ef_f_bc_due max = { value = local_var:ld_bc_open add = var:zz_ef_f_bc_int } } }
 	set_variable = { name = zz_ef_f_bc_paid value = { value = var:zz_ef_f_bc_due max = { value = zz_ef_v_f_contrib min = 0 } } }
 	set_variable = { name = ld_bc_arrears value = { value = var:zz_ef_f_bc_due subtract = var:zz_ef_f_bc_paid min = 0 } }
+	# v33: when arrears exceed 25% of active business debt, write off bad principal (1.5%/wk) against bank capital
+	# symmetrically across active bank subjects and country totals so bank_sum = 0, branch = 0, min dep >= 0.
+	set_local_variable = { name = ld_bc_arrears_woff_thr value = { value = var:zz_ef_bc_debt multiply = 0.25 min = 0 } }
+	if = {
+		limit = {
+			var:zz_ef_bc_debt > 0
+			var:ld_bc_arrears > local_var:ld_bc_arrears_woff_thr
+			has_variable_list = zz_ef_bk_subj
+		}
+		set_local_variable = { name = ld_bc_woff_r value = 0.015 }
+		if = {
+			limit = { var:zz_ef_step_weeks > 1 }
+			change_local_variable = { name = ld_bc_woff_r multiply = var:zz_ef_step_weeks }
+			if = { limit = { local_var:ld_bc_woff_r > 0.10 } set_local_variable = { name = ld_bc_woff_r value = 0.10 } }
+		}
+		set_local_variable = { name = ld_bc_woff_dact value = 0 }
+		save_temporary_scope_as = ld_bc_cty
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = {
+				NOT = { has_variable = zz_ef_bk_dormant }
+				has_variable = zz_ef_bk_lv
+				var:zz_ef_bk_lv > 0
+				has_variable = zz_ef_bk_bc
+				var:zz_ef_bk_bc > 100
+			}
+			set_local_variable = {
+				name = ld_bc_woff_one
+				value = {
+					value = var:zz_ef_bk_bc
+					multiply = local_var:ld_bc_woff_r
+					max = var:zz_ef_bk_bc
+					min = 0
+				}
+			}
+			if = {
+				limit = { local_var:ld_bc_woff_one >= 1 }
+				change_variable = { name = zz_ef_bk_bc subtract = local_var:ld_bc_woff_one }
+				if = { limit = { NOT = { has_variable = zz_ef_bk_cap } } set_variable = { name = zz_ef_bk_cap value = 0 } }
+				change_variable = { name = zz_ef_bk_cap subtract = local_var:ld_bc_woff_one }
+				change_local_variable = { name = ld_bc_woff_dact add = local_var:ld_bc_woff_one }
+				if = {
+					limit = { zz_ef_logs_on = yes }
+					zz_ef_flow_add = { KEY = woff V = local_var:ld_bc_woff_one }
+					scope:ld_bc_cty = { zz_ef_flow_add = { KEY = bc_woff V = local_var:ld_bc_woff_one } }
+				}
+			}
+		}
+		if = {
+			limit = { local_var:ld_bc_woff_dact > 0 }
+			change_variable = { name = zz_ef_bc_debt subtract = local_var:ld_bc_woff_dact }
+			if = { limit = { NOT = { has_variable = zz_ef_bank_capital } } set_variable = { name = zz_ef_bank_capital value = 0 } }
+			change_variable = { name = zz_ef_bank_capital subtract = local_var:ld_bc_woff_dact }
+			change_variable = { name = ld_bc_arrears subtract = local_var:ld_bc_woff_dact }
+			if = { limit = { var:ld_bc_arrears < 0 } set_variable = { name = ld_bc_arrears value = 0 } }
+		}
+	}
 	# v32: restructure dead arrears above 50% of active business debt (off-balance schedule; keeps bank_sum = 0).
 	set_local_variable = { name = ld_bc_arrears_cap value = { value = var:zz_ef_bc_debt multiply = 0.5 min = 0 } }
 	if = {
