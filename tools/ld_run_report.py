@@ -216,11 +216,12 @@ PROFILE_LINE_DESC = {
     ('ld_scheduler.txt', '128'): ('zz_ef_sched_country_day', 'Форк', 'Проверка назначения слота (has_variable = zz_ef_week_phase)'),
     ('ld_scheduler.txt', '131'): ('zz_ef_sched_monthly', 'Форк', 'Месячные шаги стран (денежная модель, банки, ставки ЦБ, капитализация)'),
     ('ld_scheduler.txt', '142'): ('zz_ef_sched_step', 'Форк', 'Запуск недельного шага страны (trigger_event zz_ef_sched_step)'),
-    ('ld_scheduler.txt', '226'): ('ld_sched_world', 'Форк', 'Мировое закрытие недели: открытие мирового окна (EFG) и мировые агрегаты'),
-    ('ld_scheduler.txt', '227'): ('ld_sched_clearing_settle', 'Форк', 'Мировое закрытие недели: клиринг и расчёт международных позиций'),
-    ('ld_scheduler.txt', '230'): ('ld_sched_clearing_settle', 'Форк', 'Мировое закрытие недели: клиринг и расчёт международных позиций'),
-    ('ld_scheduler.txt', '232'): ('ld_sched_exchange_close', 'Форк', 'Мировое закрытие недели: закрытие стаканов бирж и мировой лог'),
-    ('ld_scheduler.txt', '236'): ('ld_sched_exchange_close', 'Форк', 'Мировое закрытие недели: закрытие стаканов бирж / наследники металла'),
+    ('ld_scheduler.txt', '205'): ('zz_ef_sched_monthly', 'Форк', 'Месячные шаги стран (денежная модель, банки, ставки ЦБ, капитализация)'),
+    ('ld_scheduler.txt', '284'): ('zz_ef_sched_monthly', 'Форк', 'Месячные шаги стран (определение zz_ef_sched_monthly)'),
+    ('ld_scheduler.txt', '296'): ('zz_ef_world_week_close', 'Форк', 'Мировое закрытие недели (корень)'),
+    ('ld_scheduler.txt', '298'): ('ld_sched_world', 'Форк', 'Мировое закрытие недели: открытие мирового окна (EFG) и мировые агрегаты'),
+    ('ld_scheduler.txt', '302'): ('ld_sched_clearing_settle', 'Форк', 'Мировое закрытие недели: клиринг и расчёт международных позиций'),
+    ('ld_scheduler.txt', '309'): ('ld_sched_exchange_close', 'Форк', 'Мировое закрытие недели: закрытие стаканов бирж и мировой лог'),
 }
 
 SCHED_SUBSYSTEM_SPEC = [
@@ -238,12 +239,14 @@ SCHED_SUBSYSTEM_SPEC = [
      'Шаг страны [6/7]: субъекты-банки, их доли и балансовые книги'),
     ('ld_sched_money_close', [('ld_scheduler_on_actions.txt', '30')],
      'Шаг страны [7/7]: закрытие шага, логи EFW, прокатка окон и GUI-мост'),
-    ('ld_sched_clearing_settle', [('ld_scheduler.txt', '227'), ('ld_scheduler.txt', '228'), ('ld_scheduler.txt', '230')],
+    ('ld_sched_clearing_settle', [('ld_scheduler.txt', '302'), ('ld_scheduler.txt', '227'), ('ld_scheduler.txt', '228'), ('ld_scheduler.txt', '230')],
      'Мировое закрытие недели: клиринг и расчёт международных позиций'),
-    ('ld_sched_exchange_close', [('ld_scheduler.txt', '232'), ('ld_scheduler.txt', '235'), ('ld_scheduler.txt', '236'), ('ld_scheduler.txt', '237')],
+    ('ld_sched_exchange_close', [('ld_scheduler.txt', '309'), ('ld_scheduler.txt', '232'), ('ld_scheduler.txt', '235'), ('ld_scheduler.txt', '236'), ('ld_scheduler.txt', '237')],
      'Мировое закрытие недели: закрытие и очистка стаканов бирж'),
-    ('ld_sched_world', [('ld_scheduler.txt', '226'), ('ld_scheduler.txt', '231')],
+    ('ld_sched_world', [('ld_scheduler.txt', '298'), ('ld_scheduler.txt', '296'), ('ld_scheduler.txt', '226'), ('ld_scheduler.txt', '231')],
      'Мировое закрытие: мировое окно EFG, валютные союзы, биржи и фонды'),
+    ('zz_ef_sched_monthly', [('ld_scheduler.txt', '205'), ('ld_scheduler.txt', '200'), ('ld_scheduler.txt', '284')],
+     'Месячные шаги стран (денежная модель, банки, ставки ЦБ, капитализация)'),
 ]
 
 

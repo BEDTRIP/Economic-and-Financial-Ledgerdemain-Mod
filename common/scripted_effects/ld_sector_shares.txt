@@ -469,8 +469,9 @@ zz_ef_xch_post_buys_e = {
 				}
 			}
 			set_local_variable = { name = zz_xe_access value = zz_ef_sector_access_v }
-			set_local_variable = { name = zz_xe_pp value = { value = local_var:zz_xe_pp multiply = local_var:zz_xe_access } }
-			set_local_variable = { name = zz_xe_bk value = { value = local_var:zz_xe_bk multiply = local_var:zz_xe_access } }
+			# v34: split sector budget across the 4 indices (0.25 each) so all active e1..e4 get regular demand
+			set_local_variable = { name = zz_xe_pp value = { value = local_var:zz_xe_pp multiply = local_var:zz_xe_access multiply = 0.25 } }
+			set_local_variable = { name = zz_xe_bk value = { value = local_var:zz_xe_bk multiply = local_var:zz_xe_access multiply = 0.25 } }
 			set_variable = { name = zz_ef_xo_bv_bk_e1 value = 0 }
 			set_variable = { name = zz_ef_xo_bv_pp_e1 value = 0 }
 			set_variable = { name = zz_ef_xo_bv_bk_e2 value = 0 }

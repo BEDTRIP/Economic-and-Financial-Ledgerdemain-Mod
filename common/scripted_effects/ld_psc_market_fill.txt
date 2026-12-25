@@ -7,7 +7,7 @@ zz_ef_psc_fill_update = {
 	zz_ef_psc_fill_good = { G = steel }
 	zz_ef_psc_fill_good = { G = arc_welded }
 }
-# v32: damped regulator -- deadband [0.95, 1.05], EMA (0.70*k + 0.30*k_raw), max weekly step +-0.12.
+# v34: stronger damped regulator -- deadband [0.90, 1.10], EMA (0.90*k + 0.10*k_raw), max weekly step +-0.03.
 zz_ef_psc_fill_good = {
 	if = {
 		limit = { NOT = { has_variable = zz_ef_psc_k_$G$ } }
@@ -28,8 +28,8 @@ zz_ef_psc_fill_good = {
 		if = {
 			limit = {
 				OR = {
-					local_var:zz_psc_ratio < 0.95
-					local_var:zz_psc_ratio > 1.05
+					local_var:zz_psc_ratio < 0.90
+					local_var:zz_psc_ratio > 1.10
 				}
 			}
 			set_local_variable = {
@@ -45,12 +45,12 @@ zz_ef_psc_fill_good = {
 				name = zz_psc_k_ema
 				value = {
 					value = var:zz_ef_psc_k_$G$
-					multiply = 0.70
-					add = { value = local_var:zz_psc_k_raw multiply = 0.30 }
+					multiply = 0.90
+					add = { value = local_var:zz_psc_k_raw multiply = 0.10 }
 				}
 			}
-			set_local_variable = { name = zz_psc_k_lo value = { value = var:zz_ef_psc_k_$G$ subtract = 0.12 } }
-			set_local_variable = { name = zz_psc_k_hi value = { value = var:zz_ef_psc_k_$G$ add = 0.12 } }
+			set_local_variable = { name = zz_psc_k_lo value = { value = var:zz_ef_psc_k_$G$ subtract = 0.03 } }
+			set_local_variable = { name = zz_psc_k_hi value = { value = var:zz_ef_psc_k_$G$ add = 0.03 } }
 			set_variable = {
 				name = zz_ef_psc_k_$G$
 				value = {

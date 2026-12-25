@@ -65,11 +65,12 @@ zz_ef_cb_rate_ceiling = {
 # money growth term. The rating and the
 # stability are the premium lenders ask of the GOVERNMENT (its bonds), not the
 # CB's rate: zz_ef_cb_rule_risk stays, outside the rule.
+# v34: neutral rate raised 0.03 -> 0.035 for metal standards so abundant cover does not pin rate to emergency floor.
 zz_ef_cb_rule_neutral = {
 	value = 0.025
 	if = {
 		limit = { zz_ef_cb_rate_is_fiat = 0 }
-		value = 0.03
+		value = 0.035
 	}
 }
 # Lagged smoothed inflation perceived by the CB (adaptive expectations, var:zz_ef_infl_ema updated monthly).
@@ -115,12 +116,12 @@ zz_ef_cb_rule_inflation = {
 		}
 	}
 }
-# ADR-0345: moderated M2-GDP response (+0.20 pp per pp excess growth, corridor -1.0..+1.5 pp).
+# ADR-0345, v34: moderated M2-GDP response (+0.20 pp per pp excess growth, corridor -0.5..+1.5 pp).
 zz_ef_cb_rule_money = {
 	value = zz_ef_circ_growth_year
 	subtract = zz_ef_gdp_growth_year
 	multiply = 0.20
-	min = -0.01
+	min = -0.005
 	max = 0.015
 }
 zz_ef_cb_rule_rating = {
@@ -179,7 +180,7 @@ zz_ef_cb_rule_risk = {
 	max = 0.08
 }
 # Metal cover rule with deadband [0.30, 0.45] (0 adjustment inside), slope 0.12 below 0.30
-# (cap +5 pp) and 0.05 above 0.45 (floor -2 pp). Continuous at both boundaries.
+# (cap +5 pp) and 0.03 above 0.45 (floor -0.75 pp, v34). Continuous at both boundaries.
 ld_cb_cover_stress = 0.30
 zz_ef_cb_rule_cover = {
 	value = 0
@@ -196,8 +197,8 @@ zz_ef_cb_rule_cover = {
 			limit = { zz_ef_cb_cover > 0.45 }
 			value = 0.45
 			subtract = zz_ef_cb_cover
-			multiply = 0.05
-			min = -0.02
+			multiply = 0.03
+			min = -0.0075
 		}
 	}
 }

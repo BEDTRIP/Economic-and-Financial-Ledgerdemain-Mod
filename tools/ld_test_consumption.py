@@ -306,6 +306,44 @@ def test_consumption():
     war_dec = (root / "decisions/ld_war_convertibility.txt").read_text(encoding="utf-8-sig")
     assert "zz_ef_cb_cover >= 0.35" in war_dec
 
+    # v34 invariants: exchange dealer scaling & multi-stock demand, construction rebalance + margin,
+    # CB rule neutrality, bank spread on interest-bearing deposits, GDP damper, material crises.
+    fund_vals = (root / "script_values/ld_investment_fund_values.txt").read_text(encoding="utf-8-sig")
+    assert "min = 0.15" in fund_vals
+    assert "multiply = 0.75" in fund_vals
+    ex_vals = (root / "script_values/ld_exchange_trade_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_xch_float_share = 0.015" in ex_vals
+    assert "zz_ef_xch_buy_share_bk = 0.015" in ex_vals
+    assert "zz_ef_xch_buy_share_pp = 0.01" in ex_vals
+    ex_eff = (root / "scripted_effects/ld_exchange_trade.txt").read_text(encoding="utf-8-sig")
+    hold_bid_block = ex_eff.split("ld_hold_bid_bk = {", 1)[1].split("\n}", 1)[0]
+    assert "divide = zz_ef_xch_bk_free_share" not in hold_bid_block
+    assert "zz_xs_bk_bud" in co_eff and "zz_xs_pp_bud" in co_eff
+    assert "multiply = 0.25" in sec_eff
+    psc_pm = (root / "production_methods/zz_PSC_construction.txt").read_text(encoding="utf-8-sig")
+    assert "goods_output_iron_construction_add = 78" in psc_pm
+    psc_goods = (root / "goods/PSC_goods.txt").read_text(encoding="utf-8-sig")
+    assert "cost = 75" in psc_goods
+    psc_vals = (root / "script_values/PSC_set_values.txt").read_text(encoding="utf-8-sig")
+    assert "value = 15" in psc_vals and "value = 75" in psc_vals
+    reinv = (root / "defines/zz_ef_reinvestment_defines.txt").read_text(encoding="utf-8-sig")
+    assert "REINVESTMENT_SUBSISTENCE_FRACTION_REDUCTION = 0.48" in reinv
+    cb_vals = (root / "script_values/ld_cb_rate_values.txt").read_text(encoding="utf-8-sig")
+    assert "value = 0.035" in cb_vals
+    assert "min = -0.0075" in cb_vals
+    assert "min = -0.005" in cb_vals
+    bk_vals = (root / "script_values/ld_bank_subjects_values.txt").read_text(encoding="utf-8-sig")
+    assert "value = 0.02" in bk_vals and "min = 0.025" in bk_vals
+    assert "zz_ib_dep" in bank_effects
+    assert "var:zz_ef_bk_rate < local_var:zz_bk_floor" in bank_effects
+    psc_fill = (root / "scripted_effects/ld_psc_market_fill.txt").read_text(encoding="utf-8-sig")
+    assert "0.90" in psc_fill and "0.10" in psc_fill and "subtract = 0.03" in psc_fill and "1.10" in psc_fill
+    assert "ld_fail_thr" in bank_effects and "multiply = -0.01" in bank_effects and "max = -100" in bank_effects
+    trust_eff = (root / "scripted_effects/ld_trust.txt").read_text(encoding="utf-8-sig")
+    assert "ld_panic_cd" in trust_eff and "days = 365" in trust_eff and "zz_ef_ledger_deposits_v >= 50000" in trust_eff
+    dip_eff = (root / "scripted_effects/ld_diplomacy.txt").read_text(encoding="utf-8-sig")
+    assert "ld_default_hyst value = 1 days = 365" in dip_eff
+
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
     assert account_facts({"bkcap": 10}) == {}

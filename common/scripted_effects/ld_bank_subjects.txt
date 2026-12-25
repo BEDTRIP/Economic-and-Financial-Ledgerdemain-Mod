@@ -662,8 +662,17 @@ zz_ef_bk_book_step = {
 				}
 			}
 		}
-		# Compete for borrowers only with funded, solvent books.
-		set_local_variable = { name = zz_book_ld value = zz_ef_bk_ld_v }
+		# v34: compute zz_book_ld on interest-bearing deposits only (dep + fdd, excluding gvd/cpd/nrd/fcash).
+		set_local_variable = { name = zz_ib_dep value = 0 }
+		if = { limit = { has_variable = zz_ef_bk_dep } change_local_variable = { name = zz_ib_dep add = var:zz_ef_bk_dep } }
+		if = { limit = { has_variable = zz_ef_bk_fdd } change_local_variable = { name = zz_ib_dep add = var:zz_ef_bk_fdd } }
+		set_local_variable = {
+			name = zz_book_ld
+			value = {
+				value = zz_ef_bk_loans_v
+				divide = { value = local_var:zz_ib_dep min = 1 }
+			}
+		}
 		set_local_variable = { name = ld_bid_weight value = {
 			value = local_var:zz_book_ld
 			subtract = zz_ef_current_account_ld
@@ -720,13 +729,16 @@ zz_ef_bk_book_step = {
 				min = 0
 			} }
 		}
+		# v34: do not cut zz_bk_floor by ld_bid_weight down to 0.00%; floor stays at zz_bk_floor.
 		set_local_variable = {
 			name = zz_bk_dep_tgt
 			value = {
 				value = local_var:zz_bk_dep_r
 				add = var:zz_ef_bk_prem
-				min = local_var:zz_bk_floor
+				subtract = local_var:zz_bk_floor
+				min = 0
 				multiply = local_var:ld_bid_weight
+				add = local_var:zz_bk_floor
 				min = 0
 			}
 		}
@@ -753,8 +765,8 @@ zz_ef_bk_book_step = {
 			limit = { has_variable = zz_ef_bk_rate }
 			change_variable = { name = zz_ef_bk_rate add = { value = local_var:zz_bk_dep_tgt subtract = var:zz_ef_bk_rate multiply = zz_ef_bk_dep_reset } }
 			if = {
-				limit = { var:zz_ef_bk_rate < { value = local_var:zz_bk_floor multiply = local_var:ld_bid_weight } }
-				set_variable = { name = zz_ef_bk_rate value = { value = local_var:zz_bk_floor multiply = local_var:ld_bid_weight } }
+				limit = { var:zz_ef_bk_rate < local_var:zz_bk_floor }
+				set_variable = { name = zz_ef_bk_rate value = local_var:zz_bk_floor }
 			}
 			if = {
 				limit = { var:zz_ef_bk_rate > local_var:zz_bk_dep_cap }
@@ -2332,12 +2344,38 @@ zz_ef_bk_box_fail = {
 			has_variable = zz_ef_bk_cap
 			var:zz_ef_bk_cap <= 0
 		}
-		if = {
-			limit = { has_variable = zz_ef_bk_restructured }
-			ld_bk_retire = yes
-			if = { limit = { zz_ef_logs_on = yes } ld_bk_trace = { STATE = liquidation } }
+		# v34: require material hole (cap < min(-0.01 * dep, -100)) to trigger bank_fail/restructure.
+		# Micro-holes under 1% of deposits and 100 are quietly cleared (strict bank_sum = 0, min dep >= 0).
+		set_local_variable = { name = ld_fail_dep value = 0 }
+		if = { limit = { has_variable = zz_ef_bk_dep } set_local_variable = { name = ld_fail_dep value = var:zz_ef_bk_dep } }
+		set_local_variable = {
+			name = ld_fail_thr
+			value = {
+				value = local_var:ld_fail_dep
+				multiply = -0.01
+				max = -100
+			}
 		}
-		else = { zz_ef_bk_restructure = yes }
+		if = {
+			limit = { var:zz_ef_bk_cap < local_var:ld_fail_thr }
+			if = {
+				limit = { has_variable = zz_ef_bk_restructured }
+				ld_bk_retire = yes
+				if = { limit = { zz_ef_logs_on = yes } ld_bk_trace = { STATE = liquidation } }
+			}
+			else = { zz_ef_bk_restructure = yes }
+		}
+		else_if = {
+			limit = { var:zz_ef_bk_cap < 0 }
+			set_local_variable = { name = ld_micro_hole value = { value = 0 subtract = var:zz_ef_bk_cap } }
+			set_variable = { name = zz_ef_bk_cap value = 0 }
+			if = {
+				limit = { exists = var:zz_ef_bk_cty }
+				var:zz_ef_bk_cty = {
+					if = { limit = { has_variable = zz_ef_bank_capital } change_variable = { name = zz_ef_bank_capital add = local_var:ld_micro_hole } }
+				}
+			}
+		}
 	}
 	else_if = {
 		limit = { zz_ef_logs_on = yes has_variable = zz_ef_bk_restructured NOT = { has_variable = ld_bk_liquidating } }

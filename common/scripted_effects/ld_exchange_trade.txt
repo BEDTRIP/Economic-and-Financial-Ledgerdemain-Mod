@@ -1007,10 +1007,10 @@ ld_size_bid_bk = {
 ld_hold_bid_cb = { }
 ld_hold_bid_pp = { }
 ld_hold_bid_bk = {
+	# v34: reserve actual order value (not 3x via / zz_ef_xch_bk_free_share) so m/b bids do not starve s and e1..e4.
 	set_local_variable = { name = ld_hold value = {
 		value = local_var:zz_order_gold
 		divide = local_var:zz_xo_holder_gpm
-		divide = zz_ef_xch_bk_free_share
 		max = local_var:ld_bid_limit
 	} }
 	if = { limit = { NOT = { has_variable = ld_bid_hold } } set_variable = { name = ld_bid_hold value = 0 } }

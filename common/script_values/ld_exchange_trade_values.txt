@@ -9,9 +9,8 @@ zz_ef_xq_top = 9
 zz_ef_xch_px_impact = 0.03
 zz_ef_xch_px_lo = 0.97
 zz_ef_xch_px_hi = 1.03
-# Supply flow (ask) shares per biweekly session (26 sessions/yr, even weeks) instead of dumping 100% of stock:
-# free-float rotation (4.5%/session), distress liquidation, profit-taking above heat > 1.05, hard session cap.
-zz_ef_xch_float_share = 0.045
+# v34: moderated secondary supply flow (1.5%/session) so books stay naturally two-sided instead of 100x-300x ask skew.
+zz_ef_xch_float_share = 0.015
 zz_ef_xch_distress_cb = 0.05
 zz_ef_xch_distress_bk = 0.04
 zz_ef_xch_distress_pp = 0.03
@@ -19,14 +18,14 @@ zz_ef_xch_distress_tr = 0
 zz_ef_xch_profit_thr = 1.05
 zz_ef_xch_profit_slope = 0.40
 zz_ef_xch_sell_cap = 0.15
-zz_ef_xch_ipo_week_share = 0.08
+zz_ef_xch_ipo_week_share = 0.04
 # Gentle mean-reversion of bond/share multipliers toward 1.0 (1.5%/wk) to prevent floor-sticking
 zz_ef_xmul_revert = 0.015
 # Minimum fair value in gold for automatic portfolio orders. The holding stays in the ledger.
 zz_ef_xch_min_gold = 1
-# a position under this share of the holder's portfolio is rotated faster (up to 10%/wk)
+# a position under this share of the holder's portfolio is rotated faster (up to 3%/session)
 zz_ef_xch_small_share = 0.01
-zz_ef_xch_small_sell_share = 0.10
+zz_ef_xch_small_sell_share = 0.03
 # a holder's buying budget of a week, a share of its free money: the CB -- of its metal in money, the banks -- of their
 # capital (for money, bonds and shares each), the pops -- of their deposits; the banks and the pops -- at most this
 # share of the pool; the banks -- at most this share of the pool's free money for each of the three kinds (ADR-0248,
@@ -35,8 +34,8 @@ zz_ef_xch_bid_scale_m = 1
 zz_ef_xch_bid_scale_b = 1.5
 zz_ef_xch_bid_scale_s = 5.0
 zz_ef_xch_buy_share_cb = 0.01
-zz_ef_xch_buy_share_bk = 0.01
-zz_ef_xch_buy_share_pp = 0.005
+zz_ef_xch_buy_share_bk = 0.015
+zz_ef_xch_buy_share_pp = 0.01
 zz_ef_xch_buy_pool_cap = 0.1
 zz_ef_xch_bk_free_share = 0.33
 # the share of the banks' loan to our government (our own bonds) they offer on the exchange a week (ADR-0224; принято

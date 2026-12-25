@@ -3,9 +3,15 @@
 # (shares of the population, the game's radical_fraction / loyalist_fraction), monthly into var:zz_ef_trust. Read by:
 # the pops' metal share (zz_ef_popm_share_v), the cash target (ld_pop_cash.txt).
 # Country shocks bypass the monthly confirmation window.
+# v34: 365-day post-panic cooldown (ld_panic_cd) and minimum banking system size (>= 50000 deposits)
+# prevent spam panics in bankless microstates.
 zz_ef_panic_shock = {
 	if = {
-		limit = { NOT = { has_variable = zz_ef_panic } }
+		limit = {
+			NOT = { has_variable = zz_ef_panic }
+			NOT = { has_variable = ld_panic_cd }
+			zz_ef_ledger_deposits_v >= 50000
+		}
 		set_variable = zz_ef_panic
 		trigger_event = { id = ld_panic.1 }
 	}
@@ -75,6 +81,7 @@ zz_ef_panic_week = {
 			limit = { global_var:zz_ef_sched_week >= { value = var:zz_ef_calm_since add = zz_ef_panic_calm_weeks } }
 			remove_variable = zz_ef_calm_since
 			remove_variable = zz_ef_panic
+			set_variable = { name = ld_panic_cd value = 1 days = 365 }
 			set_variable = { name = ld_bank_recovery value = 1 days = ld_recovery_days }
 			trigger_event = { id = ld_panic.2 }
 		}
