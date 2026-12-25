@@ -3377,7 +3377,8 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             groups[tuple(row['binding_reason'] or ['NONE'])].append(row)
     for reasons, rows in groups.items():
         # v35: gold-weight (x gpm) calm bank spread/rate aggregates when gpm is available.
-        gpm_of = lambda row: row.get('gpm') or ((D.get('countries') or {}).get(row.get('country')) or {}).get('gpm') or 1.0
+        _cty_map = D.get('countries') if isinstance(D.get('countries'), dict) else {}
+        gpm_of = lambda row: row.get('gpm') or (_cty_map.get(row.get('country')) or {}).get('gpm') or 1.0
         weight = sum(r['dep'] * gpm_of(r) for r in rows)
         emit(['calm_banks', '+'.join(reasons)], dict(books=len(rows), deposits=sum(r['dep'] for r in rows),
              **{k: sum(r[k]*r['dep']*gpm_of(r) for r in rows)/weight for k in ('drate', 'lrate', 'spread_pp')}))
