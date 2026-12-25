@@ -440,6 +440,17 @@ def test_consumption():
     assert "zz_ef_sec_np_base_v" in fund_books and "multiply = 1.25" in fund_books
     assert "zz_ef_xmul_revert = 0.01" in xch_vals
 
+    # v37b invariants: CB interest holiday for restructured banks + Variant A zz_ef_cb_repay
+    mm_eff = (root / "scripted_effects/ld_money_model.txt").read_text(encoding="utf-8-sig")
+    assert "ld_active_cbd" in mm_eff and "has_variable = zz_ef_bk_restructured" in mm_eff
+    margin_blocks = bank_effects.split("set_variable = { name = zz_ef_bk_margin value = {")[1:]
+    assert len(margin_blocks) == 2
+    for blk in margin_blocks:
+        body = blk.split("zz_ef_bk_cap add = var:zz_ef_bk_margin", 1)[0]
+        assert "NOT = { has_variable = zz_ef_bk_restructured }" in body
+    cb_repay_block = mm_vals.split("zz_ef_cb_repay = {", 1)[1].split("zz_ef_refinancing_rate = {", 1)[0]
+    assert "zz_ef_bank_book_v" in cb_repay_block and "investment_pool" not in cb_repay_block
+
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
     assert account_facts({"bkcap": 10}) == {}

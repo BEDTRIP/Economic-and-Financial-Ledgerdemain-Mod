@@ -837,8 +837,11 @@ zz_ef_bk_book_step = {
 				if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
 				if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl multiply = local_var:ld_gvl_r } }
 				subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
-				subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
-				subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
+				if = {
+					limit = { NOT = { has_variable = zz_ef_bk_restructured } }
+					subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
+					subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
+				}
 				divide = 52
 				multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 			} }
@@ -855,7 +858,12 @@ zz_ef_bk_book_step = {
 					multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 				} }
 				zz_ef_flow_add = { KEY = inc V = local_var:zz_ef_log_input }
-				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+				set_local_variable = { name = zz_ef_log_input value = {
+					value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate
+					if = { limit = { NOT = { has_variable = zz_ef_bk_restructured } } add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } }
+					divide = 52
+					multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
+				} }
 				zz_ef_flow_add = { KEY = exp V = local_var:zz_ef_log_input }
 			}
 			zz_ef_bk_single_set = { A = cap V = scope:zz_ef_bk_c.zz_ef_bk_c_cap_v R = yes }
@@ -906,8 +914,11 @@ zz_ef_bk_book_step = {
 				if = { limit = { has_variable = zz_ef_bk_bnd } add = { value = var:zz_ef_bk_bnd multiply = local_var:zz_bk_coupon } }
 				if = { limit = { has_variable = zz_ef_bk_gvl } add = { value = var:zz_ef_bk_gvl multiply = local_var:ld_gvl_r } }
 				subtract = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate }
-				subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
-				subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
+				if = {
+					limit = { NOT = { has_variable = zz_ef_bk_restructured } }
+					subtract = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r }
+					subtract = { value = ld_bridge_stock multiply = ld_bridge_spread }
+				}
 				divide = 52
 				multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 			} }
@@ -924,7 +935,12 @@ zz_ef_bk_book_step = {
 					multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
 				} }
 				zz_ef_flow_add = { KEY = inc V = local_var:zz_ef_log_input }
-				set_local_variable = { name = zz_ef_log_input value = { value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } divide = 52 multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks } }
+				set_local_variable = { name = zz_ef_log_input value = {
+					value = var:zz_ef_bk_dep multiply = var:zz_ef_bk_rate
+					if = { limit = { NOT = { has_variable = zz_ef_bk_restructured } } add = { value = var:zz_ef_bk_cbd multiply = local_var:zz_bk_mon_r } }
+					divide = 52
+					multiply = scope:zz_ef_bk_c.var:zz_ef_step_weeks
+				} }
 				zz_ef_flow_add = { KEY = exp V = local_var:zz_ef_log_input }
 			}
 		}

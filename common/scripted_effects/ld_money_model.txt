@@ -443,22 +443,47 @@ zz_ef_week_money = {
 		add = { value = var:ld_reserved_cb multiply = ld_bridge_spread divide = 52 }
 		max = { value = zz_ef_bank_book_v min = 0 } min = 0
 	} }
-	# Stop charging CB interest when no active (non-liquidating, non-dormant) bank exists,
-	# so frozen ld_bk_liquidating books cannot accumulate operating losses indefinitely.
+	# v37b: CB interest holiday for banks under restructuring (zz_ef_bk_restructured),
+	# plus stop charging CB interest on liquidating/dormant books.
+	# In multi-bank countries, scale interest proportionally to active non-restructured cbd.
 	if = {
 		limit = {
 			has_variable_list = zz_ef_bk_subj
-			NOT = {
-				any_in_list = {
-					variable = zz_ef_bk_subj
-					NOR = {
-						has_variable = ld_bk_liquidating
-						has_variable = zz_ef_bk_dormant
+			var:zz_ef_bank_cb_debt > 0
+		}
+		set_local_variable = { name = ld_active_cbd value = 0 }
+		every_in_list = {
+			variable = zz_ef_bk_subj
+			limit = {
+				has_variable = zz_ef_bk_cbd
+				var:zz_ef_bk_cbd > 0
+				NOR = {
+					has_variable = ld_bk_liquidating
+					has_variable = zz_ef_bk_dormant
+					has_variable = zz_ef_bk_restructured
+				}
+			}
+			change_local_variable = { name = ld_active_cbd add = var:zz_ef_bk_cbd }
+		}
+		if = {
+			limit = { local_var:ld_active_cbd <= 0 }
+			set_variable = { name = zz_ef_f_cb_interest value = 0 }
+		}
+		else_if = {
+			limit = { local_var:ld_active_cbd < var:zz_ef_bank_cb_debt }
+			set_variable = {
+				name = zz_ef_f_cb_interest
+				value = {
+					value = var:zz_ef_f_cb_interest
+					multiply = {
+						value = local_var:ld_active_cbd
+						divide = { value = var:zz_ef_bank_cb_debt min = 1 }
+						min = 0
+						max = 1
 					}
 				}
 			}
 		}
-		set_variable = { name = zz_ef_f_cb_interest value = 0 }
 	}
 	zz_ef_sw = { F = cb_interest }
 	set_variable = { name = zz_ef_f_cb_borrow value = zz_ef_cb_borrow }
