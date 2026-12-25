@@ -860,9 +860,17 @@ zz_ef_xch_weigh_issue = {
 			limit = { NOT = { scope:zz_ef_xch_d = this } }
 			zz_ef_xch_eval_y_m = yes
 			if = {
-				limit = { local_var:zz_ef_xe_base > var:zz_ef_xo_rmin }
+				limit = {
+					OR = {
+						local_var:zz_ef_xe_base > var:zz_ef_xo_rmin
+						scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.98
+					}
+				}
 				zz_ef_xch_eval = { K = m }
-				zz_ef_xch_best = { T = cb K = m }
+				if = {
+					limit = { local_var:zz_ef_xe_base > var:zz_ef_xo_rmin }
+					zz_ef_xch_best = { T = cb K = m }
+				}
 				zz_ef_xch_best = { T = bk K = m }
 				zz_ef_xch_keep_best = { T = pp K = m }
 			}
@@ -871,7 +879,12 @@ zz_ef_xch_weigh_issue = {
 			limit = { scope:zz_ef_xch_d = { zz_ef_bl_principal > 0 } }
 			zz_ef_xch_eval_y_b = yes
 			if = {
-				limit = { local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r }
+				limit = {
+					OR = {
+						local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r
+						scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.98
+					}
+				}
 				zz_ef_xch_eval = { K = b }
 				zz_ef_xch_best = { T = bk K = b }
 				zz_ef_xch_keep_best = { T = pp K = b }
@@ -887,13 +900,18 @@ zz_ef_xch_post_buys = {
 	set_variable = { name = zz_ef_xo_bv_pp_m value = 0 }
 	set_variable = { name = zz_ef_xo_bv_bk_b value = 0 }
 	set_variable = { name = zz_ef_xo_bv_pp_b value = 0 }
-	# Domestic tradable bonds (consols/rentes, ADR-0345 2A+4B): banks and pops bid when yield beats deposit rate
+	# Domestic tradable bonds (consols/rentes, ADR-0345 2A+4B): banks and pops bid when yield beats deposit rate or at discount
 	if = {
 		limit = { zz_ef_bl_principal > 0 }
 		save_temporary_scope_as = zz_ef_xch_d
 		zz_ef_xch_eval_y_b = yes
 		if = {
-			limit = { local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r }
+			limit = {
+				OR = {
+					local_var:zz_ef_xe_base > local_var:zz_ef_xc_dep_r
+					scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.98
+				}
+			}
 			zz_ef_xch_eval = { K = b }
 			zz_ef_xch_best = { T = bk K = b }
 			zz_ef_xch_keep_best = { T = pp K = b }
@@ -979,11 +997,23 @@ zz_ef_xch_best = {
 	zz_ef_xch_keep_best = { T = $T$ K = $K$ }
 }
 # Banks and households have the same hurdle rate. Their order maps and maxima remain separate.
+# v35c: allow soft discount value-buy (bv = 0.005) when xmul < 0.98 and not blocked in zz_ef_xa_*.
 zz_ef_xch_keep_best = {
 	if = {
-		limit = { var:zz_ef_xo_net > var:zz_ef_xo_bv_$T$_$K$ NOT = { is_key_in_variable_map = { name = zz_ef_xa_$T$_$K$ target = scope:zz_ef_xch_d } } }
-		set_variable = { name = zz_ef_xo_bv_$T$_$K$ value = var:zz_ef_xo_net }
-		set_variable = { name = zz_ef_xo_bd_$T$_$K$ value = scope:zz_ef_xch_d }
+		limit = { NOT = { is_key_in_variable_map = { name = zz_ef_xa_$T$_$K$ target = scope:zz_ef_xch_d } } }
+		if = {
+			limit = { var:zz_ef_xo_net > var:zz_ef_xo_bv_$T$_$K$ }
+			set_variable = { name = zz_ef_xo_bv_$T$_$K$ value = var:zz_ef_xo_net }
+			set_variable = { name = zz_ef_xo_bd_$T$_$K$ value = scope:zz_ef_xch_d }
+		}
+		else_if = {
+			limit = {
+				var:zz_ef_xo_bv_$T$_$K$ < 0.005
+				scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.98
+			}
+			set_variable = { name = zz_ef_xo_bv_$T$_$K$ value = 0.005 }
+			set_variable = { name = zz_ef_xo_bd_$T$_$K$ value = scope:zz_ef_xch_d }
+		}
 	}
 }
 zz_ef_xch_buy_put = {

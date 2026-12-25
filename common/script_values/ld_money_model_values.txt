@@ -359,18 +359,18 @@ zz_ef_crunch_limit_need = {
 	min = 0
 }
 
-# Shortage component when free bank credit limit (zz_ef_bk_free_cr) falls below the benchmark (0..6).
+# Shortage component when bank credit headroom (zz_ef_bk_room_cr) falls below the benchmark (0..6).
 zz_ef_crunch_limit_part = {
 	value = 0
 	if = {
 		limit = {
 			zz_ef_opening_credit = no
-			has_variable = zz_ef_bk_free_cr
+			has_variable = zz_ef_bk_room_cr
 			zz_ef_crunch_limit_need > 0
-			var:zz_ef_bk_free_cr < zz_ef_crunch_limit_need
+			var:zz_ef_bk_room_cr < zz_ef_crunch_limit_need
 		}
 		value = zz_ef_crunch_limit_need
-		subtract = var:zz_ef_bk_free_cr
+		subtract = var:zz_ef_bk_room_cr
 		divide = zz_ef_crunch_limit_need
 		min = 0
 		max = 1

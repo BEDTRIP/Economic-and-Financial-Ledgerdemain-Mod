@@ -368,6 +368,23 @@ def test_consumption():
     assert "zz_xs_net_bk" in co_eff and "zz_xs_net_pp" in co_eff and "zz_ef_xch_g_pp = yes" in co_eff
     assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.98" in co_eff and "multiply = 0.35" in co_eff
     assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v >= 1.0" in co_eff and "value = 0.015" in co_eff
+    # v35c: 4 P0 + 2 P1 audit clamp fixes
+    crunch_part = mm_vals.split("zz_ef_crunch_limit_part = {", 1)[1].split("zz_ef_crunch_rate_part = {", 1)[0]
+    assert "var:zz_ef_bk_room_cr" in crunch_part and "var:zz_ef_bk_free_cr" not in crunch_part
+    bk_over = bank_effects.split("name = zz_ef_bk_over", 1)[1].split("zz_ef_bk_t_bc", 1)[0]
+    assert "subtract = var:zz_ef_bk_room_cr" in bk_over and "subtract = var:zz_ef_bk_free_cr" not in bk_over
+    fund_books = (root / "scripted_effects/ld_fund_books.txt").read_text(encoding="utf-8-sig")
+    assert "divide = local_var:zz_ef_tot_u max = 100" in fund_books and "divide = local_var:zz_ef_tot_u max = 5" not in fund_books
+    assert "zz_ef_xch_keep_best_e" in sec_eff and "zz_ef_xch_g_pp = yes" in sec_eff and "multiply = 0.35" in sec_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.98" in sec_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.98" in xch_eff and "scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.98" in xch_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.98" in xch_eff
+    inv_fund = (root / "scripted_effects/ld_investment_fund.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_fd_rebalance = yes" in inv_fund and "ld_fd_rebal_need" in inv_fund and "multiply = 0.025" in inv_fund
+    assert "zz_ef_bk_lev_max = 16" in bk_vals and "multiply = zz_ef_bk_lev_max" in bk_vals
+    assert "multiply = 12" not in bk_vals.split("zz_ef_bk_room_v = {", 1)[1].split("zz_ef_bk_cap_keep_v = {", 1)[0]
+    metal_vals = (root / "script_values/ld_metal_accounts_values.txt").read_text(encoding="utf-8-sig")
+    assert "max = 100000" in metal_vals.split("zz_ef_bank_mult_silver = {", 1)[1].split("zz_ef_mt_k_min", 1)[0]
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"

@@ -144,7 +144,7 @@ zz_ef_bk_cap_norm_inv = 0.25
 zz_ef_bk_lev_base = 10
 zz_ef_bk_lev_ref = 0.065
 zz_ef_bk_lev_min = 5
-zz_ef_bk_lev_max = 20
+zz_ef_bk_lev_max = 16
 zz_ef_bk_lev_rate_floor = 0.0025
 # the capital a subject keeps above what its loans need at the leverage: the norm of ADR-0242 is the larger of the two
 # (принято ночью) -- with 10 % of its earning assets only, a bank of loans alone would be at its limit whenever the
@@ -391,7 +391,7 @@ zz_ef_bk_room_v = {
 		value = zz_ef_bk_limit_v
 		max = {
 			value = 0
-			if = { limit = { has_variable = zz_ef_bk_cap } value = var:zz_ef_bk_cap multiply = 12 }
+			if = { limit = { has_variable = zz_ef_bk_cap } value = var:zz_ef_bk_cap multiply = zz_ef_bk_lev_max }
 			if = { limit = { has_variable = zz_ef_bk_gvl } subtract = var:zz_ef_bk_gvl }
 		}
 		max = {

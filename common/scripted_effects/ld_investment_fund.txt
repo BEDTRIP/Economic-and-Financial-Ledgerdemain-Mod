@@ -278,6 +278,7 @@ zz_ef_fund_week_step = {
 		}
 		set_variable = { name = zz_ef_f_fd_int value = zz_ef_fd_dep_interest }
 		zz_ef_post = { FROM = zz_ef_bank_capital TO = zz_ef_fd_dep V = var:zz_ef_f_fd_int }
+		zz_ef_fd_rebalance = yes
 		# the capital: the deposit now, the stock re-valued every 4th week (its phase)
 		if = {
 			limit = {
@@ -334,6 +335,122 @@ zz_ef_fd_special_start = {
 		remove_variable = zz_ef_t_fsp
 	}
 	remove_variable = zz_ef_t_fsb
+}
+
+# v35c: soft dealer cash-buffer rebalancing. When zz_ef_fd_dep_v < 15% of zz_ef_fd_capital_v with inventory > 0,
+# offload up to 2.5%/week of each holding to home banks at live quote (exact double-entry: bank_sum=0, EFI=0, EFQ=0).
+zz_ef_fd_rebalance = {
+	if = {
+		limit = {
+			has_variable = zz_ef_fd_capital
+			var:zz_ef_fd_capital > 0
+			zz_ef_xch_gpm_v > 0
+			zz_ef_fd_dep_v < { value = zz_ef_fd_capital_v multiply = 0.15 }
+			zz_ef_fd_capital_v > zz_ef_fd_dep_v
+		}
+		set_local_variable = { name = ld_fd_rebal_need value = { value = zz_ef_fd_capital_v multiply = 0.15 subtract = zz_ef_fd_dep_v min = 0 } }
+		set_local_variable = { name = ld_fd_gpm value = zz_ef_xch_gpm_v }
+		save_temporary_scope_as = zz_ef_dealer
+		zz_ef_fd_rebalance_inv = { K = m }
+		zz_ef_fd_rebalance_inv = { K = s }
+		zz_ef_fd_rebalance_inv = { K = e1 }
+		zz_ef_fd_rebalance_inv = { K = e2 }
+		zz_ef_fd_rebalance_inv = { K = e3 }
+		zz_ef_fd_rebalance_inv = { K = e4 }
+		zz_ef_fd_rebalance_b = yes
+	}
+}
+zz_ef_fd_rebalance_inv = {
+	if = {
+		limit = {
+			local_var:ld_fd_rebal_need > 0
+			has_variable_map = zz_ef_rq_fd_$K$
+		}
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_fd_$K$
+			limit = { exists = this }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_dealer = {
+				if = {
+					limit = { local_var:ld_fd_rebal_need > 0 }
+					zz_ef_rq_fd_$K$_read = yes
+					if = {
+						limit = { var:zz_ef_rq_h > 0 }
+						set_local_variable = { name = ld_fd_px value = { value = scope:zz_ef_rq_key.zz_ef_xq_gold_$K$ divide = local_var:ld_fd_gpm } }
+						if = {
+							limit = { local_var:ld_fd_px > 0 }
+							set_local_variable = { name = ld_fd_qty value = { value = var:zz_ef_rq_h multiply = 0.025 } }
+							set_local_variable = { name = ld_fd_val value = { value = local_var:ld_fd_qty multiply = local_var:ld_fd_px } }
+							if = {
+								limit = { local_var:ld_fd_val > local_var:ld_fd_rebal_need }
+								set_local_variable = { name = ld_fd_qty value = { value = local_var:ld_fd_rebal_need divide = local_var:ld_fd_px } }
+							}
+							if = {
+								limit = { local_var:ld_fd_qty > 0 }
+								set_local_variable = { name = ld_fd_neg value = { value = local_var:ld_fd_qty multiply = -1 } }
+								zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_rq_key V = local_var:ld_fd_neg }
+								set_local_variable = { name = ld_fd_qty value = { value = var:zz_ef_rq_dlt multiply = -1 } }
+								if = {
+									limit = { local_var:ld_fd_qty > 0 }
+									zz_ef_rq_add = { H = bk K = $K$ D = scope:zz_ef_rq_key V = local_var:ld_fd_qty }
+									set_local_variable = { name = ld_fd_val value = { value = local_var:ld_fd_qty multiply = local_var:ld_fd_px } }
+									zz_ef_fd_dep_add = { V = local_var:ld_fd_val }
+									zz_ef_bank_inv_add = { V = local_var:ld_fd_val }
+									change_local_variable = { name = ld_fd_rebal_need subtract = local_var:ld_fd_val }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+zz_ef_fd_rebalance_b = {
+	if = {
+		limit = {
+			local_var:ld_fd_rebal_need > 0
+			has_variable_map = zz_ef_rq_fd_b
+		}
+		every_key_in_variable_map = {
+			variable = zz_ef_rq_fd_b
+			limit = { exists = this }
+			save_temporary_scope_as = zz_ef_rq_key
+			scope:zz_ef_dealer = {
+				if = {
+					limit = { local_var:ld_fd_rebal_need > 0 }
+					zz_ef_rq_fd_b_read = yes
+					if = {
+						limit = { var:zz_ef_rq_h > 0 }
+						set_local_variable = { name = ld_fd_px value = { value = scope:zz_ef_rq_key.zz_ef_xq_gold_b divide = local_var:ld_fd_gpm } }
+						if = {
+							limit = { local_var:ld_fd_px > 0 }
+							set_local_variable = { name = ld_fd_qty value = { value = var:zz_ef_rq_h multiply = 0.025 } }
+							set_local_variable = { name = ld_fd_val value = { value = local_var:ld_fd_qty multiply = local_var:ld_fd_px } }
+							if = {
+								limit = { local_var:ld_fd_val > local_var:ld_fd_rebal_need }
+								set_local_variable = { name = ld_fd_qty value = { value = local_var:ld_fd_rebal_need divide = local_var:ld_fd_px } }
+							}
+							if = {
+								limit = { local_var:ld_fd_qty > 0 }
+								set_local_variable = { name = ld_fd_neg value = { value = local_var:ld_fd_qty multiply = -1 } }
+								zz_ef_rq_add = { H = fd K = b D = scope:zz_ef_rq_key V = local_var:ld_fd_neg }
+								set_local_variable = { name = ld_fd_qty value = { value = var:zz_ef_rq_dlt multiply = -1 } }
+								if = {
+									limit = { local_var:ld_fd_qty > 0 }
+									zz_ef_rq_add = { H = bk K = b D = scope:zz_ef_rq_key V = local_var:ld_fd_qty }
+									set_local_variable = { name = ld_fd_val value = { value = local_var:ld_fd_qty multiply = local_var:ld_fd_px } }
+									zz_ef_fd_dep_add = { V = local_var:ld_fd_val }
+									change_variable = { name = zz_ef_bank_capital add = { value = local_var:ld_fd_qty subtract = local_var:ld_fd_val } }
+									change_local_variable = { name = ld_fd_rebal_need subtract = local_var:ld_fd_val }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 # Country scope (a fund's country): var:zz_ef_fd_capital = the deposit + the fund's claims at their value in gold, in the
