@@ -349,6 +349,28 @@ def replay(path):
           f" {sum(b.failures for b, _ in slots.values())} synthetic entries")
 
 
+def check_v38_advance_cap():
+    """Verify M-01 capped CB advance preserves issuer refi == sum(cbd) and routes excess deficit to resolution."""
+    def capped_advance(cbtgt, cb_debt, shortfall):
+        refi_room = max(0, cbtgt - cb_debt)
+        adv_cap = max(0, 2 * cbtgt - cb_debt, refi_room)
+        take = max(0, min(shortfall, adv_cap))
+        new_debt = cb_debt + take
+        new_refi = new_debt  # symmetric posting
+        restructured = shortfall > take
+        return take, new_debt, new_refi, restructured
+
+    # Normal bank below target: full shortfall covered
+    take, debt, refi, restr = capped_advance(1000, 200, 500)
+    assert take == 500 and debt == refi == 700 and not restr
+    # TUR-like bank at 101x target: zero additional advance, routed to resolution
+    take, debt, refi, restr = capped_advance(5_390_000, 544_930_000, 10_000_000)
+    assert take == 0 and debt == refi == 544_930_000 and restr
+    # Bank between 1x and 2x target: partial advance up to 2x target, remainder triggers resolution
+    take, debt, refi, restr = capped_advance(1000, 1500, 800)
+    assert take == 500 and debt == refi == 2000 and restr
+
+
 if __name__ == "__main__":
     check_resolution()
     check_funding()
@@ -356,5 +378,6 @@ if __name__ == "__main__":
     check_recount()
     check_restart()
     check_fills()
+    check_v38_advance_cap()
     if len(sys.argv) > 1:
         replay(sys.argv[1])

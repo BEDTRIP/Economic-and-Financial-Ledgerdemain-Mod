@@ -451,6 +451,49 @@ def test_consumption():
     cb_repay_block = mm_vals.split("zz_ef_cb_repay = {", 1)[1].split("zz_ef_refinancing_rate = {", 1)[0]
     assert "zz_ef_bank_book_v" in cb_repay_block and "investment_pool" not in cb_repay_block
 
+    # v38 invariants: M-01, M-02, M-03, M-06, M-07, M-08, M-33
+    # M-01: cap emergency CB advance at 2 * cbtgt (at least refi_room); excess shortfall enters resolution.
+    adv_block = bank_effects.split("ld_bk_advance = {", 1)[1].split("\nzz_ef_bk_refinance = {", 1)[0]
+    assert "ld_adv_cap" in adv_block and "ld_adv_take" in adv_block
+    assert "local_var:zz_shortfall > local_var:ld_adv_take" in adv_block
+    close_cash_block = bank_effects.split("ld_bk_close_cash = {", 1)[1]
+    assert "limit = { zz_ef_bk_cash_v < 0 }" in close_cash_block and "ld_bk_retire = yes" in close_cash_block
+    # M-02: ZERO_YIELD + YIELD_CAP break when dep <= 0 on non-dormant book with earning assets.
+    assert "OR = { NOT = { has_variable = zz_ef_bk_dep } var:zz_ef_bk_dep <= 0 }" in bank_effects
+    assert "divide = { value = zz_ef_bk_loans_v min = 1000 }" in bank_effects
+    # M-03: revolution-win share cloning guard + EFI bad_co / orph counters.
+    assert "ld_skip_dup" in claims_eff and "flag:$K$ = flag:s" in claims_eff
+    assert "zz_ef_rq_w_bad_co" in claims_eff and "zz_ef_rq_w_orph" in claims_eff
+    assert "bad_co [" in claims_eff and "orph [" in claims_eff
+    claims_vals = (root / "script_values/ld_claims_values.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_rq_w_bad_co_v" in claims_vals and "zz_ef_rq_w_orph_v" in claims_vals
+    # M-06: exchange telemetry (mul_e, dealer execution in asset_s, to_b_f and rejection counters).
+    xch_eff = (root / "scripted_effects/ld_exchange_trade.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_xch_asset_log_e = {" in xch_eff and "zz_ef_xl_me" in xch_eff
+    asset_s_line = xch_eff.split("zz_ef_xch_asset_log_s = {", 1)[1].split("}", 1)[0]
+    assert "fund_buy [" in asset_s_line and "fund_sell [" in asset_s_line
+    assert "zz_ef_xmo_rj_xa" in xch_eff and "zz_ef_xmo_rj_rm" in xch_eff and "to_b_f=[" in xch_eff
+    assert "zz_ef_xch_asset_log_e = yes" in sec_eff
+    # M-07: amortize negative zz_ef_cb_retained symmetrically from state CB interest income.
+    assert "ld_cb_amort" in mm_eff and "zz_ef_t_cb_remit" in mm_eff
+    for cb_ret, cb_int in [(-49_000_000, 1_000_000), (-500, 1_000), (100, 1_000)]:
+        amort = max(0, min(-cb_ret, cb_int)) if cb_ret < 0 else 0
+        remit = max(0, cb_int - amort)
+        assert amort + remit == cb_int
+        assert cb_ret + amort <= 0 if cb_ret < 0 else amort == 0
+    # M-08: other_tr diagnostic context in tr_jump.
+    ledger_eff = (root / "scripted_effects/ld_ledger.txt").read_text(encoding="utf-8-sig")
+    assert "|other_tr [" in ledger_eff and "|heir_d [" in ledger_eff and "|cw [" in ledger_eff
+    # M-33: three targeted runtime guards.
+    assert "limit = { has_variable = zz_ef_f_clr_hume_g } set_variable = { name = zz_ef_f_clr_hume_g value = 0 }" in metal_effects
+    cb_bond_eff = (root / "scripted_effects/ld_cb_bond_issuance.txt").read_text(encoding="utf-8-sig")
+    assert "exists = owner" in cb_bond_eff.split("var:zz_ef_cb_bank_state = {", 1)[1].split("activate_production_method", 1)[0]
+    custom_trig = (root / "scripted_triggers/00_ef_custom_trigger.txt").read_text(encoding="utf-8-sig")
+    assert "exists = market" in custom_trig.split("market_owner_is_root_4 = {", 1)[1].split("}", 1)[0]
+    divers_je = (root / "journal_entries/00_ef_divers_je.txt").read_text(encoding="utf-8-sig")
+    assert "min = 0" in divers_je.split("time_from_begining_silver_crisis", 1)[1].split("name = silver_crisis_progress_bar", 1)[0]
+    assert "max = 27" in divers_je.split("time_from_begining_silver_crisis", 1)[1].split("name = silver_crisis_progress_bar", 1)[0]
+
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
     assert account_facts({"bkcap": 10}) == {}

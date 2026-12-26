@@ -511,7 +511,35 @@ zz_ef_week_money = {
 	}
 	else = {
 		change_variable = { name = zz_ef_bank_capital subtract = var:zz_ef_f_cb_interest }
-		zz_ef_eng_add_treasury = { V = var:zz_ef_f_cb_interest }
+		# v38 (M-07): amortize negative zz_ef_cb_retained from state CB net interest income (strict 0/0 symmetry).
+		set_local_variable = { name = ld_cb_amort value = 0 }
+		if = {
+			limit = {
+				has_variable = zz_ef_cb_retained
+				var:zz_ef_cb_retained < 0
+				var:zz_ef_f_cb_interest > 0
+			}
+			set_local_variable = {
+				name = ld_cb_amort
+				value = {
+					value = 0
+					subtract = var:zz_ef_cb_retained
+					max = var:zz_ef_f_cb_interest
+					min = 0
+				}
+			}
+			change_variable = { name = zz_ef_cb_retained add = local_var:ld_cb_amort }
+		}
+		set_variable = {
+			name = zz_ef_t_cb_remit
+			value = {
+				value = var:zz_ef_f_cb_interest
+				subtract = local_var:ld_cb_amort
+				min = 0
+			}
+		}
+		zz_ef_eng_add_treasury = { V = var:zz_ef_t_cb_remit }
+		remove_variable = zz_ef_t_cb_remit
 	}
 
 	# Prefund scheduled redemptions only from observed principal repayments.

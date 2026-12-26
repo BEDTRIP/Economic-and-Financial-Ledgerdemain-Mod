@@ -247,7 +247,12 @@ silver_crisis_je_1 = {
 		effect = { 
 			je:silver_crisis_je_1 ?= {
 				set_bar_progress = {
-					value = time_from_begining_silver_crisis #il faut trigger l'avancement du debat en france donc propablement un c:FRA.var:latin_monetary_union_time
+					# v38 (M-33): clamp progress bar to its defined [0, 27] range.
+					value = {
+						value = time_from_begining_silver_crisis
+						min = 0
+						max = 27
+					}
 					name = silver_crisis_progress_bar
 				}
 			} 

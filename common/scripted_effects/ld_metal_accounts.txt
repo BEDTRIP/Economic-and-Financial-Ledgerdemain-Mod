@@ -1189,6 +1189,9 @@ zz_ef_metal_reconcile = {
 	# A first snapshot already contains pre-start transfers. Never subtract them next week.
 	if = { limit = { has_variable = zz_ef_mt_known_g } remove_variable = zz_ef_mt_known_g }
 	if = { limit = { has_variable = zz_ef_mt_known_s } remove_variable = zz_ef_mt_known_s }
+	# v38 (M-33): clear weekly clearing-hume flow after reconciliation so a civil-war tag switch cannot double-subtract it (EFQ = 0).
+	if = { limit = { has_variable = zz_ef_f_clr_hume_g } set_variable = { name = zz_ef_f_clr_hume_g value = 0 } }
+	if = { limit = { has_variable = zz_ef_f_clr_hume_s } set_variable = { name = zz_ef_f_clr_hume_s value = 0 } }
 	set_variable = { name = zz_ef_mt_start_adj_g value = 0 }
 	set_variable = { name = zz_ef_mt_start_adj_s value = 0 }
 }

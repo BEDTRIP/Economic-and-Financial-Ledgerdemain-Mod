@@ -137,10 +137,32 @@ zz_ef_rq_heir_holdings = {
 				scope:zz_ef_mh_dead = {
 					zz_ef_rq_get = { MAP = zz_ef_rq_$H$_$K$ D = scope:zz_ef_rq_d }
 					set_variable = { name = zz_ef_rq_neg value = { value = var:zz_ef_rq_h multiply = -1 } }
-					scope:zz_ef_rq_he = {
-						set_variable = { name = zz_ef_rq_mv value = scope:zz_ef_mh_dead.var:zz_ef_rq_h }
-						zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_rq_d V = var:zz_ef_rq_mv }
-						remove_variable = zz_ef_rq_mv
+					# v38 (M-03): prevent revolution-win variable-map cloning from doubling share holdings (out_s > co_shares).
+					set_local_variable = { name = ld_skip_dup value = 0 }
+					if = {
+						limit = {
+							flag:$K$ = flag:s
+							has_variable = zz_ef_rv_heir
+						}
+						scope:zz_ef_rq_he = {
+							if = {
+								limit = { is_key_in_variable_map = { name = zz_ef_rq_$H$_$K$ target = scope:zz_ef_rq_d } }
+								zz_ef_rq_get = { MAP = zz_ef_rq_$H$_$K$ D = scope:zz_ef_rq_d }
+								set_local_variable = { name = ld_dup_diff value = { value = var:zz_ef_rq_h subtract = scope:zz_ef_mh_dead.var:zz_ef_rq_h } }
+								if = {
+									limit = { local_var:ld_dup_diff <= 0.01 local_var:ld_dup_diff >= -0.01 }
+									set_local_variable = { name = ld_skip_dup value = 1 }
+								}
+							}
+						}
+					}
+					if = {
+						limit = { local_var:ld_skip_dup = 0 }
+						scope:zz_ef_rq_he = {
+							set_variable = { name = zz_ef_rq_mv value = scope:zz_ef_mh_dead.var:zz_ef_rq_h }
+							zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_rq_d V = var:zz_ef_rq_mv }
+							remove_variable = zz_ef_rq_mv
+						}
 					}
 					zz_ef_rq_add = { H = $H$ K = $K$ D = scope:zz_ef_rq_d V = var:zz_ef_rq_neg }
 				}
@@ -583,6 +605,9 @@ zz_ef_rq_world_check = {
 	set_global_variable = { name = zz_ef_rq_w_n_s value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_out_s value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_bad_s value = 0 }
+	# v38 (M-03): track out_s != co_shares (bad_co) and orphaned positive claims without living exists (orph).
+	set_global_variable = { name = zz_ef_rq_w_bad_co value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_orph value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_n_e value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_out_e value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_bad_e value = 0 }
@@ -734,18 +759,30 @@ zz_ef_rq_world_check = {
 	# shares: the holders' maps = the company's shares
 	every_country = {
 		every_company = {
-			limit = { has_variable = zz_ef_rq_out_s }
+			limit = { OR = { has_variable = zz_ef_rq_out_s has_variable = zz_ef_co_shares } }
 			if = { limit = { NOT = { has_variable = zz_ef_rq_chk_s } } set_variable = { name = zz_ef_rq_chk_s value = 0 } }
-			change_global_variable = { name = zz_ef_rq_w_out_s add = var:zz_ef_rq_out_s }
-			change_variable = { name = zz_ef_rq_chk_s subtract = var:zz_ef_rq_out_s }
+			# v38 (M-03): check live holders' sum against issued zz_ef_co_shares directly.
 			if = {
-				limit = { OR = { var:zz_ef_rq_chk_s > 1 var:zz_ef_rq_chk_s < -1 } }
-				change_global_variable = { name = zz_ef_rq_w_bad_s add = 1 }
+				limit = { has_variable = zz_ef_co_shares }
+				set_local_variable = { name = ld_co_diff value = { value = var:zz_ef_rq_chk_s subtract = var:zz_ef_co_shares } }
+				if = {
+					limit = { OR = { local_var:ld_co_diff > 1 local_var:ld_co_diff < -1 } }
+					change_global_variable = { name = zz_ef_rq_w_bad_co add = 1 }
+				}
+			}
+			if = {
+				limit = { has_variable = zz_ef_rq_out_s }
+				change_global_variable = { name = zz_ef_rq_w_out_s add = var:zz_ef_rq_out_s }
+				change_variable = { name = zz_ef_rq_chk_s subtract = var:zz_ef_rq_out_s }
+				if = {
+					limit = { OR = { var:zz_ef_rq_chk_s > 1 var:zz_ef_rq_chk_s < -1 } }
+					change_global_variable = { name = zz_ef_rq_w_bad_s add = 1 }
+				}
 			}
 			remove_variable = zz_ef_rq_chk_s
 		}
 	}
-	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]" }
+	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]|bad_co [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_co_v')|0]|orph [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_orph_v')|0]" }
 }
 # HOLDER scope: each holding of MAP added to its debtor's var:zz_ef_rq_chk_<K> (zz_ef_rq_world_reconcile_out).
 zz_ef_rq_sum_map = {
@@ -884,13 +921,19 @@ zz_ef_rq_check_map = {
 		save_temporary_scope_as = zz_ef_rq_hd
 		every_key_in_variable_map = {
 			variable = $MAP$
-			limit = { exists = this }
-			save_temporary_scope_as = zz_ef_rq_k
-			save_temporary_scope_as = zz_ef_rq_key
-			scope:zz_ef_rq_hd = { $MAP$_read = yes set_variable = { name = zz_ef_rq_t value = var:zz_ef_rq_h } }
-			if = { limit = { NOT = { has_variable = zz_ef_rq_chk_$K$ } } set_variable = { name = zz_ef_rq_chk_$K$ value = 0 } }
-			change_variable = { name = zz_ef_rq_chk_$K$ add = scope:zz_ef_rq_hd.var:zz_ef_rq_t }
-			change_global_variable = { name = zz_ef_rq_w_n_$K$ add = 1 }
+			if = {
+				limit = { exists = this }
+				save_temporary_scope_as = zz_ef_rq_k
+				save_temporary_scope_as = zz_ef_rq_key
+				scope:zz_ef_rq_hd = { $MAP$_read = yes set_variable = { name = zz_ef_rq_t value = var:zz_ef_rq_h } }
+				if = { limit = { NOT = { has_variable = zz_ef_rq_chk_$K$ } } set_variable = { name = zz_ef_rq_chk_$K$ value = 0 } }
+				change_variable = { name = zz_ef_rq_chk_$K$ add = scope:zz_ef_rq_hd.var:zz_ef_rq_t }
+				change_global_variable = { name = zz_ef_rq_w_n_$K$ add = 1 }
+			}
+			else = {
+				# v38 (M-03): count orphaned claims whose target key no longer exists.
+				change_global_variable = { name = zz_ef_rq_w_orph add = 1 }
+			}
 		}
 		remove_variable = zz_ef_rq_t
 	}
