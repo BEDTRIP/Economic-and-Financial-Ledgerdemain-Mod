@@ -118,12 +118,22 @@ zz_ef_bk_subj_step = {
 	}
 	# the local books of the companies of other countries present here (ADR-0259)
 
-	# ADR-0345: gov_box only opens when it owns at least 0.5 Bank levels and a slot is free;
+	# ADR-0345/v41: gov_box only created and opened when it owns at least 0.5 Bank levels and a slot is free;
 	# otherwise migrate its accounts to pri_box and mark dormant (0 zombie books).
 	if = {
 		limit = {
 			var:zz_ef_bk_g >= 0.5
 			zz_ef_bk_subj_n_v < var:zz_ef_bk_slots
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { exists = var:zz_ef_bk_gov_box }
+					NOT = { var:zz_ef_bk_gov_box.var:zz_ef_bk_cty ?= this }
+				}
+			}
+			zz_ef_bk_box_create = { KIND = gov PARENT = this }
+			set_variable = { name = zz_ef_bk_gov_box value = scope:zz_ef_bk_new }
 		}
 		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_gov_box }
 		var:zz_ef_bk_gov_box = {
@@ -136,6 +146,7 @@ zz_ef_bk_subj_step = {
 	}
 	else_if = {
 		limit = {
+			exists = var:zz_ef_bk_gov_box
 			OR = {
 				var:zz_ef_bk_gov_box = { has_variable = ld_bk_liquidating }
 				AND = {
@@ -149,8 +160,11 @@ zz_ef_bk_subj_step = {
 		set_variable = { name = zz_ef_bk_g value = 0 }
 	}
 	else = {
-		var:zz_ef_bk_gov_box = {
-			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+		if = {
+			limit = { exists = var:zz_ef_bk_gov_box }
+			var:zz_ef_bk_gov_box = {
+				zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+			}
 		}
 		set_variable = { name = zz_ef_bk_g value = 0 }
 	}
@@ -160,7 +174,10 @@ zz_ef_bk_subj_step = {
 		limit = { var:zz_ef_bk_cl > var:zz_ef_bk_free }
 		set_variable = { name = zz_ef_bk_ck value = { value = var:zz_ef_bk_free divide = var:zz_ef_bk_cl } }
 	}
-	var:zz_ef_bk_gov_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_g } }
+	if = {
+		limit = { exists = var:zz_ef_bk_gov_box }
+		var:zz_ef_bk_gov_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_g } }
+	}
 	set_variable = { name = zz_ef_bk_p value = zz_ef_bk_pri_levels_v }
 	var:zz_ef_bk_pri_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_p } }
 	# ADR-0345: if pri_box has levels = 0 and a live bank exists, migrate pri_box accounts to a live bank
@@ -211,6 +228,24 @@ zz_ef_bk_subj_step = {
 	else_if = {
 		limit = { var:zz_ef_bk_t <= 0 }
 		var:zz_ef_bk_pri_box = { ld_bk_sleep = yes }
+		# v41: drop completely empty pri_box from zz_ef_bk_subj (preserves bank_sum == 0.00 / map_diff == 0.00).
+		if = {
+			limit = {
+				var:zz_ef_bk_pri_box = {
+					NOT = { has_variable = ld_bk_liquidating }
+					OR = { NOT = { has_variable = zz_ef_bk_dep } AND = { var:zz_ef_bk_dep < 0.01 var:zz_ef_bk_dep > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_cap } AND = { var:zz_ef_bk_cap < 0.01 var:zz_ef_bk_cap > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_cc } AND = { var:zz_ef_bk_cc < 0.01 var:zz_ef_bk_cc > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_bc } AND = { var:zz_ef_bk_bc < 0.01 var:zz_ef_bk_bc > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_bnd } AND = { var:zz_ef_bk_bnd < 0.01 var:zz_ef_bk_bnd > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_gvl } AND = { var:zz_ef_bk_gvl < 0.01 var:zz_ef_bk_gvl > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_inv } AND = { var:zz_ef_bk_inv < 0.01 var:zz_ef_bk_inv > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_cbd } AND = { var:zz_ef_bk_cbd < 0.01 var:zz_ef_bk_cbd > -0.01 } }
+					OR = { NOT = { has_variable = zz_ef_bk_cash } AND = { var:zz_ef_bk_cash < 0.01 var:zz_ef_bk_cash > -0.01 } }
+				}
+			}
+			remove_list_variable = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
+		}
 	}
 	else = {
 		var:zz_ef_bk_pri_box = {
@@ -429,19 +464,9 @@ zz_ef_bk_local_book = {
 	remove_variable = zz_ef_bk_xl
 }
 
-# COUNTRY scope: the two aggregates' subjects, once (also recreates if a revolution/annexation copied a dead or foreign box).
+# COUNTRY scope: the private aggregate subject, once (v41: gov_box is created lazily when zz_ef_bk_g >= 0.5).
 zz_ef_bk_aggregates_ensure = {
 	save_temporary_scope_as = zz_ef_bk_c
-	if = {
-		limit = {
-			OR = {
-				NOT = { exists = var:zz_ef_bk_gov_box }
-				NOT = { var:zz_ef_bk_gov_box.var:zz_ef_bk_cty ?= this }
-			}
-		}
-		zz_ef_bk_box_create = { KIND = gov PARENT = this }
-		set_variable = { name = zz_ef_bk_gov_box value = scope:zz_ef_bk_new }
-	}
 	if = {
 		limit = {
 			OR = {
@@ -2407,14 +2432,20 @@ zz_ef_bk_box_fail = {
 		}
 		if = {
 			limit = { var:zz_ef_bk_cap < local_var:ld_fail_thr }
-			# v35/v37: allow at most 1 repeat CB restructure per episode; bailouts >= 1, no CB, or hole < -3% -> retire.
+			# v35/v37/v41: allow at most 1 repeat CB restructure per episode; bailouts >= 1, no CB, hole < -3%,
+			# or lifetime ld_book_gen >= 3 -> force retire (stops cyclic NSW-style repeated crashes).
 			if = {
 				limit = {
-					has_variable = zz_ef_bk_restructured
 					OR = {
-						AND = { has_variable = zz_ef_bk_bailouts var:zz_ef_bk_bailouts >= 1 }
-						var:zz_ef_bk_cty = { has_law = law_type:law_ld_cb_none }
-						var:zz_ef_bk_cap < { value = local_var:ld_fail_dep multiply = -0.03 }
+						AND = { has_variable = ld_book_gen var:ld_book_gen >= 3 }
+						AND = {
+							has_variable = zz_ef_bk_restructured
+							OR = {
+								AND = { has_variable = zz_ef_bk_bailouts var:zz_ef_bk_bailouts >= 1 }
+								var:zz_ef_bk_cty = { has_law = law_type:law_ld_cb_none }
+								var:zz_ef_bk_cap < { value = local_var:ld_fail_dep multiply = -0.03 }
+							}
+						}
 					}
 				}
 				ld_bk_retire = yes
@@ -2465,6 +2496,8 @@ zz_ef_bk_restructure = {
 	save_temporary_scope_as = zz_ef_bk_fbox
 	set_variable = { name = zz_ef_bk_hole value = 0 }
 	if = { limit = { has_variable = zz_ef_bk_cap } set_variable = { name = zz_ef_bk_hole value = { value = 0 subtract = var:zz_ef_bk_cap min = 0 } } }
+	# v41: snapshot initial insolvency hole before CB write-down for accurate EFK|bank_fail reporting.
+	set_variable = { name = zz_ef_bk_hole_init value = var:zz_ef_bk_hole }
 	set_variable = { name = zz_ef_bk_cb_loss value = 0 }
 	if = {
 		limit = { has_variable = zz_ef_bk_cbd var:zz_ef_bk_cbd > 0 }
@@ -2596,7 +2629,7 @@ zz_ef_bk_restructure = {
 		zz_ef_crash_contagion = yes
 		set_variable = { name = zz_ef_bk_fxf value = prev.var:zz_ef_bk_xf }
 		set_variable = { name = zz_ef_bk_fres value = prev.var:zz_ef_bk_rescue }
-		set_variable = { name = zz_ef_bk_fhole value = prev.var:zz_ef_bk_hole }
+		set_variable = { name = zz_ef_bk_fhole value = prev.var:zz_ef_bk_hole_init }
 		set_variable = { name = zz_ef_bk_fdep value = 0 }
 		if = { limit = { prev = { has_variable = zz_ef_bk_dep } } set_variable = { name = zz_ef_bk_fdep value = { value = prev.var:zz_ef_bk_dep add = prev.var:zz_ef_bk_xd } } }
 		if = {
@@ -2647,6 +2680,7 @@ zz_ef_bk_restructure = {
 		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_fail|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|home_dep [THIS.Var('zz_ef_bk_home_dep').GetValue|5]|cb_loss [THIS.Var('zz_ef_bk_cb_loss').GetValue|5]|rescue [THIS.Var('zz_ef_bk_rescue').GetValue|5]|hole [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fhole').GetValue|5]|dep [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fdep').GetValue|5]|pop_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxd').GetValue|5]|fund_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxf').GetValue|5]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|id [THIS.Var('ld_book_id').GetValue|0]|gen [THIS.Var('ld_book_gen').GetValue|0]|bailouts [THIS.Var('zz_ef_bk_bailouts').GetValue|0]"
 	}
 	remove_variable = zz_ef_bk_home_dep
+	if = { limit = { has_variable = zz_ef_bk_hole_init } remove_variable = zz_ef_bk_hole_init }
 }
 
 # The banks' capital above the norm -- to their owners (ADR-0242; понятие «Банки»): once a month a subject's capital above

@@ -3137,13 +3137,16 @@ zz_ef_xch_month_roll = {
 			set_variable = { name = zz_ef_xmo_mc value = 0 }
 		}
 		if = {
-			limit = { zz_ef_logs_on = yes }
+			limit = {
+				zz_ef_logs_on = yes
+				OR = { zz_ef_has_exchange = yes var:zz_ef_xlm_to > 0 }
+			}
 			zz_ef_xmo_add = { N = rj_xa V = 0 }
 			zz_ef_xmo_add = { N = rj_rm V = 0 }
 			zz_ef_xmo_add = { N = to_f_prim V = 0 }
 			zz_ef_xmo_add = { N = to_f_sec V = 0 }
 			set_variable = { name = zz_ef_log_has_xch value = zz_ef_fc_has_v }
-			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_month|to_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to').GetValue|0]|to_fx_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_m').GetValue|0]|to_f_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f').GetValue|0]|to_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|0]|to_s_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_s').GetValue|0]|to_e_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_e').GetValue|0]|deals [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_n').GetValue|0]|foreign [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fo').GetValue|3]|fee_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fee').GetValue|0]|cap_m_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_m').GetValue|5]|cap_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_b').GetValue|5]|cap_f_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_f').GetValue|5]|cap_s_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_s').GetValue|5]|cap_e1_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e1').GetValue|5]|cap_e2_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e2').GetValue|5]|cap_e3_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e3').GetValue|5]|cap_e4_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e4').GetValue|5]|cap_cb_m_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_cb_m').GetValue|5]|cap_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_cap').GetValue|0]|cap_base_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_capb').GetValue|0]|heat [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_heat').GetValue|3]|members [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_mem').GetValue|0]|assets [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_as').GetValue|0]|year_to_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_to_y_v')|0]|fund_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_fund_g_v')|0]|nav [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_nav_v')|3]|has [THIS.GetCountry.MakeScope.Var('zz_ef_log_has_xch').GetValue|0]|b_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_cb').GetValue|0]|s_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_cb').GetValue|0]|b_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_bk').GetValue|0]|s_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_bk').GetValue|0]|b_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_pp').GetValue|0]|s_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_pp').GetValue|0]|b_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_tr').GetValue|0]|s_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_tr').GetValue|0]|s_co_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_co').GetValue|0]|s_ob_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_ob').GetValue|0]|fund_arb=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_arb')|3]|freeze=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_freeze')|0]|bid_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_b')|3]|ask_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_s')|3]|e_to_g=[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e1').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e2').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e3').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e4').GetValue|0]|to_b_f=[THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|3]|rej=[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_rj_xa').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_rj_rm').GetValue|0]|f_prim_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f_prim').GetValue|0]|f_sec_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f_sec').GetValue|0]"
+			debug_log = "EFD|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|xch_month|to_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to').GetValue|0]|to_fx_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_m').GetValue|0]|to_f_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f').GetValue|0]|to_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|1]|to_s_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_s').GetValue|0]|to_e_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_e').GetValue|0]|deals [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_n').GetValue|0]|foreign [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fo').GetValue|3]|fee_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_fee').GetValue|0]|cap_m_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_m').GetValue|5]|cap_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_b').GetValue|5]|cap_f_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_f').GetValue|5]|cap_s_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_s').GetValue|5]|cap_e1_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e1').GetValue|5]|cap_e2_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e2').GetValue|5]|cap_e3_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e3').GetValue|5]|cap_e4_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_e4').GetValue|5]|cap_cb_m_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_cap_cb_m').GetValue|5]|cap_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_cap').GetValue|0]|cap_base_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_capb').GetValue|0]|heat [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_heat').GetValue|3]|members [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_mem').GetValue|0]|assets [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_as').GetValue|0]|year_to_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_to_y_v')|0]|fund_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_xlm_fund_g_v')|0]|nav [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fd_nav_v')|3]|has [THIS.GetCountry.MakeScope.Var('zz_ef_log_has_xch').GetValue|0]|b_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_cb').GetValue|0]|s_cb_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_cb').GetValue|0]|b_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_bk').GetValue|0]|s_bk_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_bk').GetValue|0]|b_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_pp').GetValue|0]|s_pp_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_pp').GetValue|0]|b_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_b_tr').GetValue|0]|s_tr_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_tr').GetValue|0]|s_co_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_co').GetValue|0]|s_ob_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_s_ob').GetValue|0]|fund_arb=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_arb')|3]|freeze=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_freeze')|0]|bid_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_b')|3]|ask_vol=[THIS.GetCountry.MakeScope.ScriptValue('zz_ef_log_orders_s')|3]|e_to_g=[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e1').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e2').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e3').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_e4').GetValue|0]|to_b_f=[THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|3]|rej=[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_rj_xa').GetValue|0]/[THIS.GetCountry.MakeScope.Var('zz_ef_xmo_rj_rm').GetValue|0]|f_prim_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f_prim').GetValue|0]|f_sec_g [THIS.GetCountry.MakeScope.Var('zz_ef_xmo_to_f_sec').GetValue|0]"
 			remove_variable = zz_ef_log_has_xch
 			set_variable = { name = zz_ef_xmo_rj_xa value = 0 }
 			set_variable = { name = zz_ef_xmo_rj_rm value = 0 }
@@ -3153,41 +3156,85 @@ zz_ef_xch_month_roll = {
 			if = { limit = { has_variable = zz_ef_l_orders_b } remove_variable = zz_ef_l_orders_b }
 			if = { limit = { has_variable = zz_ef_l_arb } remove_variable = zz_ef_l_arb }
 		}
-		set_variable = { name = zz_ef_xmo_to value = 0 }
-		set_variable = { name = zz_ef_xmo_to_m value = 0 }
-		set_variable = { name = zz_ef_xmo_to_f value = 0 }
-		set_variable = { name = zz_ef_xmo_to_b value = 0 }
-		set_variable = { name = zz_ef_xmo_to_s value = 0 }
-		set_variable = { name = zz_ef_xmo_to_e1 value = 0 }
-		set_variable = { name = zz_ef_xmo_to_e2 value = 0 }
-		set_variable = { name = zz_ef_xmo_to_e3 value = 0 }
-		set_variable = { name = zz_ef_xmo_to_e4 value = 0 }
-		set_variable = { name = zz_ef_xmo_n value = 0 }
-		set_variable = { name = zz_ef_xmo_fo value = 0 }
-		set_variable = { name = zz_ef_xmo_fee value = 0 }
-		set_variable = { name = zz_ef_xmo_cap value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_m value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_b value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_f value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_s value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_e1 value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_e2 value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_e3 value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_e4 value = 0 }
-		set_variable = { name = zz_ef_xmo_cap_cb_m value = 0 }
-		set_variable = { name = zz_ef_xmo_capb value = 0 }
-		set_variable = { name = zz_ef_xmo_mem value = 0 }
-		set_variable = { name = zz_ef_xmo_as value = 0 }
-		set_variable = { name = zz_ef_xmo_b_cb value = 0 }
-		set_variable = { name = zz_ef_xmo_s_cb value = 0 }
-		set_variable = { name = zz_ef_xmo_b_bk value = 0 }
-		set_variable = { name = zz_ef_xmo_s_bk value = 0 }
-		set_variable = { name = zz_ef_xmo_b_pp value = 0 }
-		set_variable = { name = zz_ef_xmo_s_pp value = 0 }
-		set_variable = { name = zz_ef_xmo_b_tr value = 0 }
-		set_variable = { name = zz_ef_xmo_s_tr value = 0 }
-		set_variable = { name = zz_ef_xmo_s_co value = 0 }
-		set_variable = { name = zz_ef_xmo_s_ob value = 0 }
+		if = {
+			limit = {
+				zz_ef_has_exchange = no
+				var:zz_ef_xmo_to <= 0
+			}
+			# v41: remove monthly accumulator vars on lost/nonexistent exchanges instead of zeroing them forever.
+			remove_variable = zz_ef_xmo_to
+			remove_variable = zz_ef_xmo_to_m
+			remove_variable = zz_ef_xmo_to_f
+			remove_variable = zz_ef_xmo_to_b
+			remove_variable = zz_ef_xmo_to_s
+			remove_variable = zz_ef_xmo_to_e1
+			remove_variable = zz_ef_xmo_to_e2
+			remove_variable = zz_ef_xmo_to_e3
+			remove_variable = zz_ef_xmo_to_e4
+			remove_variable = zz_ef_xmo_n
+			remove_variable = zz_ef_xmo_fo
+			remove_variable = zz_ef_xmo_fee
+			remove_variable = zz_ef_xmo_cap
+			remove_variable = zz_ef_xmo_cap_m
+			remove_variable = zz_ef_xmo_cap_b
+			remove_variable = zz_ef_xmo_cap_f
+			remove_variable = zz_ef_xmo_cap_s
+			remove_variable = zz_ef_xmo_cap_e1
+			remove_variable = zz_ef_xmo_cap_e2
+			remove_variable = zz_ef_xmo_cap_e3
+			remove_variable = zz_ef_xmo_cap_e4
+			remove_variable = zz_ef_xmo_cap_cb_m
+			remove_variable = zz_ef_xmo_capb
+			remove_variable = zz_ef_xmo_mem
+			remove_variable = zz_ef_xmo_as
+			remove_variable = zz_ef_xmo_b_cb
+			remove_variable = zz_ef_xmo_s_cb
+			remove_variable = zz_ef_xmo_b_bk
+			remove_variable = zz_ef_xmo_s_bk
+			remove_variable = zz_ef_xmo_b_pp
+			remove_variable = zz_ef_xmo_s_pp
+			remove_variable = zz_ef_xmo_b_tr
+			remove_variable = zz_ef_xmo_s_tr
+			remove_variable = zz_ef_xmo_s_co
+			remove_variable = zz_ef_xmo_s_ob
+		}
+		else = {
+			set_variable = { name = zz_ef_xmo_to value = 0 }
+			set_variable = { name = zz_ef_xmo_to_m value = 0 }
+			set_variable = { name = zz_ef_xmo_to_f value = 0 }
+			set_variable = { name = zz_ef_xmo_to_b value = 0 }
+			set_variable = { name = zz_ef_xmo_to_s value = 0 }
+			set_variable = { name = zz_ef_xmo_to_e1 value = 0 }
+			set_variable = { name = zz_ef_xmo_to_e2 value = 0 }
+			set_variable = { name = zz_ef_xmo_to_e3 value = 0 }
+			set_variable = { name = zz_ef_xmo_to_e4 value = 0 }
+			set_variable = { name = zz_ef_xmo_n value = 0 }
+			set_variable = { name = zz_ef_xmo_fo value = 0 }
+			set_variable = { name = zz_ef_xmo_fee value = 0 }
+			set_variable = { name = zz_ef_xmo_cap value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_m value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_b value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_f value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_s value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_e1 value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_e2 value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_e3 value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_e4 value = 0 }
+			set_variable = { name = zz_ef_xmo_cap_cb_m value = 0 }
+			set_variable = { name = zz_ef_xmo_capb value = 0 }
+			set_variable = { name = zz_ef_xmo_mem value = 0 }
+			set_variable = { name = zz_ef_xmo_as value = 0 }
+			set_variable = { name = zz_ef_xmo_b_cb value = 0 }
+			set_variable = { name = zz_ef_xmo_s_cb value = 0 }
+			set_variable = { name = zz_ef_xmo_b_bk value = 0 }
+			set_variable = { name = zz_ef_xmo_s_bk value = 0 }
+			set_variable = { name = zz_ef_xmo_b_pp value = 0 }
+			set_variable = { name = zz_ef_xmo_s_pp value = 0 }
+			set_variable = { name = zz_ef_xmo_b_tr value = 0 }
+			set_variable = { name = zz_ef_xmo_s_tr value = 0 }
+			set_variable = { name = zz_ef_xmo_s_co value = 0 }
+			set_variable = { name = zz_ef_xmo_s_ob value = 0 }
+		}
 	}
 }
 

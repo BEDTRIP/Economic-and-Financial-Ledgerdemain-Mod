@@ -158,6 +158,32 @@ zz_ef_metal_heir_apply = {
 	zz_ef_metal_heir_take = { V = trm_silver }
 	# its claims and the claims on its money (ADR-0154, ld_claims.txt)
 	zz_ef_rq_heir_take = yes
+	# v41: destroy dead country's bank containers and clear stale fund flags (prevents D00-type orphans).
+	scope:zz_ef_mh_dead = {
+		if = {
+			limit = { exists = var:zz_ef_bk_gov_box }
+			var:zz_ef_bk_gov_box = {
+				if = { limit = { var:zz_ef_bk_cty ?= scope:zz_ef_mh_dead } destroy_container = yes }
+			}
+			remove_variable = zz_ef_bk_gov_box
+		}
+		if = {
+			limit = { exists = var:zz_ef_bk_pri_box }
+			var:zz_ef_bk_pri_box = {
+				if = { limit = { var:zz_ef_bk_cty ?= scope:zz_ef_mh_dead } destroy_container = yes }
+			}
+			remove_variable = zz_ef_bk_pri_box
+		}
+		if = { limit = { has_variable = zz_ef_bk_dust_box } remove_variable = zz_ef_bk_dust_box }
+		if = { limit = { has_variable_list = zz_ef_bk_subj } clear_variable_list = zz_ef_bk_subj }
+		if = { limit = { has_variable = zz_ef_fd_start_due } remove_variable = zz_ef_fd_start_due }
+		if = {
+			limit = { zz_ef_fd_dep_v <= 0 }
+			if = { limit = { has_variable = zz_ef_fd_founded } remove_variable = zz_ef_fd_founded }
+			if = { limit = { has_variable = zz_ef_fd_lv } remove_variable = zz_ef_fd_lv }
+			if = { limit = { has_variable = zz_ef_fd_pub } remove_variable = zz_ef_fd_pub }
+		}
+	}
 	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|metal_heir|pop_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_popm_gold')|0]|pop_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_popm_silver')|0]|bank_g [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bankm_gold')|0]|bank_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_bankm_silver')|0]" }
 }
 # Country scope: in the list of the countries with metal accounts, its capital's region kept (zz_ef_metal_heir_world);

@@ -42,6 +42,7 @@ zz_ef_fund_shares_step = {
 			var:zz_ef_fund_spread = { zz_ef_fund_issue_units = yes }
 			set_local_variable = { name = zz_ef_fd_to_g value = { value = var:zz_ef_sub multiply = zz_ef_xch_gpm_v } }
 			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+			zz_ef_xmo_add = { N = to_f_prim V = local_var:zz_ef_fd_to_g }
 			zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
 		}
 		else_if = {
@@ -215,6 +216,7 @@ zz_ef_fund_redeem_step = {
 			change_variable = { name = zz_ef_fd_red_paid add = local_var:zz_ef_d_red }
 			set_local_variable = { name = zz_ef_fd_to_g value = { value = local_var:zz_ef_d_red multiply = zz_ef_xch_gpm_v } }
 			zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+			zz_ef_xmo_add = { N = to_f_prim V = local_var:zz_ef_fd_to_g }
 			zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
 		}
 	}
@@ -247,8 +249,16 @@ zz_ef_fund_week_step = {
 			has_variable = zz_ef_fd_start_due
 			has_variable = zz_ef_bk_t
 			var:zz_ef_bk_t > 0
-			has_technology_researched = joint_stock_companies
-			zz_ef_fund_slots_target_v > 0
+			# v41: allow live exchanges (EIC, DEI, NSW, UCAN, CHI, RUS) to seed dealer fund room
+			# from bank capital (exact double-entry: inv +start, fd_dep +start, rq_bk_f +start).
+			# Independent zz_ef_funds containers still require joint_stock_companies & slots > 0.
+			OR = {
+				AND = {
+					has_technology_researched = joint_stock_companies
+					zz_ef_fund_slots_target_v > 0
+				}
+				zz_ef_has_exchange = yes
+			}
 			has_variable = zz_ef_pop_savings
 			has_variable = zz_ef_bank_capital
 		}
@@ -262,7 +272,13 @@ zz_ef_fund_week_step = {
 					multiply = zz_ef_fd_start_share_of_capital
 				}
 			}
-			zz_ef_fund_launch = yes
+			if = {
+				limit = {
+					has_technology_researched = joint_stock_companies
+					zz_ef_fund_slots_target_v > 0
+				}
+				zz_ef_fund_launch = yes
+			}
 			zz_ef_bank_inv_add = { V = var:zz_ef_f_fd_start }
 			zz_ef_fd_dep_add = { V = var:zz_ef_f_fd_start }
 			save_temporary_scope_as = zz_ef_fd_c

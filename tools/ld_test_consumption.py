@@ -545,6 +545,36 @@ def test_consumption():
     wm_eff = (root / "scripted_effects/ld_world_month.txt").read_text(encoding="utf-8-sig")
     assert "zz_ef_rq_world_prune_lists = yes" in wm_eff
 
+    # v41 invariants: phantoms & exchange zeros cleanup (fixes 1-8)
+    # 1. ld_pop_xch_sell_step requires founded domestic dealer fund (no orphan zz_ef_rq_fd_*).
+    pop_xch_block = effects.split("ld_pop_xch_sell_step = {", 1)[1].split("ld_pop_metal_sell_order = {", 1)[0]
+    assert "has_variable = zz_ef_fd_founded" in pop_xch_block
+    # 2. zz_ef_xch_banned blocks isolationism only for cross-border trades (unfreezes CHI domestic market).
+    fc_trig = (root / "scripted_triggers/ld_fc_triggers.txt").read_text(encoding="utf-8-sig")
+    banned_block = fc_trig.split("zz_ef_xch_banned = {", 1)[1].split("zz_ef_xch_strong_bloc = {", 1)[0]
+    assert "NOT = { this = scope:zz_ef_xch_d }" in banned_block
+    # 3. Exchange resync after tag switch/civil war + remove zz_ef_xmo_to when has=0 and to<=0.
+    xch_base = (root / "scripted_effects/ld_exchange.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_fc_state_resync = {" in xch_base and "zz_ef_fc_state_resync = yes" in xch_base
+    assert "remove_variable = zz_ef_xmo_to" in xch_eff
+    # 4. Lifetime ld_book_gen >= 3 forces bank retirement (stops cyclic NSW-style crashes).
+    assert "var:ld_book_gen >= 3" in bank_effects
+    # 5. Lazy gov_box creation, empty pri_box pruning, and dead-country cleanup.
+    agg_block = bank_effects.split("zz_ef_bk_aggregates_ensure = {", 1)[1].split("zz_ef_bk_box_create = {", 1)[0]
+    assert "zz_ef_bk_gov_box" not in agg_block
+    subj_metal = (root / "scripted_effects/ld_subject_metal.txt").read_text(encoding="utf-8-sig")
+    assert "destroy_container = yes" in subj_metal and "remove_variable = zz_ef_bk_gov_box" in subj_metal
+    # 6. Closed subscription and dealer redemption record to_f_prim; EFU falls back to dealer fund.
+    assert inv_fund.count("zz_ef_xmo_add = { N = to_f_prim V = local_var:zz_ef_fd_to_g }") >= 3
+    run_log_vals = (root / "script_values/ld_run_log_values.txt").read_text(encoding="utf-8-sig")
+    assert "add = var:zz_ef_fd_capital" in run_log_vals and "add = zz_ef_rq_out_f_v" in run_log_vals
+    # 7. to_b_g logged with |1 precision and bank_fail logs initial hole before CB loss.
+    assert "to_b_g [THIS.GetCountry.MakeScope.Var('zz_ef_xlm_to_b').GetValue|1]" in xch_eff
+    assert "zz_ef_bk_hole_init" in bank_effects
+    # 8. Live exchanges can seed dealer fund room from bank capital without joint_stock_companies.
+    fd_week_block = inv_fund.split("zz_ef_fund_week_step = {", 1)[1].split("zz_ef_fd_special_start = {", 1)[0]
+    assert "zz_ef_has_exchange = yes" in fd_week_block
+
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
     assert account_facts({"bkcap": 10}) == {}

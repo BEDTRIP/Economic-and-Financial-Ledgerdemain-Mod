@@ -295,6 +295,16 @@ zz_ef_log_assets = {
 	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.zz_ef_log_fund_assets }
 	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.zz_ef_log_fund_assets }
 	if = { limit = { exists = var:zz_ef_fund_equity } add = var:zz_ef_fund_equity.zz_ef_log_fund_assets }
+	# v41: fall back to country dealer fund capital when no independent zz_ef_funds containers exist.
+	if = {
+		limit = {
+			NOT = { exists = var:zz_ef_fund_value }
+			NOT = { exists = var:zz_ef_fund_spread }
+			NOT = { exists = var:zz_ef_fund_equity }
+			has_variable = zz_ef_fd_capital
+		}
+		add = var:zz_ef_fd_capital
+	}
 }
 
 zz_ef_log_units = {
@@ -302,6 +312,16 @@ zz_ef_log_units = {
 	if = { limit = { exists = var:zz_ef_fund_value } add = var:zz_ef_fund_value.var:zz_ef_bank_units add = var:zz_ef_fund_value.var:zz_ef_pop_units }
 	if = { limit = { exists = var:zz_ef_fund_spread } add = var:zz_ef_fund_spread.var:zz_ef_bank_units add = var:zz_ef_fund_spread.var:zz_ef_pop_units }
 	if = { limit = { exists = var:zz_ef_fund_equity } add = var:zz_ef_fund_equity.var:zz_ef_bank_units add = var:zz_ef_fund_equity.var:zz_ef_pop_units }
+	# v41: fall back to country dealer fund shares outstanding when no independent zz_ef_funds containers exist.
+	if = {
+		limit = {
+			NOT = { exists = var:zz_ef_fund_value }
+			NOT = { exists = var:zz_ef_fund_spread }
+			NOT = { exists = var:zz_ef_fund_equity }
+			has_variable = zz_ef_fd_dep
+		}
+		add = zz_ef_rq_out_f_v
+	}
 }
 
 zz_ef_log_equity = {

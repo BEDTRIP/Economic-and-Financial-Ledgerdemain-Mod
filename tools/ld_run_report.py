@@ -2144,6 +2144,9 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 if 'to_fx_g' not in d and 'to_m_g' in d:
                     d['to_fx_g'] = d['to_m_g']
                 d.pop('to_m_g', None)
+                # v41: fall back to high-precision to_b_f when integer-rounded to_b_g is 0 (legacy v40 logs).
+                if d.get('to_b_g', 0) == 0 and d.get('to_b_f', 0) > 0:
+                    d['to_b_g'] = d['to_b_f']
                 split_cap(d)
                 xch_keys = (*CAP_KEYS,
                     'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g',

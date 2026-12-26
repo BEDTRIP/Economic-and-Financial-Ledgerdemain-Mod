@@ -39,7 +39,37 @@ zz_ef_xch_world_set = {
 # blocs and the country's unclaimed leverage (leverage_advantage); the bloc with the most influence has the largest
 # advantage, negative too. A bloc with no influence on the country gets 0 (for Switzerland: Austria -389,
 # Prussia -391, Russia 0), so it is left out (zz_ef_xch_bloc_has_influence).
+# Country scope (v41): rebind zz_ef_fc_state if a tag switch or civil war left the old state invalid/lost
+# while this country owns a state with building_financial_centre (level >= 1).
+zz_ef_fc_state_resync = {
+	if = {
+		limit = {
+			NOT = { zz_ef_has_exchange = yes }
+			any_scope_state = {
+				any_scope_building = {
+					is_building_group = bg_financial_centre
+					level >= 1
+				}
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				any_scope_building = {
+					is_building_group = bg_financial_centre
+					level >= 1
+				}
+			}
+			order_by = gdp
+			max = 1
+			check_range_bounds = no
+			save_temporary_scope_as = zz_ef_fc_rebound
+		}
+		set_variable = { name = zz_ef_fc_state value = scope:zz_ef_fc_rebound }
+	}
+}
+
 zz_ef_xch_route = {
+	zz_ef_fc_state_resync = yes
 	if = { limit = { has_variable = zz_ef_xch } remove_variable = zz_ef_xch }
 	set_variable = { name = zz_ef_xch_how value = 0 }
 	save_temporary_scope_as = zz_ef_xch_c
@@ -89,6 +119,15 @@ zz_ef_xch_route = {
 	if = {
 		limit = { zz_ef_has_exchange = yes }
 		zz_ef_xch_fees_set = yes
+	}
+	else_if = {
+		limit = { has_variable = zz_ef_fd_founded }
+		# v41: deactivate start trigger when exchange building is lost; preserve zz_ef_fd_dep/capital for 0/0 balance.
+		if = { limit = { has_variable = zz_ef_fd_start_due } remove_variable = zz_ef_fd_start_due }
+		if = {
+			limit = { zz_ef_fd_dep_v <= 0 zz_ef_fd_capital_v <= 0 }
+			remove_variable = zz_ef_fd_founded
+		}
 	}
 }
 

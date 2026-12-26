@@ -242,10 +242,12 @@ ld_pop_settle = {
 # COUNTRY scope: sell up to 1% per week of a household claim position (s/m/b) to the domestic dealer fund (fd)
 # at the market bid price (zz_ef_xq_gold_$K$ * zz_ef_xr_bid_ratio_v / zz_ef_xch_gpm_v), funded from free pool cash.
 # Two-sided transfer pp -> fd preserves EFQ = 0, EFI = 0, bank_sum = 0; no money created out of thin air (v28).
+# v41: require a founded domestic dealer fund (zz_ef_fd_founded) so no orphan zz_ef_rq_fd_* maps appear on countries without a fund.
 ld_pop_xch_sell_step = {
 	if = {
 		limit = {
 			local_var:ld_left_pop > 0
+			has_variable = zz_ef_fd_founded
 			has_variable_map = zz_ef_rq_pp_$K$
 			ld_domestic_pool > 0
 			zz_ef_pool_free > 0
