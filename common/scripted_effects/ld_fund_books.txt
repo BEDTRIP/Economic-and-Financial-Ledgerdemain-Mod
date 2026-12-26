@@ -4,11 +4,14 @@
 # strict 0/0 double-entry accounting, and clean bankruptcy (separate loan write-off and unit loss).
 
 zz_ef_fund_box_ensure = {
-	var:zz_ef_bk_pri_box = {
-		if = { limit = { NOT = { has_variable = zz_ef_fcash } } set_variable = { name = zz_ef_fcash value = 0 } }
-		if = { limit = { NOT = { has_variable = zz_ef_funits } } set_variable = { name = zz_ef_funits value = 0 } }
-		if = { limit = { NOT = { has_variable = zz_ef_collateral } } set_variable = { name = zz_ef_collateral value = 0 } }
-		if = { limit = { NOT = { has_variable = zz_ef_floans } } set_variable = { name = zz_ef_floans value = 0 } }
+	if = {
+		limit = { exists = var:zz_ef_bk_pri_box }
+		var:zz_ef_bk_pri_box = {
+			if = { limit = { NOT = { has_variable = zz_ef_fcash } } set_variable = { name = zz_ef_fcash value = 0 } }
+			if = { limit = { NOT = { has_variable = zz_ef_funits } } set_variable = { name = zz_ef_funits value = 0 } }
+			if = { limit = { NOT = { has_variable = zz_ef_collateral } } set_variable = { name = zz_ef_collateral value = 0 } }
+			if = { limit = { NOT = { has_variable = zz_ef_floans } } set_variable = { name = zz_ef_floans value = 0 } }
+		}
 	}
 }
 
@@ -27,7 +30,10 @@ zz_ef_fund_open = {
 		set_variable = { name = zz_ef_home value = scope:zz_ef_fh }
 		set_variable = { name = zz_ef_owner_country value = scope:zz_ef_fh }
 		set_variable = { name = zz_ef_controller value = scope:zz_ef_fh }
-		set_variable = { name = zz_ef_lender value = scope:zz_ef_fh.var:zz_ef_bk_pri_box }
+		if = {
+			limit = { scope:zz_ef_fh = { exists = var:zz_ef_bk_pri_box } }
+			set_variable = { name = zz_ef_lender value = scope:zz_ef_fh.var:zz_ef_bk_pri_box }
+		}
 		set_variable = { name = zz_ef_nav value = 1 }
 		set_variable = { name = zz_ef_cash value = scope:zz_ef_fh.var:zz_ef_fund_seed }
 		set_variable = { name = zz_ef_bank_units value = var:zz_ef_cash }
@@ -43,9 +49,12 @@ zz_ef_fund_open = {
 		limit = { has_variable = zz_ef_f_fd_start var:zz_ef_f_fd_start >= var:zz_ef_fund_seed }
 		change_variable = { name = zz_ef_f_fd_start subtract = var:zz_ef_fund_seed }
 	}
-	var:zz_ef_bk_pri_box = {
-		change_variable = { name = zz_ef_fcash add = scope:zz_ef_fh.var:zz_ef_fund_seed }
-		change_variable = { name = zz_ef_funits add = scope:zz_ef_fh.var:zz_ef_fund_seed }
+	if = {
+		limit = { exists = var:zz_ef_bk_pri_box }
+		var:zz_ef_bk_pri_box = {
+			change_variable = { name = zz_ef_fcash add = scope:zz_ef_fh.var:zz_ef_fund_seed }
+			change_variable = { name = zz_ef_funits add = scope:zz_ef_fh.var:zz_ef_fund_seed }
+		}
 	}
 }
 

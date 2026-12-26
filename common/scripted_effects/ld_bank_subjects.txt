@@ -18,7 +18,6 @@
 # COUNTRY scope, its weekly step (zz_ef_money_model_step, after the reconciliation).
 zz_ef_bk_subj_step = {
 	save_temporary_scope_as = zz_ef_bk_c
-	zz_ef_bk_aggregates_ensure = yes
 	# Profit and foreign ownership see every bank. Built levels exclude construction.
 	set_local_variable = { name = zz_step_levels value = 0 }
 	set_local_variable = { name = zz_step_gov value = 0 }
@@ -69,7 +68,40 @@ zz_ef_bk_subj_step = {
 			set_variable = { name = zz_ef_bk_slots value = 4 }
 		}
 	}
-	add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
+	# v41b: create pri_box lazily -- skip empty countries with no bank levels and zero aggregate bank balances.
+	if = {
+		limit = {
+			OR = {
+				var:zz_ef_bk_t > 0
+				exists = var:zz_ef_bk_gov_box
+				exists = var:zz_ef_bk_pri_box
+				zz_ef_ledger_deposits_v > 0.01
+				zz_ef_fd_dep_v > 0.01
+				zz_ef_comp_dep_v > 0.01
+				zz_ef_comp_dep_v < -0.01
+				zz_ef_nr_dep_v > 0.01
+				ld_estate_v > 0.01
+				ld_estate_v < -0.01
+				zz_ef_bk_c_gvd_v > 0.01
+				zz_ef_bk_c_cc_v > 0.01
+				zz_ef_bk_c_bc_v > 0.01
+				zz_ef_bank_bonds > 0.01
+				zz_ef_bank_gov_loan_v > 0.01
+				zz_ef_bk_c_inv_v > 0.01
+				zz_ef_bk_c_prv_v > 0.01
+				zz_ef_bankm_gold > 0.01
+				zz_ef_bankm_silver > 0.01
+				zz_ef_bk_c_cbd_v > 0.01
+				zz_ef_bk_c_cap_v > 0.01
+				zz_ef_bk_c_cap_v < -0.01
+			}
+		}
+		zz_ef_bk_aggregates_ensure = yes
+	}
+	if = {
+		limit = { exists = var:zz_ef_bk_pri_box }
+		add_to_variable_list = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
+	}
 	zz_ef_bk_presence_step = yes
 	clear_variable_list = zz_ef_step_banks
 	every_company = {
@@ -150,6 +182,7 @@ zz_ef_bk_subj_step = {
 			OR = {
 				var:zz_ef_bk_gov_box = { has_variable = ld_bk_liquidating }
 				AND = {
+					exists = var:zz_ef_bk_pri_box
 					var:zz_ef_bk_pri_box = { has_variable = ld_bk_liquidating }
 					var:zz_ef_bk_gov_box = { has_variable = zz_ef_bk_cap NOT = { has_variable = ld_bk_transferred } }
 				}
@@ -161,7 +194,7 @@ zz_ef_bk_subj_step = {
 	}
 	else = {
 		if = {
-			limit = { exists = var:zz_ef_bk_gov_box }
+			limit = { exists = var:zz_ef_bk_gov_box exists = var:zz_ef_bk_pri_box }
 			var:zz_ef_bk_gov_box = {
 				zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
 			}
@@ -179,80 +212,83 @@ zz_ef_bk_subj_step = {
 		var:zz_ef_bk_gov_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_g } }
 	}
 	set_variable = { name = zz_ef_bk_p value = zz_ef_bk_pri_levels_v }
-	var:zz_ef_bk_pri_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_p } }
-	# ADR-0345: if pri_box has levels = 0 and a live bank exists, migrate pri_box accounts to a live bank
-	# and mark pri_box dormant; dust_box tracks the active rounding recipient so 0/0 sum_check holds.
-	set_variable = { name = zz_ef_bk_dust_box value = var:zz_ef_bk_pri_box }
 	if = {
-		limit = {
-			var:zz_ef_bk_p < 0.5
-			var:zz_ef_bk_pri_box = { NOT = { has_variable = ld_bk_liquidating } }
-			var:zz_ef_bk_t > 0
-			any_in_list = {
-				variable = zz_ef_bk_subj
-				NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
-				var:zz_ef_bk_lv >= 0.5
-				NOT = { has_variable = ld_bk_liquidating }
-				NOT = { has_variable = zz_ef_bk_dormant }
-			}
-		}
-		random_in_list = {
-			variable = zz_ef_bk_subj
-			limit = {
-				NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
-				var:zz_ef_bk_lv >= 0.5
-				NOT = { has_variable = ld_bk_liquidating }
-				NOT = { has_variable = zz_ef_bk_dormant }
-			}
-			save_temporary_scope_as = zz_ef_bk_live
-			scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_dust_box value = scope:zz_ef_bk_live } }
-		}
-		var:zz_ef_bk_pri_box = {
-			if = {
-				limit = { zz_ef_logs_on = yes has_variable = zz_ef_bk_cap NOT = { has_variable = zz_ef_bk_dormant } }
-				ld_bk_trace_id = yes
-				scope:zz_ef_bk_live = { ld_bk_trace_id = yes }
-				set_variable = { name = ld_move_to value = scope:zz_ef_bk_live.var:ld_book_id }
-				set_variable = { name = ld_move_cap value = var:zz_ef_bk_cap }
-			}
-			zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_dust_box }
-			if = {
-				limit = { has_variable = ld_move_cap }
-				debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_move|id [THIS.Var('ld_book_id').GetValue|0]|to [THIS.Var('ld_move_to').GetValue|0]|cap [THIS.Var('ld_move_cap').GetValue|5]|left [THIS.Var('zz_ef_bk_cap').GetValue|5]"
-				remove_variable = ld_move_to
-				remove_variable = ld_move_cap
-			}
-		}
-		remove_list_variable = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
-	}
-	else_if = {
-		limit = { var:zz_ef_bk_t <= 0 }
-		var:zz_ef_bk_pri_box = { ld_bk_sleep = yes }
-		# v41: drop completely empty pri_box from zz_ef_bk_subj (preserves bank_sum == 0.00 / map_diff == 0.00).
+		limit = { exists = var:zz_ef_bk_pri_box }
+		var:zz_ef_bk_pri_box = { set_variable = { name = zz_ef_bk_lv value = scope:zz_ef_bk_c.var:zz_ef_bk_p } }
+		# ADR-0345: if pri_box has levels = 0 and a live bank exists, migrate pri_box accounts to a live bank
+		# and mark pri_box dormant; dust_box tracks the active rounding recipient so 0/0 sum_check holds.
+		set_variable = { name = zz_ef_bk_dust_box value = var:zz_ef_bk_pri_box }
 		if = {
 			limit = {
-				var:zz_ef_bk_pri_box = {
+				var:zz_ef_bk_p < 0.5
+				var:zz_ef_bk_pri_box = { NOT = { has_variable = ld_bk_liquidating } }
+				var:zz_ef_bk_t > 0
+				any_in_list = {
+					variable = zz_ef_bk_subj
+					NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+					var:zz_ef_bk_lv >= 0.5
 					NOT = { has_variable = ld_bk_liquidating }
-					OR = { NOT = { has_variable = zz_ef_bk_dep } AND = { var:zz_ef_bk_dep < 0.01 var:zz_ef_bk_dep > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_cap } AND = { var:zz_ef_bk_cap < 0.01 var:zz_ef_bk_cap > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_cc } AND = { var:zz_ef_bk_cc < 0.01 var:zz_ef_bk_cc > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_bc } AND = { var:zz_ef_bk_bc < 0.01 var:zz_ef_bk_bc > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_bnd } AND = { var:zz_ef_bk_bnd < 0.01 var:zz_ef_bk_bnd > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_gvl } AND = { var:zz_ef_bk_gvl < 0.01 var:zz_ef_bk_gvl > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_inv } AND = { var:zz_ef_bk_inv < 0.01 var:zz_ef_bk_inv > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_cbd } AND = { var:zz_ef_bk_cbd < 0.01 var:zz_ef_bk_cbd > -0.01 } }
-					OR = { NOT = { has_variable = zz_ef_bk_cash } AND = { var:zz_ef_bk_cash < 0.01 var:zz_ef_bk_cash > -0.01 } }
+					NOT = { has_variable = zz_ef_bk_dormant }
+				}
+			}
+			random_in_list = {
+				variable = zz_ef_bk_subj
+				limit = {
+					NOT = { this = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
+					var:zz_ef_bk_lv >= 0.5
+					NOT = { has_variable = ld_bk_liquidating }
+					NOT = { has_variable = zz_ef_bk_dormant }
+				}
+				save_temporary_scope_as = zz_ef_bk_live
+				scope:zz_ef_bk_c = { set_variable = { name = zz_ef_bk_dust_box value = scope:zz_ef_bk_live } }
+			}
+			var:zz_ef_bk_pri_box = {
+				if = {
+					limit = { zz_ef_logs_on = yes has_variable = zz_ef_bk_cap NOT = { has_variable = zz_ef_bk_dormant } }
+					ld_bk_trace_id = yes
+					scope:zz_ef_bk_live = { ld_bk_trace_id = yes }
+					set_variable = { name = ld_move_to value = scope:zz_ef_bk_live.var:ld_book_id }
+					set_variable = { name = ld_move_cap value = var:zz_ef_bk_cap }
+				}
+				zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_dust_box }
+				if = {
+					limit = { has_variable = ld_move_cap }
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_move|id [THIS.Var('ld_book_id').GetValue|0]|to [THIS.Var('ld_move_to').GetValue|0]|cap [THIS.Var('ld_move_cap').GetValue|5]|left [THIS.Var('zz_ef_bk_cap').GetValue|5]"
+					remove_variable = ld_move_to
+					remove_variable = ld_move_cap
 				}
 			}
 			remove_list_variable = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
 		}
-	}
-	else = {
-		var:zz_ef_bk_pri_box = {
+		else_if = {
+			limit = { var:zz_ef_bk_t <= 0 }
+			var:zz_ef_bk_pri_box = { ld_bk_sleep = yes }
+			# v41: drop completely empty pri_box from zz_ef_bk_subj (preserves bank_sum == 0.00 / map_diff == 0.00).
 			if = {
-				limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = ld_bk_reopen_cd } }
-				remove_variable = zz_ef_bk_dormant
-				if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
+				limit = {
+					var:zz_ef_bk_pri_box = {
+						NOT = { has_variable = ld_bk_liquidating }
+						OR = { NOT = { has_variable = zz_ef_bk_dep } AND = { var:zz_ef_bk_dep < 0.01 var:zz_ef_bk_dep > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_cap } AND = { var:zz_ef_bk_cap < 0.01 var:zz_ef_bk_cap > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_cc } AND = { var:zz_ef_bk_cc < 0.01 var:zz_ef_bk_cc > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_bc } AND = { var:zz_ef_bk_bc < 0.01 var:zz_ef_bk_bc > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_bnd } AND = { var:zz_ef_bk_bnd < 0.01 var:zz_ef_bk_bnd > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_gvl } AND = { var:zz_ef_bk_gvl < 0.01 var:zz_ef_bk_gvl > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_inv } AND = { var:zz_ef_bk_inv < 0.01 var:zz_ef_bk_inv > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_cbd } AND = { var:zz_ef_bk_cbd < 0.01 var:zz_ef_bk_cbd > -0.01 } }
+						OR = { NOT = { has_variable = zz_ef_bk_cash } AND = { var:zz_ef_bk_cash < 0.01 var:zz_ef_bk_cash > -0.01 } }
+					}
+				}
+				remove_list_variable = { name = zz_ef_bk_subj target = var:zz_ef_bk_pri_box }
+			}
+		}
+		else = {
+			var:zz_ef_bk_pri_box = {
+				if = {
+					limit = { has_variable = zz_ef_bk_dormant NOT = { has_variable = ld_bk_liquidating } NOT = { has_variable = ld_bk_reopen_cd } }
+					remove_variable = zz_ef_bk_dormant
+					if = { limit = { scope:zz_ef_bk_c = { has_variable = zz_ef_bk_seed_wait } } set_variable = zz_ef_bk_seed }
+				}
 			}
 		}
 	}
@@ -1688,6 +1724,7 @@ zz_ef_bk_subj_log = {
 ld_bk_close_or_hold = {
 	# A company can cross borders without qualifying for the new host's slots.
 	set_variable = { name = zz_ef_bk_cty value = scope:zz_ef_bk_c }
+	scope:zz_ef_bk_c = { zz_ef_bk_aggregates_ensure = yes }
 	zz_ef_bk_accounts_move = { TO = scope:zz_ef_bk_c.var:zz_ef_bk_pri_box }
 	if = {
 		limit = { NOT = { has_variable = ld_bk_transferred } }
@@ -2995,7 +3032,13 @@ zz_ef_bk_branch_settle = {
 # Only the holder has an issue account. State issue lives on the government book.
 zz_ef_bk_charter = {
 	save_temporary_scope_as = zz_ef_bk_c
-	zz_ef_bk_aggregates_ensure = yes
+	if = {
+		limit = {
+			has_law = law_type:law_ld_cb_private
+			NOT = { has_variable = zz_ef_charter_crash }
+		}
+		zz_ef_bk_aggregates_ensure = yes
+	}
 	if = {
 		limit = {
 			NOR = {

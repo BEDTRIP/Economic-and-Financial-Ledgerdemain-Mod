@@ -783,7 +783,13 @@ zz_ef_rq_world_check = {
 				}
 				else_if = {
 					limit = { local_var:ld_co_diff < -1 }
-					change_global_variable = { name = zz_ef_rq_w_bad_co_under add = 1 }
+					# v41b: ignore 5-digit fixed-point rounding dust up to max(1, 0.05% * co_shares).
+					set_local_variable = { name = ld_co_dust value = { value = var:zz_ef_co_shares multiply = 0.0005 min = 1 } }
+					change_local_variable = { name = ld_co_dust multiply = -1 }
+					if = {
+						limit = { local_var:ld_co_diff < local_var:ld_co_dust }
+						change_global_variable = { name = zz_ef_rq_w_bad_co_under add = 1 }
+					}
 				}
 			}
 			if = {
