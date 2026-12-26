@@ -606,7 +606,9 @@ zz_ef_rq_world_check = {
 	set_global_variable = { name = zz_ef_rq_w_out_s value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_bad_s value = 0 }
 	# v38 (M-03): track out_s != co_shares (bad_co) and orphaned positive claims without living exists (orph).
+	# v39: split over-issuance / severe under-issuance (bad_co) from small 1-week in-flight transit (bad_co_u).
 	set_global_variable = { name = zz_ef_rq_w_bad_co value = 0 }
+	set_global_variable = { name = zz_ef_rq_w_bad_co_under value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_orph value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_n_e value = 0 }
 	set_global_variable = { name = zz_ef_rq_w_out_e value = 0 }
@@ -755,6 +757,19 @@ zz_ef_rq_world_check = {
 		remove_variable = zz_ef_rq_chk_e2
 		remove_variable = zz_ef_rq_chk_e3
 		remove_variable = zz_ef_rq_chk_e4
+		# v39 (M-21): prune dead/zero-balance entries from reverse holder lists zz_ef_sec_h_* (never touches live > 0.0001).
+		zz_ef_rq_prune_sec_h = { H = pp K = e1 }
+		zz_ef_rq_prune_sec_h = { H = bk K = e1 }
+		zz_ef_rq_prune_sec_h = { H = fd K = e1 }
+		zz_ef_rq_prune_sec_h = { H = pp K = e2 }
+		zz_ef_rq_prune_sec_h = { H = bk K = e2 }
+		zz_ef_rq_prune_sec_h = { H = fd K = e2 }
+		zz_ef_rq_prune_sec_h = { H = pp K = e3 }
+		zz_ef_rq_prune_sec_h = { H = bk K = e3 }
+		zz_ef_rq_prune_sec_h = { H = fd K = e3 }
+		zz_ef_rq_prune_sec_h = { H = pp K = e4 }
+		zz_ef_rq_prune_sec_h = { H = bk K = e4 }
+		zz_ef_rq_prune_sec_h = { H = fd K = e4 }
 	}
 	# shares: the holders' maps = the company's shares
 	every_country = {
@@ -762,12 +777,18 @@ zz_ef_rq_world_check = {
 			limit = { OR = { has_variable = zz_ef_rq_out_s has_variable = zz_ef_co_shares } }
 			if = { limit = { NOT = { has_variable = zz_ef_rq_chk_s } } set_variable = { name = zz_ef_rq_chk_s value = 0 } }
 			# v38 (M-03): check live holders' sum against issued zz_ef_co_shares directly.
+			# v39: over-issuance (diff > 1) and severe under-issuance (diff <= -10) stay in bad_co;
+			# small 1-week in-flight transit (-10 < diff < -1) is counted separately in bad_co_under.
 			if = {
 				limit = { has_variable = zz_ef_co_shares }
 				set_local_variable = { name = ld_co_diff value = { value = var:zz_ef_rq_chk_s subtract = var:zz_ef_co_shares } }
 				if = {
-					limit = { OR = { local_var:ld_co_diff > 1 local_var:ld_co_diff < -1 } }
+					limit = { OR = { local_var:ld_co_diff > 1 local_var:ld_co_diff <= -10 } }
 					change_global_variable = { name = zz_ef_rq_w_bad_co add = 1 }
+				}
+				else_if = {
+					limit = { local_var:ld_co_diff < -1 }
+					change_global_variable = { name = zz_ef_rq_w_bad_co_under add = 1 }
 				}
 			}
 			if = {
@@ -780,9 +801,60 @@ zz_ef_rq_world_check = {
 				}
 			}
 			remove_variable = zz_ef_rq_chk_s
+			# v39 (M-21): prune dead/zero-balance entries from reverse holder lists zz_ef_co_h_* (never touches live > 0.0001).
+			zz_ef_rq_prune_co_h = { H = pp }
+			zz_ef_rq_prune_co_h = { H = bk }
+			zz_ef_rq_prune_co_h = { H = fd }
 		}
 	}
-	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]|bad_co [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_co_v')|0]|orph [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_orph_v')|0]" }
+	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]|bad_co [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_co_v')|0]|orph [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_orph_v')|0]|bad_co_u [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_co_under_v')|0]" }
+}
+# v39 (M-21): remove only dead (NOT exists) or zero-balance (<= 0.0001) entries from zz_ef_co_h_* / zz_ef_sec_h_*.
+zz_ef_rq_prune_co_h = {
+	if = {
+		limit = { has_variable_list = zz_ef_co_h_$H$ }
+		save_temporary_scope_as = zz_ef_pr_d
+		every_in_list = {
+			variable = zz_ef_co_h_$H$
+			if = {
+				limit = { NOT = { exists = this } }
+				save_temporary_scope_as = zz_ef_pr_h
+				scope:zz_ef_pr_d = { remove_list_variable = { name = zz_ef_co_h_$H$ target = scope:zz_ef_pr_h } }
+			}
+			else = {
+				save_temporary_scope_as = zz_ef_pr_h
+				scope:zz_ef_pr_d = { save_temporary_scope_as = zz_ef_rq_key }
+				zz_ef_rq_$H$_s_read = yes
+				if = {
+					limit = { var:zz_ef_rq_h <= 0.0001 }
+					scope:zz_ef_pr_d = { remove_list_variable = { name = zz_ef_co_h_$H$ target = scope:zz_ef_pr_h } }
+				}
+			}
+		}
+	}
+}
+zz_ef_rq_prune_sec_h = {
+	if = {
+		limit = { has_variable_list = zz_ef_sec_h_$H$_$K$ }
+		save_temporary_scope_as = zz_ef_pr_d
+		every_in_list = {
+			variable = zz_ef_sec_h_$H$_$K$
+			if = {
+				limit = { NOT = { exists = this } }
+				save_temporary_scope_as = zz_ef_pr_h
+				scope:zz_ef_pr_d = { remove_list_variable = { name = zz_ef_sec_h_$H$_$K$ target = scope:zz_ef_pr_h } }
+			}
+			else = {
+				save_temporary_scope_as = zz_ef_pr_h
+				scope:zz_ef_pr_d = { save_temporary_scope_as = zz_ef_rq_key }
+				zz_ef_rq_$H$_$K$_read = yes
+				if = {
+					limit = { var:zz_ef_rq_h <= 0.0001 }
+					scope:zz_ef_pr_d = { remove_list_variable = { name = zz_ef_sec_h_$H$_$K$ target = scope:zz_ef_pr_h } }
+				}
+			}
+		}
+	}
 }
 # HOLDER scope: each holding of MAP added to its debtor's var:zz_ef_rq_chk_<K> (zz_ef_rq_world_reconcile_out).
 zz_ef_rq_sum_map = {

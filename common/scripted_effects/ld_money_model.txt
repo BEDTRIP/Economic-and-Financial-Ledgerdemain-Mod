@@ -76,31 +76,36 @@ zz_ef_week_money_open = {
 	set_local_variable = { name = zz_step_subs_mh_lv value = 0 }
 	set_local_variable = { name = zz_step_sec_2_gov value = 0 }
 	every_scope_building = {
-		change_local_variable = { name = zz_step_cash add = cash_reserves_available }
+		# v39 (M-30): cache cash_reserves_available, level, and ownership fractions once per building pass.
+		set_local_variable = { name = zz_b_cr value = cash_reserves_available }
+		change_local_variable = { name = zz_step_cash add = local_var:zz_b_cr }
 		if = {
 			limit = { is_building_type = building_zz_ef_bank }
-			change_local_variable = { name = zz_step_bank_cash add = cash_reserves_available }
+			change_local_variable = { name = zz_step_bank_cash add = local_var:zz_b_cr }
 		}
 		else_if = {
 			limit = { is_building_group = bg_trade }
-			change_local_variable = { name = zz_step_tc_cash add = cash_reserves_available }
+			change_local_variable = { name = zz_step_tc_cash add = local_var:zz_b_cr }
 		}
 		if = {
 			limit = {
 				level > 0
 				NOT = { is_under_construction = yes }
 			}
+			set_local_variable = { name = zz_b_lv value = level }
+			set_local_variable = { name = zz_b_co_f value = country_ownership_fraction }
+			set_local_variable = { name = zz_b_pr_f value = private_ownership_fraction }
 			if = {
 				limit = { is_building_type = building_financial_district }
-				change_local_variable = { name = zz_step_fd_lv add = level }
+				change_local_variable = { name = zz_step_fd_lv add = local_var:zz_b_lv }
 				if = {
 					limit = { has_active_production_method = pm_financial_district_publicly_traded }
 					set_local_variable = { name = zz_step_fd_pub value = 1 }
 				}
 			}
 			if = {
-				limit = { country_ownership_fraction > 0 }
-				set_local_variable = { name = zz_step_glv value = { value = level multiply = country_ownership_fraction } }
+				limit = { local_var:zz_b_co_f > 0 }
+				set_local_variable = { name = zz_step_glv value = { value = local_var:zz_b_lv multiply = local_var:zz_b_co_f } }
 				change_local_variable = { name = zz_step_gov_lv add = local_var:zz_step_glv }
 				if = {
 					limit = {
@@ -115,9 +120,9 @@ zz_ef_week_money_open = {
 				}
 			}
 			if = {
-				limit = { private_ownership_fraction > 0 }
-				set_local_variable = { name = zz_step_plv value = { value = level multiply = private_ownership_fraction } }
-				set_local_variable = { name = zz_step_wp_p value = { value = weekly_profit multiply = private_ownership_fraction min = 0 } }
+				limit = { local_var:zz_b_pr_f > 0 }
+				set_local_variable = { name = zz_step_plv value = { value = local_var:zz_b_lv multiply = local_var:zz_b_pr_f } }
+				set_local_variable = { name = zz_step_wp_p value = { value = weekly_profit multiply = local_var:zz_b_pr_f min = 0 } }
 				change_local_variable = { name = zz_step_priv_lv add = local_var:zz_step_plv }
 				if = {
 					limit = { is_subsistence_building = yes }

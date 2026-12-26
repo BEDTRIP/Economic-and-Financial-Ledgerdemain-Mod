@@ -387,9 +387,12 @@ zz_ef_xch_sell_one_e = {
 					zz_ef_xch_eval_e = { K = $K$ }
 					zz_ef_xch_g_$T$ = yes
 					# v36: alternating session rotation (zz_ef_xch_rot_side_$T$) guards BOTH g <= fee and g > fee
-					# so pp and bk never self-wash both sides simultaneously; crisis dump and xmul > 1.10 bypass it.
+					# v39 (M-04a): do not lock xa with a routine rotational sell when the sector trades at a deep discount (xmul < 0.98).
 					if = {
-						limit = { zz_ef_xch_rot_side_$T$ = yes }
+						limit = {
+							zz_ef_xch_rot_side_$T$ = yes
+							scope:zz_ef_xch_d.zz_ef_xmul_$K$_v >= 0.98
+						}
 						if = {
 							limit = { NOT = { local_var:zz_ef_xe_g > local_var:zz_ef_xe_fee } }
 							set_variable = { name = zz_ef_xo_frac value = zz_ef_xch_float_share }
@@ -555,15 +558,15 @@ zz_ef_xch_post_buys_e = {
 			set_local_variable = { name = zz_xe_bk value = { value = local_var:zz_xe_bk multiply = local_var:zz_xe_access multiply = 0.25 } }
 			set_local_variable = { name = zz_xe_pp_dom value = { value = local_var:zz_xe_pp multiply = 0.60 } }
 			set_local_variable = { name = zz_xe_bk_dom value = { value = local_var:zz_xe_bk multiply = 0.60 } }
-			set_local_variable = { name = zz_xe_pp_dom_val value = { value = local_var:zz_xe_pp_dom multiply = 0.35 } }
-			set_local_variable = { name = zz_xe_bk_dom_val value = { value = local_var:zz_xe_bk_dom multiply = 0.35 } }
+			set_local_variable = { name = zz_xe_pp_dom_val value = { value = local_var:zz_xe_pp_dom multiply = 0.55 } }
+			set_local_variable = { name = zz_xe_bk_dom_val value = { value = local_var:zz_xe_bk_dom multiply = 0.55 } }
 			if = {
 				limit = { has_variable = zz_ef_sec_listed }
 				set_local_variable = { name = zz_xe_pp value = { value = local_var:zz_xe_pp multiply = 0.40 } }
 				set_local_variable = { name = zz_xe_bk value = { value = local_var:zz_xe_bk multiply = 0.40 } }
 			}
-			set_local_variable = { name = zz_xe_pp_val value = { value = local_var:zz_xe_pp multiply = 0.35 } }
-			set_local_variable = { name = zz_xe_bk_val value = { value = local_var:zz_xe_bk multiply = 0.35 } }
+			set_local_variable = { name = zz_xe_pp_val value = { value = local_var:zz_xe_pp multiply = 0.60 } }
+			set_local_variable = { name = zz_xe_bk_val value = { value = local_var:zz_xe_bk multiply = 0.60 } }
 			set_variable = { name = zz_ef_xo_bv_bk_e1 value = 0 }
 			set_variable = { name = zz_ef_xo_bv_pp_e1 value = 0 }
 			set_variable = { name = zz_ef_xo_bv_bk_e2 value = 0 }

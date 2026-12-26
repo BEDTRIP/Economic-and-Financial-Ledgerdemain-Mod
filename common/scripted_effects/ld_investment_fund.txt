@@ -106,6 +106,7 @@ zz_ef_fund_orders = {
 			set_local_variable = { name = zz_ef_fd_to_g value = { value = var:zz_ef_f_fd_pp multiply = zz_ef_xch_gpm_v } }
 			scope:zz_ef_fd_c = {
 				zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+				zz_ef_xmo_add = { N = to_f_prim V = local_var:zz_ef_fd_to_g }
 				zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
 			}
 		}
@@ -177,6 +178,7 @@ zz_ef_fund_redeem_step = {
 					change_variable = { name = zz_ef_t_red subtract = local_var:zz_ef_f_red }
 					set_local_variable = { name = zz_ef_fd_to_g value = { value = local_var:zz_ef_f_red multiply = zz_ef_xch_gpm_v } }
 					zz_ef_xmo_add = { N = to_f V = local_var:zz_ef_fd_to_g }
+					zz_ef_xmo_add = { N = to_f_prim V = local_var:zz_ef_fd_to_g }
 					zz_ef_xmo_add = { N = to V = local_var:zz_ef_fd_to_g }
 				}
 			}
@@ -337,18 +339,18 @@ zz_ef_fd_special_start = {
 	remove_variable = zz_ef_t_fsb
 }
 
-# v35c: soft dealer cash-buffer rebalancing. When zz_ef_fd_dep_v < 15% of zz_ef_fd_capital_v with inventory > 0,
-# offload up to 2.5%/week of each holding to home banks at live quote (exact double-entry: bank_sum=0, EFI=0, EFQ=0).
+# v39 (M-05a): align dealer cash-buffer rebalancing threshold with C = 0.75 * K (25%, removing the 15-25% dead zone).
+# Offload up to 2.5%/week of each holding to home banks at live quote (exact double-entry: bank_sum=0, EFI=0, EFQ=0).
 zz_ef_fd_rebalance = {
 	if = {
 		limit = {
 			has_variable = zz_ef_fd_capital
 			var:zz_ef_fd_capital > 0
 			zz_ef_xch_gpm_v > 0
-			zz_ef_fd_dep_v < { value = zz_ef_fd_capital_v multiply = 0.15 }
+			zz_ef_fd_dep_v < { value = zz_ef_fd_capital_v multiply = 0.25 }
 			zz_ef_fd_capital_v > zz_ef_fd_dep_v
 		}
-		set_local_variable = { name = ld_fd_rebal_need value = { value = zz_ef_fd_capital_v multiply = 0.15 subtract = zz_ef_fd_dep_v min = 0 } }
+		set_local_variable = { name = ld_fd_rebal_need value = { value = zz_ef_fd_capital_v multiply = 0.25 subtract = zz_ef_fd_dep_v min = 0 } }
 		set_local_variable = { name = ld_fd_gpm value = zz_ef_xch_gpm_v }
 		save_temporary_scope_as = zz_ef_dealer
 		zz_ef_fd_rebalance_inv = { K = m }

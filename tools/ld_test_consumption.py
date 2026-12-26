@@ -369,7 +369,7 @@ def test_consumption():
     # v35b: asset_s separate bk/pp hurdle, discount value-buys (< 0.99 in v36), float rotation
     co_eff = (root / "scripted_effects/ld_company_shares.txt").read_text(encoding="utf-8-sig")
     assert "zz_xs_net_bk" in co_eff and "zz_xs_net_pp" in co_eff and "zz_ef_xch_g_pp = yes" in co_eff
-    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99" in co_eff and "multiply = 0.35" in co_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99" in co_eff and "multiply = 0.60" in co_eff
     assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v >= 1.0" in co_eff and "value = 0.012" in co_eff
     # v35c: 4 P0 + 2 P1 audit clamp fixes
     crunch_part = mm_vals.split("zz_ef_crunch_limit_part = {", 1)[1].split("zz_ef_crunch_rate_part = {", 1)[0]
@@ -379,7 +379,7 @@ def test_consumption():
     assert "subtract = var:zz_ef_bk_room_cr" in bk_over and "subtract = var:zz_ef_bk_free_cr" not in bk_over
     fund_books = (root / "scripted_effects/ld_fund_books.txt").read_text(encoding="utf-8-sig")
     assert "divide = local_var:zz_ef_tot_u max = 100" in fund_books and "divide = local_var:zz_ef_tot_u max = 5" not in fund_books
-    assert "zz_ef_xch_keep_best_e" in sec_eff and "zz_ef_xch_g_pp = yes" in sec_eff and "multiply = 0.35" in sec_eff
+    assert "zz_ef_xch_keep_best_e" in sec_eff and "zz_ef_xch_g_pp = yes" in sec_eff and "multiply = 0.55" in sec_eff
     assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99" in sec_eff
     assert "scope:zz_ef_xch_d.zz_ef_xmul_m_v < 0.99" in xch_eff and "scope:zz_ef_xch_d.zz_ef_xmul_b_v < 0.99" in xch_eff
     assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99" in xch_eff
@@ -493,6 +493,34 @@ def test_consumption():
     divers_je = (root / "journal_entries/00_ef_divers_je.txt").read_text(encoding="utf-8-sig")
     assert "min = 0" in divers_je.split("time_from_begining_silver_crisis", 1)[1].split("name = silver_crisis_progress_bar", 1)[0]
     assert "max = 27" in divers_je.split("time_from_begining_silver_crisis", 1)[1].split("name = silver_crisis_progress_bar", 1)[0]
+
+    # v39 invariants: M-04, M-05, M-11, M-12, M-13, M-14, M-21, M-22, M-30, bad_co split
+    # M-04a: routine rotational sells skip deep discount (xmul < 0.98) to avoid locking xa.
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v >= 0.98" in xch_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_s_v >= 0.98" in co_eff
+    assert "scope:zz_ef_xch_d.zz_ef_xmul_$K$_v >= 0.98" in sec_eff
+    # M-04b: smooth trust penalty up to +1.5 pp; +2.5 pp only on zz_ef_panic.
+    assert "add = 0.025" in xch_eff and "multiply = 0.03" in xch_eff and "max = 0.015" in xch_eff
+    assert "add = 0.030" not in xch_eff
+    # M-05a: dealer cash rebalance threshold aligned to C = 0.75 * K (25%, no 15-25% dead zone).
+    assert "multiply = 0.25" in inv_fund and "multiply = 0.15" not in inv_fund.split("zz_ef_fd_rebalance = {", 1)[1].split("zz_ef_fd_rebalance_inv", 1)[0]
+    # M-05b: 35% dealer room reserve for S and E1..E4 when equity orders exist.
+    assert "ld_xc_room_res" in xch_eff and "multiply = 0.35" in xch_eff
+    # M-11: top-3 bond demand diversification (55/30/15, 65/35, or 100%).
+    assert "zz_ef_xch_buy_b_top3" in xch_eff and "multiply = 0.55" in xch_eff and "multiply = 0.30" in xch_eff and "multiply = 0.15" in xch_eff
+    # M-12: raised sector access floor (0.35) and equity discount buy shares (0.55 / 0.60).
+    assert "add = 0.35" in sec_vals and "multiply = 0.65" in sec_vals
+    assert "multiply = 0.60" in sec_eff and "multiply = 0.60" in co_eff
+    # M-13: primary/secondary fund turnover split (f_prim_g / f_sec_g) while preserving to_f_g.
+    assert "to_f_prim" in inv_fund and "to_f_sec" in xch_eff and "f_prim_g [" in xch_eff and "f_sec_g [" in xch_eff
+    # M-14: routine portfolio FX sell capped at 5%/wk when not in distress dump.
+    assert "zz_ef_xch_is_m_$K$ = yes" in xch_eff and "value = 0.05" in xch_eff
+    # M-21: safe pruning of dead/zero-balance entries in zz_ef_co_h_* / zz_ef_sec_h_*.
+    assert "zz_ef_rq_prune_co_h" in claims_eff and "zz_ef_rq_prune_sec_h" in claims_eff and "<= 0.0001" in claims_eff
+    # M-22 / M-30: gpm cache, early exits, building read caching, bad_co split.
+    assert "ld_xc_gpm" in xch_eff and "limit = { has_global_variable_list = zz_ef_xcross_$K$ }" in xch_eff
+    assert "set_local_variable = { name = zz_b_cr value = cash_reserves_available }" in mm_eff
+    assert "zz_ef_rq_w_bad_co_under" in claims_eff and "zz_ef_rq_w_bad_co_under_v" in claims_vals
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"
