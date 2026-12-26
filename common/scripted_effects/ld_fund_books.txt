@@ -367,12 +367,24 @@ zz_ef_fund_quote = {
 
 # Q signed from the fund's side. Principal and fee are in gold until posting. Strict 0/0 across dealer, lender, pool.
 zz_ef_fund_fill = {
-	scope:zz_ef_xch_e = {
-		set_variable = { name = zz_ef_give value = { value = scope:zz_ef_ff.var:zz_ef_q multiply = -1 } }
-		zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_xch_d V = var:zz_ef_give }
+	if = {
+		limit = { var:zz_ef_q < 0 }
+		# v38b (M-03): when fund sells, debit the fund's actual holding FIRST so shares/claims cannot be minted.
+		zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_xch_d V = var:zz_ef_q }
+		set_variable = { name = zz_ef_q value = var:zz_ef_rq_dlt }
+		scope:zz_ef_xch_e = {
+			set_variable = { name = zz_ef_give value = { value = scope:zz_ef_ff.var:zz_ef_q multiply = -1 } }
+			zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_xch_d V = var:zz_ef_give }
+		}
 	}
-	set_variable = { name = zz_ef_q value = { value = scope:zz_ef_xch_e.var:zz_ef_rq_dlt multiply = -1 } }
-	zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_xch_d V = var:zz_ef_q }
+	else = {
+		scope:zz_ef_xch_e = {
+			set_variable = { name = zz_ef_give value = { value = scope:zz_ef_ff.var:zz_ef_q multiply = -1 } }
+			zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_xch_d V = var:zz_ef_give }
+		}
+		set_variable = { name = zz_ef_q value = { value = scope:zz_ef_xch_e.var:zz_ef_rq_dlt multiply = -1 } }
+		zz_ef_rq_add = { H = fd K = $K$ D = scope:zz_ef_xch_d V = var:zz_ef_q }
+	}
 	change_variable = { name = zz_ef_qty add = var:zz_ef_q }
 	set_variable = { name = zz_ef_principal value = { value = var:zz_ef_q multiply = scope:zz_ef_xch_e.var:zz_ef_$PRICE$ } }
 	set_variable = { name = zz_ef_payment value = { value = var:zz_ef_q multiply = var:zz_ef_$NET$ } }
@@ -487,12 +499,15 @@ zz_ef_fund_order = {
 				}
 			}
 			var:zz_ef_dest = { save_temporary_scope_as = zz_ef_xch_e }
+			# v38b (M-03): cap sale by the fund's actual holding of THIS issue (not aggregate zz_ef_qty across all assets).
+			zz_ef_rq_fd_$K$_read = yes
 			set_variable = { name = zz_ef_q value = { value = scope:zz_ef_xch_e.var:zz_ef_room
 				max = scope:zz_ef_xch_e.zz_ef_fd_dep_v
 				min = 0
 				multiply = scope:zz_ef_xch_e.zz_ef_xch_gpm_v
 				divide = scope:zz_ef_xch_e.var:zz_ef_bid
 				max = var:zz_ef_qty
+				max = var:zz_ef_rq_h
 				multiply = -1 } }
 			if = {
 				limit = {

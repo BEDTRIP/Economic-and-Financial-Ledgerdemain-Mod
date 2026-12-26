@@ -1697,7 +1697,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 chk['efi_n'] += 1
                 last['o.claims'][mo] = d.get('n_m', 0) + d.get('n_b', 0) + d.get('n_f', 0) + d.get('n_s', 0) + d.get('n_e', 0)
                 row_bad = False
-                for bk in ('bad_m', 'bad_b', 'bad_f', 'bad_s', 'bad_e'):
+                for bk in ('bad_m', 'bad_b', 'bad_f', 'bad_s', 'bad_e', 'bad_co', 'orph'):
                     if bk in d:
                         bv = abs(d[bk])
                         if bv > chk['efi_bad_max'].get(bk, 0.0):
