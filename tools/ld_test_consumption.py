@@ -336,7 +336,7 @@ def test_consumption():
     assert "min = -0.0075" in cb_vals
     assert "min = -0.005" in cb_vals
     bk_vals = (root / "script_values/ld_bank_subjects_values.txt").read_text(encoding="utf-8-sig")
-    assert "value = 0.02" in bk_vals and "min = 0.025" in bk_vals
+    assert "value = 0.02" in bk_vals and "min = 0.015" in bk_vals and "local_var:zz_bk_dep_r add = 0.005" in bk_vals
     assert "zz_ib_dep" in bank_effects
     assert "var:zz_ef_bk_rate < local_var:zz_bk_floor" in bank_effects
     psc_fill = (root / "scripted_effects/ld_psc_market_fill.txt").read_text(encoding="utf-8-sig")
@@ -355,7 +355,8 @@ def test_consumption():
     assert "limit = { has_variable = ld_in_default in_default = no }" in dip_eff
     # v35: credit score O(1), rating spread adj, foreign bond demand mult
     fin_vals = (root / "script_values/00_financial_scripted_value.txt").read_text(encoding="utf-8-sig")
-    assert "value = 85" in fin_vals and "zz_ef_debt_principal" in fin_vals and "zz_ef_trust_v" in fin_vals
+    assert "value = 82" in fin_vals and "zz_ef_debt_principal" in fin_vals and "zz_ef_trust_v" in fin_vals
+    assert "multiply = 0.08" in fin_vals and "add = 10" not in fin_vals.split("country_credit_pondered_mean", 1)[1].split("country_credit_score", 1)[0]
     mm_vals = (root / "script_values/ld_money_model_values.txt").read_text(encoding="utf-8-sig")
     assert "zz_ef_rating_spread_adj" in mm_vals and "add = zz_ef_rating_spread_adj" in mm_vals
     xch_vals = (root / "script_values/ld_exchange_trade_values.txt").read_text(encoding="utf-8-sig")
@@ -521,6 +522,28 @@ def test_consumption():
     assert "ld_xc_gpm" in xch_eff and "limit = { has_global_variable_list = zz_ef_xcross_$K$ }" in xch_eff
     assert "set_local_variable = { name = zz_b_cr value = cash_reserves_available }" in mm_eff
     assert "zz_ef_rq_w_bad_co_under" in claims_eff and "zz_ef_rq_w_bad_co_under_v" in claims_vals
+
+    # v40 invariants: M-09, M-10, M-15, M-17..M-19, M-24, M-27, M-32
+    # M-15: soft company expansion/privatization calibration (0.35 -> 0.30).
+    assert "OWNER_COMPANY_EXPANSION_CHANCE_MULTIPLIER = 0.30" in reinv
+    assert "OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.30" in reinv
+    # M-17: rev_start / sec_start log parent country name.
+    rev_oa = (root / "on_actions/ld_revolution_on_actions.txt").read_text(encoding="utf-8-sig")
+    assert "[THIS.GetCountry.GetNameNoFormatting]|rev_start|" in rev_oa
+    assert "[THIS.GetCountry.GetNameNoFormatting]|sec_start|" in rev_oa
+    # M-18: bank_fail logs gen (ld_book_gen) and bailouts.
+    assert "ld_book_gen" in bank_effects and "|gen [" in bank_effects and "|bailouts [" in bank_effects
+    # M-19: EFX logs why (zz_ef_conv_why_v) and suspend logs EFM|conv_susp.
+    assert "zz_ef_conv_why_v" in mm_vals and "|why [" in mm_eff and "|conv_susp|" in war_eff
+    # M-24: zz_ef_fd_nav_v ceiling unclamped from 5 to 100.
+    assert "zz_ef_fd_nav_v" in fund_vals and "max = 100" in fund_vals.split("zz_ef_fd_nav_v", 1)[1].split("zz_ef_fund_slots_target_v", 1)[0]
+    # M-27: listing delisting hysteresis (+0.05).
+    listing_eff = (root / "scripted_effects/ld_listing.txt").read_text(encoding="utf-8-sig")
+    assert "zz_lst_keep_target" in listing_eff and "add = 0.05" in listing_eff
+    # M-32: bad_co strict over-issuance (diff > 1) and monthly unconditional reverse-index pruning.
+    assert "limit = { local_var:ld_co_diff > 1 }" in claims_eff and "zz_ef_rq_world_prune_lists" in claims_eff
+    wm_eff = (root / "scripted_effects/ld_world_month.txt").read_text(encoding="utf-8-sig")
+    assert "zz_ef_rq_world_prune_lists = yes" in wm_eff
 
     assert book_status({"liquidating": 1, "dormant": 1}) == "liquidating"
     assert book_status({}) == "unknown"

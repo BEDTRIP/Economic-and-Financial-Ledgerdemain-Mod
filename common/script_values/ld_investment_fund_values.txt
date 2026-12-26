@@ -214,7 +214,7 @@ zz_ef_v_f_fd_int = {
 	if = { limit = { has_variable = zz_ef_f_fd_int } value = var:zz_ef_f_fd_int }
 }
 # a fund's share at its value (the fund's country scope): its capital over the shares out, 1 before it has any.
-# ADR-0345 (4B): guard against dust units (out_f < 100) that caused FRA NAV = 47.631, and clamp to [0.05, 5.0].
+# ADR-0345 (4B) / v40 (M-24): guard against dust units (out_f < 100); unclamp ceiling from 5.0 to 100.0 to match fund book NAV.
 zz_ef_fd_nav_v = {
 	value = 1
 	if = {
@@ -228,7 +228,7 @@ zz_ef_fd_nav_v = {
 			min = 100
 		}
 		min = 0.05
-		max = 5
+		max = 100
 	}
 }
 

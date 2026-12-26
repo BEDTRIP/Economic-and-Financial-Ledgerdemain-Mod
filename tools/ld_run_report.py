@@ -2147,6 +2147,7 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 split_cap(d)
                 xch_keys = (*CAP_KEYS,
                     'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g',
+                    'f_prim_g', 'f_sec_g',
                     'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g',
                     'heat', 'cap_g', 'cap_base_g', 'members', 'nav', 'foreign',
                     'deals', 'assets', 'fee_g', 'fund_arb', 'bid_vol', 'ask_vol', 'freeze',
@@ -2154,7 +2155,8 @@ def read_run(run_arg, until=9999.0, profile_arg=None, saves_arg=None):
                 for k in xch_keys:
                     if k in d:
                         xch[who][k][mo] = d[k]
-                for wk in (*CAP_KEYS, 'cap_g', 'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g', 'fund_arb',
+                for wk in (*CAP_KEYS, 'cap_g', 'to_g', 'to_fx_g', 'to_b_g', 'to_s_g', 'to_e_g', 'to_f_g',
+                           'f_prim_g', 'f_sec_g', 'fund_arb',
                            'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g'):
                     if wk in d:
                         summ['x.' + wk][mo] += d[wk]

@@ -2429,6 +2429,9 @@ zz_ef_bk_box_fail = {
 				else = {
 					set_variable = { name = zz_ef_bk_bailouts value = 0 }
 				}
+				# v40 (M-18): track book restructure generation across episodes for crisis attribution.
+				if = { limit = { NOT = { has_variable = ld_book_gen } } set_variable = { name = ld_book_gen value = 0 } }
+				change_variable = { name = ld_book_gen add = 1 }
 				zz_ef_bk_restructure = yes
 			}
 		}
@@ -2641,7 +2644,7 @@ zz_ef_bk_restructure = {
 	else_if = {
 		limit = { zz_ef_logs_on = yes }
 		ld_bk_trace = { STATE = entry }
-		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_fail|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|home_dep [THIS.Var('zz_ef_bk_home_dep').GetValue|5]|cb_loss [THIS.Var('zz_ef_bk_cb_loss').GetValue|5]|rescue [THIS.Var('zz_ef_bk_rescue').GetValue|5]|hole [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fhole').GetValue|5]|dep [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fdep').GetValue|5]|pop_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxd').GetValue|5]|fund_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxf').GetValue|5]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|id [THIS.Var('ld_book_id').GetValue|0]"
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.Var('zz_ef_bk_cty').GetCountry.GetNameNoFormatting]|bank_fail|kind [THIS.Var('zz_ef_bk_kind').GetFlagName]|home_dep [THIS.Var('zz_ef_bk_home_dep').GetValue|5]|cb_loss [THIS.Var('zz_ef_bk_cb_loss').GetValue|5]|rescue [THIS.Var('zz_ef_bk_rescue').GetValue|5]|hole [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fhole').GetValue|5]|dep [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fdep').GetValue|5]|pop_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxd').GetValue|5]|fund_loss [THIS.Var('zz_ef_bk_cty').GetCountry.MakeScope.Var('zz_ef_bk_fxf').GetValue|5]|levels [THIS.Var('zz_ef_bk_lv').GetValue|5]|id [THIS.Var('ld_book_id').GetValue|0]|gen [THIS.Var('ld_book_gen').GetValue|0]|bailouts [THIS.Var('zz_ef_bk_bailouts').GetValue|0]"
 	}
 	remove_variable = zz_ef_bk_home_dep
 }

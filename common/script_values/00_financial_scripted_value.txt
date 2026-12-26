@@ -407,101 +407,61 @@ pop_capital_loss = {
 ########################################################################################################################################
 ########################################################################################################################################
 
+# v40 (M-09): normalized 0..10 sovereign credit rating scale for all countries (no unconditional AAA for AI #1).
 country_credit_pondered_mean = {
 	value = 0
 
 	if = {
 		limit = {
-			global_country_ranking = 1
-			not = {
-				is_player = yes
-			}
-		}
-		add = 10
-	}
-
-	if = {
-		limit = {
 			has_modifier = has_central_bank
-			or  = {
-				global_country_ranking > 1
-				is_player = yes
-			}
 		}
-
 		value = country_credit_score
-		divide = 31
+		multiply = 0.08
 		add = institution_economic_central_bank_lvl
 
 		#is_at_war
 		if = {
-			limit  = {
+			limit = {
 				is_at_war = yes
 			}
 			multiply = is_at_war_years_pulse_malus
 		}
 		#taking_loans
 		if = {
-			limit  = {
+			limit = {
 				taking_loans = yes
 			}
 			multiply = 0.75
 		}
 		#credit_rating_national_debt_compared_gdp
 		if = {
-			limit  = {
+			limit = {
 				country_credit_rating_national_debt_compared_gdp = 0
 			}
 			multiply = country_credit_rating_national_debt_compared_gdp_malus_100
 		}
+		min = 0
+		max = 10
 	}
-
-	#<50 and no Bc
-	if = {
-		limit = {
-			global_country_ranking < 50
-			not = {
-				has_modifier = has_central_bank
-			}
+	else = {
+		# Non-CB countries scale by fundamentals up to BBB (6.0), preserving rank stability without hard flat tiers.
+		value = country_credit_score
+		multiply = 0.06
+		if = {
+			limit = { is_at_war = yes }
+			multiply = is_at_war_years_pulse_malus
 		}
-		add = 4
-	}
-	#>= 50
-	if = {
-		limit = {
-			global_country_ranking >= 50
-			global_country_ranking < 100
-			not = {
-				has_modifier = has_central_bank
-			}
+		if = {
+			limit = { taking_loans = yes }
+			multiply = 0.85
 		}
-		add = 3
-	}
-	#>= 100
-	if = {
-		limit = {
-			global_country_ranking >= 100
-			global_country_ranking < 150
-			not = {
-				has_modifier = has_central_bank
-			}
-		}
-		add = 2
-	}
-	#>= 150
-	if = {
-		limit = {
-			global_country_ranking >= 150
-			not = {
-				has_modifier = has_central_bank
-			}
-		}
-		add = 1
+		min = 0
+		max = 6
 	}
 }
-# v35: lightweight O(1) credit score (0..100) driven by fork fundamentals.
+# v35/v40 (M-09): lightweight O(1) credit score (0..100) driven by fork fundamentals.
 country_credit_score = {
-	value = 85
+	value = 82
 	# Debt-to-GDP penalty (up to -35)
 	subtract = {
 		value = zz_ef_debt_principal
@@ -527,7 +487,7 @@ country_credit_score = {
 		min = -20
 		max = 10
 	}
-	# CB reserve cover contribution for metal standards (-15..+10)
+	# CB reserve cover and convertibility contribution for metal standards (-15..+15)
 	if = {
 		limit = { zz_ef_cb_metal_standard = yes }
 		add = {
@@ -537,6 +497,24 @@ country_credit_score = {
 			min = -15
 			max = 10
 		}
+		if = {
+			limit = { zz_ef_convertible_v > 0 }
+			add = 5
+		}
+	}
+	# Fiscal discipline bonus when not borrowing
+	if = {
+		limit = { taking_loans = no in_default = no NOT = { has_modifier = declared_bankruptcy } }
+		add = 4
+	}
+	# Economy depth / liquidity bonus (GDP scale)
+	if = {
+		limit = { gdp >= 50000000 }
+		add = 4
+	}
+	else_if = {
+		limit = { gdp >= 15000000 }
+		add = 2
 	}
 	# Inflation penalty (up to -15)
 	subtract = {

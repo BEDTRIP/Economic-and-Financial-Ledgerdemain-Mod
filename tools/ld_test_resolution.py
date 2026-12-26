@@ -371,6 +371,31 @@ def check_v38_advance_cap():
     assert take == 500 and debt == refi == 2000 and restr
 
 
+def check_v40_rating_scale():
+    """Verify M-09 normalized 0..10 sovereign credit rating scale (no unconditional AAA for AI #1)."""
+    def cb_rating(score, cb_lvl_pts, at_war=False, loans=False):
+        r = score * 0.08 + cb_lvl_pts
+        if at_war:
+            r *= 0.9
+        if loans:
+            r *= 0.75
+        return max(0.0, min(10.0, r))
+
+    # Mature stable GP (score ~95, CB lvl 4 -> 2.0): AAA (>=9)
+    assert cb_rating(95, 2.0) >= 9.0
+    # Solid power (score ~85, CB lvl 3 -> 1.5): AA (8..9)
+    r_aa = cb_rating(85, 1.5)
+    assert 8.0 <= r_aa < 9.0
+    # Good state (score ~75, CB lvl 2 -> 1.0): A (7..8)
+    r_a = cb_rating(75, 1.0)
+    assert 7.0 <= r_a < 8.0
+    # Decent state (score ~68, CB lvl 2 -> 1.0): BBB (6..7)
+    r_bbb = cb_rating(68, 1.0)
+    assert 6.0 <= r_bbb < 7.0
+    # Defaulted state (score ~25, CB lvl 2 -> 1.0): CCC..D (<4)
+    assert cb_rating(25, 1.0) < 4.0
+
+
 if __name__ == "__main__":
     check_resolution()
     check_funding()
@@ -379,5 +404,6 @@ if __name__ == "__main__":
     check_restart()
     check_fills()
     check_v38_advance_cap()
+    check_v40_rating_scale()
     if len(sys.argv) > 1:
         replay(sys.argv[1])

@@ -27,6 +27,11 @@ zz_ef_suspend_convertibility_effect = {
 	}
 	# Immediately drop currency from foreign exchange-standard cover (zz_ef_rq_conv -> 0).
 	zz_ef_cur_par_update = yes
+	# v40 (M-19): log suspension context (cover, war, default, metal).
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|conv_susp|why suspended|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]|metal [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_metal')|0]|war [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_is_at_war_v')|0]|default [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_in_default_v')|0]"
+	}
 }
 
 zz_ef_resume_parity_effect = {

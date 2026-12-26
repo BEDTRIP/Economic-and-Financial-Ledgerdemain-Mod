@@ -72,10 +72,12 @@ zz_ef_bk_calm_quote = {
 	add = zz_ef_bk_calm_spread
 	max = zz_ef_bk_calm_loan_max
 }
+# v40 (M-10): widen lower bound to 1.5% (while keeping > dep_rate + 0.5%) so liquid banks follow low CB rates into BC.
 zz_ef_bk_competitive_rate = {
 	value = 0.02
 	if = { limit = { has_variable = zz_ef_bk_rate } add = var:zz_ef_bk_rate }
-	min = 0.025
+	min = 0.015
+	min = { value = local_var:zz_bk_dep_r add = 0.005 }
 	max = 0.05
 }
 # Same books and posting phase as the failed subject, before its haircut.
