@@ -71,27 +71,25 @@ financial_center_je_2 = {
 
 	status_desc = {
 		first_valid = {
-		}
-		first_valid = {
 			triggered_desc = {
 				desc = status_speculative_share_2_5
-				trigger = { var:speculative_share_2 > 75 }
+				trigger = { has_variable = speculative_share_2 var:speculative_share_2 > 75 }
 			}
 			triggered_desc = {
 				desc = status_speculative_share_2_4
-				trigger = { var:speculative_share_2 <= 75 var:speculative_share_2 > 50 }
+				trigger = { has_variable = speculative_share_2 var:speculative_share_2 <= 75 var:speculative_share_2 > 50 }
 			}
 			triggered_desc = {
 				desc = status_speculative_share_2_3
-				trigger = { var:speculative_share_2 <= 50 var:speculative_share_2 > 25 }
+				trigger = { has_variable = speculative_share_2 var:speculative_share_2 <= 50 var:speculative_share_2 > 25 }
 			}
 			triggered_desc = {
 				desc = status_speculative_share_2_2
-				trigger = { var:speculative_share_2 <= 25 var:speculative_share_2 > 0 }
+				trigger = { has_variable = speculative_share_2 var:speculative_share_2 <= 25 var:speculative_share_2 > 0 }
 			}
 			triggered_desc = {
 				desc = status_speculative_share_2_1
-				trigger = { var:speculative_share_2 <= 0 }
+				trigger = { OR = { NOT = { has_variable = speculative_share_2 } var:speculative_share_2 <= 0 } }
 			}
 		}
 	}

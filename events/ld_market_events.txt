@@ -1,0 +1,241 @@
+﻿namespace = ld_market
+
+# v42 Event 1: Exchange Overheat / Speculative Bubble (heat > 1.35, 5-year cooldown)
+ld_market.1 = {
+	type = country_event
+	placement = root
+
+	title = ld_market.1.t
+	desc = ld_market.1.d
+	flavor = ld_market.1.f
+
+	duration = 3
+
+	event_image = {
+		texture = "gfx/event_pictures/00_ef_economic_event_1.dds"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/financial_center.dds"
+
+	# Option A: Tighten margin requirements / cool the exchange
+	option = {
+		name = ld_market.1.a
+		default_option = yes
+		add_modifier = {
+			name = ld_mod_margin_tightening
+			months = 24
+		}
+		ig:ig_industrialists ?= {
+			if = { limit = { has_modifier = ld_mod_ig_unhappy_tightening } remove_modifier = ld_mod_ig_unhappy_tightening }
+			add_modifier = { name = ld_mod_ig_unhappy_tightening months = 24 }
+		}
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_interventionism }
+				add = 25
+			}
+		}
+	}
+
+	# Option B: Do not intervene (financiers pleased, bubble risk grows)
+	option = {
+		name = ld_market.1.b
+		add_modifier = {
+			name = ld_mod_bubble_risk
+			months = 24
+		}
+		ig:ig_industrialists ?= {
+			if = { limit = { has_modifier = ld_mod_ig_happy_market } remove_modifier = ld_mod_ig_happy_market }
+			add_modifier = { name = ld_mod_ig_happy_market months = 18 }
+		}
+		ig:ig_petty_bourgeoisie ?= {
+			if = { limit = { has_modifier = ld_mod_ig_happy_market } remove_modifier = ld_mod_ig_happy_market }
+			add_modifier = { name = ld_mod_ig_happy_market months = 18 }
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_laissez_faire }
+				add = 35
+			}
+		}
+	}
+}
+
+# v42 Event 2: Exchange Crash / Liquidity Panic (5-year cooldown)
+ld_market.2 = {
+	type = country_event
+	placement = root
+
+	title = ld_market.2.t
+	desc = ld_market.2.d
+	flavor = ld_market.2.f
+
+	duration = 3
+
+	event_image = {
+		texture = "gfx/event_pictures/00_ef_economic_event_1.dds"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/financial_center.dds"
+
+	immediate = {
+		set_variable = { name = ld_mkt_bailout value = 0 }
+		if = {
+			limit = {
+				in_default = no
+				gold_reserves > 0
+			}
+			set_variable = {
+				name = ld_mkt_bailout
+				value = {
+					value = gold_reserves
+					multiply = 0.05
+					min = 0
+				}
+			}
+		}
+	}
+
+	# Option A: Emergency dealer liquidity support from treasury/CB (strict 0/0 double-entry)
+	option = {
+		name = ld_market.2.a
+		trigger = {
+			in_default = no
+			has_variable = ld_mkt_bailout
+			var:ld_mkt_bailout > 0
+		}
+		zz_ef_post_eng = { FROM = treasury TO = pool CLAIM = zz_ef_pop_deposits V = var:ld_mkt_bailout }
+		if = {
+			limit = { has_variable = zz_ef_pop_savings }
+			change_variable = { name = zz_ef_pop_savings add = var:ld_mkt_bailout }
+		}
+		add_modifier = {
+			name = ld_mod_dealer_support
+			months = 18
+		}
+		if = { limit = { has_variable = ld_mkt_bailout } remove_variable = ld_mkt_bailout }
+		ai_chance = {
+			base = 40
+			modifier = {
+				trigger = { scaled_debt < 0.30 }
+				add = 25
+			}
+		}
+	}
+
+	# Option B: Temporary trading freeze / circuit breaker
+	option = {
+		name = ld_market.2.b
+		add_modifier = {
+			name = ld_mod_exchange_freeze
+			months = 12
+		}
+		ig:ig_industrialists ?= {
+			if = { limit = { has_modifier = ld_mod_ig_unhappy_tightening } remove_modifier = ld_mod_ig_unhappy_tightening }
+			add_modifier = { name = ld_mod_ig_unhappy_tightening months = 18 }
+		}
+		if = { limit = { has_variable = ld_mkt_bailout } remove_variable = ld_mkt_bailout }
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	# Option C: Let the market clear naturally
+	option = {
+		name = ld_market.2.c
+		default_option = yes
+		add_modifier = {
+			name = ld_mod_market_cleansing
+			months = 18
+		}
+		add_radicals = {
+			value = small_radicals
+			strata = middle
+		}
+		if = { limit = { has_variable = ld_mkt_bailout } remove_variable = ld_mkt_bailout }
+		ai_chance = {
+			base = 30
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_laissez_faire }
+				add = 35
+			}
+		}
+	}
+}
+
+# v42 Event 3: Large Company Financial Distress (5-year cooldown)
+ld_market.3 = {
+	type = country_event
+	placement = root
+
+	title = ld_market.3.t
+	desc = ld_market.3.d
+	flavor = ld_market.3.f
+
+	duration = 3
+
+	event_image = {
+		texture = "gfx/event_pictures/00_ef_economic_event_1.dds"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	# Option A: State-backed restructuring loan / guarantee (saves company grace window)
+	option = {
+		name = ld_market.3.a
+		trigger = {
+			in_default = no
+		}
+		add_modifier = {
+			name = ld_mod_company_bailout_guarantee
+			months = 24
+		}
+		ig:ig_industrialists ?= {
+			if = { limit = { has_modifier = ld_mod_ig_happy_market } remove_modifier = ld_mod_ig_happy_market }
+			add_modifier = { name = ld_mod_ig_happy_market months = 24 }
+		}
+		if = {
+			limit = { exists = scope:ld_distress_co }
+			scope:ld_distress_co = {
+				set_variable = { name = zz_ef_co_distress_months value = 0 }
+			}
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				trigger = { has_law_or_variant = law_type:law_interventionism }
+				add = 30
+			}
+		}
+	}
+
+	# Option B: Controlled bankruptcy (market write-off, union/industrialist backlash)
+	option = {
+		name = ld_market.3.b
+		default_option = yes
+		add_modifier = {
+			name = ld_mod_controlled_restructuring
+			months = 18
+		}
+		add_radicals = {
+			value = small_radicals
+			strata = lower
+		}
+		ig:ig_trade_unions ?= {
+			if = { limit = { has_modifier = ld_mod_ig_unhappy_bankruptcy } remove_modifier = ld_mod_ig_unhappy_bankruptcy }
+			add_modifier = { name = ld_mod_ig_unhappy_bankruptcy months = 24 }
+		}
+		ai_chance = {
+			base = 55
+			modifier = {
+				trigger = { OR = { in_default = yes has_law_or_variant = law_type:law_laissez_faire } }
+				add = 30
+			}
+		}
+	}
+}

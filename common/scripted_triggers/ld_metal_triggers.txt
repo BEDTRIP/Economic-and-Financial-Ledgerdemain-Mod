@@ -29,6 +29,48 @@ zz_ef_anchored = {
 	exists = var:zz_ef_anchor
 	var:zz_ef_anchor = { is_country_alive = yes }
 }
+# v42: a country that can serve as an anchor issuer for law_external_exchange_standard
+# (either has its own standalone monetary system, or is itself validly anchored one level up)
+zz_ef_valid_anchor_issuer = {
+	is_country_alive = yes
+	OR = {
+		AND = {
+			NOT = { has_law = law_type:law_no_monetary_system }
+			NOT = { has_law = law_type:law_external_exchange_standard }
+		}
+		zz_ef_anchored = yes
+	}
+}
+# v42: can_enact gate for law_external_exchange_standard -- only subjects, foreign-market
+# members, or non-leader power bloc members with a valid living anchor (no free anchor choice).
+zz_ef_has_valid_external_anchor = {
+	OR = {
+		AND = {
+			is_subject = yes
+			exists = overlord
+			overlord = {
+				NOT = { this = root }
+				zz_ef_valid_anchor_issuer = yes
+			}
+		}
+		AND = {
+			exists = market.owner
+			NOT = { market.owner = this }
+			market.owner = {
+				zz_ef_valid_anchor_issuer = yes
+			}
+		}
+		AND = {
+			is_in_power_bloc = yes
+			is_power_bloc_leader = no
+			exists = power_bloc.power_bloc_leader
+			power_bloc.power_bloc_leader = {
+				NOT = { this = root }
+				zz_ef_valid_anchor_issuer = yes
+			}
+		}
+	}
+}
 zz_ef_metal_gold = {
 	OR = {
 		zz_ef_metal_gold_law = yes

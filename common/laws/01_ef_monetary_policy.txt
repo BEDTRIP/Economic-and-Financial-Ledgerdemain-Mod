@@ -39,7 +39,38 @@ law_revaluation = {
 	progressiveness = 50
 
 	ai_will_do = {
-		always = no
+		NOT = { has_variable = zz_ef_mp_cooldown }
+		has_law = law_type:law_no_monetary_policy
+		zz_ef_cb_metal_standard = yes
+		in_default = no
+		NOT = { has_variable = zz_ef_panic }
+		NOT = { has_variable = zz_ef_convertibility_suspended }
+		zz_ef_cb_cover > 0.65
+		zz_ef_price_index > 115
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = zz_ef_mp_cooldown }
+				zz_ef_cb_metal_standard = yes
+				in_default = no
+				NOT = { has_variable = zz_ef_panic }
+				NOT = { has_variable = zz_ef_convertibility_suspended }
+				zz_ef_cb_cover > 0.65
+				zz_ef_price_index > 115
+			}
+			add = 400
+			if = {
+				limit = { zz_ef_cb_cover > 0.80 }
+				add = 300
+			}
+			if = {
+				limit = { zz_ef_price_index > 130 }
+				add = 300
+			}
+		}
 	}
 } 
 law_devaluation = {
@@ -64,7 +95,49 @@ law_devaluation = {
 	progressiveness = 50
 
 	ai_will_do = {
-		always = no
+		NOT = { has_variable = zz_ef_mp_cooldown }
+		has_law = law_type:law_no_monetary_policy
+		zz_ef_cb_metal_standard = yes
+		OR = {
+			zz_ef_cb_cover < 0.28
+			has_variable = zz_ef_convertibility_suspended
+			AND = {
+				OR = {
+					in_default = yes
+					scaled_debt >= 0.40
+				}
+				zz_ef_price_index < 92
+			}
+		}
+	}
+
+	ai_enact_weight_modifier = {
+		value = 0
+		if = {
+			limit = {
+				NOT = { has_variable = zz_ef_mp_cooldown }
+				zz_ef_cb_metal_standard = yes
+			}
+			if = {
+				limit = { zz_ef_cb_cover < 0.28 }
+				add = 500
+			}
+			if = {
+				limit = { zz_ef_cb_cover < 0.20 }
+				add = 400
+			}
+			if = {
+				limit = { has_variable = zz_ef_convertibility_suspended }
+				add = 500
+			}
+			if = {
+				limit = {
+					OR = { in_default = yes scaled_debt >= 0.40 }
+					zz_ef_price_index < 92
+				}
+				add = 350
+			}
+		}
 	}
 }  
 
@@ -91,6 +164,9 @@ law_large_monetary_policy = {
 	}
 	progressiveness = 0
  
+	ai_will_do = {
+		always = no
+	}
 	ai_enact_weight_modifier = {
 		value = 0 
 	} 

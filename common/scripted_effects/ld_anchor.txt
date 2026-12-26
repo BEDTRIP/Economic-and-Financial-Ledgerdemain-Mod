@@ -1,23 +1,156 @@
-﻿# The external exchange standard's anchor (ADR-0073, ADR-0076): a subject with a CB on a foreign market is pegged to its
-# overlord's currency -- var:zz_ef_anchor = the issuer (the overlord; an overlord itself pegged -- its anchor). The
-# subject's metal is the anchor's law's (ld_metal_triggers.txt; an anchor on fiat -- none, the rate floats with the
-# anchor's, zz_ef_value_to_parity); its CB's reserves stay as they are (ADR-0163: the cover counts both metals). Called by subject_currency and monthly (zz_ef_money_model_monthly_step).
+﻿# The external exchange standard's anchor (ADR-0073, ADR-0076, v42): a subject, foreign-market member, or non-leader
+# power bloc member is pegged to its overlord / market owner / bloc leader's currency -- var:zz_ef_anchor = the issuer
+# (if the candidate is itself pegged -- its anchor, keeping the chain 1 level deep). The country's metal is the anchor's
+# law's (ld_metal_triggers.txt; an anchor on fiat -- none, the rate floats with the anchor's, zz_ef_value_to_parity); its
+# CB's reserves stay as they are (ADR-0163: the cover counts both metals).
+# Called by subject_currency, on_enact, secession/revolution hooks (FORK-17), and monthly (zz_ef_money_model_monthly_step).
 zz_ef_anchor_update = {
 	if = {
-		limit = {
-			has_law = law_type:law_external_exchange_standard
-			is_subject = yes
+		limit = { has_law = law_type:law_external_exchange_standard }
+		# Clear any stale/self-pointing anchor before re-resolving
+		if = {
+			limit = {
+				has_variable = zz_ef_anchor
+				OR = {
+					NOT = { exists = var:zz_ef_anchor }
+					var:zz_ef_anchor = { is_country_alive = no }
+					var:zz_ef_anchor ?= this
+				}
+			}
+			remove_variable = zz_ef_anchor
 		}
 		if = {
-			limit = { overlord = { zz_ef_anchored = yes } }
-			set_variable = { name = zz_ef_anchor value = overlord.var:zz_ef_anchor }
+			limit = {
+				is_subject = yes
+				exists = overlord
+				overlord = {
+					NOT = { this = prev }
+					zz_ef_valid_anchor_issuer = yes
+				}
+			}
+			if = {
+				limit = { overlord = { zz_ef_anchored = yes } }
+				set_variable = { name = zz_ef_anchor value = overlord.var:zz_ef_anchor }
+			}
+			else = {
+				set_variable = { name = zz_ef_anchor value = overlord }
+			}
+		}
+		else_if = {
+			limit = {
+				exists = market.owner
+				NOT = { market.owner = this }
+				market.owner = {
+					zz_ef_valid_anchor_issuer = yes
+				}
+			}
+			if = {
+				limit = { market.owner = { zz_ef_anchored = yes } }
+				set_variable = { name = zz_ef_anchor value = market.owner.var:zz_ef_anchor }
+			}
+			else = {
+				set_variable = { name = zz_ef_anchor value = market.owner }
+			}
+		}
+		else_if = {
+			limit = {
+				is_in_power_bloc = yes
+				is_power_bloc_leader = no
+				exists = power_bloc.power_bloc_leader
+				power_bloc.power_bloc_leader = {
+					NOT = { this = prev }
+					zz_ef_valid_anchor_issuer = yes
+				}
+			}
+			if = {
+				limit = { power_bloc.power_bloc_leader = { zz_ef_anchored = yes } }
+				set_variable = { name = zz_ef_anchor value = power_bloc.power_bloc_leader.var:zz_ef_anchor }
+			}
+			else = {
+				set_variable = { name = zz_ef_anchor value = power_bloc.power_bloc_leader }
+			}
 		}
 		else = {
-			set_variable = { name = zz_ef_anchor value = overlord }
+			# Anchor lost (independence, bloc/market exit, dead/unbacked anchor) -> safe 0/0 exit to standalone standard
+			zz_ef_anchor_exit = yes
+		}
+		# Final self-reference guard (never point to self)
+		if = {
+			limit = {
+				has_variable = zz_ef_anchor
+				var:zz_ef_anchor ?= this
+			}
+			zz_ef_anchor_exit = yes
 		}
 	}
 	else_if = {
 		limit = { has_variable = zz_ef_anchor }
 		remove_variable = zz_ef_anchor
+	}
+}
+
+# v42: Safe exit from law_external_exchange_standard when the anchor is gone or no longer valid.
+# Snapshots old parity/metal, removes var:zz_ef_anchor, moves to the best standalone law without touching reserves (0/0).
+zz_ef_anchor_exit = {
+	zz_ef_std_switch_before = yes
+	if = {
+		limit = { has_variable = zz_ef_anchor }
+		remove_variable = zz_ef_anchor
+	}
+	if = {
+		limit = { zz_ef_cb_law_has_cb = no }
+		activate_law = law_type:law_no_monetary_system
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = currency_standards
+			has_variable = zz_ef_crisis_memory
+		}
+		activate_law = law_type:law_fiat_standard
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = metalique_standard
+			zz_ef_mkt_prod_s > 0
+			zz_ef_mkt_prod_s >= zz_ef_mkt_prod_g
+		}
+		activate_law = law_type:law_silver_standard
+	}
+	else_if = {
+		limit = { has_technology_researched = metalique_standard }
+		activate_law = law_type:law_gold_standard
+	}
+	else_if = {
+		limit = { has_technology_researched = currency_standards }
+		activate_law = law_type:law_fiat_standard
+	}
+	else = {
+		activate_law = law_type:law_no_monetary_system
+	}
+	zz_ef_std_switch_after = yes
+	central_bank_production_methods = yes
+	set_reset_monetary_system_status = yes
+	zz_ef_mu_head_law_changed = yes
+	if = {
+		limit = { zz_ef_logs_on = yes }
+		debug_log = "EFM|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|anchor_exit|std [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_std_code')|0]|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]"
+	}
+}
+
+# v42: Safe on_enact for law_external_exchange_standard (0/0 -- keeps physical metal reserves untouched).
+zz_ef_external_exchange_on_enact = {
+	zz_ef_std_switch_before = yes
+	zz_ef_anchor_update = yes
+	if = {
+		limit = { has_law = law_type:law_external_exchange_standard }
+		zz_ef_std_switch_after = yes
+		central_bank_production_methods = yes
+		if = { limit = { has_modifier = monetary_systeme_transition } remove_modifier = monetary_systeme_transition }
+		add_modifier = {
+			name = monetary_systeme_transition
+			months = 12
+		}
+		set_reset_monetary_system_status = yes
+		zz_ef_mu_head_law_changed = yes
 	}
 }

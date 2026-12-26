@@ -1,0 +1,78 @@
+﻿# Quarterly narrative event checks for exchange overheat/crash and large company distress (v42).
+# Strict 5-year per-event cooldowns (1825 days) and low probability so events never spam.
+# Called quarterly (month = 0 / 3 / 6 / 9) from zz_ef_world_month_ef (ld_world_month.txt).
+
+zz_ef_market_events_world_step = {
+	every_country = {
+		limit = {
+			is_country_alive = yes
+			is_player = yes
+		}
+		zz_ef_market_events_country_step = yes
+	}
+}
+
+zz_ef_market_events_country_step = {
+	# Event 1: Exchange overheat / bubble (heat > 1.35, 5-year cooldown)
+	if = {
+		limit = {
+			zz_ef_has_exchange = yes
+			zz_ef_xlm_heat_v > 1.35
+			NOT = { has_variable = zz_ef_ev_bubble_cd }
+			NOT = { has_variable = zz_ef_panic }
+		}
+		random_list = {
+			35 = {
+				set_variable = { name = zz_ef_ev_bubble_cd value = yes days = 1825 }
+				trigger_event = { id = ld_market.1 days = 0 }
+			}
+			65 = {}
+		}
+	}
+	# Event 2: Exchange crash / trading panic (5-year cooldown)
+	else_if = {
+		limit = {
+			zz_ef_has_exchange = yes
+			NOT = { has_variable = zz_ef_ev_crash_cd }
+			OR = {
+				has_variable = zz_ef_panic
+				AND = {
+					has_variable = zz_ef_xlm_heat
+					zz_ef_xlm_heat_v > 0
+					zz_ef_xlm_heat_v < 0.72
+				}
+			}
+		}
+		random_list = {
+			35 = {
+				set_variable = { name = zz_ef_ev_crash_cd value = yes days = 1825 }
+				trigger_event = { id = ld_market.2 days = 0 }
+			}
+			65 = {}
+		}
+	}
+	# Event 3: Large company distress (owned levels >= 5, zz_ef_co_distress active, 5-year cooldown)
+	if = {
+		limit = {
+			NOT = { has_variable = zz_ef_ev_co_distress_cd }
+			any_company = {
+				has_variable = zz_ef_co_distress
+				zz_ef_comp_own_levels_v >= 5
+			}
+		}
+		random_list = {
+			30 = {
+				set_variable = { name = zz_ef_ev_co_distress_cd value = yes days = 1825 }
+				random_company = {
+					limit = {
+						has_variable = zz_ef_co_distress
+						zz_ef_comp_own_levels_v >= 5
+					}
+					save_scope_as = ld_distress_co
+				}
+				trigger_event = { id = ld_market.3 days = 0 }
+			}
+			70 = {}
+		}
+	}
+}
