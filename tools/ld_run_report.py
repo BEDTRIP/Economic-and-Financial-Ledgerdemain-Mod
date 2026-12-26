@@ -2951,6 +2951,7 @@ def split_cap(d):
 
 
 EXCHANGE_KEYS = ('to_g', 'to_fx_g', 'to_s_g', 'to_e_g', 'to_b_g', 'to_f_g',
+                 'f_prim_g', 'f_sec_g',
                  'to_e1_g', 'to_e2_g', 'to_e3_g', 'to_e4_g')
 
 
@@ -3219,7 +3220,8 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
         'w.deposits', 'w.loans', 'a.debt', 'a.bonds_abroad', 'a.treasury', 'a.trm',
         'a.popm', 'a.savings', 'a.infl_w', 'a.lrate_w', 'a.drate_w', 'a.real_w',
         'a.grate_w', 'a.trust_w', 'a.rad_w', 'a.inc_share_w', 'fd.assets', 'fd.equity',
-        'fd.debt', 'fd.arb', 'x.to_g', 'x.to_s_g', 'x.to_e_g', 'x.to_b_g', 'x.to_f_g', 'x.to_fx_g',
+        'fd.debt', 'fd.arb', 'x.to_g', 'x.to_s_g', 'x.to_e_g', 'x.to_b_g', 'x.to_f_g',
+        'x.f_prim_g', 'x.f_sec_g', 'x.to_fx_g',
         'x.to_e1_g', 'x.to_e2_g', 'x.to_e3_g', 'x.to_e4_g', 'w.other',
     ):
         st = series_stats(t, S.get(k))
@@ -3325,6 +3327,8 @@ def write_audit_jsonl(D, path, html_bytes=None, detail_mode='full'):
             'to_e_g': r4(xd.get('to_e_g')),
             'to_b_g': r4(xd.get('to_b_g')),
             'to_f_g': r4(xd.get('to_f_g')),
+            'f_prim_g': r4(xd.get('f_prim_g')),
+            'f_sec_g': r4(xd.get('f_sec_g')),
             'to_fx_g': r4(xd.get('to_fx_g')),
             'to_e1_g': r4(xd.get('to_e1_g')),
             'to_e2_g': r4(xd.get('to_e2_g')),

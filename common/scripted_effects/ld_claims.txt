@@ -621,12 +621,16 @@ zz_ef_rq_world_check = {
 		every_company = {
 			limit = { has_variable = zz_ef_rq_out_s }
 			set_variable = { name = zz_ef_rq_chk_s value = 0 }
+			set_variable = { name = zz_ef_rq_chk_s_tr value = 0 }
 		}
 	}
 	every_country = {
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_pp_s K = s }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_bk_s K = s }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_co_s K = s }
+		zz_ef_rq_inflight_s_map = { T = pp }
+		zz_ef_rq_inflight_s_map = { T = bk }
+		zz_ef_rq_inflight_s_map = { T = co }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_cb_m K = m }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_bk_m K = m }
 		zz_ef_rq_check_map = { MAP = zz_ef_rq_pp_m K = m }
@@ -763,11 +767,16 @@ zz_ef_rq_world_check = {
 		every_company = {
 			limit = { OR = { has_variable = zz_ef_rq_out_s has_variable = zz_ef_co_shares } }
 			if = { limit = { NOT = { has_variable = zz_ef_rq_chk_s } } set_variable = { name = zz_ef_rq_chk_s value = 0 } }
-			# v38 (M-03) / v40 (M-32): bad_co is a strict over-issuance detector (diff > 1);
-			# any negative in-flight transit (diff < -1) is counted separately in bad_co_u.
+			# v38 (M-03) / v40 (M-32) / v40b: bad_co is a strict over-issuance detector (diff > 1);
+			# negative shortfall (diff < -1) is counted separately in bad_co_u.
+			# zz_ef_rq_chk_s_tr accounts for unsettled f=0 local-auction share transit across staggered countries.
 			if = {
 				limit = { has_variable = zz_ef_co_shares }
 				set_local_variable = { name = ld_co_diff value = { value = var:zz_ef_rq_chk_s subtract = var:zz_ef_co_shares } }
+				if = {
+					limit = { has_variable = zz_ef_rq_chk_s_tr }
+					change_local_variable = { name = ld_co_diff add = var:zz_ef_rq_chk_s_tr }
+				}
 				if = {
 					limit = { local_var:ld_co_diff > 1 }
 					change_global_variable = { name = zz_ef_rq_w_bad_co add = 1 }
@@ -787,6 +796,7 @@ zz_ef_rq_world_check = {
 				}
 			}
 			remove_variable = zz_ef_rq_chk_s
+			if = { limit = { has_variable = zz_ef_rq_chk_s_tr } remove_variable = zz_ef_rq_chk_s_tr }
 		}
 	}
 	if = { limit = { zz_ef_logs_on = yes } debug_log = "EFI|[TimeKeeper.GetCurrentDate.GetString]|WORLD|n_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_m_v')|0]|out_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_m_v')|0]|bad_m [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_m_v')|0]|n_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_b_v')|0]|out_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_b_v')|0]|bad_b [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_b_v')|0]|n_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_f_v')|0]|out_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_f_v')|0]|bad_f [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_f_v')|0]|n_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_s_v')|0]|out_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_s_v')|0]|bad_s [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_s_v')|0]|n_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_n_e_v')|0]|out_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_out_e_v')|0]|bad_e [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_e_v')|0]|bad_co [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_co_v')|0]|orph [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_orph_v')|0]|bad_co_u [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_rq_w_bad_co_under_v')|0]" }
@@ -987,6 +997,57 @@ zz_ef_rq_world_reconcile_out = {
 			limit = { has_variable = zz_ef_rq_chk_s }
 			set_variable = { name = zz_ef_rq_out_s value = var:zz_ef_rq_chk_s }
 			remove_variable = zz_ef_rq_chk_s
+		}
+	}
+}
+
+# v40b: account for unsettled f=0 local-auction share transit in bad_co/bad_co_u check
+# without modifying out_s, bad_s, or staggered weekly settlement.
+zz_ef_rq_inflight_s_map = {
+	if = {
+		limit = {
+			has_variable_map = zz_ef_xa_$T$_s
+			has_variable = zz_ef_xo_e
+			zz_ef_venue_open = { E = var:zz_ef_xo_e }
+			has_variable = zz_ef_xo_week
+			has_global_variable = zz_ef_xr_week
+			var:zz_ef_xo_week = global_var:zz_ef_xr_week
+			var:zz_ef_xo_e = { has_variable = zz_ef_xr_on }
+		}
+		save_temporary_scope_as = zz_ef_rq_hd
+		var:zz_ef_xo_e = { save_temporary_scope_as = zz_ef_rq_ev }
+		every_key_in_variable_map = {
+			variable = zz_ef_xa_$T$_s
+			if = {
+				limit = { exists = this }
+				save_temporary_scope_as = zz_ef_rq_key
+				scope:zz_ef_rq_hd = {
+					zz_ef_xa_$T$_s_read = yes
+					set_local_variable = { name = ld_if_a value = var:zz_ef_rq_h }
+					zz_ef_xp_$T$_s_read = yes
+					set_local_variable = { name = ld_if_p value = var:zz_ef_rq_h }
+				}
+				if = {
+					limit = { local_var:ld_if_a > 0 }
+					if = {
+						limit = { local_var:ld_if_p < 10 }
+						scope:zz_ef_rq_ev = { zz_ef_xr_s_ps_read = yes }
+						if = {
+							limit = { scope:zz_ef_rq_ev.var:zz_ef_rq_h > 0 }
+							if = { limit = { NOT = { has_variable = zz_ef_rq_chk_s_tr } } set_variable = { name = zz_ef_rq_chk_s_tr value = 0 } }
+							change_variable = { name = zz_ef_rq_chk_s_tr subtract = { value = local_var:ld_if_a multiply = scope:zz_ef_rq_ev.var:zz_ef_rq_h } }
+						}
+					}
+					else = {
+						scope:zz_ef_rq_ev = { zz_ef_xr_s_pb_read = yes }
+						if = {
+							limit = { scope:zz_ef_rq_ev.var:zz_ef_rq_h > 0 }
+							if = { limit = { NOT = { has_variable = zz_ef_rq_chk_s_tr } } set_variable = { name = zz_ef_rq_chk_s_tr value = 0 } }
+							change_variable = { name = zz_ef_rq_chk_s_tr add = { value = local_var:ld_if_a multiply = scope:zz_ef_rq_ev.var:zz_ef_rq_h } }
+						}
+					}
+				}
+			}
 		}
 	}
 }
