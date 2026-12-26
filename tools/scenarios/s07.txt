@@ -1,0 +1,21 @@
+# S07: Civil war / revolution (FORK-17)
+# Coverage: FORK-17, ld_revolution_on_actions.txt (on_revolution_end / on_civil_war_won / EFV|rev_start / EFV|rev_end)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 4 -Commands "run s07.txt"
+
+if = {
+	limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+	c:SPA = {
+		# Drive political radicalization so a revolution triggers within the first 2-4 months.
+		every_scope_pop = {
+			add_radicals = { value = 0.75 }
+		}
+		if = {
+			limit = { has_law = law_type:law_monarchy }
+			start_enactment = law_type:law_parliamentary_republic
+		}
+		else = {
+			start_enactment = law_type:law_monarchy
+		}
+		debug_log = "EFV|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s07_armed|tag SPA"
+	}
+}

@@ -1,0 +1,31 @@
+# S10: Stock exchange overheat/crash + large company distress (v42)
+# Coverage: FORK-42, FORK-40, FORK-46 (zz_ef_co_distress_exec_hit, zz_ef_co_debt_writeoff, bank_sum == 0)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 3 -Commands "run s10.txt"
+
+if = {
+	limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+	c:GBR = {
+		# Impulse A: push market heat/trust shock to trigger exchange repricing
+		if = {
+			limit = { has_variable = zz_ef_trust }
+			set_variable = { name = zz_ef_trust value = 0.25 }
+		}
+		# Ensure there is material corporate debt for the distress episode
+		if = {
+			limit = {
+				OR = { NOT = { has_variable = zz_ef_bc_debt } var:zz_ef_bc_debt < 500000 }
+			}
+			set_variable = { name = zz_ef_bc_debt value = 500000 }
+		}
+		# Impulse B: pick a live company, drain its working account so zz_ef_co_acc_v < zz_ef_co_int_month_v
+		ordered_company = {
+			limit = { has_variable = zz_ef_co_acc }
+			order_by = zz_ef_co_debt_v
+			max = 1
+			set_variable = { name = zz_ef_co_acc value = 0 }
+			set_variable = { name = zz_ef_co_distress value = 1 }
+			set_variable = { name = zz_ef_co_distress_months value = 0 }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|Great Britain|scen_s10_armed|[THIS.GetCompany.GetNameNoFormatting]|debt [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_debt_v')|0]|acc [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_acc_v')|0]"
+		}
+	}
+}

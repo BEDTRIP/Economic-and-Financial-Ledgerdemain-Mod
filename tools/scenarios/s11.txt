@@ -1,0 +1,110 @@
+# S11: Matrix of all 7 economic systems + land reform contrast
+# Coverage: FORK-22, FORK-45, FORK-46, ADR-0345 (zz_ef_fin_depth, U/M/L/P classes, investment funds, SME shares, land buyout)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s11.txt"
+
+# --- 1. RUS: law_traditionalism + law_serfdom ---
+if = {
+	limit = { exists = c:RUS c:RUS = { is_country_alive = yes } }
+	c:RUS = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_traditionalism
+		activate_law = law_type:law_serfdom
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag RUS|econ traditionalism|land serfdom|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}
+
+# --- 2. FRA: law_interventionism + law_tenant_farmers ---
+if = {
+	limit = { exists = c:FRA c:FRA = { is_country_alive = yes } }
+	c:FRA = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_interventionism
+		activate_law = law_type:law_tenant_farmers
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag FRA|econ interventionism|land tenant_farmers|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}
+
+# --- 3. GBR: law_laissez_faire + law_commercialized_agriculture ---
+if = {
+	limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+	c:GBR = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_laissez_faire
+		activate_law = law_type:law_commercialized_agriculture
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag GBR|econ laissez_faire|land commercialized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}
+
+# --- 4. AUS: law_agrarianism + law_commercialized_agriculture ---
+if = {
+	limit = { exists = c:AUS c:AUS = { is_country_alive = yes } }
+	c:AUS = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_agrarianism
+		activate_law = law_type:law_commercialized_agriculture
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag AUS|econ agrarianism|land commercialized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}
+
+# --- 5. SPA: law_industry_banned + law_tenant_farmers ---
+if = {
+	limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+	c:SPA = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_industry_banned
+		activate_law = law_type:law_tenant_farmers
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag SPA|econ industry_banned|land tenant_farmers|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}
+
+# --- 6. BEL: law_cooperative_ownership + law_collectivized_agriculture ---
+if = {
+	limit = { exists = c:BEL c:BEL = { is_country_alive = yes } }
+	c:BEL = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_council_republic
+		activate_law = law_type:law_cooperative_ownership
+		activate_law = law_type:law_collectivized_agriculture
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag BEL|econ cooperative_ownership|land collectivized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}
+
+# --- 7. PRU: law_command_economy + law_collectivized_agriculture ---
+if = {
+	limit = { exists = c:PRU c:PRU = { is_country_alive = yes } }
+	c:PRU = {
+		add_technology_researched = socialism
+		add_technology_researched = central_planning
+		add_technology_researched = mutual_funds
+		add_technology_researched = corporate_charters
+		add_technology_researched = stock_exchange
+		activate_law = law_type:law_autocracy
+		activate_law = law_type:law_command_economy
+		activate_law = law_type:law_collectivized_agriculture
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag PRU|econ command_economy|land collectivized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+	}
+}

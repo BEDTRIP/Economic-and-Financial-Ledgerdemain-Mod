@@ -1,0 +1,25 @@
+# S09: Country formation / tag change (FORK-19/20)
+# Coverage: FORK-19, FORK-20 (continuity of exchange, fund, bank books, and public companies)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s09.txt"
+
+# Case 9a: PRU -> NGF
+if = {
+	limit = { exists = c:PRU c:PRU = { is_country_alive = yes } }
+	c:PRU = {
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_before|tag PRU|to NGF"
+		change_tag = NGF
+		zz_ef_fc_state_resync = yes
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_armed|tag NGF"
+	}
+}
+
+# Case 9b: SAR -> ITA
+if = {
+	limit = { exists = c:SAR c:SAR = { is_country_alive = yes } }
+	c:SAR = {
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_before|tag SAR|to ITA"
+		change_tag = ITA
+		zz_ef_fc_state_resync = yes
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_armed|tag ITA"
+	}
+}

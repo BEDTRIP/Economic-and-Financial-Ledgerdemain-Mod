@@ -1,0 +1,26 @@
+# S05: Foreign exchange reserves drop out of cover when issuer suspends convertibility
+# Coverage: FORK-18, FORK-21, ADR-0344 (zz_ef_suspend_convertibility_effect, zz_ef_cur_par_update, zz_ef_rq_conv)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s05.txt"
+
+if = {
+	limit = { exists = c:BEL c:BEL = { is_country_alive = yes } }
+	c:BEL = {
+		add_technology_researched = metalique_standard
+		add_technology_researched = central_banking
+		add_technology_researched = gold_exchange_standard
+		activate_law = law_type:law_gold_standard
+		activate_law = law_type:law_gold_exchange_standard
+		activate_law = law_type:law_ld_cb_state
+		zz_ef_cb_law_sync = yes
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s05_holder_before|tag BEL|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]"
+	}
+}
+
+if = {
+	limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+	c:GBR = {
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s05_issuer_before|tag GBR|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]"
+		zz_ef_suspend_convertibility_effect = yes
+		debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s05_armed|tag GBR"
+	}
+}

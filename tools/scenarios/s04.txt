@@ -1,0 +1,34 @@
+# S04: War with the owner of a foreign Central Bank (law_ld_cb_foreign -> law_ld_cb_state)
+# Coverage: FORK-45, FORK-39, FORK-41, ADR-0264 (zz_ef_cb_foreign_step)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 3 -Commands "run s04.txt"
+
+if = {
+	limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+	c:SPA = {
+		add_technology_researched = metalique_standard
+		add_technology_researched = central_banking
+		if = {
+			limit = { has_law = law_type:law_no_monetary_system }
+			activate_law = law_type:law_gold_standard
+		}
+		activate_law = law_type:law_ld_cb_foreign
+		zz_ef_cb_foreign_step = yes
+		if = {
+			limit = {
+				has_law = law_type:law_ld_cb_foreign
+				exists = var:zz_ef_cb_fbook
+				exists = var:zz_ef_cb_fbook.var:zz_ef_bk_home
+			}
+			var:zz_ef_cb_fbook.var:zz_ef_bk_home = { save_scope_as = s04_home }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s04_armed|home [SCOPE.sCountry('s04_home').GetTagName]"
+			create_diplomatic_play = {
+				target_country = scope:s04_home
+				type = dp_humiliation
+				escalation = 90
+			}
+		}
+		else = {
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s04_no_fbook"
+		}
+	}
+}

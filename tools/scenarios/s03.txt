@@ -1,0 +1,38 @@
+# S03: Loss of external exchange standard anchor (both subcases: independence & overlord annexed)
+# Coverage: FORK-39, ADR-0073, ADR-0076, ld_anchor.txt (zz_ef_anchor_update, zz_ef_anchor_exit)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s03.txt"
+
+# --- Subcase 3a: HAN (subject of GBR on external exchange) gains independence ---
+if = {
+	limit = { exists = c:HAN c:HAN = { is_country_alive = yes } }
+	c:HAN = {
+		activate_law = law_type:law_external_exchange_standard
+		zz_ef_anchor_update = yes
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_before|tag HAN"
+		make_independent = yes
+		zz_ef_anchor_update = yes
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_armed|tag HAN"
+	}
+}
+
+# --- Subcase 3b: PAR anchored to MOD, then MOD is annexed by AUS ---
+if = {
+	limit = {
+		exists = c:PAR c:PAR = { is_country_alive = yes }
+		exists = c:MOD c:MOD = { is_country_alive = yes }
+		exists = c:AUS c:AUS = { is_country_alive = yes }
+	}
+	c:PAR = {
+		activate_law = law_type:law_external_exchange_standard
+		set_variable = { name = zz_ef_anchor value = c:MOD }
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03b_before|tag PAR|anchor MOD"
+	}
+	c:AUS = {
+		annex = c:MOD
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03b_annexed|tag MOD|heir AUS"
+	}
+	c:PAR = {
+		zz_ef_anchor_update = yes
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03b_armed|tag PAR"
+	}
+}

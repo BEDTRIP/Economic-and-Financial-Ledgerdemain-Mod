@@ -1,0 +1,31 @@
+# S08: Annexation / disappearance of holder (FORK-20)
+# Coverage: FORK-20, ld_subject_metal.txt (zz_ef_metal_heir_*), ld_claims.txt (zz_ef_rq_heir_take)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s08.txt"
+
+# Case 8a: BEL (with exchange/fund) annexed by FRA
+if = {
+	limit = {
+		exists = c:BEL c:BEL = { is_country_alive = yes }
+		exists = c:FRA c:FRA = { is_country_alive = yes }
+	}
+	c:BEL = {
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s08_before|tag BEL|heir FRA"
+	}
+	c:FRA = {
+		annex = c:BEL
+	}
+}
+
+# Case 8b: SAX (with banks/claims) annexed by PRU
+if = {
+	limit = {
+		exists = c:SAX c:SAX = { is_country_alive = yes }
+		exists = c:PRU c:PRU = { is_country_alive = yes }
+	}
+	c:SAX = {
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s08_before|tag SAX|heir PRU"
+	}
+	c:PRU = {
+		annex = c:SAX
+	}
+}

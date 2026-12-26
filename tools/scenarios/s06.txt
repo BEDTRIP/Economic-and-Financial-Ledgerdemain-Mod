@@ -1,0 +1,25 @@
+# S06: Closing the second financial centre / exchange after state transfer
+# Coverage: FORK-19, FORK-20, ld_exchange.txt (zz_ef_fc_state_resync), EFD|xch_month cleanliness
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s06.txt"
+
+if = {
+	limit = {
+		exists = c:BEL c:BEL = { is_country_alive = yes }
+		exists = c:FRA c:FRA = { is_country_alive = yes }
+	}
+	c:BEL = {
+		if = {
+			limit = { exists = var:zz_ef_fc_state }
+			var:zz_ef_fc_state = { set_state_owner = c:FRA }
+			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s06_fc_transferred|from BEL|to FRA"
+		}
+		else = {
+			debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s06_no_fc_state|tag BEL"
+		}
+		zz_ef_fc_state_resync = yes
+	}
+	c:FRA = {
+		zz_ef_fc_state_resync = yes
+		debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s06_armed|tag FRA"
+	}
+}

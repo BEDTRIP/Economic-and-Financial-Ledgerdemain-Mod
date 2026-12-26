@@ -1,0 +1,43 @@
+# S02: Bankruptcy of a small country's sole bank (no CB)
+# Coverage: FORK-45, FORK-38, FORK-21 (ld_bk_retire, ld_bank_crash.1, strict bank_sum == 0)
+# Run with: -StartSave scen_base_1838.v3 -Tag SWI -Autosaves 2 -Commands "run s02.txt"
+
+if = {
+	limit = { exists = c:SWI c:SWI = { is_country_alive = yes } }
+	c:SWI = {
+		activate_law = law_type:law_ld_cb_none
+		zz_ef_cb_law_sync = yes
+		# Symmetric loan write-off shock on the largest active book so bank_sum stays strictly 0
+		# while pushing zz_ef_bk_cap well below the insolvency threshold min(-0.01 * dep, -50 * lv, -100).
+		ordered_in_list = {
+			variable = zz_ef_bk_subj
+			limit = {
+				NOT = { has_variable = zz_ef_bk_dormant }
+				has_variable = zz_ef_bk_cap
+				has_variable = zz_ef_bk_bc
+				var:zz_ef_bk_bc > 0
+			}
+			order_by = var:zz_ef_bk_cap
+			max = 1
+			set_local_variable = { name = s02_shock value = var:zz_ef_bk_bc }
+			change_variable = { name = zz_ef_bk_bc subtract = local_var:s02_shock }
+			change_variable = { name = zz_ef_bk_cap subtract = local_var:s02_shock }
+			c:SWI = {
+				if = {
+					limit = { has_variable = zz_ef_bc_debt }
+					change_variable = { name = zz_ef_bc_debt subtract = local_var:s02_shock }
+				}
+				if = {
+					limit = { has_variable = zz_ef_bank_capital }
+					change_variable = { name = zz_ef_bank_capital subtract = local_var:s02_shock }
+				}
+			}
+			# If capital is still above the insolvency threshold after wiping bc loans, mark restructuring debt gap
+			if = {
+				limit = { has_variable = zz_ef_bk_cap var:zz_ef_bk_cap >= 0 }
+				set_variable = { name = zz_ef_bk_cap value = -50000 }
+			}
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|Switzerland|scen_s02_armed|shock [SCOPE.GetLocalVariable('s02_shock').GetValue|0]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]"
+		}
+	}
+}
