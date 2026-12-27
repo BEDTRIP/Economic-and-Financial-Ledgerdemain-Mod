@@ -30,27 +30,42 @@ $HooksDir = $PSScriptRoot
 $RunScriptsDir = Join-Path $PSScriptRoot "scenarios"
 $Verifier = Join-Path $PSScriptRoot "ld_verify_scenario.py"
 
-$HostDocs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Paradox Interactive\Victoria 3"
+$HostDocs = ""
+foreach ($cfg in @("C:\ProjectData\vic3\vic3tools.toml", (Join-Path $env:LOCALAPPDATA "vic3tools\vic3tools.toml"))) {
+    if (-not $HostDocs -and (Test-Path -LiteralPath $cfg)) {
+        $m = Select-String -Path $cfg -Pattern "^\s*documents\s*=\s*['""](.+?)['""]" | Select-Object -First 1
+        if ($m) { $HostDocs = $m.Matches[0].Groups[1].Value }
+    }
+}
+if (-not $HostDocs) {
+    $fallbackDocs = "C:\Users\Andrey\Documents\Paradox Interactive\Victoria 3"
+    if (Test-Path -LiteralPath $fallbackDocs) {
+        $HostDocs = $fallbackDocs
+    } else {
+        $HostDocs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Paradox Interactive\Victoria 3"
+    }
+}
 $SaveGamesDir = Join-Path $HostDocs "save games"
+$ScenarioEventsFile = Join-Path $ModDir "events\ld_scenario_events.txt"
 
 if (-not $OutDir) {
     $ts = Get-Date -Format "yyyyMMdd_HHmmss"
     $OutDir = Join-Path $Vic3Root "_tmp_analysis\scenarios_$ts"
 }
 
-# Scenario catalogue matching scenarios_spec_v42.md
+# Scenario catalogue matching scenarios_spec_v42.md (native events ld_scen.1..11)
 $Catalogue = @(
-    @{ Id = "S01"; Script = "s01.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "CB Charter x Monetary Standard (17+3)" }
-    @{ Id = "S02"; Script = "s02.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Sole bank bankruptcy" }
-    @{ Id = "S03"; Script = "s03.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Loss of external exchange anchor" }
-    @{ Id = "S04"; Script = "s04.txt"; Autosaves = 3; RunMinutes = 10; Tag = "SWI"; Title = "War with foreign CB owner" }
-    @{ Id = "S05"; Script = "s05.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "FX reserves drop on suspension" }
-    @{ Id = "S06"; Script = "s06.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Close second exchange" }
-    @{ Id = "S07"; Script = "s07.txt"; Autosaves = 4; RunMinutes = 12; Tag = "SWI"; Title = "Civil war / revolution (FORK-17)" }
-    @{ Id = "S08"; Script = "s08.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Annexation / gone holder (FORK-20)" }
-    @{ Id = "S09"; Script = "s09.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Country formation / tag change" }
-    @{ Id = "S10"; Script = "s10.txt"; Autosaves = 3; RunMinutes = 10; Tag = "SWI"; Title = "Exchange crash + company distress" }
-    @{ Id = "S11"; Script = "s11.txt"; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "7 economic systems + land laws" }
+    @{ Id = "S01"; EventId = 1;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "CB Charter x Monetary Standard (17+3)" }
+    @{ Id = "S02"; EventId = 2;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Sole bank bankruptcy" }
+    @{ Id = "S03"; EventId = 3;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Loss of external exchange anchor" }
+    @{ Id = "S04"; EventId = 4;  Autosaves = 3; RunMinutes = 10; Tag = "SWI"; Title = "War with foreign CB owner" }
+    @{ Id = "S05"; EventId = 5;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "FX reserves drop on suspension" }
+    @{ Id = "S06"; EventId = 6;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Close second exchange" }
+    @{ Id = "S07"; EventId = 7;  Autosaves = 4; RunMinutes = 12; Tag = "SWI"; Title = "Civil war / revolution (FORK-17)" }
+    @{ Id = "S08"; EventId = 8;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Annexation / gone holder (FORK-20)" }
+    @{ Id = "S09"; EventId = 9;  Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "Country formation / tag change" }
+    @{ Id = "S10"; EventId = 10; Autosaves = 3; RunMinutes = 10; Tag = "SWI"; Title = "Exchange crash + company distress" }
+    @{ Id = "S11"; EventId = 11; Autosaves = 2; RunMinutes = 8;  Tag = "SWI"; Title = "7 economic systems + land laws" }
 )
 
 # Normalize -Only whether passed as -Only S01,S04 or -Only @("S01","S04")
@@ -83,10 +98,7 @@ Say "DryRun: $DryRun"
 # Validate prerequisite files exist even in DryRun
 if (-not (Test-Path -LiteralPath $SandboxScript)) { throw "Invoke-SandboxRun.ps1 not found: $SandboxScript" }
 if (-not (Test-Path -LiteralPath $Verifier)) { throw "ld_verify_scenario.py not found: $Verifier" }
-foreach ($sc in $Selected) {
-    $sf = Join-Path $RunScriptsDir $sc.Script
-    if (-not (Test-Path -LiteralPath $sf)) { throw "Scenario script missing: $sf" }
-}
+if (-not (Test-Path -LiteralPath $ScenarioEventsFile)) { throw "Scenario events file missing: $ScenarioEventsFile" }
 
 if (-not $DryRun) {
     New-Item -ItemType Directory -Force $OutDir | Out-Null
@@ -134,18 +146,19 @@ if (-not $SkipWarmup) {
 $anyFail = $false
 foreach ($sc in $Selected) {
     $scDir = Join-Path $OutDir $sc.Id
+    $scCmd = "event ld_scen.$($sc.EventId)"
     $paramsObj = @{
         Tag        = $sc.Tag
         AiTag      = "all"
         Autosaves  = $sc.Autosaves
         RunMinutes = $sc.RunMinutes
-        Commands   = "run $($sc.Script)"
+        Commands   = $scCmd
     }
     $paramsJson = Join-Path $scDir "params.json"
     $verdictJson = Join-Path $scDir "verdict.json"
 
     if ($DryRun) {
-        Say "[DRY-RUN] $($sc.Id) ($($sc.Title)): StartSave=$BaseSave Commands='run $($sc.Script)' Autosaves=$($sc.Autosaves) RunMinutes=$($sc.RunMinutes)"
+        Say "[DRY-RUN] $($sc.Id) ($($sc.Title)): StartSave=$BaseSave Commands='$scCmd' Autosaves=$($sc.Autosaves) RunMinutes=$($sc.RunMinutes)"
         continue
     }
 
@@ -154,7 +167,6 @@ foreach ($sc in $Selected) {
     Say "Running $($sc.Id): $($sc.Title)"
     & powershell -ExecutionPolicy Bypass -File $SandboxScript `
         -HooksDir $HooksDir `
-        -RunScriptsDir $RunScriptsDir `
         -StartSave $BaseSave `
         -OutDir $scDir `
         -ParamsJson $paramsJson `

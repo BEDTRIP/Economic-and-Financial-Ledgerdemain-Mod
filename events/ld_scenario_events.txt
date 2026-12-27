@@ -1,0 +1,855 @@
+﻿namespace = ld_scen
+
+# Targeted R11/R12 sandbox scenario events (S01..S11).
+# Console: "event ld_scen.1" .. "event ld_scen.11" (invoked by tools/Invoke-ScenarioSuite.ps1).
+# Strictly no-op unless debug logging is explicitly enabled ("event zz_ef_logs.1" -> global_var zz_ef_logs_on).
+
+# S01: Matrix "Central Bank Charter x Monetary Standard" (17 valid + 3 forbidden cells)
+ld_scen.1 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s01_armed|phase begin"
+
+			# --- Valid cell 1: CHI = cb_none + no_monetary_system (std=0) ---
+			if = {
+				limit = { exists = c:CHI c:CHI = { is_country_alive = yes } }
+				c:CHI = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_no_monetary_system
+					activate_law = law_type:law_ld_cb_none
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 1|tag CHI|std_law no|cb_law none"
+				}
+			}
+
+			# --- Valid cell 2: SWI = cb_none + gold_standard (std=1) ---
+			if = {
+				limit = { exists = c:SWI c:SWI = { is_country_alive = yes } }
+				c:SWI = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_gold_standard
+					activate_law = law_type:law_ld_cb_none
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 2|tag SWI|std_law gold|cb_law none"
+				}
+			}
+
+			# --- Valid cell 3: BAV = cb_none + gold_exchange_standard (std=4) ---
+			if = {
+				limit = { exists = c:BAV c:BAV = { is_country_alive = yes } }
+				c:BAV = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_gold_standard
+					activate_law = law_type:law_gold_exchange_standard
+					activate_law = law_type:law_ld_cb_none
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 3|tag BAV|std_law gold_ex|cb_law none"
+				}
+			}
+
+			# --- Valid cell 4: SAX = cb_none + fiat_standard (std=5) ---
+			if = {
+				limit = { exists = c:SAX c:SAX = { is_country_alive = yes } }
+				c:SAX = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_fiat_standard
+					activate_law = law_type:law_ld_cb_none
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 4|tag SAX|std_law fiat|cb_law none"
+				}
+			}
+
+			# --- Valid cell 5: HAN = cb_none + external_exchange_standard (std=6, subject of GBR) ---
+			if = {
+				limit = { exists = c:HAN c:HAN = { is_country_alive = yes } }
+				c:HAN = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_external_exchange_standard
+					activate_law = law_type:law_ld_cb_none
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 5|tag HAN|std_law ext|cb_law none"
+				}
+			}
+
+			# --- Valid cell 6: PRU = cb_state + silver_standard (std=2) ---
+			if = {
+				limit = { exists = c:PRU c:PRU = { is_country_alive = yes } }
+				c:PRU = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_silver_standard
+					activate_law = law_type:law_ld_cb_state
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 6|tag PRU|std_law silver|cb_law state"
+				}
+			}
+
+			# --- Valid cell 7: RUS = cb_state + silver_exchange_standard (std=7) ---
+			if = {
+				limit = { exists = c:RUS c:RUS = { is_country_alive = yes } }
+				c:RUS = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_silver_standard
+					activate_law = law_type:law_silver_exchange_standard
+					activate_law = law_type:law_ld_cb_state
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 7|tag RUS|std_law silver_ex|cb_law state"
+				}
+			}
+
+			# --- Valid cell 8: AUS = cb_state + fiat_standard (std=5) ---
+			if = {
+				limit = { exists = c:AUS c:AUS = { is_country_alive = yes } }
+				c:AUS = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_fiat_standard
+					activate_law = law_type:law_ld_cb_state
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 8|tag AUS|std_law fiat|cb_law state"
+				}
+			}
+
+			# --- Valid cell 9: BIC = cb_state + external_exchange_standard (std=6, subject of GBR) ---
+			if = {
+				limit = { exists = c:BIC c:BIC = { is_country_alive = yes } }
+				c:BIC = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_external_exchange_standard
+					activate_law = law_type:law_ld_cb_state
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 9|tag BIC|std_law ext|cb_law state"
+				}
+			}
+
+			# --- Valid cell 10: GBR = cb_private + gold_standard (std=1) ---
+			if = {
+				limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+				c:GBR = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_gold_standard
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 10|tag GBR|std_law gold|cb_law private"
+				}
+			}
+
+			# --- Valid cell 11: FRA = cb_private + bimetallism_standard (std=3) ---
+			if = {
+				limit = { exists = c:FRA c:FRA = { is_country_alive = yes } }
+				c:FRA = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_bimetallism_standard
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 11|tag FRA|std_law bimet|cb_law private"
+				}
+			}
+
+			# --- Valid cell 12: BEL = cb_private + bimetallism_exchange_standard (std=8) ---
+			if = {
+				limit = { exists = c:BEL c:BEL = { is_country_alive = yes } }
+				c:BEL = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_bimetallism_standard
+					activate_law = law_type:law_bimetallism_exchange_standard
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 12|tag BEL|std_law bimet_ex|cb_law private"
+				}
+			}
+
+			# --- Valid cell 13: USA = cb_private + fiat_standard (std=5) ---
+			if = {
+				limit = { exists = c:USA c:USA = { is_country_alive = yes } }
+				c:USA = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_fiat_standard
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 13|tag USA|std_law fiat|cb_law private"
+				}
+			}
+
+			# --- Valid cell 14: CAN (fallback ONT) = cb_private + external_exchange_standard (std=6) ---
+			if = {
+				limit = { exists = c:ONT c:ONT = { is_country_alive = yes } }
+				c:ONT = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_external_exchange_standard
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 14|tag ONT|std_law ext|cb_law private"
+				}
+			}
+			else_if = {
+				limit = { exists = c:CAN c:CAN = { is_country_alive = yes } }
+				c:CAN = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_external_exchange_standard
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 14|tag CAN|std_law ext|cb_law private"
+				}
+			}
+
+			# --- Valid cell 15: SPA = cb_foreign + gold_standard (std=1) ---
+			if = {
+				limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+				c:SPA = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_gold_standard
+					activate_law = law_type:law_ld_cb_foreign
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 15|tag SPA|std_law gold|cb_law foreign"
+				}
+			}
+
+			# --- Valid cell 16: TUR = cb_foreign + gold_exchange_standard (std=4) ---
+			if = {
+				limit = { exists = c:TUR c:TUR = { is_country_alive = yes } }
+				c:TUR = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_gold_standard
+					activate_law = law_type:law_gold_exchange_standard
+					activate_law = law_type:law_ld_cb_foreign
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 16|tag TUR|std_law gold_ex|cb_law foreign"
+				}
+			}
+
+			# --- Valid cell 17: BRA = cb_foreign + fiat_standard (std=5) ---
+			if = {
+				limit = { exists = c:BRA c:BRA = { is_country_alive = yes } }
+				c:BRA = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = currency_standards
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_fiat_standard
+					activate_law = law_type:law_ld_cb_foreign
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_armed|cell 17|tag BRA|std_law fiat|cb_law foreign"
+				}
+			}
+
+			# --- Forbidden cell X1: POR = no_monetary_system + attempt cb_state ---
+			if = {
+				limit = { exists = c:POR c:POR = { is_country_alive = yes } }
+				c:POR = {
+					add_technology_researched = central_banking
+					activate_law = law_type:law_no_monetary_system
+					activate_law = law_type:law_ld_cb_none
+					set_local_variable = { name = s01_can_state value = 0 }
+					set_local_variable = { name = s01_can_priv value = 0 }
+					set_local_variable = { name = s01_can_for value = 0 }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_state value = 1 } }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_priv value = 1 } }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_for value = 1 } }
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_forbid|tag POR|can_state [SCOPE.GetLocalVariable('s01_can_state').GetValue|0]|can_priv [SCOPE.GetLocalVariable('s01_can_priv').GetValue|0]|can_for [SCOPE.GetLocalVariable('s01_can_for').GetValue|0]"
+					activate_law = law_type:law_ld_cb_state
+					zz_ef_cb_law_sync = yes
+				}
+			}
+
+			# --- Forbidden cell X2: DEN = no_monetary_system + attempt cb_private ---
+			if = {
+				limit = { exists = c:DEN c:DEN = { is_country_alive = yes } }
+				c:DEN = {
+					add_technology_researched = central_banking
+					activate_law = law_type:law_no_monetary_system
+					activate_law = law_type:law_ld_cb_none
+					set_local_variable = { name = s01_can_state value = 0 }
+					set_local_variable = { name = s01_can_priv value = 0 }
+					set_local_variable = { name = s01_can_for value = 0 }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_state value = 1 } }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_priv value = 1 } }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_for value = 1 } }
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_forbid|tag DEN|can_state [SCOPE.GetLocalVariable('s01_can_state').GetValue|0]|can_priv [SCOPE.GetLocalVariable('s01_can_priv').GetValue|0]|can_for [SCOPE.GetLocalVariable('s01_can_for').GetValue|0]"
+					activate_law = law_type:law_ld_cb_private
+					zz_ef_cb_law_sync = yes
+				}
+			}
+
+			# --- Forbidden cell X3: GRE = no_monetary_system + attempt cb_foreign ---
+			if = {
+				limit = { exists = c:GRE c:GRE = { is_country_alive = yes } }
+				c:GRE = {
+					add_technology_researched = central_banking
+					activate_law = law_type:law_no_monetary_system
+					activate_law = law_type:law_ld_cb_none
+					set_local_variable = { name = s01_can_state value = 0 }
+					set_local_variable = { name = s01_can_priv value = 0 }
+					set_local_variable = { name = s01_can_for value = 0 }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_state value = 1 } }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_priv value = 1 } }
+					if = { limit = { NOT = { has_law = law_type:law_no_monetary_system } } set_local_variable = { name = s01_can_for value = 1 } }
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s01_forbid|tag GRE|can_state [SCOPE.GetLocalVariable('s01_can_state').GetValue|0]|can_priv [SCOPE.GetLocalVariable('s01_can_priv').GetValue|0]|can_for [SCOPE.GetLocalVariable('s01_can_for').GetValue|0]"
+					activate_law = law_type:law_ld_cb_foreign
+					zz_ef_cb_law_sync = yes
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s01_armed|phase end"
+		}
+	}
+}
+
+# S02: Bankruptcy of a small country's sole bank (no CB)
+ld_scen.2 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s02_armed|phase begin"
+
+			if = {
+				limit = { exists = c:SWI c:SWI = { is_country_alive = yes } }
+				c:SWI = {
+					activate_law = law_type:law_ld_cb_none
+					zz_ef_cb_law_sync = yes
+					ordered_in_list = {
+						variable = zz_ef_bk_subj
+						limit = {
+							NOT = { has_variable = zz_ef_bk_dormant }
+							has_variable = zz_ef_bk_cap
+							has_variable = zz_ef_bk_bc
+							var:zz_ef_bk_bc > 0
+						}
+						order_by = var:zz_ef_bk_cap
+						max = 1
+						set_local_variable = { name = s02_shock value = var:zz_ef_bk_bc }
+						change_variable = { name = zz_ef_bk_bc subtract = local_var:s02_shock }
+						change_variable = { name = zz_ef_bk_cap subtract = local_var:s02_shock }
+						c:SWI = {
+							if = {
+								limit = { has_variable = zz_ef_bc_debt }
+								change_variable = { name = zz_ef_bc_debt subtract = local_var:s02_shock }
+							}
+							if = {
+								limit = { has_variable = zz_ef_bank_capital }
+								change_variable = { name = zz_ef_bank_capital subtract = local_var:s02_shock }
+							}
+						}
+						if = {
+							limit = { has_variable = zz_ef_bk_cap var:zz_ef_bk_cap >= 0 }
+							set_variable = { name = zz_ef_bk_cap value = -50000 }
+						}
+						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|Switzerland|scen_s02_armed|shock [SCOPE.GetLocalVariable('s02_shock').GetValue|0]|cap [THIS.Var('zz_ef_bk_cap').GetValue|0]"
+					}
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s02_armed|phase end"
+		}
+	}
+}
+
+# S03: Loss of external exchange standard anchor (both subcases: independence & overlord annexed)
+ld_scen.3 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s03_armed|phase begin"
+
+			# --- Subcase 3a: HAN (subject of GBR on external exchange) gains independence ---
+			if = {
+				limit = { exists = c:HAN c:HAN = { is_country_alive = yes } }
+				c:HAN = {
+					activate_law = law_type:law_external_exchange_standard
+					zz_ef_anchor_update = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_before|tag HAN"
+					make_independent = yes
+					zz_ef_anchor_update = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_armed|tag HAN"
+				}
+			}
+
+			# --- Subcase 3b: PAR anchored to MOD, then MOD is annexed by AUS ---
+			if = {
+				limit = {
+					exists = c:PAR c:PAR = { is_country_alive = yes }
+					exists = c:MOD c:MOD = { is_country_alive = yes }
+					exists = c:AUS c:AUS = { is_country_alive = yes }
+				}
+				c:PAR = {
+					activate_law = law_type:law_external_exchange_standard
+					set_variable = { name = zz_ef_anchor value = c:MOD }
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03b_before|tag PAR|anchor MOD"
+				}
+				c:AUS = {
+					annex = c:MOD
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03b_annexed|tag MOD|heir AUS"
+				}
+				c:PAR = {
+					zz_ef_anchor_update = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03b_armed|tag PAR"
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s03_armed|phase end"
+		}
+	}
+}
+
+# S04: War with the owner of a foreign Central Bank (law_ld_cb_foreign -> law_ld_cb_state)
+ld_scen.4 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s04_armed|phase begin"
+
+			if = {
+				limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+				c:SPA = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = central_banking
+					if = {
+						limit = { has_law = law_type:law_no_monetary_system }
+						activate_law = law_type:law_gold_standard
+					}
+					activate_law = law_type:law_ld_cb_foreign
+					zz_ef_cb_foreign_step = yes
+					if = {
+						limit = {
+							has_law = law_type:law_ld_cb_foreign
+							exists = var:zz_ef_cb_fbook
+							exists = var:zz_ef_cb_fbook.var:zz_ef_bk_home
+						}
+						var:zz_ef_cb_fbook.var:zz_ef_bk_home = { save_scope_as = s04_home }
+						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s04_armed|home [SCOPE.sCountry('s04_home').GetTagName]"
+						create_diplomatic_play = {
+							target_country = scope:s04_home
+							type = dp_humiliation
+							escalation = 90
+						}
+					}
+					else = {
+						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s04_no_fbook"
+					}
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s04_armed|phase end"
+		}
+	}
+}
+
+# S05: Foreign exchange reserves drop out of cover when issuer suspends convertibility
+ld_scen.5 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s05_armed|phase begin"
+
+			if = {
+				limit = { exists = c:BEL c:BEL = { is_country_alive = yes } }
+				c:BEL = {
+					add_technology_researched = metalique_standard
+					add_technology_researched = central_banking
+					add_technology_researched = gold_exchange_standard
+					activate_law = law_type:law_gold_standard
+					activate_law = law_type:law_gold_exchange_standard
+					activate_law = law_type:law_ld_cb_state
+					zz_ef_cb_law_sync = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s05_holder_before|tag BEL|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]"
+				}
+			}
+
+			if = {
+				limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+				c:GBR = {
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s05_issuer_before|tag GBR|cover [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_cb_cover')|3]"
+					zz_ef_suspend_convertibility_effect = yes
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s05_armed|tag GBR"
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s05_armed|phase end"
+		}
+	}
+}
+
+# S06: Closing the second financial centre / exchange after state transfer
+ld_scen.6 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s06_armed|phase begin"
+
+			if = {
+				limit = {
+					exists = c:BEL c:BEL = { is_country_alive = yes }
+					exists = c:FRA c:FRA = { is_country_alive = yes }
+				}
+				c:BEL = {
+					if = {
+						limit = { exists = var:zz_ef_fc_state }
+						var:zz_ef_fc_state = { set_state_owner = c:FRA }
+						debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s06_fc_transferred|from BEL|to FRA"
+					}
+					else = {
+						debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s06_no_fc_state|tag BEL"
+					}
+					zz_ef_fc_state_resync = yes
+				}
+				c:FRA = {
+					zz_ef_fc_state_resync = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s06_armed|tag FRA"
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s06_armed|phase end"
+		}
+	}
+}
+
+# S07: Civil war / revolution (FORK-17)
+ld_scen.7 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s07_armed|phase begin"
+
+			if = {
+				limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+				c:SPA = {
+					add_radicals = { value = 0.75 }
+					if = {
+						limit = { has_law = law_type:law_monarchy }
+						start_enactment = law_type:law_parliamentary_republic
+					}
+					else = {
+						start_enactment = law_type:law_monarchy
+					}
+					debug_log = "EFV|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s07_armed|tag SPA"
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s07_armed|phase end"
+		}
+	}
+}
+
+# S08: Annexation / disappearance of holder (FORK-20)
+ld_scen.8 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s08_armed|phase begin"
+
+			# Case 8a: BEL (with exchange/fund) annexed by FRA
+			if = {
+				limit = {
+					exists = c:BEL c:BEL = { is_country_alive = yes }
+					exists = c:FRA c:FRA = { is_country_alive = yes }
+				}
+				c:BEL = {
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s08_before|tag BEL|heir FRA"
+				}
+				c:FRA = {
+					annex = c:BEL
+				}
+			}
+
+			# Case 8b: SAX (with banks/claims) annexed by PRU
+			if = {
+				limit = {
+					exists = c:SAX c:SAX = { is_country_alive = yes }
+					exists = c:PRU c:PRU = { is_country_alive = yes }
+				}
+				c:SAX = {
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s08_before|tag SAX|heir PRU"
+				}
+				c:PRU = {
+					annex = c:SAX
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s08_armed|phase end"
+		}
+	}
+}
+
+# S09: Country formation / tag change (FORK-19/20)
+ld_scen.9 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s09_armed|phase begin"
+
+			# Case 9a: PRU -> NGF
+			if = {
+				limit = { exists = c:PRU c:PRU = { is_country_alive = yes } }
+				c:PRU = {
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_before|tag PRU|to NGF"
+					change_tag = NGF
+					zz_ef_fc_state_resync = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_armed|tag NGF"
+				}
+			}
+
+			# Case 9b: SAR -> ITA
+			if = {
+				limit = { exists = c:SAR c:SAR = { is_country_alive = yes } }
+				c:SAR = {
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_before|tag SAR|to ITA"
+					change_tag = ITA
+					zz_ef_fc_state_resync = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s09_armed|tag ITA"
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s09_armed|phase end"
+		}
+	}
+}
+
+# S10: Stock exchange overheat/crash + large company distress (v42)
+ld_scen.10 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s10_armed|phase begin"
+
+			if = {
+				limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+				c:GBR = {
+					if = {
+						limit = { has_variable = zz_ef_trust }
+						set_variable = { name = zz_ef_trust value = 0.25 }
+					}
+					if = {
+						limit = {
+							OR = { NOT = { has_variable = zz_ef_bc_debt } var:zz_ef_bc_debt < 500000 }
+						}
+						set_variable = { name = zz_ef_bc_debt value = 500000 }
+					}
+					ordered_company = {
+						limit = { has_variable = zz_ef_co_acc }
+						order_by = zz_ef_co_debt_v
+						max = 1
+						set_variable = { name = zz_ef_co_acc value = 0 }
+						set_variable = { name = zz_ef_co_distress value = 1 }
+						set_variable = { name = zz_ef_co_distress_months value = 0 }
+						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|Great Britain|scen_s10_armed|[THIS.GetCompany.GetNameNoFormatting]|debt [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_debt_v')|0]|acc [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_acc_v')|0]"
+					}
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s10_armed|phase end"
+		}
+	}
+}
+
+# S11: Matrix of all 7 economic systems + land reform contrast
+ld_scen.11 = {
+	type = country_event
+	hidden = yes
+	orphan = yes
+
+	immediate = {
+		if = {
+			limit = { has_global_variable = zz_ef_logs_on }
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s11_armed|phase begin"
+
+			# --- 1. RUS: law_traditionalism + law_serfdom ---
+			if = {
+				limit = { exists = c:RUS c:RUS = { is_country_alive = yes } }
+				c:RUS = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_traditionalism
+					activate_law = law_type:law_serfdom
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag RUS|econ traditionalism|land serfdom|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			# --- 2. FRA: law_interventionism + law_tenant_farmers ---
+			if = {
+				limit = { exists = c:FRA c:FRA = { is_country_alive = yes } }
+				c:FRA = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_interventionism
+					activate_law = law_type:law_tenant_farmers
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag FRA|econ interventionism|land tenant_farmers|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			# --- 3. GBR: law_laissez_faire + law_commercialized_agriculture ---
+			if = {
+				limit = { exists = c:GBR c:GBR = { is_country_alive = yes } }
+				c:GBR = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_laissez_faire
+					activate_law = law_type:law_commercialized_agriculture
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag GBR|econ laissez_faire|land commercialized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			# --- 4. AUS: law_agrarianism + law_commercialized_agriculture ---
+			if = {
+				limit = { exists = c:AUS c:AUS = { is_country_alive = yes } }
+				c:AUS = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_agrarianism
+					activate_law = law_type:law_commercialized_agriculture
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag AUS|econ agrarianism|land commercialized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			# --- 5. SPA: law_industry_banned + law_tenant_farmers ---
+			if = {
+				limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
+				c:SPA = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_industry_banned
+					activate_law = law_type:law_tenant_farmers
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag SPA|econ industry_banned|land tenant_farmers|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			# --- 6. BEL: law_cooperative_ownership + law_collectivized_agriculture ---
+			if = {
+				limit = { exists = c:BEL c:BEL = { is_country_alive = yes } }
+				c:BEL = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_council_republic
+					activate_law = law_type:law_cooperative_ownership
+					activate_law = law_type:law_collectivized_agriculture
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag BEL|econ cooperative_ownership|land collectivized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			# --- 7. PRU: law_command_economy + law_collectivized_agriculture ---
+			if = {
+				limit = { exists = c:PRU c:PRU = { is_country_alive = yes } }
+				c:PRU = {
+					add_technology_researched = socialism
+					add_technology_researched = central_planning
+					add_technology_researched = mutual_funds
+					add_technology_researched = corporate_charters
+					add_technology_researched = stock_exchange
+					activate_law = law_type:law_autocracy
+					activate_law = law_type:law_command_economy
+					activate_law = law_type:law_collectivized_agriculture
+					debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s11_armed|tag PRU|econ command_economy|land collectivized|fin_depth [THIS.GetCountry.MakeScope.ScriptValue('zz_ef_fin_depth')|3]"
+				}
+			}
+
+			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s11_armed|phase end"
+		}
+	}
+}

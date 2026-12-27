@@ -449,6 +449,25 @@ def evaluate_scenario(scenario: str, d: dict[str, Any]) -> list[dict[str, Any]]:
     efd = d["efd_rows"]
     eff = d["eff_events"]
 
+    # Mandatory check: confirm the scenario event actually executed (EFK|...|scen_sXX_armed)
+    scen_tag = scenario.lower()
+    armed_name = f"scen_{scen_tag}_armed"
+    armed_prefix = f"scen_{scen_tag}_"
+    armed_hits = [e for e in efk if e[2] == armed_name]
+    any_scen_hits = (
+        [e for e in efk if e[2].startswith(armed_prefix)]
+        + [e for e in efh if e[2].startswith(armed_prefix)]
+        + [e for e in efv if e[2].startswith(armed_prefix)]
+    )
+    if re.fullmatch(r"S\d{2}", scenario):
+        checks.append({
+            "id": f"{scenario}_event_armed",
+            "pass": len(armed_hits) >= 1,
+            "armed_marker": armed_name,
+            "armed_count": len(armed_hits),
+            "total_scen_markers": len(any_scen_hits),
+        })
+
     if scenario == "S01":
         matched = 0
         missing: list[str] = []
