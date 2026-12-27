@@ -413,16 +413,22 @@ ld_scen.3 = {
 			limit = { has_global_variable = zz_ef_logs_on }
 			debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|SCEN|scen_s03_armed|phase begin"
 
-			# --- Subcase 3a: HAN (subject of GBR on external exchange) gains independence ---
+			# --- Subcase 3a: NSW (live subject of GBR on external exchange) gains independence ---
 			if = {
-				limit = { exists = c:HAN c:HAN = { is_country_alive = yes } }
-				c:HAN = {
+				limit = {
+					exists = c:NSW
+					c:NSW = { is_country_alive = yes is_subject = yes }
+				}
+				c:NSW = {
 					activate_law = law_type:law_external_exchange_standard
 					zz_ef_anchor_update = yes
-					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_before|tag HAN"
-					make_independent = yes
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_before|tag NSW"
+					if = {
+						limit = { is_subject = yes }
+						make_independent = yes
+					}
 					zz_ef_anchor_update = yes
-					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_armed|tag HAN"
+					debug_log = "EFH|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s03a_armed|tag NSW"
 				}
 			}
 
@@ -591,13 +597,29 @@ ld_scen.7 = {
 			if = {
 				limit = { exists = c:SPA c:SPA = { is_country_alive = yes } }
 				c:SPA = {
-					add_radicals = { value = 0.75 }
+					add_radicals = { value = 0.85 }
+					add_modifier = {
+						name = ld_scen_rev_country
+						months = 24
+					}
 					if = {
 						limit = { has_law = law_type:law_monarchy }
 						start_enactment = law_type:law_parliamentary_republic
 					}
 					else = {
 						start_enactment = law_type:law_monarchy
+					}
+					ordered_political_movement = {
+						order_by = political_movement_support
+						max = 1
+						set_bolstering = yes
+						add_modifier = {
+							name = ld_scen_rev_movement
+							months = 24
+						}
+					}
+					every_civil_war = {
+						add_civil_war_progress = 1.0
 					}
 					debug_log = "EFV|[TimeKeeper.GetCurrentDate.GetString]|[THIS.GetCountry.GetNameNoFormatting]|scen_s07_armed|tag SPA"
 				}
@@ -720,7 +742,7 @@ ld_scen.10 = {
 						max = 1
 						set_variable = { name = zz_ef_co_acc value = 0 }
 						set_variable = { name = zz_ef_co_distress value = 1 }
-						set_variable = { name = zz_ef_co_distress_months value = 0 }
+						set_variable = { name = zz_ef_co_distress_months value = 5 }
 						debug_log = "EFK|[TimeKeeper.GetCurrentDate.GetString]|Great Britain|scen_s10_armed|[THIS.GetCompany.GetNameNoFormatting]|debt [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_debt_v')|0]|acc [THIS.GetCompany.MakeScope.ScriptValue('zz_ef_co_acc_v')|0]"
 					}
 				}

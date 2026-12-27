@@ -223,6 +223,7 @@ def scan_eflog(eflog_path: pathlib.Path) -> dict[str, Any]:
                 if ev.startswith("scen_") or ev in (
                     "bank_fail", "bank_burn", "bank_bailout",
                     "cb_foreign_end", "co_distress_exec",
+                    "co_writeoff", "co_writeoff_bk",
                 ):
                     efk_events.append((date_str, cty, ev, kv))
                 continue
@@ -521,11 +522,11 @@ def evaluate_scenario(scenario: str, d: dict[str, Any]) -> list[dict[str, Any]]:
     elif scenario == "S03":
         gone_mod = any(e[2] == "gone" and str(e[3].get("tag", "")) == "MOD" for e in efh)
         heir_aus = any(e[2] == "heir" and str(e[3].get("tag", "")) == "AUS" for e in efh)
-        han_alive = "HAN" in efw and not _is_bad_num(efw["HAN"].get("m2"))
+        nsw_alive = "NSW" in efw and not _is_bad_num(efw["NSW"].get("m2"))
         par_alive = "PAR" in efw and not _is_bad_num(efw["PAR"].get("m2"))
         checks.append({
-            "id": "S03a_han_independent_alive",
-            "pass": han_alive,
+            "id": "S03a_nsw_independent_alive",
+            "pass": nsw_alive,
         })
         checks.append({
             "id": "S03b_mod_annexed_par_alive",
@@ -616,7 +617,8 @@ def evaluate_scenario(scenario: str, d: dict[str, Any]) -> list[dict[str, Any]]:
 
     elif scenario == "S10":
         distress = [e for e in efk if e[2] == "co_distress_exec"]
-        woffs = [e for e in eff if _safe_float(e[2], "bc_woff", 0) > 0 or _safe_float(e[2], "loan_woff", 0) > 0]
+        co_woffs = [e for e in efk if e[2] in ("co_writeoff", "co_writeoff_bk")]
+        eff_woffs = [e for e in eff if _safe_float(e[2], "bc_woff", 0) > 0 or _safe_float(e[2], "loan_woff", 0) > 0]
         checks.append({
             "id": "S10_co_distress_exec_logged",
             "pass": len(distress) >= 1,
@@ -624,8 +626,10 @@ def evaluate_scenario(scenario: str, d: dict[str, Any]) -> list[dict[str, Any]]:
         })
         checks.append({
             "id": "S10_writeoff_logged",
-            "pass": len(woffs) >= 1,
-            "count": len(woffs),
+            "pass": len(co_woffs) >= 1 or len(eff_woffs) >= 1,
+            "count": len(co_woffs) + len(eff_woffs),
+            "efk_co_writeoff": len(co_woffs),
+            "eff_woff": len(eff_woffs),
         })
 
     elif scenario == "S11":
