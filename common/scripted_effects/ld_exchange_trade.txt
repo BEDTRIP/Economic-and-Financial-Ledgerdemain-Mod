@@ -966,6 +966,16 @@ zz_ef_xch_post_buys = {
 	set_variable = { name = zz_ef_xo_bv2_pp_b value = 0 }
 	set_variable = { name = zz_ef_xo_bv3_bk_b value = 0 }
 	set_variable = { name = zz_ef_xo_bv3_pp_b value = 0 }
+	# v42d: clear stale debtor object references so a dead issuer never triggers invalid object errors.
+	if = { limit = { has_variable = zz_ef_xo_bd_cb_m } remove_variable = zz_ef_xo_bd_cb_m }
+	if = { limit = { has_variable = zz_ef_xo_bd_bk_m } remove_variable = zz_ef_xo_bd_bk_m }
+	if = { limit = { has_variable = zz_ef_xo_bd_pp_m } remove_variable = zz_ef_xo_bd_pp_m }
+	if = { limit = { has_variable = zz_ef_xo_bd_bk_b } remove_variable = zz_ef_xo_bd_bk_b }
+	if = { limit = { has_variable = zz_ef_xo_bd_pp_b } remove_variable = zz_ef_xo_bd_pp_b }
+	if = { limit = { has_variable = zz_ef_xo_bd2_bk_b } remove_variable = zz_ef_xo_bd2_bk_b }
+	if = { limit = { has_variable = zz_ef_xo_bd2_pp_b } remove_variable = zz_ef_xo_bd2_pp_b }
+	if = { limit = { has_variable = zz_ef_xo_bd3_bk_b } remove_variable = zz_ef_xo_bd3_bk_b }
+	if = { limit = { has_variable = zz_ef_xo_bd3_pp_b } remove_variable = zz_ef_xo_bd3_pp_b }
 	# v36: 50/50 domestic/foreign slot split for bonds (O(1) on `this`, no extra loops)
 	set_local_variable = { name = zz_xb_bk_for value = zz_ef_xch_budget_bk }
 	set_local_variable = { name = zz_xb_pp_for value = zz_ef_xch_budget_pp }
@@ -995,6 +1005,8 @@ zz_ef_xch_post_buys = {
 			set_variable = { name = zz_ef_xo_bv2_pp_b value = 0 }
 			set_variable = { name = zz_ef_xo_bv3_bk_b value = 0 }
 			set_variable = { name = zz_ef_xo_bv3_pp_b value = 0 }
+			if = { limit = { has_variable = zz_ef_xo_bd_bk_b } remove_variable = zz_ef_xo_bd_bk_b }
+			if = { limit = { has_variable = zz_ef_xo_bd_pp_b } remove_variable = zz_ef_xo_bd_pp_b }
 			if = { limit = { has_variable = zz_ef_xo_bd2_bk_b } remove_variable = zz_ef_xo_bd2_bk_b }
 			if = { limit = { has_variable = zz_ef_xo_bd2_pp_b } remove_variable = zz_ef_xo_bd2_pp_b }
 			if = { limit = { has_variable = zz_ef_xo_bd3_bk_b } remove_variable = zz_ef_xo_bd3_bk_b }
@@ -1084,7 +1096,7 @@ zz_ef_xch_keep_top3_b = {
 		limit = {
 			OR = {
 				has_variable = zz_ef_xo_bd2_$T$_b
-				AND = { has_variable = zz_ef_xo_bd_$T$_b NOT = { var:zz_ef_xo_bd_$T$_b = scope:zz_ef_xch_d } }
+				AND = { has_variable = zz_ef_xo_bd_$T$_b exists = var:zz_ef_xo_bd_$T$_b NOT = { var:zz_ef_xo_bd_$T$_b = scope:zz_ef_xch_d } }
 			}
 		}
 		set_local_variable = { name = zz_xb_cand value = var:zz_ef_xo_net }
@@ -1096,12 +1108,13 @@ zz_ef_xch_keep_top3_b = {
 			limit = {
 				local_var:zz_xb_cand > 0
 				has_variable = zz_ef_xo_bd_$T$_b
+				exists = var:zz_ef_xo_bd_$T$_b
 				NOT = { var:zz_ef_xo_bd_$T$_b = scope:zz_ef_xch_d }
 			}
 			if = {
 				limit = { local_var:zz_xb_cand > var:zz_ef_xo_bv2_$T$_b }
 				if = {
-					limit = { has_variable = zz_ef_xo_bd2_$T$_b }
+					limit = { has_variable = zz_ef_xo_bd2_$T$_b exists = var:zz_ef_xo_bd2_$T$_b }
 					set_variable = { name = zz_ef_xo_bv3_$T$_b value = var:zz_ef_xo_bv2_$T$_b }
 					set_variable = { name = zz_ef_xo_bd3_$T$_b value = var:zz_ef_xo_bd2_$T$_b }
 				}
@@ -1113,6 +1126,7 @@ zz_ef_xch_keep_top3_b = {
 					local_var:zz_xb_cand > var:zz_ef_xo_bv3_$T$_b
 					OR = {
 						NOT = { has_variable = zz_ef_xo_bd2_$T$_b }
+						NOT = { exists = var:zz_ef_xo_bd2_$T$_b }
 						NOT = { var:zz_ef_xo_bd2_$T$_b = scope:zz_ef_xch_d }
 					}
 				}
@@ -1202,9 +1216,12 @@ zz_ef_xch_shift_b_bk_m = { }
 zz_ef_xch_shift_b_pp_m = { }
 zz_ef_xch_shift_b_bk_b = {
 	if = {
-		limit = { NOT = { var:zz_ef_xo_bd_bk_b = scope:zz_ef_xch_d } }
+		limit = {
+			exists = var:zz_ef_xo_bd_bk_b
+			NOT = { var:zz_ef_xo_bd_bk_b = scope:zz_ef_xch_d }
+		}
 		if = {
-			limit = { has_variable = zz_ef_xo_bd2_bk_b }
+			limit = { exists = var:zz_ef_xo_bd2_bk_b }
 			set_variable = { name = zz_ef_xo_bv3_bk_b value = var:zz_ef_xo_bv2_bk_b }
 			set_variable = { name = zz_ef_xo_bd3_bk_b value = var:zz_ef_xo_bd2_bk_b }
 		}
@@ -1214,9 +1231,12 @@ zz_ef_xch_shift_b_bk_b = {
 }
 zz_ef_xch_shift_b_pp_b = {
 	if = {
-		limit = { NOT = { var:zz_ef_xo_bd_pp_b = scope:zz_ef_xch_d } }
+		limit = {
+			exists = var:zz_ef_xo_bd_pp_b
+			NOT = { var:zz_ef_xo_bd_pp_b = scope:zz_ef_xch_d }
+		}
 		if = {
-			limit = { has_variable = zz_ef_xo_bd2_pp_b }
+			limit = { exists = var:zz_ef_xo_bd2_pp_b }
 			set_variable = { name = zz_ef_xo_bv3_pp_b value = var:zz_ef_xo_bv2_pp_b }
 			set_variable = { name = zz_ef_xo_bd3_pp_b value = var:zz_ef_xo_bd2_pp_b }
 		}

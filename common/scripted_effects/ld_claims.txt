@@ -777,19 +777,16 @@ zz_ef_rq_world_check = {
 					limit = { has_variable = zz_ef_rq_chk_s_tr }
 					change_local_variable = { name = ld_co_diff add = var:zz_ef_rq_chk_s_tr }
 				}
+				# v42d: symmetric 0.05% dust tolerance (max(1, 0.0005 * co_shares)) for both bad_co and bad_co_u.
+				set_local_variable = { name = ld_co_dust value = { value = var:zz_ef_co_shares multiply = 0.0005 min = 1 } }
+				set_local_variable = { name = ld_co_dust_neg value = { value = local_var:ld_co_dust multiply = -1 } }
 				if = {
-					limit = { local_var:ld_co_diff > 1 }
+					limit = { local_var:ld_co_diff > local_var:ld_co_dust }
 					change_global_variable = { name = zz_ef_rq_w_bad_co add = 1 }
 				}
 				else_if = {
-					limit = { local_var:ld_co_diff < -1 }
-					# v41b: ignore 5-digit fixed-point rounding dust up to max(1, 0.05% * co_shares).
-					set_local_variable = { name = ld_co_dust value = { value = var:zz_ef_co_shares multiply = 0.0005 min = 1 } }
-					change_local_variable = { name = ld_co_dust multiply = -1 }
-					if = {
-						limit = { local_var:ld_co_diff < local_var:ld_co_dust }
-						change_global_variable = { name = zz_ef_rq_w_bad_co_under add = 1 }
-					}
+					limit = { local_var:ld_co_diff < local_var:ld_co_dust_neg }
+					change_global_variable = { name = zz_ef_rq_w_bad_co_under add = 1 }
 				}
 			}
 			if = {

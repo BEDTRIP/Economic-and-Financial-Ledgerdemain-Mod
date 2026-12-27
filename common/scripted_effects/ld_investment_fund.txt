@@ -609,8 +609,19 @@ zz_ef_bank_inv_revalue = {
 		zz_ef_bank_inv_add_e = { K = e2 }
 		zz_ef_bank_inv_add_e = { K = e3 }
 		zz_ef_bank_inv_add_e = { K = e4 }
-		set_variable = { name = zz_ef_f_bank_reval value = var:zz_ef_t_bi }
-		change_variable = { name = zz_ef_f_bank_reval subtract = var:zz_ef_bank_inv }
+		# v42d: cap positive weekly revaluation windfalls to max(50k, 20% * bank_inv) and route any
+		# excess into ld_estate (contra-equity) so zz_ef_bank_book_v, bank_sum, and map_diff stay exact
+		# while preventing annexation/currency shocks from inflating bkcap permanently.
+		set_local_variable = { name = ld_reval_raw value = { value = var:zz_ef_t_bi subtract = var:zz_ef_bank_inv } }
+		set_local_variable = { name = ld_reval_cap value = { value = var:zz_ef_bank_inv multiply = 0.20 min = 50000 } }
+		set_variable = { name = zz_ef_f_bank_reval value = local_var:ld_reval_raw }
+		if = {
+			limit = { local_var:ld_reval_raw > local_var:ld_reval_cap }
+			set_local_variable = { name = ld_reval_exc value = { value = local_var:ld_reval_raw subtract = local_var:ld_reval_cap } }
+			set_variable = { name = zz_ef_f_bank_reval value = local_var:ld_reval_cap }
+			if = { limit = { NOT = { has_variable = ld_estate } } set_variable = { name = ld_estate value = 0 } }
+			change_variable = { name = ld_estate subtract = local_var:ld_reval_exc }
+		}
 		change_variable = { name = zz_ef_bank_capital add = var:zz_ef_f_bank_reval }
 		if = {
 			limit = { zz_ef_logs_on = yes }

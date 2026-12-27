@@ -540,8 +540,13 @@ def test_consumption():
     # M-27: listing delisting hysteresis (+0.05).
     listing_eff = (root / "scripted_effects/ld_listing.txt").read_text(encoding="utf-8-sig")
     assert "zz_lst_keep_target" in listing_eff and "add = 0.05" in listing_eff
-    # M-32: bad_co strict over-issuance (diff > 1) and monthly unconditional reverse-index pruning.
-    assert "limit = { local_var:ld_co_diff > 1 }" in claims_eff and "zz_ef_rq_world_prune_lists" in claims_eff
+    # M-32 / v42d: symmetric 0.05% dust tolerance for bad_co and bad_co_u, plus monthly unconditional reverse-index pruning.
+    assert "limit = { local_var:ld_co_diff > local_var:ld_co_dust }" in claims_eff and "limit = { local_var:ld_co_diff < local_var:ld_co_dust_neg }" in claims_eff and "zz_ef_rq_world_prune_lists" in claims_eff
+    # v42d: clear stale debtor object refs in post_buys and guard positive reval spikes into ld_estate.
+    assert "remove_variable = zz_ef_xo_bd_pp_b" in xch_eff and "remove_variable = zz_ef_xo_bd_bk_b" in xch_eff
+    assert "exists = var:zz_ef_xo_bd_$T$_b" in xch_eff and "exists = var:zz_ef_xo_bd_pp_b" in xch_eff
+    inv_fund_eff = (root / "scripted_effects/ld_investment_fund.txt").read_text(encoding="utf-8-sig")
+    assert "ld_reval_exc" in inv_fund_eff and "change_variable = { name = ld_estate subtract = local_var:ld_reval_exc }" in inv_fund_eff
     wm_eff = (root / "scripted_effects/ld_world_month.txt").read_text(encoding="utf-8-sig")
     assert "zz_ef_rq_world_prune_lists = yes" in wm_eff
 
