@@ -467,7 +467,17 @@ zz_ef_xch_keep_best_e = {
 		else_if = {
 			limit = {
 				var:zz_ef_xo_bv_$T$_$K$ < 0.005
-				scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99
+				OR = {
+					scope:zz_ef_xch_d.zz_ef_xmul_$K$_v < 0.99
+					AND = {
+						var:zz_ef_xo_net > -0.005
+						scope:zz_ef_xch_d.zz_ef_xmul_$K$_v <= 1.03
+						OR = {
+							ld_debit_pop_$T$ = yes
+							zz_ef_bank_util_v < 0.60
+						}
+					}
+				}
 			}
 			set_variable = { name = zz_ef_xo_bv_$T$_$K$ value = 0.005 }
 			set_variable = { name = zz_ef_xo_bd_$T$_$K$ value = scope:zz_ef_xch_d }

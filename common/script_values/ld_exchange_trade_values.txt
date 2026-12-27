@@ -406,23 +406,20 @@ zz_ef_xch_budget_bk = {
 	value = 0
 	if = {
 		limit = { has_variable = zz_ef_bank_capital has_variable = zz_ef_bk_t var:zz_ef_bk_t > 0 }
+		# v43: decouple secondary exchange budget from investment_pool * 0.10; cap by 25% of free bank cash (0/0).
 		value = var:zz_ef_bank_capital
-		multiply = zz_ef_xch_buy_share_bk
+		multiply = 0.02
 		max = {
-			value = investment_pool
-			multiply = zz_ef_xch_buy_pool_cap
+			value = ld_cash_available
+			multiply = 0.25
 		}
-		max = {
-			value = zz_ef_pool_free
-			multiply = zz_ef_xch_bk_free_share
-		}
-		max = ld_cash_available
 		min = 0
 	}
 }
 zz_ef_xch_budget_pp = {
+	# v43: decouple secondary exchange budget from investment_pool * 0.10; scale with pop deposits (0/0).
 	value = zz_ef_pop_deposits
-	multiply = zz_ef_xch_buy_share_pp
+	multiply = 0.015
 	multiply = {
 		value = zz_ef_cl_direct_part_v
 		multiply = 8
@@ -438,8 +435,8 @@ zz_ef_xch_budget_pp = {
 		add = 1
 	}
 	max = {
-		value = investment_pool
-		multiply = zz_ef_xch_buy_pool_cap
+		value = zz_ef_pop_deposits
+		multiply = 0.02
 	}
 	min = 0
 }

@@ -458,6 +458,11 @@ zz_ef_xch_post_buys_s = {
 								OR = {
 									local_var:zz_xs_net_bk > 0
 									scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99
+									AND = {
+										local_var:zz_xs_net_bk > -0.005
+										scope:zz_ef_xch_d.zz_ef_xmul_s_v <= 1.03
+										zz_ef_bank_util_v < 0.60
+									}
 								}
 								NOT = { is_key_in_variable_map = { name = zz_ef_xa_bk_s target = scope:zz_ef_xch_d } }
 							}
@@ -469,6 +474,10 @@ zz_ef_xch_post_buys_s = {
 								OR = {
 									local_var:zz_xs_net_pp > 0
 									scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99
+									AND = {
+										local_var:zz_xs_net_pp > -0.005
+										scope:zz_ef_xch_d.zz_ef_xmul_s_v <= 1.03
+									}
 								}
 								NOT = { is_key_in_variable_map = { name = zz_ef_xa_pp_s target = scope:zz_ef_xch_d } }
 							}
@@ -525,7 +534,16 @@ zz_ef_xch_post_buys_s = {
 									zz_ef_xch_buy_budgeted = { T = bk K = s BUDGET = local_var:zz_xs_bk_bud }
 								}
 								else_if = {
-									limit = { scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99 }
+									limit = {
+										OR = {
+											scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99
+											AND = {
+												local_var:zz_xs_net_bk > -0.005
+												scope:zz_ef_xch_d.zz_ef_xmul_s_v <= 1.03
+												zz_ef_bank_util_v < 0.60
+											}
+										}
+									}
 									set_variable = { name = zz_ef_xo_bd_bk_s value = scope:zz_ef_xch_d }
 									set_variable = { name = zz_ef_xo_bv_bk_s value = 0.005 }
 									zz_ef_xch_buy_budgeted = { T = bk K = s BUDGET = local_var:zz_xs_bk_bud_val }
@@ -544,7 +562,15 @@ zz_ef_xch_post_buys_s = {
 									zz_ef_xch_buy_budgeted = { T = pp K = s BUDGET = local_var:zz_xs_pp_bud }
 								}
 								else_if = {
-									limit = { scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99 }
+									limit = {
+										OR = {
+											scope:zz_ef_xch_d.zz_ef_xmul_s_v < 0.99
+											AND = {
+												local_var:zz_xs_net_pp > -0.005
+												scope:zz_ef_xch_d.zz_ef_xmul_s_v <= 1.03
+											}
+										}
+									}
 									set_variable = { name = zz_ef_xo_bd_pp_s value = scope:zz_ef_xch_d }
 									set_variable = { name = zz_ef_xo_bv_pp_s value = 0.005 }
 									zz_ef_xch_buy_budgeted = { T = pp K = s BUDGET = local_var:zz_xs_pp_bud_val }

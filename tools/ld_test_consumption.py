@@ -524,9 +524,29 @@ def test_consumption():
     assert "zz_ef_rq_w_bad_co_under" in claims_eff and "zz_ef_rq_w_bad_co_under_v" in claims_vals
 
     # v40 invariants: M-09, M-10, M-15, M-17..M-19, M-24, M-27, M-32
-    # M-15: soft company expansion/privatization calibration (0.35 -> 0.30).
-    assert "OWNER_COMPANY_EXPANSION_CHANCE_MULTIPLIER = 0.30" in reinv
-    assert "OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.30" in reinv
+    # M-15 / v43: company expansion/privatization calibration (0.35 -> 0.30 -> 0.20), FD rebalance defines, and FC slots 2/1/3.
+    assert "OWNER_COMPANY_EXPANSION_CHANCE_MULTIPLIER = 0.20" in reinv
+    assert "OWNER_COMPANY_PRIVATIZATION_CHANCE_MULTIPLIER = 0.20" in reinv
+    assert "PRIVATIZATION_DISCOUNT_COMPANY_ONLY = 0.15" in reinv
+    assert "PRIVATIZATION_DISCOUNT_MONOPOLY = 0.45" in reinv
+    assert "PRODUCTION_BUILDING_AUTONOMOUS_INVESTMENT_COMPANY_MONOPOLY_MULT = 1.75" in reinv
+    assert "AUTONOMOUS_INVESTMENT_MIN_OWNERSHIP_BUILDING_INVESTMENT_SHARE = 0.62" in reinv
+    co_slots = (root / "script_values/ld_company_slots.txt").read_text(encoding="utf-8-sig")
+    assert "max = 2" in co_slots and "max = 1" in co_slots and "max = 3" in co_slots
+    assert "divide = 0.35" in co_slots and "divide = 5" in co_slots and "zz_ef_money_rate <= 0.05" in co_slots
+    # v43 exchange invariants: unchained budgets, div-reinvestment, dynamic fund bank weight, calm redeem, FX top-3, liq bonds.
+    assert "zz_ef_xch_buy_pool_cap" not in xch_vals.split("zz_ef_xch_budget_bk = {", 1)[1].split("zz_ef_xch_fund_half_px_v", 1)[0]
+    assert "multiply = 0.02" in xch_vals.split("zz_ef_xch_budget_bk = {", 1)[1].split("zz_ef_xch_budget_pp = {", 1)[0]
+    assert "multiply = 0.25" in xch_vals.split("zz_ef_xch_budget_bk = {", 1)[1].split("zz_ef_xch_budget_pp = {", 1)[0]
+    assert "multiply = 0.015" in xch_vals.split("zz_ef_xch_budget_pp = {", 1)[1].split("zz_ef_xch_fund_half_px_v", 1)[0]
+    assert "zz_xs_net_bk > -0.005" in co_eff and "zz_xs_net_pp > -0.005" in co_eff
+    assert "var:zz_ef_xo_net > -0.005" in sec_eff and "ld_debit_pop_$T$ = yes" in sec_eff
+    assert "zz_ef_fd_bank_weight = {" in fund_vals and "min = 0.10" in fund_vals and "max = 0.45" in fund_vals
+    assert "multiply = 1.15" in fund_vals and "multiply = 0.012" in fund_vals
+    assert "zz_ef_xch_keep_top3_m" in xch_eff and "zz_ef_xch_buy_m_top3" in xch_eff
+    assert "remove_variable = zz_ef_xo_bd2_bk_m" in xch_eff and "remove_variable = zz_ef_xo_bd2_pp_m" in xch_eff
+    assert "zz_ef_xch_liq_bond_bk_b = { always = yes }" in ex_trig
+    assert "zz_ef_bank_util_v < 0.55" in xch_eff and "var:country_credit_note_fixe >= 7" in xch_eff
     # M-17: rev_start / sec_start log parent country name.
     rev_oa = (root / "on_actions/ld_revolution_on_actions.txt").read_text(encoding="utf-8-sig")
     assert "[THIS.GetCountry.GetNameNoFormatting]|rev_start|" in rev_oa
